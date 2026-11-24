@@ -75,6 +75,37 @@ object ConfigArchive {
     }
 
     /**
+     * 迁移旧版本本地配置：逐项接受当前 schema 可识别且有效的值，丢弃未知或损坏项。
+     * @param values 历史 SharedPreferences 值。
+     * @return 有效配置与被丢弃的键名。
+     * Callers: ConfigStore.attachLocal。
+     */
+    fun sanitizeLegacy(values: Map<String, *>): Pair<Map<String, Any>, Set<String>> {
+        val accepted = linkedMapOf<String, Any>()
+        val rejected = linkedSetOf<String>()
+        for ((key, value) in values) {
+            if (key in setOf(ConfigStore.PROTOCOL, ConfigStore.REVISION, ConfigStore.IMPORT_REVISION)) continue
+            if (value == null) { rejected += key; continue }
+            try {
+                accepted.putAll(validate(mapOf(key to value)))
+            } catch (_: Exception) {
+                rejected += key
+            }
+        }
+        try {
+            validate(accepted)
+        } catch (_: Exception) {
+            // 范围键存在跨字段约束；旧版本数据矛盾时整组回退到默认值。
+            listOf("feed_filter_views", "feed_filter_likes", "feed_filter_duration").forEach { prefix ->
+                listOf("${prefix}_min", "${prefix}_max").forEach { key ->
+                    if (accepted.remove(key) != null) rejected += key
+                }
+            }
+        }
+        return validate(accepted) to rejected
+    }
+
+    /**
      * 编码已验证的功能配置，不序列化任何内部元数据。
      * @param values 功能键值集合。
      * @return 适合直接写入所选文件的 UTF-8 字节。
