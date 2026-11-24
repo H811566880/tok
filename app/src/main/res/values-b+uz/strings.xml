@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Litsenziya yoki hudud sabab cheklangan audio ijrosini tiklash"</string>
     <string name="feature_author_region" formatted="false">"Muallif hududini koʻrsatish"</string>
     <string name="feature_author_region_summary" formatted="false">"Muallif nomi yonida mamlakat yoki hudud bayrogʻi va kodini koʻrsatish"</string>
-    <string name="author_region_display_mode">Ijodkor hududini ko‘rsatish</string>
-    <string name="author_region_only_flag">Faqat bayroq</string>
-    <string name="author_region_code_flag">Kod + bayroq</string>
+    <string name="author_region_display_mode" formatted="false">"Ijodkor hududini ko‘rsatish"</string>
+    <string name="author_region_only_flag" formatted="false">"Faqat bayroq"</string>
+    <string name="author_region_code_flag" formatted="false">"Kod + bayroq"</string>
     <string name="feature_copy_comment" formatted="false">"Faqat matnni nusxalash"</string>
     <string name="feature_video_translation" formatted="false">"Subtitr va tarjima menyusi"</string>
     <string name="feature_video_translation_summary" formatted="false">"Uzoq bosish menyusida bandni ko‘rsatish"</string>

@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Restaura la reproducció d’àudio restringida per llicències o regió"</string>
     <string name="feature_author_region" formatted="false">"Mostra la regió del creador"</string>
     <string name="feature_author_region_summary" formatted="false">"Mostra la bandera i el codi del país o regió al costat del nom del creador"</string>
-    <string name="author_region_display_mode">Visualització de la regió del creador</string>
-    <string name="author_region_only_flag">Només la bandera</string>
-    <string name="author_region_code_flag">Codi + bandera</string>
+    <string name="author_region_display_mode" formatted="false">"Visualització de la regió del creador"</string>
+    <string name="author_region_only_flag" formatted="false">"Només la bandera"</string>
+    <string name="author_region_code_flag" formatted="false">"Codi + bandera"</string>
     <string name="feature_copy_comment" formatted="false">"Copia només el text"</string>
     <string name="feature_video_translation" formatted="false">"Menú de subtítols i traducció"</string>
     <string name="feature_video_translation_summary" formatted="false">"Mostra l’opció al menú de pulsació llarga"</string>

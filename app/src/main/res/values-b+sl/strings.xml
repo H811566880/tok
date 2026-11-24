@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Obnovi predvajanje zvoka, omejenega z licenco ali regijo"</string>
     <string name="feature_author_region" formatted="false">"Pokaži regijo ustvarjalca"</string>
     <string name="feature_author_region_summary" formatted="false">"Ob imenu ustvarjalca pokaži zastavo in kodo države ali regije"</string>
-    <string name="author_region_display_mode">Prikaz regije ustvarjalca</string>
-    <string name="author_region_only_flag">Samo zastava</string>
-    <string name="author_region_code_flag">Koda + zastava</string>
+    <string name="author_region_display_mode" formatted="false">"Prikaz regije ustvarjalca"</string>
+    <string name="author_region_only_flag" formatted="false">"Samo zastava"</string>
+    <string name="author_region_code_flag" formatted="false">"Koda + zastava"</string>
     <string name="feature_copy_comment" formatted="false">"Kopiraj le besedilo"</string>
     <string name="feature_video_translation" formatted="false">"Meni podnapisov in prevoda"</string>
     <string name="feature_video_translation_summary" formatted="false">"Prikaži možnost v meniju dolgega pritiska"</string>

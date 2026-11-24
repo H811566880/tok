@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Авторлық құқық немесе аймақ бойынша шектелген дыбысты қалпына келтіру"</string>
     <string name="feature_author_region" formatted="false">"Автор аймағын көрсету"</string>
     <string name="feature_author_region_summary" formatted="false">"Автор атының жанында елдің немесе аймақтың туы мен кодын көрсету"</string>
-    <string name="author_region_display_mode">Автор аймағын көрсету</string>
-    <string name="author_region_only_flag">Тек жалау</string>
-    <string name="author_region_code_flag">Код + жалау</string>
+    <string name="author_region_display_mode" formatted="false">"Автор аймағын көрсету"</string>
+    <string name="author_region_only_flag" formatted="false">"Тек жалау"</string>
+    <string name="author_region_code_flag" formatted="false">"Код + жалау"</string>
     <string name="feature_copy_comment" formatted="false">"Тек мәтінді көшіру"</string>
     <string name="feature_video_translation" formatted="false">"Субтитрлер мен аударма мәзірі"</string>
     <string name="feature_video_translation_summary" formatted="false">"Ұзақ басу мәзірінде тармақты көрсету"</string>

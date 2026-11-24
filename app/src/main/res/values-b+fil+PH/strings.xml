@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Ibalik ang pag-play ng audio na pinaghihigpitan ng lisensya o rehiyon"</string>
     <string name="feature_author_region" formatted="false">"Ipakita ang rehiyon ng tagalikha"</string>
     <string name="feature_author_region_summary" formatted="false">"Ipakita ang bandila at code ng bansa o rehiyon sa tabi ng pangalan ng tagalikha"</string>
-    <string name="author_region_display_mode">Pagpapakita ng rehiyon ng creator</string>
-    <string name="author_region_only_flag">Flag lang</string>
-    <string name="author_region_code_flag">Code + flag</string>
+    <string name="author_region_display_mode" formatted="false">"Pagpapakita ng rehiyon ng creator"</string>
+    <string name="author_region_only_flag" formatted="false">"Flag lang"</string>
+    <string name="author_region_code_flag" formatted="false">"Code + flag"</string>
     <string name="feature_copy_comment" formatted="false">"Kopyahin lang ang teksto"</string>
     <string name="feature_video_translation" formatted="false">"Menu ng subtitle at pagsasalin"</string>
     <string name="feature_video_translation_summary" formatted="false">"Ipakita ang opsyon sa menu ng matagal na pagpindot"</string>

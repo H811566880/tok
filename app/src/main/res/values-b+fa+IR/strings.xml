@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"بازیابی صدای محدودشده به دلیل حق نشر یا منطقه"</string>
     <string name="feature_author_region" formatted="false">"نمایش منطقه سازنده"</string>
     <string name="feature_author_region_summary" formatted="false">"نمایش پرچم و کد کشور یا منطقه کنار نام سازنده"</string>
-    <string name="author_region_display_mode">نمایش منطقه سازنده</string>
-    <string name="author_region_only_flag">فقط پرچم</string>
-    <string name="author_region_code_flag">کد + پرچم</string>
+    <string name="author_region_display_mode" formatted="false">"نمایش منطقه سازنده"</string>
+    <string name="author_region_only_flag" formatted="false">"فقط پرچم"</string>
+    <string name="author_region_code_flag" formatted="false">"کد + پرچم"</string>
     <string name="feature_copy_comment" formatted="false">"کپی فقط متن"</string>
     <string name="feature_video_translation" formatted="false">"منوی زیرنویس و ترجمه"</string>
     <string name="feature_video_translation_summary" formatted="false">"نمایش گزینه در منوی لمس طولانی"</string>

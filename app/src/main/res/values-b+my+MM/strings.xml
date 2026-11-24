@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"လိုင်စင် သို့မဟုတ် ဒေသကြောင့် ကန့်သတ်ထားသောအသံ ပြန်ဖွင့်ရန်"</string>
     <string name="feature_author_region" formatted="false">"ဖန်တီးသူ၏ဒေသ ပြရန်"</string>
     <string name="feature_author_region_summary" formatted="false">"ဖန်တီးသူအမည်ဘေးတွင် နိုင်ငံ/ဒေသ အလံနှင့်ကုဒ် ပြရန်"</string>
-    <string name="author_region_display_mode">ဖန်တီးသူ၏ ဒေသပြသပုံ</string>
-    <string name="author_region_only_flag">အလံသာ</string>
-    <string name="author_region_code_flag">ကုဒ် + အလံ</string>
+    <string name="author_region_display_mode" formatted="false">"ဖန်တီးသူ၏ ဒေသပြသပုံ"</string>
+    <string name="author_region_only_flag" formatted="false">"အလံသာ"</string>
+    <string name="author_region_code_flag" formatted="false">"ကုဒ် + အလံ"</string>
     <string name="feature_copy_comment" formatted="false">"စာသားသာ ကူးရန်"</string>
     <string name="feature_video_translation" formatted="false">"စာတန်းထိုးနှင့် ဘာသာပြန် မီနူး"</string>
     <string name="feature_video_translation_summary" formatted="false">"ဖိထားသည့်အခါ ပေါ်လာသောမီနူးတွင် ရွေးချယ်စရာကို ပြပါ"</string>

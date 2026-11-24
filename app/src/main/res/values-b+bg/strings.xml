@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Възстановява звук, ограничен по авторски права или регион"</string>
     <string name="feature_author_region" formatted="false">"Показване на региона на автора"</string>
     <string name="feature_author_region_summary" formatted="false">"Показва флаг и код на държава или регион до името на автора"</string>
-    <string name="author_region_display_mode">Показване на региона на автора</string>
-    <string name="author_region_only_flag">Само флаг</string>
-    <string name="author_region_code_flag">Код + флаг</string>
+    <string name="author_region_display_mode" formatted="false">"Показване на региона на автора"</string>
+    <string name="author_region_only_flag" formatted="false">"Само флаг"</string>
+    <string name="author_region_code_flag" formatted="false">"Код + флаг"</string>
     <string name="feature_copy_comment" formatted="false">"Копиране само на текста"</string>
     <string name="feature_video_translation" formatted="false">"Меню за субтитри и превод"</string>
     <string name="feature_video_translation_summary" formatted="false">"Показване на опцията в менюто при задържане"</string>

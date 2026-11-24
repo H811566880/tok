@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Atkurti dėl licencijos ar regiono ribojamą garsą"</string>
     <string name="feature_author_region" formatted="false">"Rodyti kūrėjo regioną"</string>
     <string name="feature_author_region_summary" formatted="false">"Šalia kūrėjo vardo rodyti šalies ar regiono vėliavą ir kodą"</string>
-    <string name="author_region_display_mode">Kūrėjo regiono rodymas</string>
-    <string name="author_region_only_flag">Tik vėliava</string>
-    <string name="author_region_code_flag">Kodas + vėliava</string>
+    <string name="author_region_display_mode" formatted="false">"Kūrėjo regiono rodymas"</string>
+    <string name="author_region_only_flag" formatted="false">"Tik vėliava"</string>
+    <string name="author_region_code_flag" formatted="false">"Kodas + vėliava"</string>
     <string name="feature_copy_comment" formatted="false">"Kopijuoti tik tekstą"</string>
     <string name="feature_video_translation" formatted="false">"Subtitrų ir vertimo meniu"</string>
     <string name="feature_video_translation_summary" formatted="false">"Rodyti parinktį ilgo paspaudimo meniu"</string>

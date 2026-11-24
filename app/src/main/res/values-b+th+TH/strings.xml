@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"คืนค่าการเล่นเสียงที่ถูกจำกัดด้วยสิทธิ์การใช้งานหรือภูมิภาค"</string>
     <string name="feature_author_region" formatted="false">"แสดงภูมิภาคของผู้สร้าง"</string>
     <string name="feature_author_region_summary" formatted="false">"แสดงธงและรหัสประเทศหรือภูมิภาคข้างชื่อผู้สร้าง"</string>
-    <string name="author_region_display_mode">รูปแบบการแสดงภูมิภาคของครีเอเตอร์</string>
-    <string name="author_region_only_flag">เฉพาะธง</string>
-    <string name="author_region_code_flag">รหัส + ธง</string>
+    <string name="author_region_display_mode" formatted="false">"รูปแบบการแสดงภูมิภาคของครีเอเตอร์"</string>
+    <string name="author_region_only_flag" formatted="false">"เฉพาะธง"</string>
+    <string name="author_region_code_flag" formatted="false">"รหัส + ธง"</string>
     <string name="feature_copy_comment" formatted="false">"คัดลอกเฉพาะข้อความ"</string>
     <string name="feature_video_translation" formatted="false">"เมนูคำบรรยายและการแปล"</string>
     <string name="feature_video_translation_summary" formatted="false">"แสดงตัวเลือกในเมนูกดค้าง"</string>

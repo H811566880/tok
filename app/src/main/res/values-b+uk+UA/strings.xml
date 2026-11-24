@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Відновити звук, обмежений авторськими правами чи регіоном"</string>
     <string name="feature_author_region" formatted="false">"Показувати регіон автора"</string>
     <string name="feature_author_region_summary" formatted="false">"Показувати прапор і код країни або регіону біля імені автора"</string>
-    <string name="author_region_display_mode">Відображення регіону автора</string>
-    <string name="author_region_only_flag">Лише прапор</string>
-    <string name="author_region_code_flag">Код + прапор</string>
+    <string name="author_region_display_mode" formatted="false">"Відображення регіону автора"</string>
+    <string name="author_region_only_flag" formatted="false">"Лише прапор"</string>
+    <string name="author_region_code_flag" formatted="false">"Код + прапор"</string>
     <string name="feature_copy_comment" formatted="false">"Копіювати лише текст"</string>
     <string name="feature_video_translation" formatted="false">"Меню субтитрів і перекладу"</string>
     <string name="feature_video_translation_summary" formatted="false">"Показати пункт у меню довгого натискання"</string>

@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Licenc vagy régió miatt korlátozott hanglejátszás visszaállítása"</string>
     <string name="feature_author_region" formatted="false">"Alkotó régiójának megjelenítése"</string>
     <string name="feature_author_region_summary" formatted="false">"Ország- vagy régiózászló és kód megjelenítése az alkotó neve mellett"</string>
-    <string name="author_region_display_mode">Az alkotó régiójának megjelenítése</string>
-    <string name="author_region_only_flag">Csak zászló</string>
-    <string name="author_region_code_flag">Kód + zászló</string>
+    <string name="author_region_display_mode" formatted="false">"Az alkotó régiójának megjelenítése"</string>
+    <string name="author_region_only_flag" formatted="false">"Csak zászló"</string>
+    <string name="author_region_code_flag" formatted="false">"Kód + zászló"</string>
     <string name="feature_copy_comment" formatted="false">"Csak szöveg másolása"</string>
     <string name="feature_video_translation" formatted="false">"Feliratok és fordítás menü"</string>
     <string name="feature_video_translation_summary" formatted="false">"Bejegyzés megjelenítése a hosszú megnyomás menüjében"</string>

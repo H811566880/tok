@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Gjenopprett lydavspilling begrenset av lisens eller region"</string>
     <string name="feature_author_region" formatted="false">"Vis skaperens region"</string>
     <string name="feature_author_region_summary" formatted="false">"Vis flagg og kode for land eller region ved skaperens navn"</string>
-    <string name="author_region_display_mode">Visning av skaperens region</string>
-    <string name="author_region_only_flag">Bare flagg</string>
-    <string name="author_region_code_flag">Kode + flagg</string>
+    <string name="author_region_display_mode" formatted="false">"Visning av skaperens region"</string>
+    <string name="author_region_only_flag" formatted="false">"Bare flagg"</string>
+    <string name="author_region_code_flag" formatted="false">"Kode + flagg"</string>
     <string name="feature_copy_comment" formatted="false">"Kopier bare tekst"</string>
     <string name="feature_video_translation" formatted="false">"Meny for undertekster og oversettelse"</string>
     <string name="feature_video_translation_summary" formatted="false">"Vis valget i menyen ved langt trykk"</string>

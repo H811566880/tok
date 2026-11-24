@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"ស្ដារសំឡេងដែលកំណត់ដោយអាជ្ញាបណ្ណ ឬតំបន់"</string>
     <string name="feature_author_region" formatted="false">"បង្ហាញតំបន់អ្នកបង្កើត"</string>
     <string name="feature_author_region_summary" formatted="false">"បង្ហាញទង់ជាតិ និងកូដប្រទេសឬតំបន់ ក្បែរឈ្មោះអ្នកបង្កើត"</string>
-    <string name="author_region_display_mode">ការបង្ហាញតំបន់របស់អ្នកបង្កើត</string>
-    <string name="author_region_only_flag">តែទង់ជាតិ</string>
-    <string name="author_region_code_flag">លេខកូដ + ទង់ជាតិ</string>
+    <string name="author_region_display_mode" formatted="false">"ការបង្ហាញតំបន់របស់អ្នកបង្កើត"</string>
+    <string name="author_region_only_flag" formatted="false">"តែទង់ជាតិ"</string>
+    <string name="author_region_code_flag" formatted="false">"លេខកូដ + ទង់ជាតិ"</string>
     <string name="feature_copy_comment" formatted="false">"ចម្លងតែអត្ថបទ"</string>
     <string name="feature_video_translation" formatted="false">"ម៉ឺនុយចំណងជើងរង និងការបកប្រែ"</string>
     <string name="feature_video_translation_summary" formatted="false">"បង្ហាញជម្រើសក្នុងម៉ឺនុយចុចឱ្យជាប់"</string>

@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"استعادة الصوت المقيّد بسبب الحقوق أو المنطقة"</string>
     <string name="feature_author_region" formatted="false">"إظهار منطقة المنشئ"</string>
     <string name="feature_author_region_summary" formatted="false">"إظهار علم البلد أو المنطقة ورمزها بجانب اسم المنشئ"</string>
-    <string name="author_region_display_mode">عرض منطقة المنشئ</string>
-    <string name="author_region_only_flag">العلم فقط</string>
-    <string name="author_region_code_flag">الرمز + العلم</string>
+    <string name="author_region_display_mode" formatted="false">"عرض منطقة المنشئ"</string>
+    <string name="author_region_only_flag" formatted="false">"العلم فقط"</string>
+    <string name="author_region_code_flag" formatted="false">"الرمز + العلم"</string>
     <string name="feature_copy_comment" formatted="false">"نسخ النص فقط"</string>
     <string name="feature_video_translation" formatted="false">"قائمة الترجمة والتسميات التوضيحية"</string>
     <string name="feature_video_translation_summary" formatted="false">"إظهار المدخل في قائمة الضغط المطوّل"</string>

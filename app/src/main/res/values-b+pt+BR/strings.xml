@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Restaurar a reprodução de áudio limitada por licença ou região"</string>
     <string name="feature_author_region" formatted="false">"Mostrar região do criador"</string>
     <string name="feature_author_region_summary" formatted="false">"Mostrar a bandeira e o código do país ou região junto ao nome do criador"</string>
-    <string name="author_region_display_mode">Exibição da região do criador</string>
-    <string name="author_region_only_flag">Só bandeira</string>
-    <string name="author_region_code_flag">Código + bandeira</string>
+    <string name="author_region_display_mode" formatted="false">"Exibição da região do criador"</string>
+    <string name="author_region_only_flag" formatted="false">"Só bandeira"</string>
+    <string name="author_region_code_flag" formatted="false">"Código + bandeira"</string>
     <string name="feature_copy_comment" formatted="false">"Copiar só o texto"</string>
     <string name="feature_video_translation" formatted="false">"Menu de legendas e tradução"</string>
     <string name="feature_video_translation_summary" formatted="false">"Mostrar a opção no menu de toque prolongado"</string>

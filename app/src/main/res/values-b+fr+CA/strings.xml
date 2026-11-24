@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Rétablit la lecture des sons restreints par les licences ou la région"</string>
     <string name="feature_author_region" formatted="false">"Afficher la région du créateur"</string>
     <string name="feature_author_region_summary" formatted="false">"Affiche le drapeau et le code du pays ou de la région à côté du nom du créateur"</string>
-    <string name="author_region_display_mode">Affichage de la région du créateur</string>
-    <string name="author_region_only_flag">Drapeau seul</string>
-    <string name="author_region_code_flag">Code + drapeau</string>
+    <string name="author_region_display_mode" formatted="false">"Affichage de la région du créateur"</string>
+    <string name="author_region_only_flag" formatted="false">"Drapeau seul"</string>
+    <string name="author_region_code_flag" formatted="false">"Code + drapeau"</string>
     <string name="feature_copy_comment" formatted="false">"Copier le texte seul"</string>
     <string name="feature_video_translation" formatted="false">"Menu des sous-titres et de traduction"</string>
     <string name="feature_video_translation_summary" formatted="false">"Afficher l’entrée dans le menu d’appui long"</string>

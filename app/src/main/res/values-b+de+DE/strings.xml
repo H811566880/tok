@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Stellt die Wiedergabe von lizenz- oder regionsbedingt gesperrten Audios wieder her"</string>
     <string name="feature_author_region" formatted="false">"Region des Erstellers anzeigen"</string>
     <string name="feature_author_region_summary" formatted="false">"Zeigt Länder- oder Regionsflagge und -code neben dem Namen des Erstellers an"</string>
-    <string name="author_region_display_mode">Anzeige der Region des Erstellers</string>
-    <string name="author_region_only_flag">Nur Flagge</string>
-    <string name="author_region_code_flag">Code + Flagge</string>
+    <string name="author_region_display_mode" formatted="false">"Anzeige der Region des Erstellers"</string>
+    <string name="author_region_only_flag" formatted="false">"Nur Flagge"</string>
+    <string name="author_region_code_flag" formatted="false">"Code + Flagge"</string>
     <string name="feature_copy_comment" formatted="false">"Nur Text kopieren"</string>
     <string name="feature_video_translation" formatted="false">"Untertitel- und Übersetzungsmenü"</string>
     <string name="feature_video_translation_summary" formatted="false">"Eintrag im Menü bei langem Drücken anzeigen"</string>

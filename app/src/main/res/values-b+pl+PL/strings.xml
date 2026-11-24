@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Przywróć dźwięk ograniczony licencją lub regionem"</string>
     <string name="feature_author_region" formatted="false">"Pokaż region twórcy"</string>
     <string name="feature_author_region_summary" formatted="false">"Pokaż flagę i kod kraju lub regionu obok nazwy twórcy"</string>
-    <string name="author_region_display_mode">Wyświetlanie regionu twórcy</string>
-    <string name="author_region_only_flag">Tylko flaga</string>
-    <string name="author_region_code_flag">Kod + flaga</string>
+    <string name="author_region_display_mode" formatted="false">"Wyświetlanie regionu twórcy"</string>
+    <string name="author_region_only_flag" formatted="false">"Tylko flaga"</string>
+    <string name="author_region_code_flag" formatted="false">"Kod + flaga"</string>
     <string name="feature_copy_comment" formatted="false">"Kopiuj tylko tekst"</string>
     <string name="feature_video_translation" formatted="false">"Menu napisów i tłumaczenia"</string>
     <string name="feature_video_translation_summary" formatted="false">"Pokaż opcję w menu długiego naciśnięcia"</string>

@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"कॉपीराइट या क्षेत्र के कारण प्रतिबंधित ऑडियो बहाल करें"</string>
     <string name="feature_author_region" formatted="false">"क्रिएटर का क्षेत्र दिखाएँ"</string>
     <string name="feature_author_region_summary" formatted="false">"क्रिएटर के नाम के पास देश या क्षेत्र का झंडा और कोड दिखाएँ"</string>
-    <string name="author_region_display_mode">क्रिएटर के क्षेत्र का प्रदर्शन</string>
-    <string name="author_region_only_flag">सिर्फ़ झंडा</string>
-    <string name="author_region_code_flag">कोड + झंडा</string>
+    <string name="author_region_display_mode" formatted="false">"क्रिएटर के क्षेत्र का प्रदर्शन"</string>
+    <string name="author_region_only_flag" formatted="false">"सिर्फ़ झंडा"</string>
+    <string name="author_region_code_flag" formatted="false">"कोड + झंडा"</string>
     <string name="feature_copy_comment" formatted="false">"केवल टेक्स्ट कॉपी करें"</string>
     <string name="feature_video_translation" formatted="false">"सबटाइटल और अनुवाद मेन्यू"</string>
     <string name="feature_video_translation_summary" formatted="false">"देर तक दबाने वाले मेन्यू में विकल्प दिखाएँ"</string>

@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Rejesha uchezaji wa sauti iliyozuiwa kwa leseni au eneo"</string>
     <string name="feature_author_region" formatted="false">"Onyesha eneo la mtayarishi"</string>
     <string name="feature_author_region_summary" formatted="false">"Onyesha bendera na msimbo wa nchi au eneo kando ya jina la mtayarishi"</string>
-    <string name="author_region_display_mode">Mwonekano wa eneo la mtayarishaji</string>
-    <string name="author_region_only_flag">Bendera pekee</string>
-    <string name="author_region_code_flag">Msimbo + bendera</string>
+    <string name="author_region_display_mode" formatted="false">"Mwonekano wa eneo la mtayarishaji"</string>
+    <string name="author_region_only_flag" formatted="false">"Bendera pekee"</string>
+    <string name="author_region_code_flag" formatted="false">"Msimbo + bendera"</string>
     <string name="feature_copy_comment" formatted="false">"Nakili maandishi tu"</string>
     <string name="feature_video_translation" formatted="false">"Menyu ya manukuu na tafsiri"</string>
     <string name="feature_video_translation_summary" formatted="false">"Onyesha chaguo kwenye menyu ya kubonyeza kwa muda mrefu"</string>

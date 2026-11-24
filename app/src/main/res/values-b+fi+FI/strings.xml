@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Palauta lisenssin tai alueen rajoittama äänentoisto"</string>
     <string name="feature_author_region" formatted="false">"Näytä tekijän alue"</string>
     <string name="feature_author_region_summary" formatted="false">"Näytä maan tai alueen lippu ja tunnus tekijän nimen vieressä"</string>
-    <string name="author_region_display_mode">Tekijän alueen näyttö</string>
-    <string name="author_region_only_flag">Vain lippu</string>
-    <string name="author_region_code_flag">Koodi + lippu</string>
+    <string name="author_region_display_mode" formatted="false">"Tekijän alueen näyttö"</string>
+    <string name="author_region_only_flag" formatted="false">"Vain lippu"</string>
+    <string name="author_region_code_flag" formatted="false">"Koodi + lippu"</string>
     <string name="feature_copy_comment" formatted="false">"Kopioi vain teksti"</string>
     <string name="feature_video_translation" formatted="false">"Tekstitys- ja käännösvalikko"</string>
     <string name="feature_video_translation_summary" formatted="false">"Näytä kohta pitkän painalluksen valikossa"</string>

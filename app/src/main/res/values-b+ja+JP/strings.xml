@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"著作権や地域による制限を解除して音声を再生します"</string>
     <string name="feature_author_region" formatted="false">"投稿者の地域を表示"</string>
     <string name="feature_author_region_summary" formatted="false">"投稿者名の横に国・地域の旗とコードを表示します"</string>
-    <string name="author_region_display_mode">投稿者の地域の表示形式</string>
-    <string name="author_region_only_flag">旗のみ</string>
-    <string name="author_region_code_flag">コード + 旗</string>
+    <string name="author_region_display_mode" formatted="false">"投稿者の地域の表示形式"</string>
+    <string name="author_region_only_flag" formatted="false">"旗のみ"</string>
+    <string name="author_region_code_flag" formatted="false">"コード + 旗"</string>
     <string name="feature_copy_comment" formatted="false">"本文のみコピー"</string>
     <string name="feature_video_translation" formatted="false">"字幕と翻訳のメニュー"</string>
     <string name="feature_video_translation_summary" formatted="false">"長押しメニューに項目を表示"</string>

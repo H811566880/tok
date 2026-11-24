@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Ripristina l\'audio limitato da licenze o area geografica"</string>
     <string name="feature_author_region" formatted="false">"Mostra area dell\'autore"</string>
     <string name="feature_author_region_summary" formatted="false">"Mostra bandiera e codice del Paese o dell\'area accanto al nome dell\'autore"</string>
-    <string name="author_region_display_mode">Visualizzazione della regione del creator</string>
-    <string name="author_region_only_flag">Solo bandiera</string>
-    <string name="author_region_code_flag">Codice + bandiera</string>
+    <string name="author_region_display_mode" formatted="false">"Visualizzazione della regione del creator"</string>
+    <string name="author_region_only_flag" formatted="false">"Solo bandiera"</string>
+    <string name="author_region_code_flag" formatted="false">"Codice + bandiera"</string>
     <string name="feature_copy_comment" formatted="false">"Copia solo testo"</string>
     <string name="feature_video_translation" formatted="false">"Menu sottotitoli e traduzione"</string>
     <string name="feature_video_translation_summary" formatted="false">"Mostra la voce nel menu della pressione prolungata"</string>

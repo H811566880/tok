@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"حقوق یا خطے کی وجہ سے محدود آڈیو بحال کریں"</string>
     <string name="feature_author_region" formatted="false">"تخلیق کار کا خطہ دکھائیں"</string>
     <string name="feature_author_region_summary" formatted="false">"نام کے ساتھ ملک یا خطے کا پرچم اور کوڈ دکھائیں"</string>
-    <string name="author_region_display_mode">تخلیق کار کا علاقہ دکھائیں</string>
-    <string name="author_region_only_flag">صرف پرچم</string>
-    <string name="author_region_code_flag">کوڈ + پرچم</string>
+    <string name="author_region_display_mode" formatted="false">"تخلیق کار کا علاقہ دکھائیں"</string>
+    <string name="author_region_only_flag" formatted="false">"صرف پرچم"</string>
+    <string name="author_region_code_flag" formatted="false">"کوڈ + پرچم"</string>
     <string name="feature_copy_comment" formatted="false">"صرف متن کاپی کریں"</string>
     <string name="feature_video_translation" formatted="false">"سب ٹائٹلز اور ترجمے کا مینو"</string>
     <string name="feature_video_translation_summary" formatted="false">"دیر تک دبانے والے مینو میں اختیار دکھائیں"</string>

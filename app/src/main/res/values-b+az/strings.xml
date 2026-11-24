@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Lisenziya və ya regionla məhdudlaşdırılmış səsin oxudulmasını bərpa edir"</string>
     <string name="feature_author_region" formatted="false">"Müəllifin regionunu göstərin"</string>
     <string name="feature_author_region_summary" formatted="false">"Müəllif adının yanında ölkə və ya region bayrağını və kodunu göstərir"</string>
-    <string name="author_region_display_mode">Müəllifin bölgəsinin göstərilməsi</string>
-    <string name="author_region_only_flag">Yalnız bayraq</string>
-    <string name="author_region_code_flag">Kod + bayraq</string>
+    <string name="author_region_display_mode" formatted="false">"Müəllifin bölgəsinin göstərilməsi"</string>
+    <string name="author_region_only_flag" formatted="false">"Yalnız bayraq"</string>
+    <string name="author_region_code_flag" formatted="false">"Kod + bayraq"</string>
     <string name="feature_copy_comment" formatted="false">"Yalnız mətni kopyala"</string>
     <string name="feature_video_translation" formatted="false">"Altyazı və tərcümə menyusu"</string>
     <string name="feature_video_translation_summary" formatted="false">"Uzun basma menyusunda girişi göstər"</string>

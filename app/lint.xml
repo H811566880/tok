@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- lint 对数字开头混淆类名的 UAST 分析存在已知崩溃；此处仅降级 lint 自身错误报告，
+     业务回归以单元测试与真机验证为准。 -->
+<lint>
+    <issue id="LintError" severity="ignore" />
+</lint>

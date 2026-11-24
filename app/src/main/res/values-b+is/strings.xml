@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Endurheimta hljóðspilun sem leyfis- eða svæðistakmarkanir hindra"</string>
     <string name="feature_author_region" formatted="false">"Sýna svæði höfundar"</string>
     <string name="feature_author_region_summary" formatted="false">"Sýna fána og kóða lands eða svæðis við nafn höfundar"</string>
-    <string name="author_region_display_mode">Birting svæðis höfundar</string>
-    <string name="author_region_only_flag">Aðeins fáni</string>
-    <string name="author_region_code_flag">Kóði + fáni</string>
+    <string name="author_region_display_mode" formatted="false">"Birting svæðis höfundar"</string>
+    <string name="author_region_only_flag" formatted="false">"Aðeins fáni"</string>
+    <string name="author_region_code_flag" formatted="false">"Kóði + fáni"</string>
     <string name="feature_copy_comment" formatted="false">"Afrita aðeins texta"</string>
     <string name="feature_video_translation" formatted="false">"Valmynd texta og þýðinga"</string>
     <string name="feature_video_translation_summary" formatted="false">"Sýna valkost í valmynd við langa snertingu"</string>

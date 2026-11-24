@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Pulihkan pemutaran audio yang dibatasi lisensi atau wilayah"</string>
     <string name="feature_author_region" formatted="false">"Tampilkan wilayah kreator"</string>
     <string name="feature_author_region_summary" formatted="false">"Tampilkan bendera dan kode negara atau wilayah di samping nama kreator"</string>
-    <string name="author_region_display_mode">Tampilan wilayah kreator</string>
-    <string name="author_region_only_flag">Hanya bendera</string>
-    <string name="author_region_code_flag">Kode + bendera</string>
+    <string name="author_region_display_mode" formatted="false">"Tampilan wilayah kreator"</string>
+    <string name="author_region_only_flag" formatted="false">"Hanya bendera"</string>
+    <string name="author_region_code_flag" formatted="false">"Kode + bendera"</string>
     <string name="feature_copy_comment" formatted="false">"Salin teks saja"</string>
     <string name="feature_video_translation" formatted="false">"Menu subtitel dan terjemahan"</string>
     <string name="feature_video_translation_summary" formatted="false">"Tampilkan opsi di menu tekan lama"</string>

@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Restabilește sunetul restricționat de licențe sau regiune"</string>
     <string name="feature_author_region" formatted="false">"Arată regiunea creatorului"</string>
     <string name="feature_author_region_summary" formatted="false">"Arată steagul și codul țării sau regiunii lângă numele creatorului"</string>
-    <string name="author_region_display_mode">Afișarea regiunii creatorului</string>
-    <string name="author_region_only_flag">Doar steagul</string>
-    <string name="author_region_code_flag">Cod + steag</string>
+    <string name="author_region_display_mode" formatted="false">"Afișarea regiunii creatorului"</string>
+    <string name="author_region_only_flag" formatted="false">"Doar steagul"</string>
+    <string name="author_region_code_flag" formatted="false">"Cod + steag"</string>
     <string name="feature_copy_comment" formatted="false">"Copiază doar textul"</string>
     <string name="feature_video_translation" formatted="false">"Meniu de subtitrări și traducere"</string>
     <string name="feature_video_translation_summary" formatted="false">"Afișează opțiunea în meniul de apăsare lungă"</string>

@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"שחזור שמע שהוגבל עקב זכויות או אזור"</string>
     <string name="feature_author_region" formatted="false">"הצגת אזור היוצר"</string>
     <string name="feature_author_region_summary" formatted="false">"הצגת דגל וקוד מדינה או אזור לצד שם היוצר"</string>
-    <string name="author_region_display_mode">תצוגת אזור היוצר</string>
-    <string name="author_region_only_flag">דגל בלבד</string>
-    <string name="author_region_code_flag">קוד + דגל</string>
+    <string name="author_region_display_mode" formatted="false">"תצוגת אזור היוצר"</string>
+    <string name="author_region_only_flag" formatted="false">"דגל בלבד"</string>
+    <string name="author_region_code_flag" formatted="false">"קוד + דגל"</string>
     <string name="feature_copy_comment" formatted="false">"העתקת טקסט בלבד"</string>
     <string name="feature_video_translation" formatted="false">"תפריט כתוביות ותרגום"</string>
     <string name="feature_video_translation_summary" formatted="false">"הצגת האפשרות בתפריט הלחיצה הארוכה"</string>

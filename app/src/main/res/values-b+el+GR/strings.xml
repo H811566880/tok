@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Επαναφορά ήχου που περιορίζεται λόγω δικαιωμάτων ή περιοχής"</string>
     <string name="feature_author_region" formatted="false">"Εμφάνιση περιοχής δημιουργού"</string>
     <string name="feature_author_region_summary" formatted="false">"Εμφάνιση σημαίας και κωδικού χώρας ή περιοχής δίπλα στο όνομα"</string>
-    <string name="author_region_display_mode">Εμφάνιση περιοχής δημιουργού</string>
-    <string name="author_region_only_flag">Μόνο σημαία</string>
-    <string name="author_region_code_flag">Κωδικός + σημαία</string>
+    <string name="author_region_display_mode" formatted="false">"Εμφάνιση περιοχής δημιουργού"</string>
+    <string name="author_region_only_flag" formatted="false">"Μόνο σημαία"</string>
+    <string name="author_region_code_flag" formatted="false">"Κωδικός + σημαία"</string>
     <string name="feature_copy_comment" formatted="false">"Αντιγραφή μόνο κειμένου"</string>
     <string name="feature_video_translation" formatted="false">"Μενού υποτίτλων και μετάφρασης"</string>
     <string name="feature_video_translation_summary" formatted="false">"Εμφάνιση επιλογής στο μενού παρατεταμένου πατήματος"</string>

@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"解除版權與地區下架限制，恢復音訊播放"</string>
     <string name="feature_author_region" formatted="false">"顯示作者位置"</string>
     <string name="feature_author_region_summary" formatted="false">"在作者暱稱旁顯示國家／地區旗幟與代碼"</string>
-    <string name="author_region_display_mode">作者地區顯示方式</string>
-    <string name="author_region_only_flag">僅旗幟</string>
-    <string name="author_region_code_flag">代碼 + 旗幟</string>
+    <string name="author_region_display_mode" formatted="false">"作者地區顯示方式"</string>
+    <string name="author_region_only_flag" formatted="false">"僅旗幟"</string>
+    <string name="author_region_code_flag" formatted="false">"代碼 + 旗幟"</string>
     <string name="feature_video_publish_time" formatted="false">"顯示影片發布時間"</string>
     <string name="feature_video_publish_time_summary" formatted="false">"在影片說明下顯示精確到秒的發布時間"</string>
     <string name="video_publish_time_style" formatted="false">"發布時間樣式"</string>

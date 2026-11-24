@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Obnoví přehrávání zvuku omezeného licencí nebo oblastí"</string>
     <string name="feature_author_region" formatted="false">"Zobrazit oblast tvůrce"</string>
     <string name="feature_author_region_summary" formatted="false">"Zobrazí vlajku a kód země nebo oblasti vedle jména tvůrce"</string>
-    <string name="author_region_display_mode">Zobrazení oblasti tvůrce</string>
-    <string name="author_region_only_flag">Pouze vlajka</string>
-    <string name="author_region_code_flag">Kód + vlajka</string>
+    <string name="author_region_display_mode" formatted="false">"Zobrazení oblasti tvůrce"</string>
+    <string name="author_region_only_flag" formatted="false">"Pouze vlajka"</string>
+    <string name="author_region_code_flag" formatted="false">"Kód + vlajka"</string>
     <string name="feature_copy_comment" formatted="false">"Kopírovat jen text"</string>
     <string name="feature_video_translation" formatted="false">"Nabídka titulků a překladu"</string>
     <string name="feature_video_translation_summary" formatted="false">"Zobrazit položku v nabídce dlouhého stisknutí"</string>

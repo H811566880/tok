@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Taasta litsentsi või piirkonna tõttu piiratud heli taasesitus"</string>
     <string name="feature_author_region" formatted="false">"Näita looja piirkonda"</string>
     <string name="feature_author_region_summary" formatted="false">"Näita looja nime kõrval riigi või piirkonna lippu ja koodi"</string>
-    <string name="author_region_display_mode">Looja piirkonna kuvamine</string>
-    <string name="author_region_only_flag">Ainult lipp</string>
-    <string name="author_region_code_flag">Kood + lipp</string>
+    <string name="author_region_display_mode" formatted="false">"Looja piirkonna kuvamine"</string>
+    <string name="author_region_only_flag" formatted="false">"Ainult lipp"</string>
+    <string name="author_region_code_flag" formatted="false">"Kood + lipp"</string>
     <string name="feature_copy_comment" formatted="false">"Kopeeri ainult tekst"</string>
     <string name="feature_video_translation" formatted="false">"Subtiitrite ja tõlke menüü"</string>
     <string name="feature_video_translation_summary" formatted="false">"Kuva valik pika vajutuse menüüs"</string>

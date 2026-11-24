@@ -57,9 +57,9 @@
     <string name="feature_music_summary" formatted="false">"Återställ ljuduppspelning som begränsats av licens eller region"</string>
     <string name="feature_author_region" formatted="false">"Visa skaparens region"</string>
     <string name="feature_author_region_summary" formatted="false">"Visa landets eller regionens flagga och kod vid skaparens namn"</string>
-    <string name="author_region_display_mode">Visning av skaparens region</string>
-    <string name="author_region_only_flag">Endast flagga</string>
-    <string name="author_region_code_flag">Kod + flagga</string>
+    <string name="author_region_display_mode" formatted="false">"Visning av skaparens region"</string>
+    <string name="author_region_only_flag" formatted="false">"Endast flagga"</string>
+    <string name="author_region_code_flag" formatted="false">"Kod + flagga"</string>
     <string name="feature_copy_comment" formatted="false">"Kopiera bara text"</string>
     <string name="feature_video_translation" formatted="false">"Meny för undertexter och översättning"</string>
     <string name="feature_video_translation_summary" formatted="false">"Visa alternativet i menyn vid långt tryck"</string>
