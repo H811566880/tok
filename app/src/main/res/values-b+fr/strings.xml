@@ -316,4 +316,11 @@
     <string name="host_scan_done" formatted="false">"Compris"</string>
     <string name="video_fit_center" formatted="false">"Centré"</string>
     <string name="video_fit_smart" formatted="false">"Plein écran"</string>
+<string name="feature_video_publish_time">Show video publish time</string>
+<string name="feature_video_publish_time_summary">Show the exact publish time below the video caption</string>
+<string name="feed_corner_long_press">Feed corner shortcuts (hold top left for Toki Settings, bottom right for clean mode)</string>
+<string name="video_publish_time_color">Solid color (#RRGGBB)</string>
+<string name="video_publish_time_rainbow">Rainbow gradient</string>
+<string name="video_publish_time_size">Font size: %1$d sp</string>
+<string name="video_publish_time_style">Timestamp style</string>
 </resources>
