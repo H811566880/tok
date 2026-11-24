@@ -37,11 +37,11 @@ object RootCommandExecutor {
      */
     fun restartTikTok(context: Context): Boolean {
         val packageManager = context.packageManager
-        val supportedPackages = listOf(TokiModule.PKG_TIKTOK_GLOBAL, TokiModule.PKG_TIKTOK_TRILL)
-
-        val targetPackage = supportedPackages.firstOrNull { pkg ->
+        val supportedPackages = setOf(TokiModule.PKG_TIKTOK_GLOBAL, TokiModule.PKG_TIKTOK_TRILL)
+        val installedPackages = supportedPackages.filterTo(linkedSetOf()) { pkg ->
             packageManager.getLaunchIntentForPackage(pkg) != null
         }
+        val targetPackage = HostRestartPolicy.preferredPackage(installedPackages)
 
         if (targetPackage == null) {
             Log.e(TAG, "未在当前设备检测到已安装的 TikTok 目标应用包")

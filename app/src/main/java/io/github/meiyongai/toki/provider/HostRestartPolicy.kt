@@ -4,6 +4,10 @@ package io.github.meiyongai.toki.provider
 internal object HostRestartPolicy {
     val packages = setOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")
 
+    /** 从安装包集合选择适配目标；Trill 优先于全球版。 */
+    fun preferredPackage(installed: Set<String>): String? =
+        listOf("com.ss.android.ugc.trill", "com.zhiliaoapp.musically").firstOrNull { it in installed }
+
     /**
      * 生成仅包含已验证组件和用户编号的重启命令，不接受任意 Shell 参数。
      * @param target 已支持的软件包。

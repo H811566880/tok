@@ -169,13 +169,24 @@ object LayoutCleanupHook {
         val timerView = timer.declaredFields.single {
             View::class.java.isAssignableFrom(it.type) && !Modifier.isStatic(it.modifiers)
         }.apply { isAccessible = true }
-        val feedTimers = listOf(
+        val feedTimerNames = listOf(
             "com.bytedance.touchpoint.core.pendant.feed.FeedTimerPendantManger",
             "com.bytedance.touchpoint.core.pendant.ad.AdFeedTimerPendantManager",
             "com.bytedance.touchpoint.core.pendant.videodetail.DetailTaskEventPendantManager",
             "com.bytedance.touchpoint.core.pendant.ad.ADTaskEventPendantManager",
             "com.bytedance.touchpoint.core.pendant.ad.ADNewStarTimerPendantManager"
-        ).map(loader::loadClass)
+        )
+        val feedTimers = feedTimerNames.mapNotNull { name ->
+            try {
+                loader.loadClass(name)
+            } catch (_: ClassNotFoundException) {
+                HookRuntime.event(FEATURE, "宿主未提供可选计时挂件：$name")
+                null
+            } catch (_: LinkageError) {
+                HookRuntime.event(FEATURE, "宿主计时挂件依赖不可用，已跳过：$name")
+                null
+            }
+        }
 
         val opacityGate = LayoutOpacityGate()
         opacity = opacityGate
