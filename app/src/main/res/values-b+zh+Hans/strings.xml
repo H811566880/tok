@@ -60,12 +60,12 @@
     <string name="author_region_display_mode">作者地区显示方式</string>
     <string name="author_region_only_flag">仅旗帜</string>
     <string name="author_region_code_flag">代码 + 旗帜</string>
-    <string name="feature_video_publish_time">显示视频发布时间</string>
-    <string name="feature_video_publish_time_summary">在视频文案下显示精确到秒的发布时间</string>
-    <string name="video_publish_time_style">发布时间样式</string>
-    <string name="video_publish_time_rainbow">彩虹渐变</string>
-    <string name="video_publish_time_color">纯色（#RRGGBB）</string>
-    <string name="video_publish_time_size">字号：%1$d sp</string>
+    <string name="feature_video_publish_time" formatted="false">"显示视频发布时间"</string>
+    <string name="feature_video_publish_time_summary" formatted="false">"在视频文案下显示精确到秒的发布时间"</string>
+    <string name="video_publish_time_style" formatted="false">"发布时间样式"</string>
+    <string name="video_publish_time_rainbow" formatted="false">"彩虹渐变"</string>
+    <string name="video_publish_time_color" formatted="false">"纯色（#RRGGBB）"</string>
+    <string name="video_publish_time_size" formatted="false">"字号：%1$d sp"</string>
     <string name="feature_copy_comment" formatted="false">"复制评论仅复制正文"</string>
     <string name="feature_video_translation" formatted="false">"字幕和翻译入口"</string>
     <string name="feature_video_translation_summary" formatted="false">"解锁长按菜单中的“字幕和翻译”入口"</string>
@@ -322,5 +322,5 @@
     <string name="host_scan_done" formatted="false">"知道了"</string>
     <string name="video_fit_center" formatted="false">"居中"</string>
     <string name="video_fit_smart" formatted="false">"全屏沉浸"</string>
-    <string name="feed_corner_long_press">视频角落长按快捷操作（左上打开 Toki 设置，右下切换净屏）</string>
+    <string name="feed_corner_long_press" formatted="false">"视频角落长按快捷操作（左上打开 Toki 设置，右下切换净屏）"</string>
 </resources>
