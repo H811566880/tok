@@ -43,7 +43,6 @@ object AutoCleanModeHook {
         var binding: CleanSceneBinding? = null
         val controls = WeakHashMap<View, Unit>()
         var reported = ""
-        var manualClean: Boolean? = null
     }
     /** @param page 卡片所属页面。 */
     private class Component(val page: Page, val binding: CleanSceneBinding) { val owner get() = binding.owner }
@@ -78,14 +77,10 @@ object AutoCleanModeHook {
      * Callers: commit。
      */
     private fun resolve(fragment: Any?): Boolean {
-        if (fragment == null) return configuration?.boolean(KEY_CLEAN_MODE_ON_PLAY) == true
+        if (fragment == null) return true
         shells[fragment]?.let { return resolve(it.current()) }
-        pages[fragment]?.let {
-            return it.manualClean?.let { manual -> manual && it.state.visible && it.state.selected }
-                ?: (configuration?.boolean(KEY_CLEAN_MODE_ON_PLAY) == true && it.state.hidesControls)
-        }
-        return configuration?.boolean(KEY_CLEAN_MODE_ON_PLAY) == true &&
-            (mainFragment.isInstance(fragment) || feedFragment.isInstance(fragment))
+        pages[fragment]?.let { return it.state.hidesControls }
+        return mainFragment.isInstance(fragment) || feedFragment.isInstance(fragment)
     }
 
     /**
@@ -99,11 +94,10 @@ object AutoCleanModeHook {
         val enabled = configuration?.boolean(KEY_CLEAN_MODE_ON_PLAY) == true
         for (page in pages.values) {
             page.state.enabled = enabled
-            page.owner.clean = page.manualClean?.let { it && page.state.visible && page.state.selected }
-                ?: page.state.shouldClean
+            page.owner.clean = page.state.shouldClean
         }
         for (component in components.values) component.owner.clean = component.page.owner.clean
-        for (shell in shells.values) shell.binding.owner.clean = resolve(shell.current())
+        for (shell in shells.values) shell.binding.owner.clean = enabled && resolve(shell.current())
         views.refresh()
         for (page in pages.values) {
             val snapshot = "phase=${page.state.phase} visible=${page.state.visible} clean=${page.owner.clean}"
@@ -128,7 +122,6 @@ object AutoCleanModeHook {
         val cell = currentHolder.invoke(panel) ?: return null
         if (!videoCell.isInstance(cell)) {
             page.state.clear()
-            page.manualClean = null
             page.cell.clear()
             return null
         }
@@ -431,29 +424,12 @@ object AutoCleanModeHook {
                 chain.proceed()
             }
         }
-        runCatching {
-            val recommended = classLoader.loadClass("com.ss.android.ugc.aweme.feed.panel.RecommendFeedFragmentPanel")
-            FeedCornerGesture.install(module, classLoader, videoCell,
-                enabled = { configuration?.boolean(FeedCornerGesture.KEY) == true },
-                eligible = { cell ->
-                    val page = pages[cellFragment.get(cell)]
-                    page != null && page.state.visible && page.state.selected && page.cell.get() === cell &&
-                        recommended.isInstance(page.list.get()) && isCurrent(page, cell)
-                },
-                toggle = { cell ->
-                    pages[cellFragment.get(cell)]?.let { page ->
-                        page.manualClean = !page.owner.clean
-                        commit("feedCorner")
-                    }
-                })
-        }.onFailure { HookRuntime.event("TokiAutoClean", "Feed corner shortcut unavailable: ${it.javaClass.simpleName}") }
         HookRuntime.subscribe("AutoCleanModeHook", ::configurationChanged)
     }
 
     /** 已验证的配置事件负责显示状态；绘制提交不再重新读取可能失效的存储。 */
     private fun configurationChanged(snapshot: ConfigSnapshot?) {
         configuration = snapshot
-        if (snapshot?.boolean(FeedCornerGesture.KEY) != true) pages.values.forEach { it.manualClean = null }
         if (snapshot == null) {
             commit("configurationUnavailable")
             pages.values.forEach { it.binding?.setActive(false) }
@@ -464,7 +440,7 @@ object AutoCleanModeHook {
             shells.values.forEach { it.binding.setActive(true) }
             components.values.forEach { it.binding.setActive(true) }
             commit("configuration")
-            HookRuntime.appliedConfiguration("AutoCleanModeHook", snapshot, snapshot.boolean(KEY_CLEAN_MODE_ON_PLAY) || snapshot.boolean(FeedCornerGesture.KEY))
+            HookRuntime.appliedConfiguration("AutoCleanModeHook", snapshot, snapshot.boolean(KEY_CLEAN_MODE_ON_PLAY))
         }
     }
 

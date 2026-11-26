@@ -66,7 +66,6 @@ import io.github.meiyongai.toki.R
 import java.util.Locale
 import io.github.meiyongai.toki.hook.AuthorLocationHook
 import io.github.meiyongai.toki.hook.AutoCleanModeHook
-import io.github.meiyongai.toki.hook.FeedCornerGesture
 import io.github.meiyongai.toki.hook.AutoScrollHook
 import io.github.meiyongai.toki.hook.CommentCopyHook
 import io.github.meiyongai.toki.hook.DownloadHook
@@ -208,9 +207,6 @@ fun DashboardScreen(
     }
 
     // 10. 播放时自动清屏与保留进度条状态
-    var feedCornerLongPress by remember {
-        mutableStateOf(ConfigClient.getBoolean(context, FeedCornerGesture.KEY))
-    }
     var isCleanModeOnPlayEnabled by remember {
         mutableStateOf(ConfigClient.getBoolean(context, AutoCleanModeHook.KEY_CLEAN_MODE_ON_PLAY))
     }
@@ -504,11 +500,6 @@ fun DashboardScreen(
             CleanModeCard(
                 shape = getGroupedShape(2, 7),
                 cleanModeEnabled = isCleanModeOnPlayEnabled,
-                cornerGestureEnabled = feedCornerLongPress,
-                onCornerGestureChange = { state ->
-                    feedCornerLongPress = state
-                    ConfigClient.putBoolean(context, FeedCornerGesture.KEY, state)
-                },
                 onCleanModeChange = { state ->
                     isCleanModeOnPlayEnabled = state
                     ConfigClient.putBoolean(context, AutoCleanModeHook.KEY_CLEAN_MODE_ON_PLAY, state)
@@ -615,12 +606,6 @@ fun DashboardScreen(
                     ConfigClient.putBoolean(context, AuthorLocationHook.KEY_SHOW_AUTHOR_LOCATION, state)
                 }
             )
-
-            if (isAuthorLocationEnabled) {
-                AuthorLocationDisplayModeSetting()
-            }
-
-            VideoPublishTimeSettings()
 
             SwitchPreferenceItem(
                 shape = getGroupedShape(4, 8),
@@ -1461,8 +1446,6 @@ private fun PlaybackSpeedCard(
 private fun CleanModeCard(
     shape: Shape,
     cleanModeEnabled: Boolean,
-    cornerGestureEnabled: Boolean,
-    onCornerGestureChange: (Boolean) -> Unit,
     onCleanModeChange: (Boolean) -> Unit,
     showProgressBar: Boolean,
     onShowProgressBarChange: (Boolean) -> Unit
@@ -1480,16 +1463,7 @@ private fun CleanModeCard(
                 onCheckedChange = onCleanModeChange
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
-            HorizontalDivider()
-            Spacer(modifier = Modifier.height(8.dp))
-            CompactPreferenceSwitch(
-                title = strings.getString(R.string.feed_corner_long_press),
-                checked = cornerGestureEnabled,
-                onCheckedChange = onCornerGestureChange
-            )
-
-            AnimatedVisibility(visible = cleanModeEnabled || cornerGestureEnabled) {
+            AnimatedVisibility(visible = cleanModeEnabled) {
                 Column {
                     Spacer(modifier = Modifier.height(8.dp))
                     HorizontalDivider()

@@ -27,7 +27,6 @@ internal object HookStatusCatalog {
         HookFeatureDefinition("BackgroundAudioHook", R.string.feature_background_audio),
         HookFeatureDefinition("CommentCopyHook", R.string.status_feature_comment_copy),
         HookFeatureDefinition("AuthorLocationHook", R.string.status_feature_author),
-        HookFeatureDefinition("VideoPublishTimeHook", R.string.feature_video_publish_time),
         HookFeatureDefinition("DownloadHook", R.string.status_feature_download),
         HookFeatureDefinition("MusicUnlockHook", R.string.status_feature_music),
         HookFeatureDefinition("SimHook", R.string.status_feature_sim),

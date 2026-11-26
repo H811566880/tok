@@ -57,9 +57,6 @@
     <string name="feature_music_summary" formatted="false">"লাইসেন্স বা অঞ্চলগত কারণে সীমাবদ্ধ অডিওর প্লেব্যাক ফিরিয়ে আনে"</string>
     <string name="feature_author_region" formatted="false">"নির্মাতার অঞ্চল দেখান"</string>
     <string name="feature_author_region_summary" formatted="false">"নির্মাতার নামের পাশে দেশ বা অঞ্চলের পতাকা ও কোড দেখান"</string>
-    <string name="author_region_display_mode" formatted="false">"নির্মাতার অঞ্চল প্রদর্শন"</string>
-    <string name="author_region_only_flag" formatted="false">"শুধু পতাকা"</string>
-    <string name="author_region_code_flag" formatted="false">"কোড + পতাকা"</string>
     <string name="feature_copy_comment" formatted="false">"শুধু লেখা কপি করুন"</string>
     <string name="feature_video_translation" formatted="false">"সাবটাইটেল ও অনুবাদ মেনু"</string>
     <string name="feature_video_translation_summary" formatted="false">"দীর্ঘক্ষণ চেপে ধরার মেনুতে বিকল্পটি দেখান"</string>
@@ -316,11 +313,4 @@
     <string name="host_scan_done" formatted="false">"বুঝেছি"</string>
     <string name="video_fit_center" formatted="false">"মাঝখানে"</string>
     <string name="video_fit_smart" formatted="false">"পূর্ণ পর্দা"</string>
-<string name="feature_video_publish_time" formatted="false">"Show video publish time"</string>
-<string name="feature_video_publish_time_summary" formatted="false">"Show the exact publish time below the video caption"</string>
-<string name="feed_corner_long_press" formatted="false">"Feed corner shortcuts (hold top left for Toki Settings, bottom right for clean mode)"</string>
-<string name="video_publish_time_color" formatted="false">"Solid color (#RRGGBB)"</string>
-<string name="video_publish_time_rainbow" formatted="false">"Rainbow gradient"</string>
-<string name="video_publish_time_size" formatted="false">"Font size: %1$d sp"</string>
-<string name="video_publish_time_style" formatted="false">"Timestamp style"</string>
 </resources>

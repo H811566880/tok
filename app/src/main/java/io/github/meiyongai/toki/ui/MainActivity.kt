@@ -244,7 +244,7 @@ fun MainAppScreen() {
                         label = "SettingsPageTransition"
                     ) { pageIndex ->
                         val title = when (pageIndex) {
-                            0 -> "tok"
+                            0 -> "Toki"
                             2 -> strings.getString(R.string.page_hook_status)
                             3 -> strings.getString(R.string.language_title)
                             else -> strings.getString(R.string.page_features)

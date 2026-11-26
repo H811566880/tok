@@ -101,22 +101,6 @@ class ConfigStoreTest {
         assertEquals("2.0", host.snapshot().string("fixed_speed_value"))
     }
 
-    /** 旧版遗留未知键或损坏值时逐项迁移，合法开关保留且不阻断设置应用启动。 */
-    @Test fun managerMigratesUnknownLegacyKeysWithoutLosingValidSettings() {
-        val local = preferences()
-        local.edit().putBoolean("feed_remove_ads", true)
-            .putString("obsolete_v13_setting", "legacy")
-            .putString("video_publish_time_size", "999")
-            .putLong(ConfigStore.REVISION, 8).commit()
-        val store = ConfigStore({}, {})
-        store.attachLocal(local)
-        assertTrue(store.isReady)
-        assertTrue(store.snapshot().boolean("feed_remove_ads"))
-        assertNull(store.snapshot().string("obsolete_v13_setting"))
-        assertTrue(local.getLong(ConfigStore.REVISION, -1) >= 8)
-        assertFalse(local.all.containsKey("obsolete_v13_setting"))
-    }
-
     /** 空白安装显式发布默认配置，不生成任何开启的功能。@return Unit。Callers: JUnit。 */
     @Test fun freshInstallPublishesAnExplicitDefaultSnapshot() {
         val manager = ConfigStore({}, { throw AssertionError(it) })

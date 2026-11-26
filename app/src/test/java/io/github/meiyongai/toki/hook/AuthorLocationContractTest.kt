@@ -1,7 +1,5 @@
 package io.github.meiyongai.toki.hook
 
-import io.github.meiyongai.toki.model.AuthorLocationDisplayMode
-import io.github.meiyongai.toki.provider.ConfigSchema
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -43,43 +41,5 @@ class AuthorLocationContractTest {
         assertEquals("[🇺🇸US] $name", formatted)
         assertEquals(formatted, AuthorLocationHook.formatAuthorWithLocation(formatted, "US"))
         assertEquals("[🌐Unknown] $name", AuthorLocationHook.formatAuthorWithLocation(name, "Unknown"))
-    }
-
-    @Test fun flagOnlyNormalizesRegionAndAvoidsDuplicatePrefix() {
-        val mode = AuthorLocationDisplayMode.ONLY_FLAG
-        val formatted = AuthorLocationHook.formatAuthorWithLocation("Creator", " jp ", mode)
-        assertEquals("[🇯🇵] Creator", formatted)
-        assertEquals(formatted, AuthorLocationHook.formatAuthorWithLocation(formatted, "JP", mode))
-    }
-
-    @Test fun invalidRegionUsesGlobeAndBlankRegionLeavesNameAlone() {
-        val name = "Creator"
-        for (region in listOf("Unknown", "U1", "USA", "éé")) {
-            assertEquals("🌐", AuthorLocationHook.flagFor(region))
-            assertEquals("[🌐] $name", AuthorLocationHook.formatAuthorWithLocation(
-                name, region, AuthorLocationDisplayMode.ONLY_FLAG
-            ))
-        }
-        for (mode in AuthorLocationDisplayMode.entries) {
-            assertEquals(name, AuthorLocationHook.formatAuthorWithLocation(name, "", mode))
-            assertEquals(name, AuthorLocationHook.formatAuthorWithLocation(name, " \t", mode))
-        }
-        assertEquals("[🌐U1] $name", AuthorLocationHook.formatAuthorWithLocation(name, " u1 "))
-    }
-
-    @Test fun configAcceptsBothModesAndDefaultsToCodeAndFlag() {
-        val key = AuthorLocationDisplayMode.KEY
-        assertTrue(key in ConfigSchema.keys)
-        assertFalse(key in ConfigSchema.booleanDefaults)
-        for (mode in AuthorLocationDisplayMode.entries) {
-            val values = mapOf(key to mode.name)
-            assertEquals(values, ConfigSchema.validate(values))
-            assertEquals(mode, AuthorLocationDisplayMode.fromStored(mode.name))
-        }
-        assertThrows(IllegalArgumentException::class.java) {
-            ConfigSchema.validate(mapOf(key to "invalid"))
-        }
-        assertEquals(AuthorLocationDisplayMode.CODE_FLAG, AuthorLocationDisplayMode.fromStored(null))
-        assertEquals(AuthorLocationDisplayMode.CODE_FLAG, AuthorLocationDisplayMode.fromStored("invalid"))
     }
 }

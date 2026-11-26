@@ -16,15 +16,14 @@ internal object VideoFillGeometry {
      * @param videoHeight 视频原始高度。
      * @param width 视口宽度。
      * @param height 视口高度。
-     * @param allowCrop 是否允许有限裁切。
      * @return 等比例显示尺寸；未测量或无效尺寸返回 null，不改变宿主结果。
-     * Callers: ImmersiveVideoSurface.fit；VideoFillGeometryTest。
+     * Callers: SmartVideoLayout.replace；VideoFillGeometryTest。
      */
-    fun calculate(videoWidth: Int, videoHeight: Int, width: Int, height: Int, allowCrop: Boolean = true): Size? {
+    fun calculate(videoWidth: Int, videoHeight: Int, width: Int, height: Int): Size? {
         if (minOf(videoWidth, videoHeight, width, height) <= 0) return null
         val x = width.toDouble() / videoWidth
         val y = height.toDouble() / videoHeight
-        val cover = allowCrop && videoHeight > videoWidth && height > width && min(x, y) / max(x, y) >= 0.75
+        val cover = videoHeight > videoWidth && height > width && min(x, y) / max(x, y) >= 0.75
         val scale = if (cover) max(x, y) else min(x, y)
         val w = videoWidth * scale
         val h = videoHeight * scale

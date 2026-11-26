@@ -12,11 +12,6 @@ class VideoFillGeometryTest {
         assertEquals(1080.0 / 1920, value.width.toDouble() / value.height, 0.001)
         assertTrue(1080.0 * 2356 / (value.width.toDouble() * value.height) >= 0.749)
     }
-    @Test fun centeredModePreservesTheWholePortraitFrame() {
-        val centered = checkNotNull(VideoFillGeometry.calculate(1080, 1920, 1080, 2356, allowCrop = false))
-        assertEquals(VideoFillGeometry.Size(1080, 1920, cropped = false, fitHeight = false), centered)
-    }
-
     /** 无参数。验证横屏、方形、过长视频和旋转后视口不被裁切。返回 Unit。Callers: JUnit。 */
     @Test fun unsuitableRatiosRemainComplete() {
         for ((vw, vh, w, h) in listOf(listOf(1920, 1080, 1080, 2356), listOf(1000, 1000, 1080, 2356),

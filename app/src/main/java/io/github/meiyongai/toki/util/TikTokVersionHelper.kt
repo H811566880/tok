@@ -26,17 +26,18 @@ data class TikTokInstallStatus(
  */
 object TikTokVersionHelper {
 
-    // 优先探测当前项目目标 Trill 版；若两版共存，首页状态应与适配目标一致。
+    /**
+     * 目标应用可能采用的包名清单（优先探测主流国际版）。
+     */
     private val CANDIDATE_PACKAGES = listOf(
-        "com.ss.android.ugc.trill",
-        "com.zhiliaoapp.musically"
+        "com.zhiliaoapp.musically",
+        "com.ss.android.ugc.trill"
     )
 
     /**
      * 当前模块适配验证支持的稳定 TikTok 版本清单。
      */
     val SUPPORTED_VERSIONS: List<String> = listOf(
-        "v47.8.3",
         "v47.1.4",
         "v47.0.3",
         "v46.8.3"

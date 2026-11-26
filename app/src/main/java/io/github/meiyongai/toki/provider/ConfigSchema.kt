@@ -1,8 +1,5 @@
 package io.github.meiyongai.toki.provider
 
-import io.github.meiyongai.toki.model.AuthorLocationDisplayMode
-import io.github.meiyongai.toki.model.VideoPublishTime
-
 /** 功能开关、默认值与配置文件校验的共同定义，不包含诊断或宿主缓存。 */
 object ConfigSchema {
     val publicMediaDirectories = setOf("DCIM", "Movies", "Pictures", "Music", "Download",
@@ -19,12 +16,10 @@ object ConfigSchema {
         "BackgroundAudioHook" to listOf("background_audio_unlock"),
         "CommentCopyHook" to listOf("copy_comment_text_only"),
         "AuthorLocationHook" to listOf("show_author_location"),
-        "VideoPublishTimeHook" to listOf(VideoPublishTime.ENABLED),
         "ProgressBarHook" to listOf("always_show_progress_bar", "clean_mode_show_progress_bar"),
-        "AutoCleanModeHook" to listOf("clean_mode_on_play", "feed_corner_long_press"),
-        "LayoutCleanupHook" to io.github.meiyongai.toki.model.LayoutElement.entries.flatMap {
-            listOf(it.key, it.opacityEnabledKey)
-        } + io.github.meiyongai.toki.model.LayoutGroup.entries.map { it.opacityEnabledKey },
+        "AutoCleanModeHook" to listOf("clean_mode_on_play"),
+        "LayoutCleanupHook" to io.github.meiyongai.toki.model.LayoutElement.entries.map { it.key } +
+            io.github.meiyongai.toki.model.LayoutGroup.entries.map { it.opacityEnabledKey },
         "ImmersiveFullScreenHook" to listOf("immersive_full_screen"),
         "AutoScrollHook" to listOf("auto_scroll_unlock"),
         "DownloadHook" to listOf("download_force_no_watermark", "download_path_enabled"),
@@ -39,14 +34,12 @@ object ConfigSchema {
     val booleanDefaults: Map<String, Boolean> = featureSwitches.values.flatten().associateWith { false } +
         listOf("language_follow_region", "timezone_follow_region", "gps_follow_region").associateWith { true }
     private val rangePrefixes = listOf("feed_filter_views", "feed_filter_likes", "feed_filter_duration")
-    private val layoutOpacityKeys = (io.github.meiyongai.toki.model.LayoutGroup.entries.map { it.opacityKey } +
-        io.github.meiyongai.toki.model.LayoutElement.entries.map { it.opacityKey }).toSet()
     private val stringKeys = setOf("target_region", "sim_operator_code", "sim_operator_name",
         "custom_language", "custom_timezone", "custom_latitude", "custom_longitude",
         "fixed_speed_value", "speed_expand_list", "download_video_path", "download_image_path",
         "video_duration_alert_threshold", "feed_filter_keywords_json", "video_fit_mode") +
-        setOf(AuthorLocationDisplayMode.KEY, VideoPublishTime.COLOR, VideoPublishTime.SIZE) +
-        rangePrefixes.flatMap { listOf("${it}_min", "${it}_max") } + layoutOpacityKeys
+        rangePrefixes.flatMap { listOf("${it}_min", "${it}_max") } +
+        io.github.meiyongai.toki.model.LayoutGroup.entries.map { it.opacityKey }
     val keys: Set<String> = booleanDefaults.keys + stringKeys
 
     /**
@@ -71,16 +64,11 @@ object ConfigSchema {
                 continue
             }
             require(value is String) { "$key 必须为字符串" }
-            if (key in layoutOpacityKeys) {
+            if (io.github.meiyongai.toki.model.LayoutGroup.entries.any { it.opacityKey == key }) {
                 require(value.toIntOrNull() in 0..100) { "$key 必须为 0 至 100 的整数" }
             }
             require(value.length <= if (key == "feed_filter_keywords_json") 131072 else 4096) { "$key 内容过长" }
             when (key) {
-                AuthorLocationDisplayMode.KEY -> require(AuthorLocationDisplayMode.entries.any { it.name == value }) {
-                    "作者地区显示方式无效"
-                }
-                VideoPublishTime.COLOR -> require(value == VideoPublishTime.RAINBOW || VideoPublishTime.isSolidColor(value))
-                VideoPublishTime.SIZE -> require(value.toIntOrNull() in VideoPublishTime.sizes)
                 "video_fit_mode" -> require(value in setOf("center", "smart")) { "视频显示模式无效" }
                 "target_region" -> require(value.matches(Regex("[A-Za-z]{2}"))) { "国家代码必须为两个英文字母" }
                 "sim_operator_code" -> require(value.matches(Regex("[0-9]{5,6}"))) { "运营商代码必须为五至六位数字" }

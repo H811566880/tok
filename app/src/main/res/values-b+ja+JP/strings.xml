@@ -57,9 +57,6 @@
     <string name="feature_music_summary" formatted="false">"著作権や地域による制限を解除して音声を再生します"</string>
     <string name="feature_author_region" formatted="false">"投稿者の地域を表示"</string>
     <string name="feature_author_region_summary" formatted="false">"投稿者名の横に国・地域の旗とコードを表示します"</string>
-    <string name="author_region_display_mode" formatted="false">"投稿者の地域の表示形式"</string>
-    <string name="author_region_only_flag" formatted="false">"旗のみ"</string>
-    <string name="author_region_code_flag" formatted="false">"コード + 旗"</string>
     <string name="feature_copy_comment" formatted="false">"本文のみコピー"</string>
     <string name="feature_video_translation" formatted="false">"字幕と翻訳のメニュー"</string>
     <string name="feature_video_translation_summary" formatted="false">"長押しメニューに項目を表示"</string>
@@ -316,11 +313,4 @@
     <string name="host_scan_done" formatted="false">"わかりました"</string>
     <string name="video_fit_center" formatted="false">"中央表示"</string>
     <string name="video_fit_smart" formatted="false">"全画面表示"</string>
-<string name="feature_video_publish_time" formatted="false">"Show video publish time"</string>
-<string name="feature_video_publish_time_summary" formatted="false">"Show the exact publish time below the video caption"</string>
-<string name="feed_corner_long_press" formatted="false">"Feed corner shortcuts (hold top left for Toki Settings, bottom right for clean mode)"</string>
-<string name="video_publish_time_color" formatted="false">"Solid color (#RRGGBB)"</string>
-<string name="video_publish_time_rainbow" formatted="false">"Rainbow gradient"</string>
-<string name="video_publish_time_size" formatted="false">"Font size: %1$d sp"</string>
-<string name="video_publish_time_style" formatted="false">"Timestamp style"</string>
 </resources>

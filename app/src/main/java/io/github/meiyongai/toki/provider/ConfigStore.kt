@@ -30,7 +30,7 @@ internal class ConfigStore(
     }
 
     /**
-     * 连接管理端私有配置；旧版本未知或损坏的单项只丢弃该项，不阻断应用启动。
+     * 连接管理端私有配置，保留已有键值和版本。
      * @param preferences Toki 私有 SharedPreferences。
      * @return Unit。
      * Callers: ConfigClient.init、ConfigStoreTest。
@@ -38,29 +38,7 @@ internal class ConfigStore(
     @Synchronized fun attachLocal(preferences: SharedPreferences) {
         check(!host && local == null) { "配置来源已确定" }
         local = preferences
-        val original = preferences.all
-        val values = try {
-            accept(original, requireProtocol = false)
-        } catch (_: Exception) {
-            val (clean, rejected) = ConfigArchive.sanitizeLegacy(original)
-            val oldRevision = (original[REVISION] as? Long)?.takeIf { it >= 0 } ?: 0L
-            val oldImport = (original[IMPORT_REVISION] as? Long)?.takeIf { it in 0..oldRevision } ?: 0L
-            val recovered = clean + mapOf(REVISION to oldRevision, IMPORT_REVISION to oldImport) +
-                ((original[PROTOCOL] as? Int)?.let { mapOf(PROTOCOL to it) } ?: emptyMap())
-            val editor = preferences.edit().clear()
-            recovered.forEach { (key, value) -> when (value) {
-                is Boolean -> editor.putBoolean(key, value)
-                is String -> editor.putString(key, value)
-                is Int -> editor.putInt(key, value)
-                is Long -> editor.putLong(key, value)
-            } }
-            if (!editor.commit()) failed(IllegalStateException("旧配置清洗结果未能持久化"))
-            if (rejected.isNotEmpty()) failed(IllegalArgumentException(
-                "旧配置已清理无效项目：${rejected.joinToString()}"
-            ))
-            accept(recovered, requireProtocol = false)
-        }
-        if (values) changed()
+        if (accept(preferences.all, requireProtocol = false)) changed()
     }
 
     /**

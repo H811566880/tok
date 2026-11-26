@@ -57,9 +57,6 @@
     <string name="feature_music_summary" formatted="false">"Obnoví přehrávání zvuku omezeného licencí nebo oblastí"</string>
     <string name="feature_author_region" formatted="false">"Zobrazit oblast tvůrce"</string>
     <string name="feature_author_region_summary" formatted="false">"Zobrazí vlajku a kód země nebo oblasti vedle jména tvůrce"</string>
-    <string name="author_region_display_mode" formatted="false">"Zobrazení oblasti tvůrce"</string>
-    <string name="author_region_only_flag" formatted="false">"Pouze vlajka"</string>
-    <string name="author_region_code_flag" formatted="false">"Kód + vlajka"</string>
     <string name="feature_copy_comment" formatted="false">"Kopírovat jen text"</string>
     <string name="feature_video_translation" formatted="false">"Nabídka titulků a překladu"</string>
     <string name="feature_video_translation_summary" formatted="false">"Zobrazit položku v nabídce dlouhého stisknutí"</string>
@@ -316,11 +313,4 @@
     <string name="host_scan_done" formatted="false">"Rozumím"</string>
     <string name="video_fit_center" formatted="false">"Na střed"</string>
     <string name="video_fit_smart" formatted="false">"Celá obrazovka"</string>
-<string name="feature_video_publish_time" formatted="false">"Show video publish time"</string>
-<string name="feature_video_publish_time_summary" formatted="false">"Show the exact publish time below the video caption"</string>
-<string name="feed_corner_long_press" formatted="false">"Feed corner shortcuts (hold top left for Toki Settings, bottom right for clean mode)"</string>
-<string name="video_publish_time_color" formatted="false">"Solid color (#RRGGBB)"</string>
-<string name="video_publish_time_rainbow" formatted="false">"Rainbow gradient"</string>
-<string name="video_publish_time_size" formatted="false">"Font size: %1$d sp"</string>
-<string name="video_publish_time_style" formatted="false">"Timestamp style"</string>
 </resources>

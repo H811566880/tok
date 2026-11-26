@@ -2,7 +2,6 @@ package io.github.meiyongai.toki.hook
 
 import android.content.Context
 import android.util.Log
-import io.github.meiyongai.toki.model.AuthorLocationDisplayMode
 import io.github.meiyongai.toki.provider.ConfigClient
 import io.github.libxposed.api.XposedModule
 import java.util.Locale
@@ -100,14 +99,7 @@ object AuthorLocationHook {
      * Callers:
      *     - `io.github.meiyongai.toki.hook.AuthorLocationHook.init`: 拦截昵称生成时调用。
      */
-    fun formatAuthorWithLocation(originalText: String, region: String): String =
-        formatAuthorWithLocation(originalText, region, AuthorLocationDisplayMode.CODE_FLAG)
-
-    internal fun formatAuthorWithLocation(
-        originalText: String,
-        region: String,
-        mode: AuthorLocationDisplayMode
-    ): String {
+    fun formatAuthorWithLocation(originalText: String, region: String): String {
         val trimmedRegion = region.trim()
         if (trimmedRegion.isEmpty()) {
             return originalText
@@ -118,10 +110,7 @@ object AuthorLocationHook {
             trimmedRegion
         }
         val flag = flagFor(upperRegion)
-        val prefix = when (mode) {
-            AuthorLocationDisplayMode.CODE_FLAG -> "[$flag$upperRegion] "
-            AuthorLocationDisplayMode.ONLY_FLAG -> "[$flag] "
-        }
+        val prefix = "[$flag$upperRegion] "
         if (originalText.startsWith(prefix)) {
             return originalText
         }
@@ -131,7 +120,7 @@ object AuthorLocationHook {
     /**
      * 初始化挂载作者地理位置 Hook。
      *
-     * 拦截上游作者昵称计算方法，按设置添加旗帜或旗帜与代码。
+     * 拦截上游作者昵称计算方法，注入国家/地区国旗与代码前缀。
      *
      * Args:
      *     module (XposedModule): LSPosed 现代化模块注入上下文实例。
@@ -171,8 +160,7 @@ object AuthorLocationHook {
                 return@intercept result
             }
 
-            val mode = AuthorLocationDisplayMode.fromStored(ConfigClient.getString(AuthorLocationDisplayMode.KEY))
-            formatAuthorWithLocation(result, region, mode)
+            formatAuthorWithLocation(result, region)
         }
 
         Log.i(TAG, "作者位置展示入口已注册：${builderMethod.declaringClass.name}.${builderMethod.name}")

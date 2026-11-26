@@ -57,9 +57,6 @@
     <string name="feature_music_summary" formatted="false">"저작권 및 지역 제한을 해제하여 오디오 재생을 복원합니다"</string>
     <string name="feature_author_region" formatted="false">"작성자 지역 표시"</string>
     <string name="feature_author_region_summary" formatted="false">"작성자 이름 옆에 국가·지역의 국기와 코드를 표시합니다"</string>
-    <string name="author_region_display_mode" formatted="false">"크리에이터 지역 표시 방식"</string>
-    <string name="author_region_only_flag" formatted="false">"국기만"</string>
-    <string name="author_region_code_flag" formatted="false">"코드 + 국기"</string>
     <string name="feature_copy_comment" formatted="false">"댓글 본문만 복사"</string>
     <string name="feature_video_translation" formatted="false">"자막 및 번역 메뉴"</string>
     <string name="feature_video_translation_summary" formatted="false">"길게 누르기 메뉴에 항목 표시"</string>
@@ -316,11 +313,4 @@
     <string name="host_scan_done" formatted="false">"알겠어요"</string>
     <string name="video_fit_center" formatted="false">"가운데 정렬"</string>
     <string name="video_fit_smart" formatted="false">"전체 화면"</string>
-<string name="feature_video_publish_time" formatted="false">"Show video publish time"</string>
-<string name="feature_video_publish_time_summary" formatted="false">"Show the exact publish time below the video caption"</string>
-<string name="feed_corner_long_press" formatted="false">"Feed corner shortcuts (hold top left for Toki Settings, bottom right for clean mode)"</string>
-<string name="video_publish_time_color" formatted="false">"Solid color (#RRGGBB)"</string>
-<string name="video_publish_time_rainbow" formatted="false">"Rainbow gradient"</string>
-<string name="video_publish_time_size" formatted="false">"Font size: %1$d sp"</string>
-<string name="video_publish_time_style" formatted="false">"Timestamp style"</string>
 </resources>

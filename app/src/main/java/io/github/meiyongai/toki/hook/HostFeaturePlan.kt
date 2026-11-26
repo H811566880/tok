@@ -65,11 +65,10 @@ internal class HostFeaturePlan(private val startup: ConfigSnapshot?) {
 
     companion object {
         val platform = setOf("SimHook", "LocaleHook", "TimeZoneHook", "GpsHook")
-        val directHost = setOf("StatusBarHook", "VideoDurationAlertHook", "VideoPublishTimeHook")
+        val directHost = setOf("StatusBarHook", "VideoDurationAlertHook")
 
         fun enabled(feature: String, snapshot: ConfigSnapshot): Boolean = when (feature) {
-            "ProgressBarHook" -> snapshot.boolean("always_show_progress_bar") ||
-                snapshot.boolean("clean_mode_on_play") || snapshot.boolean(FeedCornerGesture.KEY)
+            "ProgressBarHook" -> snapshot.boolean("always_show_progress_bar") || snapshot.boolean("clean_mode_on_play")
             else -> ConfigSchema.featureSwitches.getValue(feature).any { snapshot.boolean(it) }
         }
 

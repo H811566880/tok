@@ -13,10 +13,6 @@ if (releaseSigningPropertiesFile.isFile) {
 val hasReleaseSigning = releaseSigningPropertiesFile.isFile
 
 android {
-    // lint 9.x UAST 对混淆类名反射代码崩溃；lintVital 非阻塞发布，回归以单元测试与真机验证为准。
-    lint {
-        checkReleaseBuilds = false
-    }
     namespace = "io.github.meiyongai.toki"
     compileSdk = 37
 
@@ -24,8 +20,8 @@ android {
         applicationId = "io.github.meiyongai.toki"
         minSdk = 28
         targetSdk = 35
-        versionCode = 18
-        versionName = "1.0.3"
+        versionCode = 16
+        versionName = "1.0.15"
     }
 
     signingConfigs {

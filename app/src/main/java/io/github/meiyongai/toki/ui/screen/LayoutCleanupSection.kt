@@ -54,11 +54,10 @@ internal fun LayoutCleanupSection() {
                 Spacer(Modifier.height(12.dp))
                 androidx.compose.runtime.key(group) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
-                        LayoutOpacityControl(selected.opacityKey, selected.opacityEnabledKey, strings.getString(selected.title))
+                        LayoutOpacityControl(selected)
                         for (element in LayoutElement.entries.filter { it.group == selected }) {
-                            val title = strings.getString(element.title)
                             CompactPreferenceSwitch(
-                                title = title,
+                                title = strings.getString(element.title),
                                 checked = values.getValue(element),
                                 onCheckedChange = { enabled ->
                                     ConfigClient.putBoolean(context, element.key, enabled)
@@ -66,7 +65,6 @@ internal fun LayoutCleanupSection() {
                                 },
                                 modifier = Modifier.padding(vertical = 4.dp)
                             )
-                            LayoutOpacityControl(element.opacityKey, element.opacityEnabledKey, title)
                         }
                     }
                 }

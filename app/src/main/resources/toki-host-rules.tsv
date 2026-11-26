@@ -9,7 +9,6 @@
 #               混淆类型归一化为 L_obfuscated_；成员名与完整签名仍严格校验。
 # 不包含来源、渠道或版本选择字段。注释与空行不参与匹配。
 COMMENT_TRANSLATION	4f5fe783e333373c0e665d7a069fbde9852e805d95546667d9b05d372fe27739	b3abb0127cf6d87423ace22fe464b9ca695e7853a41203d96a589f111006ec12	e4a8f52875cda89e4c282e0fdb2d95f4e052e95523179ecb5e2fc3befa379192	-
-COMMENT_TRANSLATION	4f5fe783e333373c0e665d7a069fbde9852e805d95546667d9b05d372fe27739	b3abb0127cf6d87423ace22fe464b9ca695e7853a41203d96a589f111006ec12	0b2e5a6a1bd73e5ffe5675ab85a0a0ab3198f6fbf968b4286382b7cb6e3a934a	-
 MUTE_INFO	1d53a090c21d6e25b20b7242cff34851c5b4d5f9fd47249a25d98984f27ece51	9b5abeb4c37f71707458be3866a4f8ea21cb21199ab1d1dd8c06951a953f2470	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	copyright=getIsCopyrightViolation()Z
 MUTE_INFO	c94bbdf4a08ed6e31dd22b751a5e0eb3a359caededd8069601af0142c9d30cfc	cc93af8eac4b301c87dcf37910b97da6727df0bfbce7c20b16827bb8c2a0c78c	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	copyright=isCopyrightViolation()Z
 DOWNLOAD_SOURCE	method-v1	(Lcom/ss/android/ugc/aweme/feed/model/Aweme;Z)V	string:tag_no_water|call:Lcom/ss/android/ugc/aweme/feed/model/Aweme;->getVideo()Lcom/ss/android/ugc/aweme/feed/model/Video;|call:Lcom/ss/android/ugc/aweme/feed/model/Video;->getDownloadNoWatermarkAddr()Lcom/ss/android/ugc/aweme/base/model/UrlModel;|call:Lcom/ss/android/ugc/aweme/feed/model/Video;->getPlayAddrH264()Lcom/ss/android/ugc/aweme/feed/model/VideoUrlModel;|call:Lcom/ss/android/ugc/aweme/base/model/UrlModel;->getUri()Ljava/lang/String;|write:Lcom/ss/android/ugc/aweme/base/model/UrlModel;|write:Ljava/lang/String;	select
@@ -23,13 +22,9 @@ FEED_ADAPTER	method-v1	(ILcom/ss/android/ugc/aweme/feed/model/Aweme;)V	call:Land
 FEED_ADAPTER	method-v1	(ILcom/ss/android/ugc/aweme/feed/model/Aweme;)V	called-by:removeInsert|invoke:INVOKE_VIRTUAL:obfuscated:(I)Lcom/ss/android/ugc/aweme/feed/model/Aweme;	remove
 FEED_ADAPTER	method-v1	()Ljava/util/List;	called-by:batch|invoke:INVOKE_VIRTUAL:obfuscated:()Ljava/util/List;	getData
 RECOMMEND_ADAPTER	method-v1	(IILjava/util/List;)V	invoke:INVOKE_INTERFACE:obfuscated:(ILjava/util/List;)V|invoke:INVOKE_VIRTUAL:Landroidx/viewpager/widget/PagerAdapter;->notifyDataSetChanged()V|call:Ljava/util/List;->isEmpty()Z	batch
-RECOMMEND_ADAPTER	method-v1	(IILjava/util/List;)V	invoke:INVOKE_STATIC:obfuscated:(Ljava/lang/Iterable;)Ljava/util/List;|invoke:INVOKE_VIRTUAL:obfuscated:()V|invoke:INVOKE_VIRTUAL:Landroidx/viewpager/widget/PagerAdapter;->notifyDataSetChanged()V|call:Ljava/util/List;->isEmpty()Z	batch
 RECOMMEND_MODEL	method-v1	(IILjava/util/List;)Ljava/util/List;	invoke:INVOKE_INTERFACE:obfuscated:(IILjava/util/List;)Ljava/util/List;|invoke:INVOKE_STATIC:obfuscated:(Ljava/lang/Iterable;)Ljava/util/List;	batch
 RECOMMEND_MODEL	method-v1	(Ljava/util/List;Z)V	invoke:INVOKE_INTERFACE:obfuscated:(Ljava/util/List;)V|invoke:INVOKE_INTERFACE:obfuscated:()I|invoke:INVOKE_STATIC:obfuscated:(Ljava/lang/Iterable;)Ljava/util/List;	update
 RECOMMEND_MODEL	method-v1	(Ljava/util/List;)V	invoke:INVOKE_INTERFACE:obfuscated:(Ljava/util/List;)V|invoke:INVOKE_INTERFACE:obfuscated:()I|invoke:INVOKE_STATIC:obfuscated:(Ljava/lang/Iterable;)Ljava/util/List;	append
-RECOMMEND_MODEL	method-v1	(IILjava/util/List;)Ljava/util/List;	invoke:INVOKE_STATIC:obfuscated:(Ljava/lang/Iterable;)Ljava/util/List;|invoke:INVOKE_VIRTUAL:obfuscated:()V	batch
-RECOMMEND_MODEL	method-v1	(Ljava/util/List;Z)V	invoke:INVOKE_STATIC:obfuscated:(Ljava/lang/Iterable;)Ljava/util/List;|invoke:INVOKE_VIRTUAL:obfuscated:()I|invoke:INVOKE_VIRTUAL:obfuscated:(Ljava/util/List;)V	update
-RECOMMEND_MODEL	method-v1	(Ljava/util/List;)V	invoke:INVOKE_STATIC:obfuscated:(Ljava/lang/Iterable;)Ljava/util/List;|invoke:INVOKE_VIRTUAL:obfuscated:()I|invoke:INVOKE_VIRTUAL:obfuscated:(Ljava/util/List;)V	append
 # speed-v1: controller calls, manager state relations, experiment-gated menu sources.
 PLAYER_CONTROLLER	speed-v1	relations	-	-
 PLAYER_MANAGER	speed-v1	relations	-	-

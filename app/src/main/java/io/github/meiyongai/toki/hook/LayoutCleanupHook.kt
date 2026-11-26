@@ -26,7 +26,7 @@ object LayoutCleanupHook {
      */
     private fun bind(view: View, element: LayoutElement?, group: LayoutGroup? = element?.group) = synchronized(gate) {
         val previous = bindings.remove(view)
-        checkNotNull(opacity).bind(view, group, element)
+        checkNotNull(opacity).bind(view, group)
         if (previous != null && previous != element) gate.unbind(owners.getValue(previous), view)
         if (element != null) {
             bindings[view] = element
@@ -55,10 +55,10 @@ object LayoutCleanupHook {
         }.apply { isAccessible = true }
         val topStrip = loader.loadClass("com.ss.android.ugc.aweme.homepage.ui.view.tab.top.MainTabStrip")
         val topStripCreated = topStrip.getDeclaredConstructor(android.widget.FrameLayout::class.java)
-        val topStripView = topStrip.declaredFields.single {
-            !Modifier.isStatic(it.modifiers) && android.widget.HorizontalScrollView::class.java.isAssignableFrom(it.type)
-        }.apply { isAccessible = true }
-        check(topStripView.type.getMethod("setSelectedTabIndicatorHeight", Int::class.javaPrimitiveType).returnType == Void.TYPE)
+        val topStripView = topStrip.getDeclaredField("LLJJJIL").apply {
+            check(android.widget.FrameLayout::class.java.isAssignableFrom(type))
+            isAccessible = true
+        }
         val toolbar = HostSymbols.resolve(loader, HostSymbol.LAYOUT_TOOLBAR).getDeclaredMethod(
             HostSymbols.member(HostSymbol.LAYOUT_TOOLBAR, "tag"), View::class.java, String::class.java
         ).apply { check(Modifier.isStatic(modifiers)); isAccessible = true }
@@ -80,9 +80,7 @@ object LayoutCleanupHook {
             "com.ss.android.ugc.aweme.ui.feed.photos.assem.PhotoSwipeHintAssem" to LayoutElement.PHOTO_INDICATORS,
             "com.ss.android.ugc.aweme.feed.assem.quickreply.QuickDMBoxAssem" to LayoutElement.QUICK_MESSAGE,
             "com.ss.android.ugc.aweme.feed.assem.quickreply.MUFQuickDMBoxAssem" to LayoutElement.QUICK_MESSAGE,
-            "com.ss.android.ugc.aweme.feed.assem.quickreply.MUFQuickDMBoxAssemV2" to LayoutElement.QUICK_MESSAGE,
             "com.ss.android.ugc.aweme.feed.assem.story.QuickDMEntranceAssem" to LayoutElement.QUICK_MESSAGE,
-            "com.ss.android.ugc.aweme.feed.assem.story.QuickDMEntranceAssemV2" to LayoutElement.QUICK_MESSAGE,
             "com.ss.android.ugc.aweme.feed.assem.unreadshare.ShareUnreadVideoQuickDMAssem" to LayoutElement.QUICK_MESSAGE,
             "com.ss.android.ugc.aweme.feed.assem.sharer.VideoExposeSharerInformationAssem" to LayoutElement.QUICK_MESSAGE,
             "com.ss.android.ugc.aweme.story.feed.immersive.dm.StoryQuickDMBottomBarAssem" to LayoutElement.QUICK_MESSAGE,
@@ -162,13 +160,12 @@ object LayoutCleanupHook {
             isAccessible = true
         }
         val timer = loader.loadClass("com.bytedance.touchpoint.core.pendant.base.BaseTimerPendantManager")
-        val timerBind = timer.declaredMethods.single {
-            it.parameterTypes.contentEquals(arrayOf(android.content.Context::class.java, ViewGroup::class.java)) &&
-                it.returnType == Void.TYPE
-        }.apply { isAccessible = true }
-        val timerView = timer.declaredFields.single {
-            View::class.java.isAssignableFrom(it.type) && !Modifier.isStatic(it.modifiers)
-        }.apply { isAccessible = true }
+        val timerBind = timer.getDeclaredMethod("LJIIJ", android.content.Context::class.java, ViewGroup::class.java)
+            .apply { check(returnType == Void.TYPE); isAccessible = true }
+        val timerView = timer.getDeclaredMethod("LJIJ").apply {
+            check(parameterCount == 0 && View::class.java.isAssignableFrom(returnType))
+            isAccessible = true
+        }
         val feedTimerNames = listOf(
             "com.bytedance.touchpoint.core.pendant.feed.FeedTimerPendantManger",
             "com.bytedance.touchpoint.core.pendant.ad.AdFeedTimerPendantManager",
@@ -199,14 +196,10 @@ object LayoutCleanupHook {
             tags.clear()
         }
         HookRuntime.subscribe(FEATURE) { snapshot ->
-            fun factor(key: String, enabledKey: String): Float =
-                if (snapshot?.boolean(enabledKey) == true)
-                    checkNotNull(snapshot.string(key, "100")).toInt() / 100f else 1f
-
-            opacityGate.configure(
-                LayoutGroup.entries.associateWith { factor(it.opacityKey, it.opacityEnabledKey) },
-                LayoutElement.entries.associateWith { factor(it.opacityKey, it.opacityEnabledKey) }
-            )
+            opacityGate.configure(LayoutGroup.entries.associateWith { group ->
+                if (snapshot?.boolean(group.opacityEnabledKey) == true)
+                    checkNotNull(snapshot.string(group.opacityKey, "100")).toInt() / 100f else 1f
+            })
             owners.forEach { (element, owner) -> owner.clean = snapshot?.boolean(element.key) == true }
             gate.refresh()
             if (snapshot != null) HookRuntime.appliedConfiguration(FEATURE, snapshot)
@@ -267,7 +260,7 @@ object LayoutCleanupHook {
         module.trackHook(FEATURE, timerBind, requiresConfiguration = false).intercept { chain ->
             val result = chain.proceed()
             if (feedTimers.any { it.isInstance(chain.thisObject) }) {
-                (timerView.get(chain.thisObject) as? View)?.let { bind(it, LayoutElement.REWARDS) }
+                (timerView.invoke(chain.thisObject) as? View)?.let { bind(it, LayoutElement.REWARDS) }
             }
             result
         }

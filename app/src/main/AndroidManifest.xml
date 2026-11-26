@@ -13,7 +13,7 @@
 
     <application
         android:name=".TokiApplication"
-        android:label="tok"
+        android:label="Toki"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:allowBackup="false"
@@ -26,7 +26,7 @@
             android:value="true" />
         <meta-data
             android:name="xposeddescription"
-            android:value="tok" />
+            android:value="Toki" />
         <meta-data
             android:name="xposedminversion"
             android:value="102" />

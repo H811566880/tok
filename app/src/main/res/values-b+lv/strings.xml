@@ -57,9 +57,6 @@
     <string name="feature_music_summary" formatted="false">"Atjaunot licenču vai reģiona ierobežoto audio atskaņošanu"</string>
     <string name="feature_author_region" formatted="false">"Rādīt autora reģionu"</string>
     <string name="feature_author_region_summary" formatted="false">"Blakus autora vārdam rādīt valsts vai reģiona karogu un kodu"</string>
-    <string name="author_region_display_mode" formatted="false">"Satura veidotāja reģiona attēlojums"</string>
-    <string name="author_region_only_flag" formatted="false">"Tikai karogs"</string>
-    <string name="author_region_code_flag" formatted="false">"Kods + karogs"</string>
     <string name="feature_copy_comment" formatted="false">"Kopēt tikai tekstu"</string>
     <string name="feature_video_translation" formatted="false">"Subtitru un tulkošanas izvēlne"</string>
     <string name="feature_video_translation_summary" formatted="false">"Rādīt opciju ilgā nospiediena izvēlnē"</string>
@@ -316,11 +313,4 @@
     <string name="host_scan_done" formatted="false">"Sapratu"</string>
     <string name="video_fit_center" formatted="false">"Centrēts"</string>
     <string name="video_fit_smart" formatted="false">"Pilnekrāns"</string>
-<string name="feature_video_publish_time" formatted="false">"Show video publish time"</string>
-<string name="feature_video_publish_time_summary" formatted="false">"Show the exact publish time below the video caption"</string>
-<string name="feed_corner_long_press" formatted="false">"Feed corner shortcuts (hold top left for Toki Settings, bottom right for clean mode)"</string>
-<string name="video_publish_time_color" formatted="false">"Solid color (#RRGGBB)"</string>
-<string name="video_publish_time_rainbow" formatted="false">"Rainbow gradient"</string>
-<string name="video_publish_time_size" formatted="false">"Font size: %1$d sp"</string>
-<string name="video_publish_time_style" formatted="false">"Timestamp style"</string>
 </resources>

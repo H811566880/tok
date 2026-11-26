@@ -65,8 +65,6 @@ enum class LayoutElement(val group: LayoutGroup, val title: Int, val tag: String
     ACTIVITIES(LayoutGroup.SIDE, R.string.layout_activities);
 
     val key: String = "layout_hide_" + name.lowercase(java.util.Locale.ROOT)
-    val opacityKey = "layout_opacity_element_" + name.lowercase(java.util.Locale.ROOT)
-    val opacityEnabledKey = "${opacityKey}_enabled"
 
     companion object {
         /**
