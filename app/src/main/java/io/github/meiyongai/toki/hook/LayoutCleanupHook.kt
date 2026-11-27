@@ -68,7 +68,7 @@ object LayoutCleanupHook {
         check(View::class.java.isAssignableFrom(bottomType))
         val iconData = bottomType.getMethod("getIconData").returnType
         val bottom = bottomType.getConstructor(iconData)
-        val dataConstructor = iconData.superclass.getDeclaredConstructor(
+        val parentConstructor = iconData.superclass.getDeclaredConstructor(
             android.content.Context::class.java, String::class.java, String::class.java
         ).apply { isAccessible = true }
         val tags = java.util.Collections.synchronizedMap(WeakHashMap<Any, String>())
@@ -162,8 +162,7 @@ object LayoutCleanupHook {
             isAccessible = true
         }
         val timer = loader.loadClass("com.bytedance.touchpoint.core.pendant.base.BaseTimerPendantManager")
-        val timerBind = timer.getDeclaredMethod("LJIIJ", android.content.Context::class.java, ViewGroup::class.java)
-            .apply { check(returnType == Void.TYPE); isAccessible = true }
+        val timerBind = LayoutTimerContract.bindMethod(timer)
         val timerView = timer.getDeclaredMethod("LJIJ").apply {
             check(parameterCount == 0 && View::class.java.isAssignableFrom(returnType))
             isAccessible = true
@@ -229,7 +228,7 @@ object LayoutCleanupHook {
             bind(chain.args[0] as View, element, if (element != null) LayoutGroup.TOP else null)
             result
         }
-        module.trackHook(FEATURE, dataConstructor, requiresConfiguration = false).intercept { chain ->
+        module.trackHook(FEATURE, parentConstructor, requiresConfiguration = false).intercept { chain ->
             val result = chain.proceed()
             tags[checkNotNull(chain.thisObject)] = chain.args[1] as String
             result

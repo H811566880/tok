@@ -215,7 +215,9 @@ internal object HookRuntime {
         row.putString("errorStatus", status)
         row.putLong("errorAt", System.currentTimeMillis())
         if (status.endsWith("已撤销")) row.putString("state", status)
-        row.putString("error", error.javaClass.name + "\n" + error.stackTrace.take(5).joinToString("\n"))
+        val safeError = error.javaClass.name + "\n" + error.stackTrace.take(5).joinToString("\n")
+        row.putString("error", safeError)
+        event("TokiHookRuntime", "$feature: $status\n$safeError")
         Log.e("TokiHookRuntime", "$feature: $status", error)
     }
 

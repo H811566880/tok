@@ -186,6 +186,12 @@ private fun FeatureStatusRow(feature: HookFeatureStatus, index: Int, count: Int)
                             Text(strings.getString(it), style = MaterialTheme.typography.bodySmall,
                                 color = if (feature.state == HookVisualState.ISSUE) MaterialTheme.colorScheme.error else color)
                         }
+                        if (feature.state == HookVisualState.ISSUE) {
+                            feature.report?.error?.lineSequence()?.firstOrNull()?.let { message ->
+                                Text(message, style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error)
+                            }
+                        }
                         if (!inline) Text(status, style = statusStyle, color = color)
                     }
                     if (inline) Text(status, style = statusStyle, color = color)
