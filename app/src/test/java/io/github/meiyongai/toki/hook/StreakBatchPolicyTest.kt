@@ -44,38 +44,75 @@ class StreakBatchPolicyTest {
     }
 
     @Test fun failedCommitFailsClosed() {
-        val base = prefs()
-        val broken = object : SharedPreferences by base {
-            override fun getBoolean(key: String, defValue: Boolean) = false
-            override fun edit(): SharedPreferences.Editor {
-                val delegate = base.edit()
-                return object : SharedPreferences.Editor by delegate {
-                    override fun commit() = false
-                }
+        val broken = object : SharedPreferences {
+            override fun getAll(): MutableMap<String, *> = mutableMapOf()
+            override fun getString(key: String, defValue: String?): String? = defValue
+            override fun getStringSet(key: String, defValues: MutableSet<String>?): MutableSet<String>? = defValues
+            override fun getInt(key: String, defValue: Int): Int = defValue
+            override fun getLong(key: String, defValue: Long): Long = defValue
+            override fun getFloat(key: String, defValue: Float): Float = defValue
+            override fun getBoolean(key: String, defValue: Boolean): Boolean = false
+            override fun contains(key: String): Boolean = false
+            override fun edit(): SharedPreferences.Editor = object : SharedPreferences.Editor {
+                override fun putString(key: String, value: String?) = this
+                override fun putStringSet(key: String, values: MutableSet<String>?) = this
+                override fun putInt(key: String, value: Int) = this
+                override fun putLong(key: String, value: Long) = this
+                override fun putFloat(key: String, value: Float) = this
+                override fun putBoolean(key: String, value: Boolean) = this
+                override fun remove(key: String) = this
+                override fun clear() = this
+                override fun commit() = false
+                override fun apply() = Unit
             }
+            override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) = Unit
+            override fun unregisterOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) = Unit
         }
         assertFalse(SharedPreferencesStreakDailyLedger(broken).claim("a", day))
     }
 
-    @Test fun concurrentClaimsOnlyOneWins() {
-        val ledger = SharedPreferencesStreakDailyLedger(prefs())
+    @Test fun concurrentClaimsAcrossLedgerInstancesOnlyOneWins() {
+        val shared = prefs()
+        val ledgers = (0 until 12).map { SharedPreferencesStreakDailyLedger(shared) }
         val ready = CountDownLatch(12); val start = CountDownLatch(1)
         val pool = Executors.newFixedThreadPool(12); val wins = AtomicInteger()
-        repeat(12) { pool.submit { ready.countDown(); start.await(); if (ledger.claim("a", day)) wins.incrementAndGet() } }
+        repeat(12) { i -> pool.submit { ready.countDown(); start.await(); if (ledgers[i].claim("a", day)) wins.incrementAndGet() } }
         assertTrue(ready.await(5, TimeUnit.SECONDS)); start.countDown()
         pool.shutdown(); assertTrue(pool.awaitTermination(5, TimeUnit.SECONDS)); assertEquals(1, wins.get())
     }
 
-    @Test fun partialFailureAndRestartNeverRetry() {
-        val shared = prefs(); val ledger = SharedPreferencesStreakDailyLedger(shared)
-        val plan = requireNotNull(StreakBatchPolicy.plan(valid(listOf(
-            StreakBatchPolicy.Contact("x", true), StreakBatchPolicy.Contact("y", true)
-        )), day))
+    @Test fun commitFalseOrExceptionNeverSends() {
+        val base = prefs()
+        val plan = requireNotNull(StreakBatchPolicy.plan(valid(), day))
         val calls = AtomicInteger()
-        val result = StreakBatchPolicy.execute(plan, ledger) { _, _ -> calls.incrementAndGet(); false }
-        assertEquals(StreakBatchPolicy.Result.Completed(0, 2), result)
-        assertEquals(StreakBatchPolicy.Result.AlreadyClaimed,
-            StreakBatchPolicy.execute(plan, SharedPreferencesStreakDailyLedger(shared)) { _, _ -> calls.incrementAndGet(); true })
-        assertEquals(2, calls.get())
+        val failed = object : StreakDailyLedger { override fun claim(accountId: String, date: LocalDate) = false }
+        assertFalse(StreakBatchPolicy.execute(plan, failed) { _, _ -> calls.incrementAndGet(); true } is StreakBatchPolicy.Result.Completed)
+        val throwing = object : StreakDailyLedger { override fun claim(accountId: String, date: LocalDate): Boolean = throw IllegalStateException("commit") }
+        try { StreakBatchPolicy.execute(plan, throwing) { _, _ -> calls.incrementAndGet(); true }; fail("claim exception should propagate") }
+        catch (_: IllegalStateException) { }
+        assertEquals(0, calls.get())
+    }
+
+    @Test fun malformedPlansDoNotConsumeClaim() {
+        val ledger = SharedPreferencesStreakDailyLedger(prefs())
+        val invalid = StreakBatchPolicy.Plan("account", "sticker", listOf(" ", ""), day)
+        assertEquals(StreakBatchPolicy.Result.InvalidPlan, StreakBatchPolicy.execute(invalid, ledger) { _, _ -> fail("must not send"); true })
+        assertTrue(ledger.claim("account", day))
+    }
+
+    @Test fun sendExceptionStillConsumesClaimAndCannotRetry() {
+        val shared = prefs(); val plan = requireNotNull(StreakBatchPolicy.plan(valid(), day)); val calls = AtomicInteger()
+        assertEquals(StreakBatchPolicy.Result.Completed(0, 1), StreakBatchPolicy.execute(plan, SharedPreferencesStreakDailyLedger(shared)) { _, _ -> calls.incrementAndGet(); throw IllegalStateException("send") })
+        assertEquals(StreakBatchPolicy.Result.AlreadyClaimed, StreakBatchPolicy.execute(plan, SharedPreferencesStreakDailyLedger(shared)) { _, _ -> calls.incrementAndGet(); true })
+        assertEquals(1, calls.get())
+    }
+
+    @Test fun duplicateCallbacksDoNotSendTwice() {
+        val shared = prefs(); val plan = requireNotNull(StreakBatchPolicy.plan(valid(), day)); val calls = AtomicInteger()
+        val first = StreakBatchPolicy.execute(plan, SharedPreferencesStreakDailyLedger(shared)) { _, _ -> calls.incrementAndGet(); true }
+        val duplicate = StreakBatchPolicy.execute(plan, SharedPreferencesStreakDailyLedger(shared)) { _, _ -> calls.incrementAndGet(); true }
+        assertEquals(StreakBatchPolicy.Result.Completed(1, 0), first)
+        assertEquals(StreakBatchPolicy.Result.AlreadyClaimed, duplicate)
+        assertEquals(1, calls.get())
     }
 }

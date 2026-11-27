@@ -12,6 +12,7 @@ object StreakBatchPolicy {
     )
 
     data class Contact(val id: String, val hasExistingStreak: Boolean)
+    // Publicly constructible for compatibility; execute must therefore revalidate every plan.
     data class Plan(val accountId: String, val stickerId: String, val recipientIds: List<String>, val date: LocalDate)
 
     fun plan(request: Request, date: LocalDate): Plan? {
@@ -30,12 +31,17 @@ object StreakBatchPolicy {
 
     /** Claim first, then perform effects externally; any interruption is deliberately non-retryable that day. */
     fun execute(plan: Plan, ledger: StreakDailyLedger, send: (String, String) -> Boolean): Result {
-        if (!ledger.claim(plan.accountId, plan.date)) return Result.AlreadyClaimed
+        val account = plan.accountId.trim()
+        val sticker = plan.stickerId.trim()
+        val recipients = plan.recipientIds.asSequence().map(String::trim).filter(String::isNotEmpty).distinct().toList()
+        // Reject malformed externally-constructed plans before they can consume a claim.
+        if (account.isEmpty() || sticker.isEmpty() || recipients.isEmpty()) return Result.InvalidPlan
+        if (!ledger.claim(account, plan.date)) return Result.AlreadyClaimed
         var succeeded = 0
         var failed = 0
-        for (recipient in plan.recipientIds) {
+        for (recipient in recipients) {
             try {
-                if (send(recipient, plan.stickerId)) succeeded++ else failed++
+                if (send(recipient, sticker)) succeeded++ else failed++
             } catch (_: Exception) {
                 failed++
             }
@@ -44,6 +50,7 @@ object StreakBatchPolicy {
     }
 
     sealed class Result {
+        object InvalidPlan : Result()
         object AlreadyClaimed : Result()
         data class Completed(val succeeded: Int, val failed: Int) : Result()
     }
