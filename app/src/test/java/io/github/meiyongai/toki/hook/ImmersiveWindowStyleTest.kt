@@ -33,7 +33,7 @@ class ImmersiveWindowStyleTest {
             assertEquals(Color.TRANSPARENT, window.navigationBarDividerColor)
             assertEquals(0, window.attributes.flags and
                 (LayoutParams.FLAG_TRANSLUCENT_STATUS or LayoutParams.FLAG_TRANSLUCENT_NAVIGATION))
-            assertTrue(window.attributes.flags and LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS != java.math.BigInteger.ZERO)
+            assertTrue(window.attributes.flags and LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS != 0)
             assertEquals(LayoutParams.SOFT_INPUT_ADJUST_RESIZE, window.attributes.softInputMode)
             val flags = window.decorView.systemUiVisibility
             assertTrue(flags and View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION != 0)
