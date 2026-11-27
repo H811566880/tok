@@ -29,7 +29,7 @@ class StreakBatchPolicyTest {
         assertNull(StreakBatchPolicy.plan(valid().copy(inboxMessageList = false), day))
         assertNull(StreakBatchPolicy.plan(valid(listOf(StreakBatchPolicy.Contact("x", false))), day))
         assertNull(StreakBatchPolicy.plan(valid(emptyList()), day))
-        assertFalse(ledger.claim("account", day))
+        assertTrue("invalid prerequisites must not consume the daily claim", ledger.claim("account", day))
         val plan = requireNotNull(StreakBatchPolicy.plan(valid(listOf(
             StreakBatchPolicy.Contact("x", true), StreakBatchPolicy.Contact("x", true),
             StreakBatchPolicy.Contact("y", false), StreakBatchPolicy.Contact(" y ", true)
@@ -46,6 +46,7 @@ class StreakBatchPolicyTest {
     @Test fun failedCommitFailsClosed() {
         val base = prefs()
         val broken = object : SharedPreferences by base {
+            override fun getBoolean(key: String, defValue: Boolean) = false
             override fun edit(): SharedPreferences.Editor {
                 val delegate = base.edit()
                 return object : SharedPreferences.Editor by delegate {
