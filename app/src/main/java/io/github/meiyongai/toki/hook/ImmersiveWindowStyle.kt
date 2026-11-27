@@ -1,7 +1,6 @@
 package io.github.meiyongai.toki.hook
 
 import android.graphics.Color
-import android.os.Build
 import android.view.View
 import android.view.Window
 import android.view.WindowManager
@@ -28,22 +27,9 @@ internal object ImmersiveWindowStyle {
             window.isStatusBarContrastEnforced = false
             window.isNavigationBarContrastEnforced = false
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) window.setDecorFitsSystemWindows(false)
         window.decorView.systemUiVisibility = window.decorView.systemUiVisibility or
             View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE
     }
 
-    /** Hook the host override itself when present, not only Activity's base callback. */
-    fun callback(type: Class<*>, name: String, vararg parameters: Class<*>): java.lang.reflect.Method {
-        var current: Class<*>? = type
-        while (current != null) {
-            try {
-                return current.getDeclaredMethod(name, *parameters).apply { isAccessible = true }
-            } catch (_: NoSuchMethodException) {
-                current = current.superclass
-            }
-        }
-        throw NoSuchMethodException("${type.name}.$name")
-    }
 }

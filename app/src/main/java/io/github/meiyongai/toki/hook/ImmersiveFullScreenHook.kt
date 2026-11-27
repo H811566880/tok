@@ -98,8 +98,6 @@ object ImmersiveFullScreenHook {
         val mainActivity = classLoader.loadClass(MAIN_ACTIVITY)
         check(Activity::class.java.isAssignableFrom(mainActivity)) { "首页窗口所属类型不符合契约" }
         val resume = ImmersiveWindowStyle.callback(mainActivity, "onPostResume")
-        val focus = ImmersiveWindowStyle.callback(mainActivity, "onWindowFocusChanged",
-            Boolean::class.javaPrimitiveType!!)
         val photos = ImmersivePhotoLayout(HostSymbols.resolve(classLoader, HostSymbol.PHOTO_LAYOUT),
             HostSymbols.member(HostSymbol.PHOTO_LAYOUT, "plan"))
         val video = if (ConfigClient.getString(KEY_VIDEO_FIT_MODE, "center") == "smart") SmartVideoLayout(feed,
@@ -150,14 +148,6 @@ object ImmersiveFullScreenHook {
             val result = chain.proceed()
             val activity = chain.thisObject as Activity
             if (mainActivity.isInstance(activity) && enabled()) applyEdgeToEdge(activity)
-            result
-        }
-        module.trackHook("ImmersiveFullScreenHook", focus).intercept { chain ->
-            val result = chain.proceed()
-            val activity = chain.thisObject as Activity
-            if (chain.args[0] == true && mainActivity.isInstance(activity) && enabled()) {
-                applyEdgeToEdge(activity)
-            }
             result
         }
         Log.i(TAG, "沉浸布局入口已注册：${layout.reserve.declaringClass.name}.${layout.reserve.name}；卡片输入=${views.paddingInputs.size}；图文=${photos.calculate.declaringClass.name}.${photos.calculate.name}")

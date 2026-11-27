@@ -1,6 +1,5 @@
 package io.github.meiyongai.toki.hook
 
-import android.app.Activity
 import android.graphics.Color
 import android.view.View
 import android.view.WindowManager.LayoutParams
@@ -14,12 +13,6 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28, 29, 30, 35])
 class ImmersiveWindowStyleTest {
-    class HostActivity : Activity() {
-        override fun onPostResume() { super.onPostResume() }
-        override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus) }
-    }
-    class InheritedActivity : Activity()
-
     @Suppress("DEPRECATION")
     @Test fun transparentBarsPreserveGestureVisibilityAndKeyboardPolicy() {
         val controller = Robolectric.buildActivity(HostActivity::class.java).setup()
@@ -49,15 +42,4 @@ class ImmersiveWindowStyleTest {
         } finally { controller.pause().stop().destroy() }
     }
 
-    @Test fun hooksActualHostOverridesAndFallsBackToSuperclass() {
-        assertEquals(HostActivity::class.java,
-            ImmersiveWindowStyle.callback(HostActivity::class.java, "onPostResume").declaringClass)
-        assertEquals(HostActivity::class.java, ImmersiveWindowStyle.callback(HostActivity::class.java,
-            "onWindowFocusChanged", Boolean::class.javaPrimitiveType!!).declaringClass)
-        assertEquals(Activity::class.java,
-            ImmersiveWindowStyle.callback(InheritedActivity::class.java, "onPostResume").declaringClass)
-        assertThrows(NoSuchMethodException::class.java) {
-            ImmersiveWindowStyle.callback(HostActivity::class.java, "notARealCallback")
-        }
-    }
 }
