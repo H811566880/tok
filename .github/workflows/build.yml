@@ -54,7 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p validation/4803
-          gh api "repos/$GITHUB_REPOSITORY/releases/460788420/assets/801045352" --header 'Accept: application/octet-stream' > validation/4803/tiktok-global-48.0.3.apk
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/801045352" --header 'Accept: application/octet-stream' > validation/4803/tiktok-global-48.0.3.apk
           test "$(wc -c < validation/4803/tiktok-global-48.0.3.apk)" -eq 487945327
           echo 'Downloaded private 48.0.3 APK; it is ignored by Git and excluded from artifacts.'
       - name: Run production HostDexIndex scan on private 48.0.3 sample
