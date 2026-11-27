@@ -4,7 +4,6 @@ import android.content.Context
 import android.util.Log
 import io.github.meiyongai.toki.provider.ConfigClient
 import io.github.libxposed.api.XposedModule
-import java.lang.reflect.Method
 
 /**
  * 评论区一键翻译功能 Hook 处理器。
@@ -39,10 +38,6 @@ object CommentTranslateHook {
     /** 评论区一键翻译功能开关配置项键名 */
     const val KEY_COMMENT_TRANSLATE_ENABLED = "comment_translate_enabled"
 
-    /** 官方评论区自动翻译门控混淆类名 */
-    private const val GATING_CLASS_NAME = "X.08Ut"
-
-    /** 功能总开关缓存（管理端配置，默认为开启） */
     @Volatile
     private var isEnabled: Boolean = false
 
@@ -83,37 +78,19 @@ object CommentTranslateHook {
      */
     fun init(module: XposedModule, classLoader: ClassLoader) {
         val gatingClass = HostSymbols.resolve(classLoader, HostSymbol.COMMENT_TRANSLATION)
-
-        // 拦截操作栏一键翻译按钮展示门控（LIZJ）
-        val methodLizj: Method = gatingClass.getDeclaredMethod("LIZJ")
-        module.trackHook("CommentTranslateHook", methodLizj).intercept { chain ->
-            if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) {
-                true
-            } else {
-                chain.proceed()
+        val method = gatingClass.getDeclaredMethod(
+            HostSymbols.member(HostSymbol.COMMENT_TRANSLATION, "gate"),
+            classLoader.loadClass("com.ss.android.ugc.aweme.comment.model.Comment")
+        ).apply {
+            check(returnType == Boolean::class.javaPrimitiveType && !java.lang.reflect.Modifier.isStatic(modifiers)) {
+                "评论可翻译判断签名不符合宿主契约"
             }
+            isAccessible = true
         }
-
-        // 拦截批量自动翻译协程拉取与监听门控（LIZ）
-        val methodLiz: Method = gatingClass.getDeclaredMethod("LIZ", java.lang.Boolean.TYPE)
-        module.trackHook("CommentTranslateHook", methodLiz).intercept { chain ->
-            if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) {
-                true
-            } else {
-                chain.proceed()
-            }
+        module.trackHook("CommentTranslateHook", method).intercept { chain ->
+            val result = chain.proceed() as Boolean
+            if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED) && chain.args.firstOrNull() != null) true else result
         }
-
-        // 拦截基础能力开启门控（LIZIZ）
-        val methodLiziz: Method = gatingClass.getDeclaredMethod("LIZIZ")
-        module.trackHook("CommentTranslateHook", methodLiziz).intercept { chain ->
-            if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) {
-                true
-            } else {
-                chain.proceed()
-            }
-        }
-
-        Log.i(TAG, "评论区官方原生一键翻译门控挂载完成")
+        Log.i(TAG, "评论区原生翻译触发门控挂载完成：${method.name}${method.parameterTypes.contentToString()}")
     }
 }

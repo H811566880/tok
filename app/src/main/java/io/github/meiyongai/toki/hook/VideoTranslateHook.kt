@@ -16,15 +16,18 @@ object VideoTranslateHook {
      * Callers: TokiModule.installHost。
      */
     fun init(module: XposedModule, classLoader: ClassLoader) {
-        val translationGate = HostSymbols.resolve(classLoader, HostSymbol.TRANSLATION_REVERSE)
-            .getDeclaredMethod(HostSymbols.member(HostSymbol.TRANSLATION_REVERSE, "blocked"))
-            .apply {
-                check(Modifier.isStatic(modifiers) && returnType == Boolean::class.javaPrimitiveType)
-                isAccessible = true
-            }
+        val translationService = HostSymbols.resolve(classLoader, HostSymbol.TRANSLATION_REVERSE)
+        val translationGate = translationService.getDeclaredMethod(
+            HostSymbols.member(HostSymbol.TRANSLATION_REVERSE, "gate")
+        ).apply {
+            check(Modifier.isStatic(modifiers).not() && returnType == Map::class.java)
+            isAccessible = true
+        }
         module.trackHook("VideoTranslateHook", translationGate).intercept { chain ->
-            val blocked = chain.proceed() as Boolean
-            blocked && !ConfigClient.getBoolean(KEY_VIDEO_TRANSLATE_ENABLED)
+            val result = chain.proceed() as? Map<*, *> ?: return@intercept chain.proceed()
+            if (!ConfigClient.getBoolean(KEY_VIDEO_TRANSLATE_ENABLED)) return@intercept result
+            // feed_translation_reverse=true 会反转/关闭翻译展示；功能开启时明确恢复原生正向翻译。
+            LinkedHashMap(result).apply { put("feed_translation_reverse", false) }
         }
         val captionConsumer = HostSymbols.resolve(classLoader, HostSymbol.CAPTION_CONSUMER)
         val captionGate = captionConsumer.declaredMethods.single {
