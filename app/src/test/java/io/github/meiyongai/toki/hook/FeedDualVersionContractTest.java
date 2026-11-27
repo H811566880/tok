@@ -17,7 +17,6 @@ public class FeedDualVersionContractTest {
             System.out.println("FEED_HOST_IDENTITY=" + identity);
             if (version.equals("48.0.2")) {
                 org.junit.Assert.assertEquals("b5704f5f97715fd4664f5b2a0969b6000657c2cdf6382439edb7a3fd15c2a68a", identity);
-                assertTrue("VIDEO_CELL bind contract required", report.containsKey("member.VIDEO_CELL.bind"));
             }
             var report = HostDexIndex.scan(paths, rules, (done,total) -> {
                 if (done == total || done % 5000 == 0) System.out.println("FEED_SCAN_PROGRESS=" + version + " " + done + "/" + total);
@@ -37,6 +36,7 @@ public class FeedDualVersionContractTest {
             for (String critical : List.of("VIDEO_CELL", "FEED_ADAPTER"))
                 org.junit.Assert.assertNotNull(version + " baseline symbol " + critical + " not matched: " + report.getProperty("error." + critical), report.getProperty(critical));
             if (version.equals("48.0.2")) {
+                org.junit.Assert.assertTrue("VIDEO_CELL bind contract required", report.containsKey("member.VIDEO_CELL.bind"));
                 org.junit.Assert.assertEquals("com.ss.android.ugc.aweme.feed.adapter.VideoViewCell", report.getProperty("VIDEO_CELL"));
                 org.junit.Assert.assertEquals("48.0.2 baseline rule regression", symbols.size(), matched);
             }
