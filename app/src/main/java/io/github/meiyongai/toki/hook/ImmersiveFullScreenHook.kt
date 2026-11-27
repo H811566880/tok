@@ -97,7 +97,7 @@ object ImmersiveFullScreenHook {
                 HostSymbols.member(HostSymbol.FEED_ADAPTION, "paddingViewport")))
         val mainActivity = classLoader.loadClass(MAIN_ACTIVITY)
         check(Activity::class.java.isAssignableFrom(mainActivity)) { "首页窗口所属类型不符合契约" }
-        val resume = ImmersiveWindowStyle.callback(mainActivity, "onPostResume")
+        val resume = Activity::class.java.getDeclaredMethod("onPostResume").apply { isAccessible = true }
         val photos = ImmersivePhotoLayout(HostSymbols.resolve(classLoader, HostSymbol.PHOTO_LAYOUT),
             HostSymbols.member(HostSymbol.PHOTO_LAYOUT, "plan"))
         val video = if (ConfigClient.getString(KEY_VIDEO_FIT_MODE, "center") == "smart") SmartVideoLayout(feed,
