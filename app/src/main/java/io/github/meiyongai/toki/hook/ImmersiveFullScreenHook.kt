@@ -2,11 +2,8 @@ package io.github.meiyongai.toki.hook
 
 import android.app.Activity
 import android.content.Context
-import android.graphics.Color
-import android.os.Build
 import android.util.Log
 import android.view.ViewGroup
-import android.view.WindowManager
 import io.github.libxposed.api.XposedModule
 import io.github.meiyongai.toki.provider.ConfigClient
 import java.lang.reflect.Modifier
@@ -100,7 +97,9 @@ object ImmersiveFullScreenHook {
                 HostSymbols.member(HostSymbol.FEED_ADAPTION, "paddingViewport")))
         val mainActivity = classLoader.loadClass(MAIN_ACTIVITY)
         check(Activity::class.java.isAssignableFrom(mainActivity)) { "首页窗口所属类型不符合契约" }
-        val resume = Activity::class.java.getDeclaredMethod("onPostResume").apply { isAccessible = true }
+        val resume = ImmersiveWindowStyle.callback(mainActivity, "onPostResume")
+        val focus = ImmersiveWindowStyle.callback(mainActivity, "onWindowFocusChanged",
+            Boolean::class.javaPrimitiveType!!)
         val photos = ImmersivePhotoLayout(HostSymbols.resolve(classLoader, HostSymbol.PHOTO_LAYOUT),
             HostSymbols.member(HostSymbol.PHOTO_LAYOUT, "plan"))
         val video = if (ConfigClient.getString(KEY_VIDEO_FIT_MODE, "center") == "smart") SmartVideoLayout(feed,
@@ -153,6 +152,14 @@ object ImmersiveFullScreenHook {
             if (mainActivity.isInstance(activity) && enabled()) applyEdgeToEdge(activity)
             result
         }
+        module.trackHook("ImmersiveFullScreenHook", focus).intercept { chain ->
+            val result = chain.proceed()
+            val activity = chain.thisObject as Activity
+            if (chain.args[0] == true && mainActivity.isInstance(activity) && enabled()) {
+                applyEdgeToEdge(activity)
+            }
+            result
+        }
         Log.i(TAG, "沉浸布局入口已注册：${layout.reserve.declaringClass.name}.${layout.reserve.name}；卡片输入=${views.paddingInputs.size}；图文=${photos.calculate.declaringClass.name}.${photos.calculate.name}")
     }
 
@@ -168,22 +175,6 @@ object ImmersiveFullScreenHook {
      * Callers: init 中注册的 onPostResume Hook。
      */
     private fun applyEdgeToEdge(activity: Activity) {
-        val window = activity.window
-        window.statusBarColor = Color.TRANSPARENT
-        window.navigationBarColor = Color.TRANSPARENT
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.isStatusBarContrastEnforced = false
-            window.isNavigationBarContrastEnforced = false
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            window.attributes = window.attributes.apply {
-                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            }
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) window.setDecorFitsSystemWindows(false)
-        @Suppress("DEPRECATION")
-        window.decorView.systemUiVisibility = window.decorView.systemUiVisibility or
-            android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-            android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        ImmersiveWindowStyle.apply(activity.window)
     }
 }
