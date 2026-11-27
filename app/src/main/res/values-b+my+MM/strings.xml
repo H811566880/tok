@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"နားလည်ပါပြီ"</string>
     <string name="video_fit_center" formatted="false">"အလယ်တွင်"</string>
     <string name="video_fit_smart" formatted="false">"မျက်နှာပြင်အပြည့်"</string>
+    <string name="feature_dm_translation" formatted="false">"အလိုအလျောက် မက်ဆေ့ချ် ဘာသာပြန်ခြင်း"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"မှတ်ချက်များကဲ့သို့ စကားပြောခန်းတစ်ခုလုံးကို အလိုအလျောက် ဘာသာပြန်သည်"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"လက်ခံရရှိသော မက်ဆေ့ချ်များသာ"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"ဖွင့် − လက်ခံရရှိသော မက်ဆေ့ချ်များကိုသာ ဘာသာပြန်သည်။ ပိတ် − သင့်မက်ဆေ့ချ်များအပါအဝင် အားလုံး ဘာသာပြန်သည်။"</string>
 </resources>

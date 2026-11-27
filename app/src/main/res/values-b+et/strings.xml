@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Selge"</string>
     <string name="video_fit_center" formatted="false">"Keskel"</string>
     <string name="video_fit_smart" formatted="false">"Täisekraan"</string>
+    <string name="feature_dm_translation" formatted="false">"Otsesõnumite automaatne tõlkimine"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Tõlgib automaatselt kogu vestluse, nagu kommentaarid"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Ainult saadud sõnumid"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Sees: tõlgitakse ainult saadud sõnumid. Väljas: tõlgitakse kõik sõnumid, ka sinu omad."</string>
 </resources>

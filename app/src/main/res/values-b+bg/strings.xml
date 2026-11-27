@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Разбрах"</string>
     <string name="video_fit_center" formatted="false">"В центъра"</string>
     <string name="video_fit_smart" formatted="false">"Цял екран"</string>
+    <string name="feature_dm_translation" formatted="false">"Автоматичен превод на лични съобщения"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Превежда целия чат автоматично, както коментарите"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Само получените съобщения"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Включено: превеждат се само получените съобщения. Изключено: превеждат се всички съобщения, включително вашите."</string>
 </resources>

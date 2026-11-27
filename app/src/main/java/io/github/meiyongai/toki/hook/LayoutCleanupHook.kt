@@ -55,10 +55,12 @@ object LayoutCleanupHook {
         }.apply { isAccessible = true }
         val topStrip = loader.loadClass("com.ss.android.ugc.aweme.homepage.ui.view.tab.top.MainTabStrip")
         val topStripCreated = topStrip.getDeclaredConstructor(android.widget.FrameLayout::class.java)
-        val topStripView = topStrip.getDeclaredField("LLJJJIL").apply {
-            check(android.widget.FrameLayout::class.java.isAssignableFrom(type))
-            isAccessible = true
-        }
+        val topStripView = topStrip.declaredFields.single {
+            !Modifier.isStatic(it.modifiers) &&
+                android.widget.HorizontalScrollView::class.java.isAssignableFrom(it.type)
+        }.apply { isAccessible = true }
+        check(topStripView.type.getMethod("setSelectedTabIndicatorHeight", Int::class.javaPrimitiveType)
+            .returnType == Void.TYPE)
         val toolbar = HostSymbols.resolve(loader, HostSymbol.LAYOUT_TOOLBAR).getDeclaredMethod(
             HostSymbols.member(HostSymbol.LAYOUT_TOOLBAR, "tag"), View::class.java, String::class.java
         ).apply { check(Modifier.isStatic(modifiers)); isAccessible = true }

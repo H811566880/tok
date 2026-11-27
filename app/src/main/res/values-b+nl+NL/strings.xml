@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Begrepen"</string>
     <string name="video_fit_center" formatted="false">"Gecentreerd"</string>
     <string name="video_fit_smart" formatted="false">"Volledig scherm"</string>
+    <string name="feature_dm_translation" formatted="false">"Directe berichten automatisch vertalen"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Vertaalt de hele chat automatisch, zoals reacties"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Alleen ontvangen berichten"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Aan: alleen ontvangen berichten worden vertaald. Uit: alle berichten worden vertaald, ook die van jou."</string>
 </resources>

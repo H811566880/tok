@@ -20,13 +20,20 @@ internal class ImmersivePhotoLayout(dispatcher: Class<*>, name: String) {
             !parameterTypes[7].isPrimitive && !returnType.isPrimitive) { "图文布局分发签名不符合契约" }
         isAccessible = true
     }
-    private val resultConstructor = calculate.returnType.getDeclaredConstructor(
-        ImageView.ScaleType::class.java, Float::class.javaPrimitiveType,
-        Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Rect::class.java,
-        Float::class.javaPrimitiveType, Rect::class.java, Float::class.javaPrimitiveType,
-        Float::class.javaPrimitiveType, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType,
-        String::class.java, calculate.returnType, Map::class.java
-    ).apply { isAccessible = true }
+    private val resultConstructor = run {
+        val prefix = arrayOf(ImageView.ScaleType::class.java, Float::class.javaPrimitiveType!!,
+            Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!, Rect::class.java)
+        val legacy = prefix + arrayOf(Float::class.javaPrimitiveType!!, Rect::class.java,
+            Float::class.javaPrimitiveType!!, Float::class.javaPrimitiveType!!,
+            Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!,
+            String::class.java, calculate.returnType, Map::class.java)
+        val compact = prefix + arrayOf(Float::class.javaPrimitiveType!!,
+            Float::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!,
+            String::class.java, calculate.returnType, Map::class.java)
+        calculate.returnType.declaredConstructors.filter {
+            it.parameterTypes.contentEquals(legacy) || it.parameterTypes.contentEquals(compact)
+        }.single().apply { isAccessible = true }
+    }
 
     /**
      * 构造宿主图文布局结果；调用方仅在图片和视口完成有效测量后使用。
@@ -45,7 +52,12 @@ internal class ImmersivePhotoLayout(dispatcher: Class<*>, name: String) {
         val left = (width - contentWidth) / 2
         val top = (height - contentHeight) / 2
         val content = Rect(left, top, left + contentWidth, top + contentHeight)
-        return resultConstructor.newInstance(ImageView.ScaleType.FIT_CENTER, 1f, height, height,
-            content, 1f, null, 0f, 0f, 0, 0, "", null, null)
+        return if (resultConstructor.parameterCount == 11) {
+            resultConstructor.newInstance(ImageView.ScaleType.FIT_CENTER, 1f, height, height,
+                content, 1f, 0f, 0, "", null, null)
+        } else {
+            resultConstructor.newInstance(ImageView.ScaleType.FIT_CENTER, 1f, height, height,
+                content, 1f, null, 0f, 0f, 0, 0, "", null, null)
+        }
     }
 }

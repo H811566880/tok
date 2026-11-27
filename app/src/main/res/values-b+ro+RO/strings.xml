@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Am înțeles"</string>
     <string name="video_fit_center" formatted="false">"Centrat"</string>
     <string name="video_fit_smart" formatted="false">"Ecran complet"</string>
+    <string name="feature_dm_translation" formatted="false">"Traducere automată a mesajelor directe"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Traduce automat tot chatul, ca și comentariile"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Doar mesajele primite"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Activat: se traduc doar mesajele primite. Dezactivat: se traduc toate mesajele, inclusiv ale tale."</string>
 </resources>

@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Tuigim"</string>
     <string name="video_fit_center" formatted="false">"Láraithe"</string>
     <string name="video_fit_smart" formatted="false">"Lánscáileán"</string>
+    <string name="feature_dm_translation" formatted="false">"Aistrigh teachtaireachtaí díreacha go huathoibríoch"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Aistríonn sé an comhrá ar fad go huathoibríoch, cosúil le tráchtanna"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Teachtaireachtaí faighte amháin"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Ar siúl: ní aistrítear ach teachtaireachtaí faighte. As: aistrítear gach teachtaireacht, cinn féin san áireamh."</string>
 </resources>

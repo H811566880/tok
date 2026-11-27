@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Түсіндім"</string>
     <string name="video_fit_center" formatted="false">"Ортада"</string>
     <string name="video_fit_smart" formatted="false">"Толық экран"</string>
+    <string name="feature_dm_translation" formatted="false">"Тікелей хабарламаларды автоматты аудару"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Бүкіл чатты пікірлер сияқты автоматты түрде аударады"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Тек алынған хабарлар"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Қосулы: тек алынған хабарлар аударылады. Өшірулі: өзіңіздікін қоса, барлық хабар аударылады."</string>
 </resources>

@@ -53,7 +53,16 @@ class HostBundledProfilesTest {
         val source = checkNotNull(javaClass.getResourceAsStream("/toki-host-rules.tsv")).bufferedReader().use { it.readText() }
         val directory = java.io.File("src/main/resources/toki-host-profiles")
         val profiles = checkNotNull(directory.listFiles()).filter { it.extension == "properties" }
-        assertTrue(profiles.isNotEmpty())
+        assertEquals("Original APK uses index-v9", "index-v9", HostSymbols.INDEX_FORMAT)
+        val rows = source.lineSequence().filter { it.isNotBlank() && !it.startsWith('#') }.toList()
+        val added = rows.takeLast(6)
+        assertEquals(setOf("COMMENT_TRANSLATION", "TRANSLATION_REVERSE", "DM_TRANSLATE",
+            "DM_AUTO_TRANSLATE", "DM_TRANSLATE_BIND", "DM_SELF_CHECK"),
+            added.map { it.substringBefore('\t') }.toSet())
+        assertEquals("Original APK rule prefix must remain byte-identical",
+            "c401c3021a97fbbc72ae712ab3678ccf496756858faaa05a8cc128e318913024",
+            HostDexIndex.digest(source.substringBefore(added.first())))
+        assertEquals("Original APK ships nine profiles", 9, profiles.size)
         profiles.forEach { file ->
             val loaded = file.inputStream().use { HostBundledProfiles.read(it, file.nameWithoutExtension, source, HostSymbols.INDEX_FORMAT) }
             assertTrue(HostScanPlan(loaded, source, file.nameWithoutExtension, HostSymbols.INDEX_FORMAT,

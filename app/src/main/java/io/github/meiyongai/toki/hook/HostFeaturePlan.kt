@@ -94,6 +94,8 @@ internal class HostFeaturePlan(private val startup: ConfigSnapshot?) {
                 HostSymbol.FEED_ADAPTER, HostSymbol.RECOMMEND_ADAPTER, HostSymbol.RECOMMEND_MODEL),
             "CommentTranslateHook" to setOf(HostSymbol.COMMENT_TRANSLATION),
             "VideoTranslateHook" to setOf(HostSymbol.MENU_CAPTION_ACL, HostSymbol.CAPTION_CONSUMER, HostSymbol.TRANSLATION_REVERSE),
+            "DmTranslateHook" to setOf(HostSymbol.DM_TRANSLATE, HostSymbol.DM_AUTO_TRANSLATE,
+                HostSymbol.DM_TRANSLATE_BIND, HostSymbol.DM_SELF_CHECK),
             "BackgroundAudioHook" to setOf(HostSymbol.BACKGROUND_AUDIO),
             "CommentCopyHook" to setOf(HostSymbol.COMMENT_COPY),
             "AuthorLocationHook" to setOf(HostSymbol.AUTHOR_LOCATION),

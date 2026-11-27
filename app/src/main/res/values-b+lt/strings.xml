@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Supratau"</string>
     <string name="video_fit_center" formatted="false">"Centre"</string>
     <string name="video_fit_smart" formatted="false">"Visas ekranas"</string>
+    <string name="feature_dm_translation" formatted="false">"Automatinis tiesioginių žinučių vertimas"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Automatiškai verčia visą pokalbį, kaip komentarus"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Tik gauti pranešimai"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Įjungta: verčiami tik gauti pranešimai. Išjungta: verčiami visi pranešimai, įskaitant jūsų."</string>
 </resources>

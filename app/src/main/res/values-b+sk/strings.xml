@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Rozumiem"</string>
     <string name="video_fit_center" formatted="false">"Na stred"</string>
     <string name="video_fit_smart" formatted="false">"Celá obrazovka"</string>
+    <string name="feature_dm_translation" formatted="false">"Automatický preklad priamych správ"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Automaticky preloží celý chat, podobne ako komentáre"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Iba prijaté správy"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Zapnuté: prekladajú sa iba prijaté správy. Vypnuté: prekladajú sa všetky správy vrátane vašich."</string>
 </resources>

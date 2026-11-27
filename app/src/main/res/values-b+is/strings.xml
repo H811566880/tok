@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Skilið"</string>
     <string name="video_fit_center" formatted="false">"Miðjað"</string>
     <string name="video_fit_smart" formatted="false">"Allur skjárinn"</string>
+    <string name="feature_dm_translation" formatted="false">"Sjálfvirk þýðing einkaskilaboða"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Þýðir allt spjallið sjálfkrafa, líkt og athugasemdir"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Aðeins móttekin skilaboð"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Kveikt: aðeins móttekin skilaboð eru þýdd. Slökkt: öll skilaboð eru þýdd, líka þín eigin."</string>
 </resources>

@@ -26,6 +26,30 @@ class ImmersivePhotoLayoutTest {
                 tab: Int, status: Int, context: Context): Result = error("host dispatcher")
         }
     }
+    class CompactResult(val mode: ImageView.ScaleType, val percent: Float, val height: Int,
+        val bottom: Int, val bounds: Rect, val scale: Float, val translation: Float,
+        val category: Int, val debug: String, val previous: CompactResult?, val metadata: Map<*, *>?)
+    class CompactDispatcher {
+        companion object {
+            @JvmStatic fun plan(info: FeedContentLayoutInfo, iw: Int, ih: Int, w: Int, h: Int,
+                tab: Int, status: Int, context: Context): CompactResult = error("host dispatcher")
+        }
+    }
+
+    @Test fun supports4802CompactResultWithoutDiscardingImmersiveGeometry() {
+        val layout = ImmersivePhotoLayout(CompactDispatcher::class.java, "plan")
+        val result = layout.centered(1920, 1080, 1080, 1920) as CompactResult
+        assertEquals(ImageView.ScaleType.FIT_CENTER, result.mode)
+        assertEquals(Rect(0, 656, 1080, 1264), result.bounds)
+        assertEquals(1920, result.height)
+        assertEquals(1920, result.bottom)
+        assertEquals(1f, result.percent)
+        assertEquals(1f, result.scale)
+        assertEquals(0f, result.translation)
+        assertNull(result.previous)
+        assertNull(result.metadata)
+    }
+
     class InstanceDispatcher {
             /** @param info 文案布局。@param iw 图片宽。@param ih 图片高。@param w 视口宽。@param h 视口高。@param tab 标签高。@param status 顶栏高。@param context 上下文。@return 原生结果。Callers: 框架反射定位，不执行。 */
             fun plan(info: FeedContentLayoutInfo, iw: Int, ih: Int, w: Int, h: Int,

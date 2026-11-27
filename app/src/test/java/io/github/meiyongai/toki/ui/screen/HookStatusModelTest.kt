@@ -174,7 +174,8 @@ class HookStatusModelTest {
         val expected = ConfigSchema.featureSwitches.keys - "SpeedOptions"
         assertEquals(expected, HookStatusCatalog.features.map { it.id }.toSet())
         assertEquals(expected.size, HookStatusCatalog.features.size)
-        assertEquals(20, process(emptyMap()).features.size)
+        assertEquals(21, process(emptyMap()).features.size)
+        assertEquals(1, HookStatusCatalog.features.count { it.id == "DmTranslateHook" })
     }
 
     /**

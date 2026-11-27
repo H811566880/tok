@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Rozumiem"</string>
     <string name="video_fit_center" formatted="false">"Na środku"</string>
     <string name="video_fit_smart" formatted="false">"Pełny ekran"</string>
+    <string name="feature_dm_translation" formatted="false">"Automatyczne tłumaczenie wiadomości prywatnych"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Automatycznie tłumaczy całą rozmowę, podobnie jak komentarze"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Tylko odebrane wiadomości"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Włączone: tłumaczone są tylko odebrane wiadomości. Wyłączone: tłumaczone są wszystkie wiadomości, także Twoje."</string>
 </resources>

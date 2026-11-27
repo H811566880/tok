@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Nasabtan"</string>
     <string name="video_fit_center" formatted="false">"Sa tunga"</string>
     <string name="video_fit_smart" formatted="false">"Tibuok screen"</string>
+    <string name="feature_dm_translation" formatted="false">"Awtomatikong hubaron ang mga direktang mensahe"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Awtomatikong hubaron ang tibuok chat, sama sa mga komento"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Mga nadawat nga mensahe lang"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Naka-on: nadawat nga mga mensahe lang ang gihubad. Naka-off: tanang mensahe, apil ang imoha."</string>
 </resources>

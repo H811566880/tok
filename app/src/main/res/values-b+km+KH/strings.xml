@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"យល់ហើយ"</string>
     <string name="video_fit_center" formatted="false">"នៅកណ្ដាល"</string>
     <string name="video_fit_smart" formatted="false">"ពេញអេក្រង់"</string>
+    <string name="feature_dm_translation" formatted="false">"បកប្រែសារផ្ទាល់ដោយស្វ័យប្រវត្តិ"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"បកប្រែការសន្ទនាទាំងមូលដោយស្វ័យប្រវត្តិ ដូចមតិយោបល់"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"តែសារដែលបានទទួល"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"បើក៖ បកប្រែតែសារដែលបានទទួល។ បិទ៖ បកប្រែគ្រប់សារ រួមទាំងសាររបស់អ្នក។"</string>
 </resources>

@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Értem"</string>
     <string name="video_fit_center" formatted="false">"Középre"</string>
     <string name="video_fit_smart" formatted="false">"Teljes képernyő"</string>
+    <string name="feature_dm_translation" formatted="false">"Közvetlen üzenetek automatikus fordítása"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Az egész csevegést automatikusan fordítja, mint a megjegyzéseket"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Csak fogadott üzenetek"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Be: csak a fogadott üzenetek fordítása. Ki: minden üzenet fordítása, a sajátjaidat is beleértve."</string>
 </resources>

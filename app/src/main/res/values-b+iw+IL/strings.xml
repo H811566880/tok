@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"הבנתי"</string>
     <string name="video_fit_center" formatted="false">"במרכז"</string>
     <string name="video_fit_smart" formatted="false">"מסך מלא"</string>
+    <string name="feature_dm_translation" formatted="false">"תרגום אוטומטי של הודעות ישירות"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"מתרגם את כל הצ׳אט אוטומטית, כמו תגובות"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"הודעות נכנסות בלבד"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"פעיל: רק הודעות נכנסות יתורגמו. כבוי: כל ההודעות יתורגמו, כולל שלך."</string>
 </resources>

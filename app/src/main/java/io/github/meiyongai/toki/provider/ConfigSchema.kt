@@ -13,6 +13,7 @@ object ConfigSchema {
         "SpeedOptions" to listOf("speed_expand_enabled"),
         "CommentTranslateHook" to listOf("comment_translate_enabled"),
         "VideoTranslateHook" to listOf("video_translate_enabled"),
+        "DmTranslateHook" to listOf("dm_translate_enabled", "dm_translate_received_only"),
         "BackgroundAudioHook" to listOf("background_audio_unlock"),
         "CommentCopyHook" to listOf("copy_comment_text_only"),
         "AuthorLocationHook" to listOf("show_author_location"),

@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Đã hiểu"</string>
     <string name="video_fit_center" formatted="false">"Căn giữa"</string>
     <string name="video_fit_smart" formatted="false">"Toàn màn hình"</string>
+    <string name="feature_dm_translation" formatted="false">"Tự động dịch tin nhắn trực tiếp"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Tự động dịch toàn bộ cuộc trò chuyện, giống như bình luận"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Chỉ tin nhắn nhận được"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Bật: chỉ dịch tin nhắn nhận được. Tắt: dịch mọi tin nhắn, kể cả tin nhắn của bạn."</string>
 </resources>

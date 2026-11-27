@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Mengerti"</string>
     <string name="video_fit_center" formatted="false">"Di tengah"</string>
     <string name="video_fit_smart" formatted="false">"Layar penuh"</string>
+    <string name="feature_dm_translation" formatted="false">"Terjemahkan pesan langsung otomatis"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Menerjemahkan seluruh obrolan secara otomatis, seperti komentar"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Hanya pesan masuk"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Aktif: hanya pesan masuk yang diterjemahkan. Nonaktif: semua pesan diterjemahkan, termasuk pesanmu."</string>
 </resources>

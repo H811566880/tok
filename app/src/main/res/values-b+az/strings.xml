@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Aydındır"</string>
     <string name="video_fit_center" formatted="false">"Mərkəzdə"</string>
     <string name="video_fit_smart" formatted="false">"Tam ekran"</string>
+    <string name="feature_dm_translation" formatted="false">"Birbaşa mesajları avtomatik tərcümə et"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Söhbəti şərhlər kimi avtomatik tərcümə edir"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Yalnız qarşı tərəfin mesajları"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Açıq: yalnız gələn mesajlar tərcümə olunur. Bağlı: söhbətdəki bütün mesajlar, o cümlədən sizinkilər tərcümə olunur."</string>
 </resources>

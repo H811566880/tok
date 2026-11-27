@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Nimeelewa"</string>
     <string name="video_fit_center" formatted="false">"Katikati"</string>
     <string name="video_fit_smart" formatted="false">"Skrini nzima"</string>
+    <string name="feature_dm_translation" formatted="false">"Tafsiri jumbe za moja kwa moja kiotomatiki"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Hutafsiri mazungumzo yote kiotomatiki, kama maoni"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Ujumbe uliopokelewa pekee"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Washa: hutafsiriwa ujumbe uliopokelewa pekee. Zima: hutafsiriwa ujumbe wote, pamoja na wako."</string>
 </resources>

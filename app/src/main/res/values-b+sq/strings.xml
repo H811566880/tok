@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"E kuptova"</string>
     <string name="video_fit_center" formatted="false">"Në qendër"</string>
     <string name="video_fit_smart" formatted="false">"Ekran i plotë"</string>
+    <string name="feature_dm_translation" formatted="false">"Përkthim automatik i mesazheve direkte"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Përkthen automatikisht të gjithë bisedën, si komentet"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Vetëm mesazhet e marra"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Aktiv: përkthehen vetëm mesazhet e marra. Joaktiv: përkthehen të gjitha mesazhet, përfshirë tuajat."</string>
 </resources>

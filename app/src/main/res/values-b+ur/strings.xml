@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"سمجھ گیا"</string>
     <string name="video_fit_center" formatted="false">"درمیان میں"</string>
     <string name="video_fit_smart" formatted="false">"پوری اسکرین"</string>
+    <string name="feature_dm_translation" formatted="false">"ڈائریکٹ پیغامات کا خودکار ترجمہ"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"تبصروں کی طرح پوری چیٹ کا خودکار ترجمہ کرتا ہے"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"صرف موصول ہونے والے پیغامات"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"آن: صرف موصول ہونے والے پیغامات ترجمہ ہوں گے۔ آف: آپ کے پیغامات سمیت تمام پیغامات ترجمہ ہوں گے۔"</string>
 </resources>

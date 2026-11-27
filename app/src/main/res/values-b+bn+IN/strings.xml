@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"বুঝেছি"</string>
     <string name="video_fit_center" formatted="false">"মাঝখানে"</string>
     <string name="video_fit_smart" formatted="false">"পূর্ণ পর্দা"</string>
+    <string name="feature_dm_translation" formatted="false">"সরাসরি বার্তা স্বয়ংক্রিয় অনুবাদ"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"মন্তব্যের মতো পুরো চ্যাট স্বয়ংক্রিয়ভাবে অনুবাদ করে"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"শুধু প্রাপ্ত বার্তা"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"চালু: শুধু প্রাপ্ত বার্তা অনূদিত হবে। বন্ধ: আপনার নিজের বার্তাসহ সব বার্তা অনূদিত হবে।"</string>
 </resources>

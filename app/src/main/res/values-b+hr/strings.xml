@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Razumijem"</string>
     <string name="video_fit_center" formatted="false">"Centrirano"</string>
     <string name="video_fit_smart" formatted="false">"Cijeli zaslon"</string>
+    <string name="feature_dm_translation" formatted="false">"Automatski prijevod izravnih poruka"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Automatski prevodi cijeli razgovor, poput komentara"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Samo primljene poruke"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Uključeno: prevode se samo primljene poruke. Isključeno: prevode se sve poruke, uključujući vaše."</string>
 </resources>

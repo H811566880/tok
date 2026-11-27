@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"เข้าใจแล้ว"</string>
     <string name="video_fit_center" formatted="false">"จัดกึ่งกลาง"</string>
     <string name="video_fit_smart" formatted="false">"เต็มหน้าจอ"</string>
+    <string name="feature_dm_translation" formatted="false">"แปลข้อความโดยตรงอัตโนมัติ"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"แปลแชททั้งหมดโดยอัตโนมัติเหมือนความคิดเห็น"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"เฉพาะข้อความที่ได้รับ"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"เปิด: แปลเฉพาะข้อความที่ได้รับ ปิด: แปลทุกข้อความ รวมถึงข้อความของคุณ"</string>
 </resources>

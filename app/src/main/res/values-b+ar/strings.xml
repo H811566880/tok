@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"فهمت"</string>
     <string name="video_fit_center" formatted="false">"توسيط الفيديو"</string>
     <string name="video_fit_smart" formatted="false">"ملء الشاشة"</string>
+    <string name="feature_dm_translation" formatted="false">"ترجمة الرسائل المباشرة تلقائيًا"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"ترجمة المحادثة كاملة تلقائيًا، مثل التعليقات"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"رسائل الطرف الآخر فقط"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"مفعّل: تُترجم الرسائل الواردة فقط. غير مفعّل: تُترجم كل الرسائل بما فيها رسائلك."</string>
 </resources>

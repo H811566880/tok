@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Entendido"</string>
     <string name="video_fit_center" formatted="false">"Centrado"</string>
     <string name="video_fit_smart" formatted="false">"Ecrã inteiro"</string>
+    <string name="feature_dm_translation" formatted="false">"Traduzir mensagens diretas automaticamente"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Traduz toda a conversa automaticamente, como os comentários"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Apenas mensagens recebidas"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Ativado: traduz apenas mensagens recebidas. Desativado: traduz todas as mensagens, incluindo as suas."</string>
 </resources>

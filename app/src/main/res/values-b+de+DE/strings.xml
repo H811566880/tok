@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Verstanden"</string>
     <string name="video_fit_center" formatted="false">"Zentriert"</string>
     <string name="video_fit_smart" formatted="false">"Vollbild"</string>
+    <string name="feature_dm_translation" formatted="false">"Direktnachrichten automatisch übersetzen"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Übersetzt den ganzen Chat automatisch, wie Kommentare"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Nur empfangene Nachrichten"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"An: nur empfangene Nachrichten übersetzen. Aus: alle Nachrichten übersetzen, auch deine eigenen."</string>
 </resources>

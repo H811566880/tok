@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Faham"</string>
     <string name="video_fit_center" formatted="false">"Di tengah"</string>
     <string name="video_fit_smart" formatted="false">"Skrin penuh"</string>
+    <string name="feature_dm_translation" formatted="false">"Terjemah mesej langsung secara automatik"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Menterjemah seluruh sembang secara automatik, seperti komen"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Mesej diterima sahaja"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Hidup: hanya mesej diterima diterjemah. Mati: semua mesej diterjemah, termasuk mesej anda."</string>
 </resources>

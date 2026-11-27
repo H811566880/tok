@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Anladım"</string>
     <string name="video_fit_center" formatted="false">"Ortala"</string>
     <string name="video_fit_smart" formatted="false">"Tam ekran"</string>
+    <string name="feature_dm_translation" formatted="false">"Doğrudan mesajları otomatik çevir"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Tüm sohbeti yorumlar gibi otomatik olarak çevirir"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Yalnızca alınan iletiler"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Açık: yalnızca alınan iletiler çevrilir. Kapalı: sizin gönderdikleriniz dahil tüm iletiler çevrilir."</string>
 </resources>

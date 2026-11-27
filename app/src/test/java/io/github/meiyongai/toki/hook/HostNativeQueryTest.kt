@@ -30,7 +30,9 @@ class HostNativeQueryTest {
     @Test fun allPublishedShapesHaveBothCountsAndNamedMethods() {
         val rules = checkNotNull(javaClass.getResourceAsStream("/toki-host-rules.tsv")).bufferedReader().use { it.readText() }
         val queries = HostNativeIndex.classQueries(rules)
-        assertEquals(4, queries.size)
+        val expectedShapes = rules.lineSequence().filter { it.isNotBlank() && !it.startsWith('#') }
+            .map { it.split('\t')[1] }.filter { it.matches(Regex("[0-9a-f]{64}")) }.toSet()
+        assertEquals(expectedShapes.size, queries.size)
         queries.forEach { query ->
             val methods = checkNotNull(query.methodsMatcher)
             val count = checkNotNull(methods.rangeMatcher)

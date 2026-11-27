@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Selvä"</string>
     <string name="video_fit_center" formatted="false">"Keskitetty"</string>
     <string name="video_fit_smart" formatted="false">"Koko näyttö"</string>
+    <string name="feature_dm_translation" formatted="false">"Suorien viestien automaattinen käännös"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Kääntää koko keskustelun automaattisesti, kuten kommentit"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Vain vastaanotetut viestit"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Päällä: käännetään vain vastaanotetut viestit. Pois: käännetään kaikki viestit, myös omasi."</string>
 </resources>

@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Sapratu"</string>
     <string name="video_fit_center" formatted="false">"Centrēts"</string>
     <string name="video_fit_smart" formatted="false">"Pilnekrāns"</string>
+    <string name="feature_dm_translation" formatted="false">"Automātisks tiešo ziņojumu tulkojums"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Automātiski tulko visu sarunu, tāpat kā komentārus"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Tikai saņemtās ziņas"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Ieslēgts: tulko tikai saņemtās ziņas. Izslēgts: tulko visas ziņas, arī jūsu."</string>
 </resources>

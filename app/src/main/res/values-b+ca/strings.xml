@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Entesos"</string>
     <string name="video_fit_center" formatted="false">"Centrat"</string>
     <string name="video_fit_smart" formatted="false">"Pantalla completa"</string>
+    <string name="feature_dm_translation" formatted="false">"Tradueix automàticament els missatges directes"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Tradueix tot el xat automàticament, com els comentaris"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Només missatges rebuts"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Activat: només es tradueixen els missatges rebuts. Desactivat: es tradueixen tots els missatges, inclosos els teus."</string>
 </resources>

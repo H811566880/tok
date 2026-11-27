@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Tushunarli"</string>
     <string name="video_fit_center" formatted="false">"Markazda"</string>
     <string name="video_fit_smart" formatted="false">"To‘liq ekran"</string>
+    <string name="feature_dm_translation" formatted="false">"Toʻgʻridan-toʻgʻri xabarlarni avtomatik tarjima qilish"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Izohlar kabi butun suhbatni avtomatik tarjima qiladi"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Faqat qabul qilingan xabarlar"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Yoqilgan: faqat qabul qilingan xabarlar tarjima qilinadi. Oʻchirilgan: siznikini ham qoʻshib, barcha xabarlar tarjima qilinadi."</string>
 </resources>

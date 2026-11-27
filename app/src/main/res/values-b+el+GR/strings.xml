@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Κατάλαβα"</string>
     <string name="video_fit_center" formatted="false">"Στο κέντρο"</string>
     <string name="video_fit_smart" formatted="false">"Πλήρης οθόνη"</string>
+    <string name="feature_dm_translation" formatted="false">"Αυτόματη μετάφραση άμεσων μηνυμάτων"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Μεταφράζει αυτόματα όλη τη συνομιλία, όπως τα σχόλια"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Μόνο εισερχόμενα μηνύματα"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Ενεργό: μεταφράζονται μόνο τα εισερχόμενα μηνύματα. Ανενεργό: μεταφράζονται όλα τα μηνύματα, και τα δικά σας."</string>
 </resources>

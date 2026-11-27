@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Forstået"</string>
     <string name="video_fit_center" formatted="false">"Centreret"</string>
     <string name="video_fit_smart" formatted="false">"Fuld skærm"</string>
+    <string name="feature_dm_translation" formatted="false">"Automatisk oversættelse af direkte beskeder"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Oversætter hele chatten automatisk, ligesom kommentarer"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Kun modtagne beskeder"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Til: kun modtagne beskeder oversættes. Fra: alle beskeder oversættes, også dine egne."</string>
 </resources>

@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Forstått"</string>
     <string name="video_fit_center" formatted="false">"Midtstilt"</string>
     <string name="video_fit_smart" formatted="false">"Fullskjerm"</string>
+    <string name="feature_dm_translation" formatted="false">"Automatisk oversettelse av direktemeldinger"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Oversetter hele chatten automatisk, som kommentarer"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Bare mottatte meldinger"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"På: bare mottatte meldinger oversettes. Av: alle meldinger oversettes, også dine egne."</string>
 </resources>

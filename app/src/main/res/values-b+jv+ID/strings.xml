@@ -313,4 +313,8 @@
     <string name="host_scan_done" formatted="false">"Ngerti"</string>
     <string name="video_fit_center" formatted="false">"Ing tengah"</string>
     <string name="video_fit_smart" formatted="false">"Layar kebak"</string>
+    <string name="feature_dm_translation" formatted="false">"Terjemahake pesen langsung kanthi otomatis"</string>
+    <string name="feature_dm_translation_summary" formatted="false">"Terjemahake kabeh obrolan kanthi otomatis, kaya komentar"</string>
+    <string name="feature_dm_translation_received_only" formatted="false">"Mung pesen sing ditampa"</string>
+    <string name="feature_dm_translation_received_only_summary" formatted="false">"Urip: mung pesen sing ditampa sing diterjemahake. Pati: kabeh pesen, kalebu pesenmu dhewe."</string>
 </resources>
