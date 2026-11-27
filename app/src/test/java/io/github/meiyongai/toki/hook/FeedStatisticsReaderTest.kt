@@ -18,10 +18,6 @@ class FeedStatisticsReaderTest {
 
     @Test fun absentStatisticsReturnsNoFabricatedCount() {
         val reader = FeedStatisticsReader(javaClass.classLoader!!)
-        assertNull(reader.read(NullableStatisticsAweme(), FeedStatisticsReader.Counter.LIKES))
-    }
-
-    private class NullableStatisticsAweme {
-        @Suppress("unused") fun getStatistics(): AwemeStatistics? = null
+        assertNull(reader.read(Aweme().apply { stats = null }, FeedStatisticsReader.Counter.LIKES))
     }
 }
