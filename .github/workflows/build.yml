@@ -37,7 +37,16 @@ jobs:
       - name: Install Android SDK
         run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
       - name: Verify and build unsigned release
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
+        env:
+          RUN_HOST_4803_SCAN: ${{ inputs.run_host_4803_scan || false }}
+        run: |
+          set -euo pipefail
+          if [[ "$RUN_HOST_4803_SCAN" == "true" ]]; then
+            # Keep the private sample diagnostic independent from unrelated Robolectric downloads.
+            ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
+          else
+            ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
+          fi
       - name: Download private 48.0.3 sample for production scan
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_host_4803_scan }}
         env:
@@ -50,7 +59,10 @@ jobs:
           echo 'Downloaded private 48.0.3 APK; it is ignored by Git and excluded from artifacts.'
       - name: Run production HostDexIndex scan on private 48.0.3 sample
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_host_4803_scan }}
-        run: ./gradlew :app:testDebugUnitTest --tests io.github.meiyongai.toki.hook.Dual4803HostDiagnosticTest --stacktrace --console=plain
+        run: |
+          set -euo pipefail
+          ./gradlew :app:testDebugUnitTest --tests io.github.meiyongai.toki.hook.Dual4803HostDiagnosticTest --stacktrace --console=plain
+          ./gradlew :app:testDebugUnitTest --tests io.github.meiyongai.toki.hook.Dm4802DexContractTest --stacktrace --console=plain
       - name: Sign release with original certificate
         run: |
           set -euo pipefail
