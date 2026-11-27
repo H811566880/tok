@@ -38,8 +38,8 @@ class ImmersiveWindowStyleTest {
             val flags = window.decorView.systemUiVisibility
             assertTrue(flags and View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION != 0)
             assertTrue(flags and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR != 0)
-            assertEquals(java.math.BigInteger.ZERO, flags and View.SYSTEM_UI_FLAG_HIDE_NAVIGATION)
-            assertEquals(java.math.BigInteger.ZERO, flags and View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
+            assertEquals(0, flags and View.SYSTEM_UI_FLAG_HIDE_NAVIGATION)
+            assertEquals(0, flags and View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
             ImmersiveWindowStyle.apply(window)
             assertEquals(flags, window.decorView.systemUiVisibility)
         } finally { controller.pause().stop().destroy() }
