@@ -324,4 +324,18 @@
     <string name="feature_chat_time_seconds_summary" formatted="false">"Requires chat timestamp display to be enabled"</string>
     <string name="feature_feed_full_counts" formatted="false">"Hiển thị số đầy đủ trong bảng tin"</string>
     <string name="feature_feed_publish_time" formatted="false">"Hiển thị thời gian đăng"</string>
+    <string name="feature_feed_publish_time_color_invalid" formatted="false">"Use the format #RRGGBB"</string>
+    <string name="feature_feed_publish_time_color_multicolor_summary" formatted="false">"Applies one magenta-to-red gradient to the caption and publish line"</string>
+    <string name="feature_feed_publish_time_color_multicolor" formatted="false">"Multicolor mode"</string>
+    <string name="feature_feed_publish_time_color_hint" formatted="false">"Enter a #RRGGBB color"</string>
+    <string name="feature_feed_publish_time_color_preview" formatted="false">"Preview · 2026-11-28 19:30:00 · 发布地: 示例"</string>
+    <string name="feature_feed_publish_time_color" formatted="false">"Line color"</string>
+    <string name="feature_feed_publish_time_format_hint" formatted="false">"Example: yyyy-MM-dd HH:mm:ss"</string>
+    <string name="feature_feed_publish_time_format" formatted="false">"Time format"</string>
+    <string name="feature_feed_publish_time_opacity_value" formatted="true">"Transparency · %1$d%%"</string>
+    <string name="feature_feed_publish_country_summary" formatted="false">"Use only a country verified from the post itself; never infer it from the creator profile"</string>
+    <string name="feature_feed_publish_time_multicolor_summary" formatted="false">"Use a static magenta-to-red gradient instead of the selected solid color"</string>
+    <string name="feature_feed_publish_time_multicolor" formatted="false">"Multicolor caption and time"</string>
+    <string name="feature_feed_publish_country" formatted="false">"Show post publishing country"</string>
+    <string name="feature_feed_publish_time_opacity" formatted="false">"Publish time transparency"</string>
 </resources>

@@ -323,5 +323,19 @@
     <string name="feature_display_unverified_summary" formatted="false">"设置已保存；宿主界面接入尚未验证"</string>
     <string name="feature_chat_time_seconds_summary" formatted="false">"需要先开启聊天时间显示"</string>
     <string name="feature_feed_full_counts" formatted="false">"显示完整数量"</string>
-    <string name="feature_feed_publish_time" formatted="false">"显示发布时间"</string>
+    <string name="feature_feed_publish_time" formatted="false">"显示文案与发布时间行"</string>
+    <string name="feature_feed_publish_time_color_invalid" formatted="false">"颜色格式应为 #RRGGBB"</string>
+    <string name="feature_feed_publish_time_color_multicolor_summary" formatted="false">"文案和发布时间共用同一玫红到红色渐变"</string>
+    <string name="feature_feed_publish_time_color_multicolor" formatted="false">"多彩模式"</string>
+    <string name="feature_feed_publish_time_color_hint" formatted="false">"输入 #RRGGBB 格式颜色"</string>
+    <string name="feature_feed_publish_time_color_preview" formatted="false">"预览 · 2026-11-28 19:30:00 · 发布地: 示例"</string>
+    <string name="feature_feed_publish_time_color" formatted="false">"文案与时间颜色"</string>
+    <string name="feature_feed_publish_time_format_hint" formatted="false">"示例：yyyy-MM-dd HH:mm:ss"</string>
+    <string name="feature_feed_publish_time_format" formatted="false">"时间格式"</string>
+    <string name="feature_feed_publish_time_opacity_value" formatted="true">"透明度 · %1$d%%"</string>
+    <string name="feature_feed_publish_country_summary" formatted="false">"仅显示视频本身确认的发布国家；不会用作者资料地区推测"</string>
+    <string name="feature_feed_publish_time_multicolor_summary" formatted="false">"使用静态玫红到红色渐变，关闭时使用所选单色"</string>
+    <string name="feature_feed_publish_time_multicolor" formatted="false">"多彩发布时间"</string>
+    <string name="feature_feed_publish_country" formatted="false">"显示视频发布国家"</string>
+    <string name="feature_feed_publish_time_opacity" formatted="false">"发布时间透明度"</string>
 </resources>

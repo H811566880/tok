@@ -16,7 +16,7 @@ class LocalizationResourcesTest {
     @Test fun everySelectableLanguageHasCompleteResources() {
         val root = File("src/main/res")
         val baseline = readStrings(File(root, "values/strings.xml"))
-        assertEquals("Expected the complete UI catalog including original DM and new display strings", 324, baseline.size)
+        assertEquals("Expected the complete UI catalog including original DM and display strings", 338, baseline.size)
         val languages = AppLanguage.entries.filter { it != AppLanguage.SYSTEM }
         assertEquals(57, languages.size)
         for (language in languages) {
@@ -42,7 +42,13 @@ class LocalizationResourcesTest {
         listOf("nav_home", "language_title", "page_hook_status", "config_import", "sponsor_title",
             "host_scan_title_complete", "host_scan_restart_hint", "host_scan_failure_hint",
             "feature_chat_time", "feature_chat_time_seconds", "feature_feed_full_counts",
-            "feature_feed_publish_time").forEach {
+            "feature_feed_publish_time", "feature_feed_publish_time_opacity",
+            "feature_feed_publish_time_opacity_value", "feature_feed_publish_time_multicolor", "feature_feed_publish_time_multicolor_summary",
+            "feature_feed_publish_time_format", "feature_feed_publish_time_format_hint",
+            "feature_feed_publish_time_color", "feature_feed_publish_time_color_preview",
+            "feature_feed_publish_time_color_hint", "feature_feed_publish_time_color_invalid",
+            "feature_feed_publish_time_color_multicolor", "feature_feed_publish_time_color_multicolor_summary",
+            "feature_feed_publish_country", "feature_feed_publish_country_summary").forEach {
             assertTrue("Missing area: $it", baseline.containsKey(it))
         }
         assertTrue("Formatting placeholders must be indexed", baseline.values.none {

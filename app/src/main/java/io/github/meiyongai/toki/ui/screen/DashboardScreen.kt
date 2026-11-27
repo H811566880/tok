@@ -46,22 +46,26 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import io.github.meiyongai.toki.R
 import java.util.Locale
 import io.github.meiyongai.toki.hook.AuthorLocationHook
@@ -191,6 +195,18 @@ fun DashboardScreen(
     var isChatMessageTimeSeconds by remember { mutableStateOf(ConfigClient.getBoolean(context, "chat_message_time_seconds")) }
     var isFeedFullCountsEnabled by remember { mutableStateOf(ConfigClient.getBoolean(context, "feed_full_counts_enabled")) }
     var isFeedPublishTimeEnabled by remember { mutableStateOf(ConfigClient.getBoolean(context, "feed_publish_time_enabled")) }
+    var isFeedPublishCountryEnabled by remember { mutableStateOf(ConfigClient.getBoolean(context, "feed_publish_country_enabled")) }
+    var feedPublishTimeOpacity by remember {
+        mutableFloatStateOf((ConfigClient.getString(context, "feed_publish_copy_opacity", "100")?.toFloatOrNull() ?: 100f).coerceIn(0f, 100f))
+    }
+    var feedPublishTimeFormat by remember {
+        mutableStateOf(ConfigClient.getString(context, "feed_publish_time_format", "yyyy-MM-dd HH:mm:ss") ?: "yyyy-MM-dd HH:mm:ss")
+    }
+    var feedPublishTimeColor by remember {
+        mutableStateOf(ConfigClient.getString(context, "feed_publish_time_color", "#FF3B5C") ?: "#FF3B5C")
+    }
+    var showFeedPublishTimeColorDialog by remember { mutableStateOf(false) }
+    var showFeedPublishTimeFormatDialog by remember { mutableStateOf(false) }
     var isVideoTranslateEnabled by remember {
         mutableStateOf(ConfigClient.getBoolean(context, VideoTranslateHook.KEY_VIDEO_TRANSLATE_ENABLED))
     }
@@ -721,6 +737,62 @@ fun DashboardScreen(
                     ConfigClient.putBoolean(context, "feed_publish_time_enabled", state)
                 }
             )
+            Text(
+                strings.getString(R.string.feature_feed_publish_time_opacity_value, feedPublishTimeOpacity.roundToInt()),
+                style = MaterialTheme.typography.labelLarge
+            )
+            Slider(
+                value = feedPublishTimeOpacity,
+                onValueChange = { feedPublishTimeOpacity = it },
+                valueRange = 0f..100f,
+                steps = 99,
+                enabled = isFeedPublishTimeEnabled,
+                onValueChangeFinished = {
+                    ConfigClient.putString(context, "feed_publish_copy_opacity", feedPublishTimeOpacity.roundToInt().toString())
+                }
+            )
+            CompactPreferenceActions(
+                title = strings.getString(R.string.feature_feed_publish_time_format),
+                summary = feedPublishTimeFormat,
+                trailingText = null,
+                enabled = isFeedPublishTimeEnabled,
+                shape = getGroupedShape(4, 5),
+                onClick = { showFeedPublishTimeFormatDialog = true }
+            )
+            CompactPreferenceActions(
+                title = strings.getString(R.string.feature_feed_publish_time_color),
+                summary = feedPublishTimeColor,
+                trailingText = null,
+                enabled = isFeedPublishTimeEnabled,
+                shape = getGroupedShape(4, 5),
+                onClick = { showFeedPublishTimeColorDialog = true }
+            )
+            SwitchPreferenceItem(
+                shape = getGroupedShape(4, 5),
+                title = strings.getString(R.string.feature_feed_publish_time_color_multicolor),
+                summary = strings.getString(R.string.feature_feed_publish_time_color_multicolor_summary),
+                checked = ConfigClient.getBoolean(context, "feed_publish_time_multicolor_enabled"),
+                onCheckedChange = { state ->
+                    ConfigClient.putBoolean(context, "feed_publish_time_multicolor_enabled", state)
+                }
+            )
+            Surface(
+                color = Color(android.graphics.Color.parseColor(feedPublishTimeColor)),
+                contentColor = Color.White,
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text(strings.getString(R.string.feature_feed_publish_time_color_preview), modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+            }
+            SwitchPreferenceItem(
+                shape = getGroupedShape(4, 5),
+                title = strings.getString(R.string.feature_feed_publish_country),
+                summary = strings.getString(R.string.feature_feed_publish_country_summary),
+                checked = isFeedPublishCountryEnabled,
+                onCheckedChange = { state ->
+                    isFeedPublishCountryEnabled = state
+                    ConfigClient.putBoolean(context, "feed_publish_country_enabled", state)
+                }
+            )
         }
 
         // === 分组 4: 动态流与精准过滤 (共 11 项) ===
@@ -992,6 +1064,29 @@ fun DashboardScreen(
                 val json = FeedFilterHook.serializeKeywordConfig(newConfig)
                 keywordJsonStr = json
                 ConfigClient.putString(context, FeedFilterHook.KEY_FILTER_KEYWORDS_JSON, json)
+            }
+        )
+    }
+
+    if (showFeedPublishTimeFormatDialog) {
+        FeedPublishTimeFormatDialog(
+            initialFormat = feedPublishTimeFormat,
+            onDismiss = { showFeedPublishTimeFormatDialog = false },
+            onSaved = { pattern ->
+                feedPublishTimeFormat = pattern
+                ConfigClient.putString(context, "feed_publish_time_format", pattern)
+                showFeedPublishTimeFormatDialog = false
+            }
+        )
+    }
+    if (showFeedPublishTimeColorDialog) {
+        FeedPublishTimeColorDialog(
+            initialColor = feedPublishTimeColor,
+            onDismiss = { showFeedPublishTimeColorDialog = false },
+            onSaved = { value ->
+                feedPublishTimeColor = value
+                ConfigClient.putString(context, "feed_publish_time_color", value)
+                showFeedPublishTimeColorDialog = false
             }
         )
     }

@@ -34,7 +34,8 @@ object ConfigSchema {
     )
     val standaloneBooleanDefaults = setOf(
         "chat_message_time_enabled", "chat_message_time_seconds",
-        "feed_full_counts_enabled", "feed_publish_time_enabled"
+        "feed_full_counts_enabled", "feed_publish_time_enabled", "feed_publish_country_enabled",
+        "feed_publish_time_multicolor_enabled"
     ).associateWith { false }
     val booleanDefaults: Map<String, Boolean> = featureSwitches.values.flatten().associateWith { false } +
         standaloneBooleanDefaults +
@@ -43,7 +44,7 @@ object ConfigSchema {
     private val stringKeys = setOf("target_region", "sim_operator_code", "sim_operator_name",
         "custom_language", "custom_timezone", "custom_latitude", "custom_longitude",
         "fixed_speed_value", "speed_expand_list", "download_video_path", "download_image_path",
-        "video_duration_alert_threshold", "feed_filter_keywords_json", "video_fit_mode") +
+        "video_duration_alert_threshold", "feed_filter_keywords_json", "video_fit_mode", "feed_publish_copy_opacity", "feed_publish_time_format", "feed_publish_time_color") +
         rangePrefixes.flatMap { listOf("${it}_min", "${it}_max") } +
         io.github.meiyongai.toki.model.LayoutGroup.entries.map { it.opacityKey }
     val keys: Set<String> = booleanDefaults.keys + stringKeys
@@ -70,11 +71,15 @@ object ConfigSchema {
                 continue
             }
             require(value is String) { "$key 必须为字符串" }
-            if (io.github.meiyongai.toki.model.LayoutGroup.entries.any { it.opacityKey == key }) {
+            if (io.github.meiyongai.toki.model.LayoutGroup.entries.any { it.opacityKey == key } ||
+                key == "feed_publish_copy_opacity") {
                 require(value.toIntOrNull() in 0..100) { "$key 必须为 0 至 100 的整数" }
             }
             require(value.length <= if (key == "feed_filter_keywords_json") 131072 else 4096) { "$key 内容过长" }
             when (key) {
+                "feed_publish_time_format" -> require(value.isNotBlank() && value.length <= 64 &&
+                    value.any { it in "yYMLdDEecahHKkmsSzZXx" }) { "发布时间格式无效" }
+                "feed_publish_time_color" -> require(value.matches(Regex("#[0-9a-fA-F]{6}"))) { "发布时间颜色必须是 #RRGGBB" }
                 "video_fit_mode" -> require(value in setOf("center", "smart")) { "视频显示模式无效" }
                 "target_region" -> require(value.matches(Regex("[A-Za-z]{2}"))) { "国家代码必须为两个英文字母" }
                 "sim_operator_code" -> require(value.matches(Regex("[0-9]{5,6}"))) { "运营商代码必须为五至六位数字" }
