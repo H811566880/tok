@@ -752,20 +752,18 @@ fun DashboardScreen(
                 }
             )
             CompactPreferenceActions(
-                title = strings.getString(R.string.feature_feed_publish_time_format),
-                summary = feedPublishTimeFormat,
-                trailingText = null,
-                enabled = isFeedPublishTimeEnabled,
-                shape = getGroupedShape(4, 5),
-                onClick = { showFeedPublishTimeFormatDialog = true }
+                firstLabel = strings.getString(R.string.feature_feed_publish_time_format),
+                onFirstClick = { showFeedPublishTimeFormatDialog = true },
+                secondLabel = feedPublishTimeFormat,
+                onSecondClick = { showFeedPublishTimeFormatDialog = true },
+                modifier = Modifier.fillMaxWidth()
             )
             CompactPreferenceActions(
-                title = strings.getString(R.string.feature_feed_publish_time_color),
-                summary = feedPublishTimeColor,
-                trailingText = null,
-                enabled = isFeedPublishTimeEnabled,
-                shape = getGroupedShape(4, 5),
-                onClick = { showFeedPublishTimeColorDialog = true }
+                firstLabel = strings.getString(R.string.feature_feed_publish_time_color),
+                onFirstClick = { showFeedPublishTimeColorDialog = true },
+                secondLabel = feedPublishTimeColor,
+                onSecondClick = { showFeedPublishTimeColorDialog = true },
+                modifier = Modifier.fillMaxWidth()
             )
             SwitchPreferenceItem(
                 shape = getGroupedShape(4, 5),
