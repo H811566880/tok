@@ -1,5 +1,6 @@
 package io.github.meiyongai.toki.hook
 
+import android.app.Activity
 import android.graphics.Color
 import android.view.View
 import android.view.WindowManager.LayoutParams
@@ -13,6 +14,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28, 29, 30, 35])
 class ImmersiveWindowStyleTest {
+    class HostActivity : Activity()
+
     @Suppress("DEPRECATION")
     @Test fun transparentBarsPreserveGestureVisibilityAndKeyboardPolicy() {
         val controller = Robolectric.buildActivity(HostActivity::class.java).setup()
@@ -30,13 +33,13 @@ class ImmersiveWindowStyleTest {
             assertEquals(Color.TRANSPARENT, window.navigationBarDividerColor)
             assertEquals(0, window.attributes.flags and
                 (LayoutParams.FLAG_TRANSLUCENT_STATUS or LayoutParams.FLAG_TRANSLUCENT_NAVIGATION))
-            assertTrue(window.attributes.flags and LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS != 0)
+            assertTrue(window.attributes.flags and LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS != java.math.BigInteger.ZERO)
             assertEquals(LayoutParams.SOFT_INPUT_ADJUST_RESIZE, window.attributes.softInputMode)
             val flags = window.decorView.systemUiVisibility
             assertTrue(flags and View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION != 0)
             assertTrue(flags and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR != 0)
-            assertEquals(0, flags and View.SYSTEM_UI_FLAG_HIDE_NAVIGATION)
-            assertEquals(0, flags and View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
+            assertEquals(java.math.BigInteger.ZERO, flags and View.SYSTEM_UI_FLAG_HIDE_NAVIGATION)
+            assertEquals(java.math.BigInteger.ZERO, flags and View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
             ImmersiveWindowStyle.apply(window)
             assertEquals(flags, window.decorView.systemUiVisibility)
         } finally { controller.pause().stop().destroy() }
