@@ -50,7 +50,7 @@ jobs:
       - name: Download private 48.0.3 sample for production scan
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_host_4803_scan }}
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p validation/4803
