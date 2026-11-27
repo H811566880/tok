@@ -45,7 +45,7 @@ class StreakBatchPolicyTest {
 
     @Test fun failedCommitFailsClosed() {
         val broken = object : SharedPreferences {
-            override fun getAll(): MutableMap<String, *> = mutableMapOf()
+            override fun getAll(): MutableMap<String, *> = mutableMapOf<String, Any>()
             override fun getString(key: String, defValue: String?): String? = defValue
             override fun getStringSet(key: String, defValues: MutableSet<String>?): MutableSet<String>? = defValues
             override fun getInt(key: String, defValue: Int): Int = defValue
