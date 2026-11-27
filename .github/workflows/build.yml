@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$RUN_HOST_4803_SCAN" == "true" ]]; then
-            # Keep the private sample diagnostic independent from unrelated Robolectric downloads.
+            # Avoid duplicate test task before the optional private-sample diagnostic.
             ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
           else
             ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
@@ -61,8 +61,8 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_host_4803_scan }}
         run: |
           set -euo pipefail
-          ./gradlew :app:testDebugUnitTest --tests io.github.meiyongai.toki.hook.Dual4803HostDiagnosticTest --stacktrace --console=plain
-          ./gradlew :app:testDebugUnitTest --tests io.github.meiyongai.toki.hook.Dm4802DexContractTest --stacktrace --console=plain
+          ./gradlew :app:testDebugUnitTest --tests io.github.meiyongai.toki.hook.Dual4803HostDiagnosticTest --tests io.github.meiyongai.toki.hook.Dm4802DexContractTest --stacktrace --console=plain
+          ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
       - name: Sign release with original certificate
         run: |
           set -euo pipefail
