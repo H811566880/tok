@@ -32,7 +32,12 @@ object ConfigSchema {
             "feed_filter_keywords_enabled", "feed_remove_offline", "feed_remove_ai_generated",
             "feed_remove_topic_recommendations", "feed_remove_creator_recommendations")
     )
+    val standaloneBooleanDefaults = setOf(
+        "chat_message_time_enabled", "chat_message_time_seconds",
+        "feed_full_counts_enabled", "feed_publish_time_enabled"
+    ).associateWith { false }
     val booleanDefaults: Map<String, Boolean> = featureSwitches.values.flatten().associateWith { false } +
+        standaloneBooleanDefaults +
         listOf("language_follow_region", "timezone_follow_region", "gps_follow_region").associateWith { true }
     private val rangePrefixes = listOf("feed_filter_views", "feed_filter_likes", "feed_filter_duration")
     private val stringKeys = setOf("target_region", "sim_operator_code", "sim_operator_name",

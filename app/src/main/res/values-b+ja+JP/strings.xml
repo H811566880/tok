@@ -44,6 +44,7 @@
     <string name="home_support_summary" formatted="false">"継続的な保守と機能改善を支援します"</string>
     <string name="feature_region_section" formatted="false">"地域と環境の偽装"</string>
     <string name="feature_playback_section" formatted="false">"再生"</string>
+    <string name="feature_display_section" formatted="false">"Display options (integration pending)"</string>
     <string name="feature_progress" formatted="false">"シークバーを常に表示"</string>
     <string name="feature_progress_summary" formatted="false">"短い動画でも下部のシークバーを表示します"</string>
     <string name="feature_immersive" formatted="false">"動画の表示"</string>
@@ -317,4 +318,10 @@
     <string name="feature_dm_translation_summary" formatted="false">"コメントと同じようにチャット全体を自動翻訳します"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"受信メッセージのみ"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"オン：受信メッセージのみ翻訳します。オフ：自分が送ったメッセージも含め、すべて翻訳します。"</string>
+    <string name="feature_chat_time" formatted="false">"チャット時刻を表示"</string>
+    <string name="feature_chat_time_seconds" formatted="false">"秒まで表示"</string>
+    <string name="feature_display_unverified_summary" formatted="false">"Setting is saved; host view integration is not yet verified"</string>
+    <string name="feature_chat_time_seconds_summary" formatted="false">"Requires chat timestamp display to be enabled"</string>
+    <string name="feature_feed_full_counts" formatted="false">"フィードで完全な数値を表示"</string>
+    <string name="feature_feed_publish_time" formatted="false">"投稿時刻を表示"</string>
 </resources>

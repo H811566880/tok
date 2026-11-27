@@ -44,6 +44,7 @@
     <string name="home_support_summary" formatted="false">"Stöd löpande underhåll och förbättringar"</string>
     <string name="feature_region_section" formatted="false">"Simulering av region och miljö"</string>
     <string name="feature_playback_section" formatted="false">"Uppspelning"</string>
+    <string name="feature_display_section" formatted="false">"Display options (integration pending)"</string>
     <string name="feature_progress" formatted="false">"Visa alltid videoförloppet"</string>
     <string name="feature_progress_summary" formatted="false">"Håll förloppsindikatorn synlig även i korta videor"</string>
     <string name="feature_immersive" formatted="false">"Videovisning"</string>
@@ -317,4 +318,10 @@
     <string name="feature_dm_translation_summary" formatted="false">"Översätter hela chatten automatiskt, som kommentarer"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Endast mottagna meddelanden"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"På: endast mottagna meddelanden översätts. Av: alla meddelanden översätts, även dina egna."</string>
+    <string name="feature_chat_time" formatted="false">"Show chat timestamps"</string>
+    <string name="feature_chat_time_seconds" formatted="false">"Show timestamps to the second"</string>
+    <string name="feature_display_unverified_summary" formatted="false">"Setting is saved; host view integration is not yet verified"</string>
+    <string name="feature_chat_time_seconds_summary" formatted="false">"Requires chat timestamp display to be enabled"</string>
+    <string name="feature_feed_full_counts" formatted="false">"Show full counts in the feed"</string>
+    <string name="feature_feed_publish_time" formatted="false">"Show post publish time"</string>
 </resources>

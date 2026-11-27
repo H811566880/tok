@@ -44,6 +44,7 @@
     <string name="home_support_summary" formatted="false">"Suportahi ang padayong pagmentinar ug pagpaayo"</string>
     <string name="feature_region_section" formatted="false">"Rehiyon ug device"</string>
     <string name="feature_playback_section" formatted="false">"Pag-play"</string>
+    <string name="feature_display_section" formatted="false">"Display options (integration pending)"</string>
     <string name="feature_progress" formatted="false">"Kanunay ipakita ang progress bar"</string>
     <string name="feature_progress_summary" formatted="false">"Ipadayon ang pagpakita sa progress bar, bisan sa mugbong mga video"</string>
     <string name="feature_immersive" formatted="false">"Pagpakita sa video"</string>
@@ -317,4 +318,10 @@
     <string name="feature_dm_translation_summary" formatted="false">"Awtomatikong hubaron ang tibuok chat, sama sa mga komento"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Mga nadawat nga mensahe lang"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Naka-on: nadawat nga mga mensahe lang ang gihubad. Naka-off: tanang mensahe, apil ang imoha."</string>
+    <string name="feature_chat_time" formatted="false">"Show chat timestamps"</string>
+    <string name="feature_chat_time_seconds" formatted="false">"Show timestamps to the second"</string>
+    <string name="feature_display_unverified_summary" formatted="false">"Setting is saved; host view integration is not yet verified"</string>
+    <string name="feature_chat_time_seconds_summary" formatted="false">"Requires chat timestamp display to be enabled"</string>
+    <string name="feature_feed_full_counts" formatted="false">"Show full counts in the feed"</string>
+    <string name="feature_feed_publish_time" formatted="false">"Show post publish time"</string>
 </resources>

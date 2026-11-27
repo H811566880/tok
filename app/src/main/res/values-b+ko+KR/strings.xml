@@ -44,6 +44,7 @@
     <string name="home_support_summary" formatted="false">"지속적인 유지보수와 기능 개선을 후원합니다"</string>
     <string name="feature_region_section" formatted="false">"지역 및 환경 위장"</string>
     <string name="feature_playback_section" formatted="false">"재생"</string>
+    <string name="feature_display_section" formatted="false">"Display options (integration pending)"</string>
     <string name="feature_progress" formatted="false">"진행률 표시줄 항상 표시"</string>
     <string name="feature_progress_summary" formatted="false">"짧은 동영상에도 하단 재생 진행률 표시줄을 표시합니다"</string>
     <string name="feature_immersive" formatted="false">"동영상 표시"</string>
@@ -317,4 +318,10 @@
     <string name="feature_dm_translation_summary" formatted="false">"댓글처럼 채팅 전체를 자동으로 번역합니다"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"받은 메시지만"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"켜기: 받은 메시지만 번역합니다. 끄기: 내가 보낸 메시지를 포함해 모두 번역합니다."</string>
+    <string name="feature_chat_time" formatted="false">"채팅 시간 표시"</string>
+    <string name="feature_chat_time_seconds" formatted="false">"초 단위 표시"</string>
+    <string name="feature_display_unverified_summary" formatted="false">"Setting is saved; host view integration is not yet verified"</string>
+    <string name="feature_chat_time_seconds_summary" formatted="false">"Requires chat timestamp display to be enabled"</string>
+    <string name="feature_feed_full_counts" formatted="false">"피드에서 전체 숫자 표시"</string>
+    <string name="feature_feed_publish_time" formatted="false">"게시 시간 표시"</string>
 </resources>

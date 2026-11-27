@@ -12,8 +12,19 @@ object StreakBatchPolicy {
     )
 
     data class Contact(val id: String, val hasExistingStreak: Boolean)
-    // Publicly constructible for compatibility; execute must therefore revalidate every plan.
-    data class Plan(val accountId: String, val stickerId: String, val recipientIds: List<String>, val date: LocalDate)
+    /** Plans can only be minted by [plan], after all host-context prerequisites were verified. */
+    class Plan private constructor(
+        val accountId: String,
+        val stickerId: String,
+        recipientIds: List<String>,
+        val date: LocalDate
+    ) {
+        val recipientIds: List<String> = recipientIds.toList()
+        companion object {
+            internal fun create(accountId: String, stickerId: String, recipientIds: List<String>, date: LocalDate) =
+                Plan(accountId, stickerId, recipientIds, date)
+        }
+    }
 
     fun plan(request: Request, date: LocalDate): Plan? {
         if (!request.inboxMessageList) return null
@@ -26,7 +37,7 @@ object StreakBatchPolicy {
             .distinct()
             .toList()
         if (recipients.isEmpty()) return null
-        return Plan(account, sticker, recipients, date)
+        return Plan.create(account, sticker, recipients, date)
     }
 
     /** Claim first, then perform effects externally; any interruption is deliberately non-retryable that day. */

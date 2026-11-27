@@ -44,6 +44,7 @@
     <string name="home_support_summary" formatted="false">"مسلسل دیکھ بھال اور خصوصیات کی بہتری میں تعاون کریں"</string>
     <string name="feature_region_section" formatted="false">"خطے اور ماحول کی نقالی"</string>
     <string name="feature_playback_section" formatted="false">"پلے بیک"</string>
+    <string name="feature_display_section" formatted="false">"Display options (integration pending)"</string>
     <string name="feature_progress" formatted="false">"پیش رفت کی پٹی ہمیشہ دکھائیں"</string>
     <string name="feature_progress_summary" formatted="false">"مختصر ویڈیوز میں بھی نیچے پیش رفت کی پٹی دکھائیں"</string>
     <string name="feature_immersive" formatted="false">"ویڈیو کی نمائش"</string>
@@ -317,4 +318,10 @@
     <string name="feature_dm_translation_summary" formatted="false">"تبصروں کی طرح پوری چیٹ کا خودکار ترجمہ کرتا ہے"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"صرف موصول ہونے والے پیغامات"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"آن: صرف موصول ہونے والے پیغامات ترجمہ ہوں گے۔ آف: آپ کے پیغامات سمیت تمام پیغامات ترجمہ ہوں گے۔"</string>
+    <string name="feature_chat_time" formatted="false">"Show chat timestamps"</string>
+    <string name="feature_chat_time_seconds" formatted="false">"Show timestamps to the second"</string>
+    <string name="feature_display_unverified_summary" formatted="false">"Setting is saved; host view integration is not yet verified"</string>
+    <string name="feature_chat_time_seconds_summary" formatted="false">"Requires chat timestamp display to be enabled"</string>
+    <string name="feature_feed_full_counts" formatted="false">"Show full counts in the feed"</string>
+    <string name="feature_feed_publish_time" formatted="false">"Show post publish time"</string>
 </resources>

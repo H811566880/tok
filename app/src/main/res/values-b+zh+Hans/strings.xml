@@ -44,6 +44,7 @@
     <string name="home_support_summary" formatted="false">"赞助开发者持续维护与功能迭代"</string>
     <string name="feature_region_section" formatted="false">"地区与环境伪装"</string>
     <string name="feature_playback_section" formatted="false">"播放与交互体验"</string>
+    <string name="feature_display_section" formatted="false">"显示选项（界面接入待验证）"</string>
     <string name="feature_progress" formatted="false">"总是显示视频进度条"</string>
     <string name="feature_progress_summary" formatted="false">"短视频也常驻显示底部播放进度条"</string>
     <string name="feature_immersive" formatted="false">"视频显示"</string>
@@ -317,4 +318,10 @@
     <string name="feature_dm_translation_summary" formatted="false">"打开私信会话后整段自动翻译对方消息，和评论翻译一致"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"只翻译对方消息"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"勾选后只自动翻译对方发来的消息；不勾选则翻译会话内全部私信，包括自己发送的消息。"</string>
+    <string name="feature_chat_time" formatted="false">"显示聊天时间"</string>
+    <string name="feature_chat_time_seconds" formatted="false">"显示到秒"</string>
+    <string name="feature_display_unverified_summary" formatted="false">"设置已保存；宿主界面接入尚未验证"</string>
+    <string name="feature_chat_time_seconds_summary" formatted="false">"需要先开启聊天时间显示"</string>
+    <string name="feature_feed_full_counts" formatted="false">"显示完整数量"</string>
+    <string name="feature_feed_publish_time" formatted="false">"显示发布时间"</string>
 </resources>

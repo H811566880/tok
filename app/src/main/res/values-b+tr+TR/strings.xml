@@ -44,6 +44,7 @@
     <string name="home_support_summary" formatted="false">"Sürekli bakım ve özellik geliştirmelerine destek olun"</string>
     <string name="feature_region_section" formatted="false">"Bölge ve ortam taklidi"</string>
     <string name="feature_playback_section" formatted="false">"Oynatma"</string>
+    <string name="feature_display_section" formatted="false">"Display options (integration pending)"</string>
     <string name="feature_progress" formatted="false">"İlerleme çubuğunu hep göster"</string>
     <string name="feature_progress_summary" formatted="false">"Kısa videolarda da alt ilerleme çubuğunu gösterir"</string>
     <string name="feature_immersive" formatted="false">"Video görünümü"</string>
@@ -317,4 +318,10 @@
     <string name="feature_dm_translation_summary" formatted="false">"Tüm sohbeti yorumlar gibi otomatik olarak çevirir"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Yalnızca alınan iletiler"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Açık: yalnızca alınan iletiler çevrilir. Kapalı: sizin gönderdikleriniz dahil tüm iletiler çevrilir."</string>
+    <string name="feature_chat_time" formatted="false">"Show chat timestamps"</string>
+    <string name="feature_chat_time_seconds" formatted="false">"Show timestamps to the second"</string>
+    <string name="feature_display_unverified_summary" formatted="false">"Setting is saved; host view integration is not yet verified"</string>
+    <string name="feature_chat_time_seconds_summary" formatted="false">"Requires chat timestamp display to be enabled"</string>
+    <string name="feature_feed_full_counts" formatted="false">"Show full counts in the feed"</string>
+    <string name="feature_feed_publish_time" formatted="false">"Show post publish time"</string>
 </resources>

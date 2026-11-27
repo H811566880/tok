@@ -44,6 +44,7 @@
     <string name="home_support_summary" formatted="false">"دعم الصيانة المستمرة وتحسين الميزات"</string>
     <string name="feature_region_section" formatted="false">"محاكاة المنطقة والبيئة"</string>
     <string name="feature_playback_section" formatted="false">"التشغيل"</string>
+    <string name="feature_display_section" formatted="false">"Display options (integration pending)"</string>
     <string name="feature_progress" formatted="false">"إظهار شريط التقدم دائمًا"</string>
     <string name="feature_progress_summary" formatted="false">"إبقاء شريط التقدم السفلي ظاهرًا حتى في الفيديوهات القصيرة"</string>
     <string name="feature_immersive" formatted="false">"عرض الفيديو"</string>
@@ -317,4 +318,10 @@
     <string name="feature_dm_translation_summary" formatted="false">"ترجمة المحادثة كاملة تلقائيًا، مثل التعليقات"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"رسائل الطرف الآخر فقط"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"مفعّل: تُترجم الرسائل الواردة فقط. غير مفعّل: تُترجم كل الرسائل بما فيها رسائلك."</string>
+    <string name="feature_chat_time" formatted="false">"إظهار وقت المحادثة"</string>
+    <string name="feature_chat_time_seconds" formatted="false">"إظهار الثواني"</string>
+    <string name="feature_display_unverified_summary" formatted="false">"Setting is saved; host view integration is not yet verified"</string>
+    <string name="feature_chat_time_seconds_summary" formatted="false">"Requires chat timestamp display to be enabled"</string>
+    <string name="feature_feed_full_counts" formatted="false">"إظهار الأعداد كاملة في الموجز"</string>
+    <string name="feature_feed_publish_time" formatted="false">"إظهار وقت النشر"</string>
 </resources>

@@ -44,6 +44,7 @@
     <string name="home_support_summary" formatted="false">"Doimiy xizmat va takomillashtirishni qoʻllab-quvvatlash"</string>
     <string name="feature_region_section" formatted="false">"Hudud va qurilma"</string>
     <string name="feature_playback_section" formatted="false">"Ijro"</string>
+    <string name="feature_display_section" formatted="false">"Display options (integration pending)"</string>
     <string name="feature_progress" formatted="false">"Ijro chizigʻini doim koʻrsatish"</string>
     <string name="feature_progress_summary" formatted="false">"Qisqa videolarda ham ijro chizigʻini koʻrsatish"</string>
     <string name="feature_immersive" formatted="false">"Video ko‘rinishi"</string>
@@ -317,4 +318,10 @@
     <string name="feature_dm_translation_summary" formatted="false">"Izohlar kabi butun suhbatni avtomatik tarjima qiladi"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Faqat qabul qilingan xabarlar"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Yoqilgan: faqat qabul qilingan xabarlar tarjima qilinadi. Oʻchirilgan: siznikini ham qoʻshib, barcha xabarlar tarjima qilinadi."</string>
+    <string name="feature_chat_time" formatted="false">"Show chat timestamps"</string>
+    <string name="feature_chat_time_seconds" formatted="false">"Show timestamps to the second"</string>
+    <string name="feature_display_unverified_summary" formatted="false">"Setting is saved; host view integration is not yet verified"</string>
+    <string name="feature_chat_time_seconds_summary" formatted="false">"Requires chat timestamp display to be enabled"</string>
+    <string name="feature_feed_full_counts" formatted="false">"Show full counts in the feed"</string>
+    <string name="feature_feed_publish_time" formatted="false">"Show post publish time"</string>
 </resources>

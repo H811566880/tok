@@ -23,7 +23,7 @@ class SharedPreferencesStreakDailyLedger(private val preferences: SharedPreferen
             // Mark attempted before any external effect. A failed commit is fail-closed.
             return try {
                 preferences.edit().putBoolean(key, true).commit()
-            } catch (_: RuntimeException) {
+            } catch (_: Exception) {
                 false
             }
         }

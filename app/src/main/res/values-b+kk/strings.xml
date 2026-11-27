@@ -44,6 +44,7 @@
     <string name="home_support_summary" formatted="false">"Тұрақты қызмет көрсету мен мүмкіндіктерді жақсартуды қолдаңыз"</string>
     <string name="feature_region_section" formatted="false">"Аймақ пен ортаны алмастыру"</string>
     <string name="feature_playback_section" formatted="false">"Ойнату"</string>
+    <string name="feature_display_section" formatted="false">"Display options (integration pending)"</string>
     <string name="feature_progress" formatted="false">"Орындалу жолағын үнемі көрсету"</string>
     <string name="feature_progress_summary" formatted="false">"Қысқа бейнелерде де төменгі орындалу жолағын көрсету"</string>
     <string name="feature_immersive" formatted="false">"Бейнені көрсету"</string>
@@ -317,4 +318,10 @@
     <string name="feature_dm_translation_summary" formatted="false">"Бүкіл чатты пікірлер сияқты автоматты түрде аударады"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Тек алынған хабарлар"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Қосулы: тек алынған хабарлар аударылады. Өшірулі: өзіңіздікін қоса, барлық хабар аударылады."</string>
+    <string name="feature_chat_time" formatted="false">"Show chat timestamps"</string>
+    <string name="feature_chat_time_seconds" formatted="false">"Show timestamps to the second"</string>
+    <string name="feature_display_unverified_summary" formatted="false">"Setting is saved; host view integration is not yet verified"</string>
+    <string name="feature_chat_time_seconds_summary" formatted="false">"Requires chat timestamp display to be enabled"</string>
+    <string name="feature_feed_full_counts" formatted="false">"Show full counts in the feed"</string>
+    <string name="feature_feed_publish_time" formatted="false">"Show post publish time"</string>
 </resources>

@@ -44,6 +44,7 @@
     <string name="home_support_summary" formatted="false">"Sostieni la manutenzione e i miglioramenti continui"</string>
     <string name="feature_region_section" formatted="false">"Area e dispositivo"</string>
     <string name="feature_playback_section" formatted="false">"Riproduzione"</string>
+    <string name="feature_display_section" formatted="false">"Display options (integration pending)"</string>
     <string name="feature_progress" formatted="false">"Mostra sempre la barra di avanzamento"</string>
     <string name="feature_progress_summary" formatted="false">"Mantieni visibile la barra di avanzamento anche nei video brevi"</string>
     <string name="feature_immersive" formatted="false">"Visualizzazione video"</string>
@@ -317,4 +318,10 @@
     <string name="feature_dm_translation_summary" formatted="false">"Traduce automaticamente tutta la chat, come i commenti"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Solo messaggi ricevuti"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Attivo: vengono tradotti solo i messaggi ricevuti. Disattivo: vengono tradotti tutti i messaggi, compresi i tuoi."</string>
+    <string name="feature_chat_time" formatted="false">"Mostra l’ora della chat"</string>
+    <string name="feature_chat_time_seconds" formatted="false">"Mostra i secondi"</string>
+    <string name="feature_display_unverified_summary" formatted="false">"Setting is saved; host view integration is not yet verified"</string>
+    <string name="feature_chat_time_seconds_summary" formatted="false">"Requires chat timestamp display to be enabled"</string>
+    <string name="feature_feed_full_counts" formatted="false">"Mostra i conteggi completi nel feed"</string>
+    <string name="feature_feed_publish_time" formatted="false">"Mostra l’ora di pubblicazione"</string>
 </resources>

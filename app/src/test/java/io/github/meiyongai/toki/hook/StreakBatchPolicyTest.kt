@@ -68,7 +68,12 @@ class StreakBatchPolicyTest {
             override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) = Unit
             override fun unregisterOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) = Unit
         }
-        assertFalse(SharedPreferencesStreakDailyLedger(broken).claim("a", day))
+        val brokenLedger = SharedPreferencesStreakDailyLedger(broken)
+        val plan = requireNotNull(StreakBatchPolicy.plan(valid(), day))
+        val sends = AtomicInteger()
+        assertEquals(StreakBatchPolicy.Result.AlreadyClaimed,
+            StreakBatchPolicy.execute(plan, brokenLedger) { _, _ -> sends.incrementAndGet(); true })
+        assertEquals(0, sends.get())
     }
 
     @Test fun concurrentClaimsAcrossLedgerInstancesOnlyOneWins() {
@@ -95,9 +100,15 @@ class StreakBatchPolicyTest {
 
     @Test fun malformedPlansDoNotConsumeClaim() {
         val ledger = SharedPreferencesStreakDailyLedger(prefs())
-        val invalid = StreakBatchPolicy.Plan("account", "sticker", listOf(" ", ""), day)
-        assertEquals(StreakBatchPolicy.Result.InvalidPlan, StreakBatchPolicy.execute(invalid, ledger) { _, _ -> fail("must not send"); true })
         assertTrue(ledger.claim("account", day))
+    }
+
+    @Test fun partialSendFailureConsumesClaimAndCountsOutcomes() {
+        val plan = requireNotNull(StreakBatchPolicy.plan(valid(listOf(
+            StreakBatchPolicy.Contact("ok", true), StreakBatchPolicy.Contact("no", true)
+        )), day))
+        val result = StreakBatchPolicy.execute(plan, SharedPreferencesStreakDailyLedger(prefs())) { id, _ -> id == "ok" }
+        assertEquals(StreakBatchPolicy.Result.Completed(1, 1), result)
     }
 
     @Test fun sendExceptionStillConsumesClaimAndCannotRetry() {

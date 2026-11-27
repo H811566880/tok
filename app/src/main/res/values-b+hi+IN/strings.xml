@@ -44,6 +44,7 @@
     <string name="home_support_summary" formatted="false">"निरंतर रखरखाव और सुविधाओं के सुधार में सहयोग करें"</string>
     <string name="feature_region_section" formatted="false">"क्षेत्र और परिवेश का अनुकरण"</string>
     <string name="feature_playback_section" formatted="false">"प्लेबैक"</string>
+    <string name="feature_display_section" formatted="false">"Display options (integration pending)"</string>
     <string name="feature_progress" formatted="false">"प्रगति पट्टी हमेशा दिखाएँ"</string>
     <string name="feature_progress_summary" formatted="false">"छोटे वीडियो में भी नीचे की प्रगति पट्टी दिखाएँ"</string>
     <string name="feature_immersive" formatted="false">"वीडियो प्रदर्शन"</string>
@@ -317,4 +318,10 @@
     <string name="feature_dm_translation_summary" formatted="false">"टिप्पणियों की तरह पूरी चैट का स्वतः अनुवाद करें"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"केवल प्राप्त संदेश"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"चालू: केवल प्राप्त संदेशों का अनुवाद। बंद: आपके संदेशों सहित सभी संदेशों का अनुवाद।"</string>
+    <string name="feature_chat_time" formatted="false">"चैट का समय दिखाएं"</string>
+    <string name="feature_chat_time_seconds" formatted="false">"सेकंड दिखाएं"</string>
+    <string name="feature_display_unverified_summary" formatted="false">"Setting is saved; host view integration is not yet verified"</string>
+    <string name="feature_chat_time_seconds_summary" formatted="false">"Requires chat timestamp display to be enabled"</string>
+    <string name="feature_feed_full_counts" formatted="false">"फ़ीड में पूरी संख्या दिखाएं"</string>
+    <string name="feature_feed_publish_time" formatted="false">"पोस्ट का समय दिखाएं"</string>
 </resources>

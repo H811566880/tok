@@ -44,6 +44,7 @@
     <string name="home_support_summary" formatted="false">"Підтримайте подальше обслуговування й покращення функцій"</string>
     <string name="feature_region_section" formatted="false">"Підміна регіону та середовища"</string>
     <string name="feature_playback_section" formatted="false">"Відтворення"</string>
+    <string name="feature_display_section" formatted="false">"Display options (integration pending)"</string>
     <string name="feature_progress" formatted="false">"Завжди показувати прогрес"</string>
     <string name="feature_progress_summary" formatted="false">"Показувати нижню смугу прогресу навіть у коротких відео"</string>
     <string name="feature_immersive" formatted="false">"Відображення відео"</string>
@@ -317,4 +318,10 @@
     <string name="feature_dm_translation_summary" formatted="false">"Автоматично перекладає весь чат, як коментарі"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Лише отримані повідомлення"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Увімкнено: перекладаються лише отримані повідомлення. Вимкнено: перекладаються всі повідомлення, включно з вашими."</string>
+    <string name="feature_chat_time" formatted="false">"Show chat timestamps"</string>
+    <string name="feature_chat_time_seconds" formatted="false">"Show timestamps to the second"</string>
+    <string name="feature_display_unverified_summary" formatted="false">"Setting is saved; host view integration is not yet verified"</string>
+    <string name="feature_chat_time_seconds_summary" formatted="false">"Requires chat timestamp display to be enabled"</string>
+    <string name="feature_feed_full_counts" formatted="false">"Show full counts in the feed"</string>
+    <string name="feature_feed_publish_time" formatted="false">"Show post publish time"</string>
 </resources>

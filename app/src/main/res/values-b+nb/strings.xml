@@ -44,6 +44,7 @@
     <string name="home_support_summary" formatted="false">"Støtt videre vedlikehold og forbedringer"</string>
     <string name="feature_region_section" formatted="false">"Region og enhet"</string>
     <string name="feature_playback_section" formatted="false">"Avspilling"</string>
+    <string name="feature_display_section" formatted="false">"Display options (integration pending)"</string>
     <string name="feature_progress" formatted="false">"Vis alltid fremdriftslinjen"</string>
     <string name="feature_progress_summary" formatted="false">"Hold fremdriftslinjen synlig, også i korte videoer"</string>
     <string name="feature_immersive" formatted="false">"Videovisning"</string>
@@ -317,4 +318,10 @@
     <string name="feature_dm_translation_summary" formatted="false">"Oversetter hele chatten automatisk, som kommentarer"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Bare mottatte meldinger"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"På: bare mottatte meldinger oversettes. Av: alle meldinger oversettes, også dine egne."</string>
+    <string name="feature_chat_time" formatted="false">"Show chat timestamps"</string>
+    <string name="feature_chat_time_seconds" formatted="false">"Show timestamps to the second"</string>
+    <string name="feature_display_unverified_summary" formatted="false">"Setting is saved; host view integration is not yet verified"</string>
+    <string name="feature_chat_time_seconds_summary" formatted="false">"Requires chat timestamp display to be enabled"</string>
+    <string name="feature_feed_full_counts" formatted="false">"Show full counts in the feed"</string>
+    <string name="feature_feed_publish_time" formatted="false">"Show post publish time"</string>
 </resources>

@@ -187,6 +187,10 @@ fun DashboardScreen(
 
     // 6.1 视频文案原生翻译状态
     var isBackgroundAudioEnabled by remember { mutableStateOf(ConfigClient.getBoolean(context, "background_audio_unlock")) }
+    var isChatMessageTimeEnabled by remember { mutableStateOf(ConfigClient.getBoolean(context, "chat_message_time_enabled")) }
+    var isChatMessageTimeSeconds by remember { mutableStateOf(ConfigClient.getBoolean(context, "chat_message_time_seconds")) }
+    var isFeedFullCountsEnabled by remember { mutableStateOf(ConfigClient.getBoolean(context, "feed_full_counts_enabled")) }
+    var isFeedPublishTimeEnabled by remember { mutableStateOf(ConfigClient.getBoolean(context, "feed_publish_time_enabled")) }
     var isVideoTranslateEnabled by remember {
         mutableStateOf(ConfigClient.getBoolean(context, VideoTranslateHook.KEY_VIDEO_TRANSLATE_ENABLED))
     }
@@ -672,6 +676,49 @@ fun DashboardScreen(
                 onCheckedChange = { state ->
                     isBackgroundAudioEnabled = state
                     ConfigClient.putBoolean(context, "background_audio_unlock", state)
+                }
+            )
+        }
+
+        PreferenceSection(title = strings.getString(R.string.feature_display_section)) {
+            SwitchPreferenceItem(
+                shape = getGroupedShape(0, 4),
+                title = strings.getString(R.string.feature_chat_time),
+                summary = strings.getString(R.string.feature_display_unverified_summary),
+                checked = isChatMessageTimeEnabled,
+                onCheckedChange = { state ->
+                    isChatMessageTimeEnabled = state
+                    ConfigClient.putBoolean(context, "chat_message_time_enabled", state)
+                }
+            )
+            SwitchPreferenceItem(
+                shape = getGroupedShape(1, 4),
+                title = strings.getString(R.string.feature_chat_time_seconds),
+                summary = strings.getString(R.string.feature_chat_time_seconds_summary),
+                checked = isChatMessageTimeSeconds,
+                onCheckedChange = { state ->
+                    isChatMessageTimeSeconds = state
+                    ConfigClient.putBoolean(context, "chat_message_time_seconds", state)
+                }
+            )
+            SwitchPreferenceItem(
+                shape = getGroupedShape(2, 4),
+                title = strings.getString(R.string.feature_feed_full_counts),
+                summary = strings.getString(R.string.feature_display_unverified_summary),
+                checked = isFeedFullCountsEnabled,
+                onCheckedChange = { state ->
+                    isFeedFullCountsEnabled = state
+                    ConfigClient.putBoolean(context, "feed_full_counts_enabled", state)
+                }
+            )
+            SwitchPreferenceItem(
+                shape = getGroupedShape(3, 4),
+                title = strings.getString(R.string.feature_feed_publish_time),
+                summary = strings.getString(R.string.feature_display_unverified_summary),
+                checked = isFeedPublishTimeEnabled,
+                onCheckedChange = { state ->
+                    isFeedPublishTimeEnabled = state
+                    ConfigClient.putBoolean(context, "feed_publish_time_enabled", state)
                 }
             )
         }

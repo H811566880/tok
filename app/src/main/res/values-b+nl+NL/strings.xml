@@ -44,6 +44,7 @@
     <string name="home_support_summary" formatted="false">"Steun doorlopend onderhoud en verbeteringen"</string>
     <string name="feature_region_section" formatted="false">"Regio en apparaat"</string>
     <string name="feature_playback_section" formatted="false">"Afspelen"</string>
+    <string name="feature_display_section" formatted="false">"Display options (integration pending)"</string>
     <string name="feature_progress" formatted="false">"Voortgangsbalk altijd tonen"</string>
     <string name="feature_progress_summary" formatted="false">"Houd de voortgangsbalk zichtbaar, ook bij korte video\'s"</string>
     <string name="feature_immersive" formatted="false">"Videoweergave"</string>
@@ -317,4 +318,10 @@
     <string name="feature_dm_translation_summary" formatted="false">"Vertaalt de hele chat automatisch, zoals reacties"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Alleen ontvangen berichten"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Aan: alleen ontvangen berichten worden vertaald. Uit: alle berichten worden vertaald, ook die van jou."</string>
+    <string name="feature_chat_time" formatted="false">"Chattijd tonen"</string>
+    <string name="feature_chat_time_seconds" formatted="false">"Seconden tonen"</string>
+    <string name="feature_display_unverified_summary" formatted="false">"Setting is saved; host view integration is not yet verified"</string>
+    <string name="feature_chat_time_seconds_summary" formatted="false">"Requires chat timestamp display to be enabled"</string>
+    <string name="feature_feed_full_counts" formatted="false">"Volledige aantallen in de feed tonen"</string>
+    <string name="feature_feed_publish_time" formatted="false">"Publicatietijd tonen"</string>
 </resources>

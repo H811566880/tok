@@ -44,6 +44,7 @@
     <string name="home_support_summary" formatted="false">"Tacaigh le cothabháil agus feabhsúcháin leanúnacha"</string>
     <string name="feature_region_section" formatted="false">"Réigiún agus gléas"</string>
     <string name="feature_playback_section" formatted="false">"Athsheinm"</string>
+    <string name="feature_display_section" formatted="false">"Display options (integration pending)"</string>
     <string name="feature_progress" formatted="false">"Taispeáin dul chun cinn i gcónaí"</string>
     <string name="feature_progress_summary" formatted="false">"Coinníonn sé an barra dul chun cinn infheicthe, fiú ar fhíseáin ghearra"</string>
     <string name="feature_immersive" formatted="false">"Taispeáint físeáin"</string>
@@ -317,4 +318,10 @@
     <string name="feature_dm_translation_summary" formatted="false">"Aistríonn sé an comhrá ar fad go huathoibríoch, cosúil le tráchtanna"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Teachtaireachtaí faighte amháin"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Ar siúl: ní aistrítear ach teachtaireachtaí faighte. As: aistrítear gach teachtaireacht, cinn féin san áireamh."</string>
+    <string name="feature_chat_time" formatted="false">"Show chat timestamps"</string>
+    <string name="feature_chat_time_seconds" formatted="false">"Show timestamps to the second"</string>
+    <string name="feature_display_unverified_summary" formatted="false">"Setting is saved; host view integration is not yet verified"</string>
+    <string name="feature_chat_time_seconds_summary" formatted="false">"Requires chat timestamp display to be enabled"</string>
+    <string name="feature_feed_full_counts" formatted="false">"Show full counts in the feed"</string>
+    <string name="feature_feed_publish_time" formatted="false">"Show post publish time"</string>
 </resources>

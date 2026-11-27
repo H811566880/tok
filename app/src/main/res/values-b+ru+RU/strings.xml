@@ -44,6 +44,7 @@
     <string name="home_support_summary" formatted="false">"Помогите поддерживать и улучшать модуль"</string>
     <string name="feature_region_section" formatted="false">"Подмена региона и окружения"</string>
     <string name="feature_playback_section" formatted="false">"Воспроизведение"</string>
+    <string name="feature_display_section" formatted="false">"Display options (integration pending)"</string>
     <string name="feature_progress" formatted="false">"Всегда показывать прогресс"</string>
     <string name="feature_progress_summary" formatted="false">"Показывать нижнюю полосу прогресса даже в коротких видео"</string>
     <string name="feature_immersive" formatted="false">"Отображение видео"</string>
@@ -317,4 +318,10 @@
     <string name="feature_dm_translation_summary" formatted="false">"Автоматически переводит весь чат, как комментарии"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Только входящие сообщения"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Включено: переводятся только входящие сообщения. Выключено: переводятся все сообщения, включая ваши."</string>
+    <string name="feature_chat_time" formatted="false">"Показывать время чата"</string>
+    <string name="feature_chat_time_seconds" formatted="false">"Показывать секунды"</string>
+    <string name="feature_display_unverified_summary" formatted="false">"Setting is saved; host view integration is not yet verified"</string>
+    <string name="feature_chat_time_seconds_summary" formatted="false">"Requires chat timestamp display to be enabled"</string>
+    <string name="feature_feed_full_counts" formatted="false">"Показывать полные числа в ленте"</string>
+    <string name="feature_feed_publish_time" formatted="false">"Показывать время публикации"</string>
 </resources>

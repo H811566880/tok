@@ -44,6 +44,7 @@
     <string name="home_support_summary" formatted="false">"Mbështet mirëmbajtjen dhe përmirësimet e vazhdueshme"</string>
     <string name="feature_region_section" formatted="false">"Simulimi i rajonit dhe mjedisit"</string>
     <string name="feature_playback_section" formatted="false">"Luajtja"</string>
+    <string name="feature_display_section" formatted="false">"Display options (integration pending)"</string>
     <string name="feature_progress" formatted="false">"Shfaq gjithmonë shiritin e ecurisë"</string>
     <string name="feature_progress_summary" formatted="false">"Mbaje shiritin e ecurisë të dukshëm edhe në video të shkurtra"</string>
     <string name="feature_immersive" formatted="false">"Shfaqja e videos"</string>
@@ -317,4 +318,10 @@
     <string name="feature_dm_translation_summary" formatted="false">"Përkthen automatikisht të gjithë bisedën, si komentet"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Vetëm mesazhet e marra"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Aktiv: përkthehen vetëm mesazhet e marra. Joaktiv: përkthehen të gjitha mesazhet, përfshirë tuajat."</string>
+    <string name="feature_chat_time" formatted="false">"Show chat timestamps"</string>
+    <string name="feature_chat_time_seconds" formatted="false">"Show timestamps to the second"</string>
+    <string name="feature_display_unverified_summary" formatted="false">"Setting is saved; host view integration is not yet verified"</string>
+    <string name="feature_chat_time_seconds_summary" formatted="false">"Requires chat timestamp display to be enabled"</string>
+    <string name="feature_feed_full_counts" formatted="false">"Show full counts in the feed"</string>
+    <string name="feature_feed_publish_time" formatted="false">"Show post publish time"</string>
 </resources>
