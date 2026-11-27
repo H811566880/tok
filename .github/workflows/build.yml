@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      run_host_4803_scan:
+        description: 'Scan private 48.0.3 APK through HostDexIndex production matcher'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -32,6 +38,16 @@ jobs:
         run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
       - name: Verify and build unsigned release
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
+      - name: Run production HostDexIndex scan on private 48.0.3 sample
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_host_4803_scan }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p validation/4803
+          gh release download toki-4803-ci-sample --repo "$GITHUB_REPOSITORY" --pattern 'tiktok-global-48.0.3.apk' --dir validation/4803
+          echo '48.0.3 production matcher diagnostic; no APK bytes are uploaded as Actions artifacts.'
+          ./gradlew :app:testDebugUnitTest --tests io.github.meiyongai.toki.hook.Dual4803HostDiagnosticTest --stacktrace --console=plain
       - name: Sign release with original certificate
         run: |
           set -euo pipefail
