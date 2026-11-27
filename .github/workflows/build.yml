@@ -7,8 +7,8 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      run_host_4803_scan:
-        description: 'Scan private 48.0.3 APK through HostDexIndex production matcher'
+      run_feed_compatibility_scan:
+        description: 'Scan private 48.0.2 and 48.0.3 Feed contracts through production matcher'
         required: false
         type: boolean
         default: false
@@ -38,30 +38,32 @@ jobs:
         run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
       - name: Verify and build unsigned release
         env:
-          RUN_HOST_4803_SCAN: ${{ inputs.run_host_4803_scan || false }}
+          RUN_FEED_COMPATIBILITY_SCAN: ${{ inputs.run_feed_compatibility_scan || false }}
         run: |
           set -euo pipefail
-          if [[ "$RUN_HOST_4803_SCAN" == "true" ]]; then
+          if [[ "$RUN_FEED_COMPATIBILITY_SCAN" == "true" ]]; then
             # Avoid duplicate test task before the optional private-sample diagnostic.
             ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
           else
             ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
           fi
-      - name: Download private 48.0.3 sample for production scan
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_host_4803_scan }}
+      - name: Download private TikTok 48.0.2 and 48.0.3 samples for production scan
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_feed_compatibility_scan }}
         env:
           GH_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
         run: |
           set -euo pipefail
-          mkdir -p validation/4803
-          gh api "repos/$GITHUB_REPOSITORY/releases/assets/801045352" --header 'Accept: application/octet-stream' > validation/4803/tiktok-global-48.0.3.apk
-          test "$(wc -c < validation/4803/tiktok-global-48.0.3.apk)" -eq 487945327
-          echo 'Downloaded private 48.0.3 APK; it is ignored by Git and excluded from artifacts.'
-      - name: Run production HostDexIndex scan on private 48.0.3 sample
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_host_4803_scan }}
+          mkdir -p validation/feed
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/801890243" --header 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.0.2.apk
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/801045352" --header 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.0.3.apk
+          test "$(wc -c < validation/feed/tiktok-global-48.0.2.apk)" -eq 490218939
+          test "$(wc -c < validation/feed/tiktok-global-48.0.3.apk)" -eq 487945327
+          echo 'Downloaded private TikTok samples; both are Git-ignored and excluded from artifacts.'
+      - name: Run production HostDexIndex scan on both private Feed samples
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_feed_compatibility_scan }}
         run: |
           set -euo pipefail
-          ./gradlew :app:testDebugUnitTest --tests io.github.meiyongai.toki.hook.Dual4803HostDiagnosticTest --tests io.github.meiyongai.toki.hook.Dm4802DexContractTest --stacktrace --console=plain
+          ./gradlew :app:testDebugUnitTest --tests io.github.meiyongai.toki.hook.FeedDualVersionContractTest --tests io.github.meiyongai.toki.hook.Dm4802DexContractTest --stacktrace --console=plain
           ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
       - name: Sign release with original certificate
         run: |
