@@ -261,6 +261,70 @@ class PublishMetadataRowTest {
         assertEquals(View.VISIBLE, controller.row.visibility)
         controller.close()
     }
+    @Test fun descAndCellOwnersShareOneRowAndLatestBindWinsUntilContainerDisposal() {
+        PublishMetadataHook.disposeRows()
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
+        val root = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
+        val description = android.widget.TextView(activity).apply { id = 2131370170; text = "caption" }
+        root.addView(description)
+        activity.setContentView(root)
+        val config = ConfigSnapshot(mapOf("publish_metadata_enabled" to true, "publish_metadata_opacity" to "62"))
+        val descOwner = Any(); val cellOwner = Any()
+        val desc = PublishMetadataHook.ensureForOwner(descOwner, root, config, 1700000000, "JP")
+        val cell = PublishMetadataHook.ensureForOwner(cellOwner, root, config, 1800000000, "UA")
+        assertSame(desc, cell)
+        assertEquals(2, root.childCount)
+        assertTrue(cell.row.contentDescription.toString().contains(PublishMetadataRow.format(1800000000)!!))
+        assertTrue(cell.row.contentDescription.toString().contains("🇺🇦"))
+        // Late onViewCreated must not blank a timestamp already provided by cell bind.
+        assertSame(cell, PublishMetadataHook.ensureForOwner(descOwner, root, config, null, null, update = false))
+        assertTrue(cell.row.contentDescription.toString().contains("🇺🇦"))
+        PublishMetadataHook.releaseOwner(descOwner)
+        assertSame(root, cell.row.parent)
+        PublishMetadataHook.releaseOwner(cellOwner)
+        assertSame(root, cell.row.parent)
+        // Recycled content updates the existing child rather than creating a second one.
+        assertSame(cell, PublishMetadataHook.ensureForOwner(cellOwner, root, config, 1900000000, "BR"))
+        repeat(5) {
+            root.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            root.layout(0, 0, 600, root.measuredHeight)
+            root.viewTreeObserver.dispatchOnPreDraw()
+            assertEquals(2, root.childCount)
+            assertSame(cell.row, root.getChildAt(1))
+            assertTrue(cell.row.top >= description.bottom)
+            assertEquals(0f, cell.row.translationY, 0f)
+        }
+        // Real content detach owns row lifecycle, not either individual owner.
+        activity.setContentView(View(activity))
+        assertNull(cell.row.parent)
+        assertEquals(1f, description.alpha, 0f)
+        assertEquals(1, root.childCount)
+        PublishMetadataHook.disposeRows(); PublishMetadataHook.disposeRows()
+    }
+    @Test fun captionlessCellAndGeneratedChildRecoveryNeverDuplicateMetadata() {
+        PublishMetadataHook.disposeRows()
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val root = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
+        val hostTag = Any(); root.tag = hostTag
+        activity.setContentView(root)
+        val config = ConfigSnapshot(mapOf("publish_metadata_enabled" to true))
+        // Simulate a child already present before registry discovery.
+        val existing = PublishMetadataRow(root)
+        val duplicate = PublishMetadataRow(root)
+        val row = PublishMetadataHook.ensureForOwner(Any(), root, config, 1700000000, "JP")
+        assertSame(existing, row)
+        assertNull(duplicate.row.parent)
+        assertSame(hostTag, root.tag)
+        assertSame(root, PublishMetadataRow.resolveContainer(root))
+        assertEquals(1, root.childCount)
+        assertEquals(View.VISIBLE, row.row.visibility)
+        assertTrue(row.row.contentDescription.toString().contains(PublishMetadataRow.format(1700000000)!!))
+        repeat(5) { root.viewTreeObserver.dispatchOnPreDraw(); assertEquals(1, root.childCount) }
+        PublishMetadataHook.disposeRows()
+        assertEquals(0, root.childCount)
+        assertSame(hostTag, root.tag)
+        assertFalse(row.owns(root))
+    }
     @Test fun timestampsAndSchemaRejectInvalidInputs() {
         assertNull(PublishMetadataRow.format(null))
         assertNull(PublishMetadataRow.format(0))
