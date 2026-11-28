@@ -18,7 +18,7 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
     private val spacer: View = row
     private val time = TextView(container.context).apply { setSingleLine(true); maxLines = 1; ellipsize = null }
     private val regionText = TextView(container.context).apply { maxLines = Int.MAX_VALUE; isSingleLine = false; ellipsize = null }
-    private val description = container.findViewById<View>(2131370170)
+    private val description: View? get() = container.findViewById(2131370170)
     private val nativeTimes = linkedMapOf<View, Int>()
     internal fun setNativeRelativeTimes(views: List<View>) {
         restoreNativeTimes()
@@ -41,29 +41,34 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
     private val draw = ViewTreeObserver.OnPreDrawListener { position(); true }
     private val relayout = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> position() }
     private val scroll = ViewTreeObserver.OnScrollChangedListener { position() }
-    private fun anchorBlock(): View {
+    private fun anchorBlock(): View? {
+        // Re-resolve after host remounts: a cached description may belong to an old parent.
         val desc = description
-        if (desc != null) return generateSequence(desc) { it.parent as? View }.first { it.parent === container }
-        // ID 2131368691 is the verified VideoDescAssem content root. Place after its
-        // last direct non-metadata child, never relative to an arbitrary Activity root.
-        val root = container.findViewById<View>(2131368691)
-        require(root === container || root != null) { "Verified VideoDescAssem content root missing" }
-        return root
+        if (desc != null) return generateSequence(desc) { it.parent as? View }
+            .firstOrNull { it.parent === container }
+        // A caption-less VideoDescAssem is valid. Its exact content root is the anchor,
+        // not a child of itself. Append after host content, excluding our own row.
+        return (container.childCount - 1 downTo 0).map { container.getChildAt(it) }
+            .firstOrNull { it !== spacer }
     }
     private fun anchorSpacer() {
         val block = anchorBlock()
-        val desired = container.indexOfChild(block) + 1
+        // Compare predecessor rather than raw indices: removing the row before an anchor
+        // shifts the anchor index. Never detach/re-add on an ordinary like/layout pass.
         val current = container.indexOfChild(spacer)
-        if (current != desired) { val params = spacer.layoutParams ?: LinearLayout.LayoutParams(-1, -2)
-            if (current >= 0) container.removeView(spacer)
-            container.addView(spacer, container.indexOfChild(block) + 1, params) }
+        val desired = if (block == null) 0 else container.indexOfChild(block) + 1
+        if (current >= 0 && current == desired) return
+        val params = spacer.layoutParams ?: LinearLayout.LayoutParams(-1, -2)
+        (spacer.parent as? ViewGroup)?.removeView(spacer)
+        container.addView(spacer, if (block == null) 0 else container.indexOfChild(block) + 1, params)
     }
     private val attach = object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(v: View) { container.viewTreeObserver.addOnPreDrawListener(draw); container.viewTreeObserver.addOnScrollChangedListener(scroll); render() }
         override fun onViewDetachedFromWindow(v: View) { container.viewTreeObserver.removeOnPreDrawListener(draw); container.viewTreeObserver.removeOnScrollChangedListener(scroll) }
     }
     init {
-        require(container.orientation == LinearLayout.VERTICAL && container.findViewById<View>(2131368691) != null)
+        check(android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) { "Metadata views require main thread" }
+        require(container.orientation == LinearLayout.VERTICAL && container.id == 2131368691)
         row.addView(time, LinearLayout.LayoutParams(-1, -2)); row.addView(regionText, LinearLayout.LayoutParams(-1, -2))
         row.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitLines() }
         row.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
@@ -77,7 +82,7 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         val c = config; val text = format(seconds)
         if (c == null || !c.boolean("publish_metadata_enabled") || text == null) {
             restoreNativeTimes(); spacer.visibility = View.GONE; spacer.layoutParams = LinearLayout.LayoutParams(-1, 0)
-            spacer.contentDescription = null; if (description != null) description.alpha = 1f; return
+            spacer.contentDescription = null; description?.alpha = 1f; return
         }
         setNativeRelativeTimes(findNativeRelativeTimes())
         spacer.visibility = View.VISIBLE; spacer.layoutParams = LinearLayout.LayoutParams(-1, -2)
@@ -91,7 +96,7 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         time.setTextColor(color); regionText.setTextColor(color)
         fitLines()
         val opacity = c.string("publish_metadata_opacity", "100")!!.toInt().coerceIn(0,100) / 100f
-        row.alpha = opacity; if (description != null) description.alpha = opacity
+        row.alpha = opacity; description?.alpha = opacity
         spacer.contentDescription = listOfNotNull(text, region).joinToString("  ·  "); position()
     }
     private fun fitLines() {
@@ -120,8 +125,17 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
     private fun position() { if (!closed && config?.boolean("publish_metadata_enabled") == true && format(seconds)!=null) anchorSpacer() }
     override fun close() { if (closed) return; closed=true; container.removeOnAttachStateChangeListener(attach); container.removeOnLayoutChangeListener(relayout)
         container.viewTreeObserver.removeOnScrollChangedListener(scroll); container.viewTreeObserver.removeOnPreDrawListener(draw); restoreNativeTimes(); container.removeView(spacer)
-        if (description != null) description.alpha=1f; seconds=null; creatorRegion=null; config=null }
+        description?.alpha=1f; seconds=null; creatorRegion=null; config=null }
     companion object {
+        /** Exact resource from 48.0.2 b5t.xml; absence of caption text is not a gate. */
+        internal fun resolveContainer(view: View?): LinearLayout? {
+            for (candidate in generateSequence(view) { it.parent as? View }.take(5)) {
+                val exact = candidate.findViewById<View>(2131368691) as? LinearLayout
+                if (exact?.orientation == LinearLayout.VERTICAL) return exact
+            }
+            return null
+        }
+
         internal val NATIVE_RELATIVE_TIME_IDS: Set<Int> = emptySet()
         internal fun formatRegion(rawRegion:String, languageTag:String?):String? { val code=rawRegion.trim().uppercase(Locale.ROOT); if(!code.matches(Regex("[A-Z]{2}"))) return null
             val locale=if(languageTag.isNullOrBlank()||languageTag=="system") Locale.getDefault() else runCatching{Locale.forLanguageTag(languageTag)}.getOrDefault(Locale.getDefault())
