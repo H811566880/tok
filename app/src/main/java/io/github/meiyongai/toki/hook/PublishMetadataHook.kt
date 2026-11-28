@@ -129,13 +129,14 @@ object PublishMetadataHook {
             val item = chain.args[0]
             val value = if (item != null && params.isInstance(item)) model.invoke(item) else null
             val seconds = if (value != null) timestamp.invoke(value) as Long else null
-            val timeStatus = when { seconds == null -> "null"; seconds <= 0 || seconds > 253402300799L -> "invalid"; else -> "valid" }
-            val locale = java.util.Locale.getDefault()
-            val localeCategory = if (locale.language.isNullOrEmpty()) "system" else "explicit-or-system"
-            val rainbow = runCatching { config?.boolean("publish_metadata_rainbow") == true }.getOrDefault(false)
-            HookRuntime.event("PublishMetadataTimeDiag", "source=${method.name} createTime=$timeStatus timezone=${java.util.TimeZone.getDefault().id} localeCategory=$localeCategory localeLanguage=${locale.language} rainbow=$rainbow regionPresent=${creatorRegion != null} regionIso2Valid=${creatorRegion?.matches(Regex("(?i)^[a-z]{2}$")) == true}")
             val creator = if (value != null) author.invoke(value) else null
             val creatorRegion = if (creator != null) region.invoke(creator) as String? else null
+            val timeStatus = when { seconds == null -> "null"; seconds <= 0 || seconds > 253402300799L -> "invalid"; else -> "valid" }
+            val locale = java.util.Locale.getDefault()
+            val localeTag = locale.toLanguageTag()
+            val localeCategory = if (localeTag == "und" || localeTag.isBlank()) "system" else "explicit-or-system"
+            val rainbow = runCatching { config?.boolean("publish_metadata_rainbow") == true }.getOrDefault(false)
+            HookRuntime.event("PublishMetadataTimeDiag", "source=${method.name} createTime=$timeStatus timezone=${java.util.TimeZone.getDefault().id} localeCategory=$localeCategory localeTag=$localeTag rainbow=$rainbow regionPresent=${!creatorRegion.isNullOrBlank()} regionIso2Valid=${creatorRegion?.trim()?.matches(Regex("(?i)^[a-z]{2}$")) == true}")
             post("bind-render") {
                 if (!isCurrent(owner, ticket) || versions[owner] != ticket) return@post
                 times[owner] = seconds; regions[owner] = creatorRegion
