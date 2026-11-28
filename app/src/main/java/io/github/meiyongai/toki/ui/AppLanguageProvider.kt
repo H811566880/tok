@@ -3,6 +3,7 @@ package io.github.meiyongai.toki.ui
 import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -14,6 +15,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import io.github.meiyongai.toki.util.AppLanguage
 import io.github.meiyongai.toki.util.LocaleHelper
+import io.github.meiyongai.toki.provider.ConfigClient
 import java.util.Locale
 
 /**
@@ -47,6 +49,8 @@ internal fun LocalizedTokiApp(content: @Composable () -> Unit) {
     val activityContext = LocalContext.current
     val systemConfiguration = LocalConfiguration.current
     var language by remember { mutableStateOf(LocaleHelper.getAppLanguage(activityContext)) }
+    val sharedTag = if (language == AppLanguage.SYSTEM) "system" else language.languageTag
+    SideEffect { ConfigClient.putString(activityContext, "publish_metadata_locale", sharedTag) }
     val localizedContext = remember(activityContext, systemConfiguration, language) {
         LocaleHelper.wrapContext(activityContext, language, systemConfiguration)
     }
