@@ -13,7 +13,7 @@ import java.util.Locale
 
 /** In-flow metadata anchored to the verified description subtree, independent of side controls. */
 internal class PublishMetadataRow(private val container: LinearLayout) : AutoCloseable {
-    internal fun owns(candidate: LinearLayout) = container === candidate
+    internal fun owns(candidate: LinearLayout) = !closed && container === candidate
     internal val row = LinearLayout(container.context).apply { orientation = LinearLayout.VERTICAL }
     private val spacer: View = row
     private val time = TextView(container.context).apply { setSingleLine(true); maxLines = 1; ellipsize = null }
@@ -69,6 +69,7 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
     init {
         check(android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) { "Metadata views require main thread" }
         require(container.orientation == LinearLayout.VERTICAL && container.id == 2131368691)
+        row.tag = this // Only our generated child is tagged; no host tag/resource key collision.
         row.addView(time, LinearLayout.LayoutParams(-1, -2)); row.addView(regionText, LinearLayout.LayoutParams(-1, -2))
         row.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitLines() }
         row.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
@@ -125,7 +126,7 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
     private fun position() { if (!closed && config?.boolean("publish_metadata_enabled") == true && format(seconds)!=null) anchorSpacer() }
     override fun close() { if (closed) return; closed=true; container.removeOnAttachStateChangeListener(attach); container.removeOnLayoutChangeListener(relayout)
         container.viewTreeObserver.removeOnScrollChangedListener(scroll); container.viewTreeObserver.removeOnPreDrawListener(draw); restoreNativeTimes(); container.removeView(spacer)
-        description?.alpha=1f; seconds=null; creatorRegion=null; config=null }
+        description?.alpha=1f; row.tag=null; seconds=null; creatorRegion=null; config=null }
     companion object {
         /** Exact resource from 48.0.2 b5t.xml; absence of caption text is not a gate. */
         internal fun resolveContainer(view: View?): LinearLayout? {
