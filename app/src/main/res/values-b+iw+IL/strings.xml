@@ -201,6 +201,7 @@
     <string name="status_feature_video_translate" formatted="false">"תפריט כתוביות ותרגום"</string>
     <string name="status_feature_comment_copy" formatted="false">"העתקת תגובות"</string>
     <string name="status_feature_author" formatted="false">"אזור היוצר"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
     <string name="status_feature_download" formatted="false">"שמירת סרטונים"</string>
     <string name="status_feature_music" formatted="false">"מגבלות שמע"</string>
     <string name="status_feature_sim" formatted="false">"SIM ומדינה"</string>
