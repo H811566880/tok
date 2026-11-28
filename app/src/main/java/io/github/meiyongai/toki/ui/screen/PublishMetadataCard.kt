@@ -26,22 +26,20 @@ internal fun PublishMetadataCard() {
     val zh = context.resources.configuration.locales[0].language == "zh"
     var enabled by remember { mutableStateOf(ConfigClient.getBoolean(context, "publish_metadata_enabled")) }
     var time by remember { mutableStateOf(ConfigClient.getString(context, "publish_time_color", "#80DEEA")!!) }
-    var place by remember { mutableStateOf(ConfigClient.getString(context, "publish_location_color", "#FFD180")!!) }
+    var rainbow by remember { mutableStateOf(ConfigClient.getBoolean(context, "publish_metadata_rainbow")) }
     var choosing by remember { mutableStateOf(false) }
-    var target by remember { mutableStateOf("publish_time_color") }
-    fun choose(key: String) { target = key; choosing = true }
+    fun choose() { choosing = true }
     Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CompactPreferenceSwitch(title = if (zh) "显示发布信息" else "Publication metadata", checked = enabled,
                 onCheckedChange = { enabled = it; ConfigClient.putBoolean(context, "publish_metadata_enabled", it) })
             if (enabled) {
-                Text(if (zh) "首次开启需重启宿主。地区紧随时间显示，语言跟随 Toki 设置；透明度与文案一致。" else "Restart the host after first enabling. Region follows time, its name follows Toki language, and opacity follows the description.")
-                SwatchChoice(if (zh) "时间颜色" else "Timestamp color", time) { choose("publish_time_color") }
-                SwatchChoice(if (zh) "地区颜色" else "Region color", place) { choose("publish_location_color") }
+                Text(if (zh) "首次开启需重启宿主。时间与地区合并显示，颜色可选炫彩字；透明度与文案一致。" else "Restart the host after first enabling. Timestamp and region share one style; metadata opacity follows the description.")
+                SwatchChoice(if (zh) "时间与地区颜色" else "Timestamp and region color", time) { choose() }
+                CompactPreferenceSwitch(title = if (zh) "炫彩字" else "Rainbow text", checked = rainbow, onCheckedChange = { rainbow = it; ConfigClient.putBoolean(context, "publish_metadata_rainbow", it) })
                 Text(if (zh) "预览（示例时间）" else "Preview (example time)")
                 Column(Modifier.alpha(0.72f)) {
-                    Text("2026-11-28 12:30", color = Color(android.graphics.Color.parseColor(time)))
-                    Text(if (zh) "🇵🇭 菲律宾" else "🇵🇭 Philippines", color = Color(android.graphics.Color.parseColor(place)))
+                    Text("2026-11-28 12:30  ·  " + if (zh) "🇵🇭 菲律宾" else "🇵🇭 Philippines", color = Color(android.graphics.Color.parseColor(time)))
                 }
             }
         }
@@ -58,17 +56,13 @@ internal fun PublishMetadataCard() {
                                 Modifier.size(40.dp).clip(CircleShape)
                                     .background(Color(android.graphics.Color.parseColor(hex)))
                                     .clickable {
-                                        if (target == "publish_time_color") {
-                                            time = hex
-                                        } else {
-                                            place = hex
-                                        }
-                                        ConfigClient.putString(context, target, hex)
+                                        time = hex
+                                        ConfigClient.putString(context, "publish_time_color", hex)
                                         choosing = false
                                     }.semantics { contentDescription = hex },
                                 contentAlignment = Alignment.Center
                             ) {
-                                if ((if (target == "publish_time_color") time else place).equals(hex, true))
+                                if (time.equals(hex, true))
                                     Text("✓", color = if (hex == "#000000") Color.White else Color.Black)
                             }
                         }

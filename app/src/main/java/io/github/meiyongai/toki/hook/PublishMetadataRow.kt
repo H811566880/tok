@@ -17,7 +17,7 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
     private val spacer = View(container.context)
     internal val row = LinearLayout(container.context).apply { orientation = LinearLayout.HORIZONTAL }
     private val time = TextView(container.context).apply { textSize = 12f }
-    private val place = TextView(container.context).apply { textSize = 12f }
+
     private var overlayHost: ViewGroup? = null
     private var seconds: Long? = null
     private var creatorRegion: String? = null
@@ -31,7 +31,7 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
     init {
         require(container.id == 2131368691 && container.orientation == LinearLayout.VERTICAL)
         require(container.findViewById<View>(2131370170) != null)
-        row.addView(time); row.addView(place)
+        row.addView(time)
         row.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         container.addView(spacer, 1, LinearLayout.LayoutParams(-1, 0))
         container.addOnAttachStateChangeListener(attach)
@@ -48,16 +48,21 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
             spacer.contentDescription = null
             removeOverlay(); return
         }
-        time.text = text
+        val region = creatorRegion?.let { formatRegion(it, c.string("publish_metadata_locale", "system")) }
+        time.text = if (region.isNullOrBlank()) text else "$text  ·  $region"
         // Resolve ISO profile region into a flag and a country name in the selected Toki UI language.
-        place.text = creatorRegion?.let { formatRegion(it, c.string("publish_metadata_locale", "system")) }.orEmpty()
-        time.setTextColor(Color.parseColor(c.string("publish_time_color", "#80DEEA")))
-        place.setTextColor(Color.parseColor(c.string("publish_location_color", "#FFD180")))
+        val baseColor = Color.parseColor(c.string("publish_time_color", "#80DEEA"))
+        if (c.boolean("publish_metadata_rainbow")) {
+            val colors = intArrayOf(Color.RED, 0xFFFF9800.toInt(), Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, 0xFFE040FB.toInt())
+            time.text = android.text.SpannableString(time.text).apply {
+                val length = length.coerceAtLeast(1)
+                for (i in 0 until length) setSpan(android.text.style.ForegroundColorSpan(colors[i * colors.size / length]), i, i + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        } else time.setTextColor(baseColor)
         val descriptionOpacity = if (c.boolean("layout_opacity_side_enabled"))
             c.string("layout_opacity_side", "100")!!.toInt().coerceIn(0, 100) / 100f else 1f
         row.alpha = descriptionOpacity
-        place.visibility = if (place.text.isNullOrBlank()) View.GONE else View.VISIBLE
-        spacer.contentDescription = listOf(time.text, place.text).filter { !it.isNullOrBlank() }.joinToString(", ")
+        spacer.contentDescription = time.text
         position()
     }
     private fun removeOverlay() { overlayHost?.overlay?.remove(row); overlayHost = null }

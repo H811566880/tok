@@ -32,6 +32,8 @@ class PublishMetadataRowTest {
         assertTrue(root.getChildAt(1).contentDescription.toString().contains("2023"))
         row.bind(1700000000, "JP")
         assertTrue(root.getChildAt(1).contentDescription.toString().contains("🇯🇵 Japan"))
+        assertEquals(1, row.row.childCount)
+        assertTrue(row.row.getChildAt(0) is android.widget.TextView)
         assertEquals(android.widget.LinearLayout.HORIZONTAL, row.row.orientation)
         assertEquals("🇵🇭 菲律宾", PublishMetadataRow.formatRegion("PH", "zh-Hans"))
         assertEquals("🇧🇷 Brasil", PublishMetadataRow.formatRegion("BR", "pt-BR"))
