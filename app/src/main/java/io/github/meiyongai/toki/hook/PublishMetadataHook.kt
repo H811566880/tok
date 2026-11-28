@@ -63,7 +63,7 @@ object PublishMetadataHook {
     internal fun init(module: XposedModule, loader: ClassLoader, symbols: HostSymbols = HostSymbols) {
         val desc = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.desc.VideoDescAssem")
         val videoCell = symbols.resolve(loader, HostSymbol.VIDEO_CELL)
-        val authorAssem = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.author.VideoAuthorInfoRelationAssem")
+        val authorAssem = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.videoauthorinfo.VideoAuthorInfoRelationAssem")
         val authorCreated = authorAssem.getDeclaredMethod("onViewCreated", View::class.java)
         val authorBind = authorAssem.getDeclaredMethod("Rr", loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams"))
         val authorRoot = authorAssem.getDeclaredMethod("bo").apply { check(View::class.java.isAssignableFrom(returnType)); isAccessible = true }
@@ -111,8 +111,12 @@ object PublishMetadataHook {
             if (Looper.myLooper() == Looper.getMainLooper()) task.run() else main.post(task)
         }
         val fallbackRows = WeakHashMap<Any, PublishMetadataRow>()
-        fun authorContainer(root: View?): LinearLayout? {
-            val text = root?.findViewById<View>(2131400082) as? android.widget.TextView ?: return null
+        fun authorContainer(root: View?, owner: Any? = null): LinearLayout? {
+            // LLJLL is the verified author TextView field on VideoAuthorInfoRelationAssem.
+            // Prefer that exact component anchor; ID lookup is only a safe fallback.
+            val text = (owner?.let { runCatching {
+                it.javaClass.getDeclaredField("LLJLL").apply { isAccessible = true }.get(it) as? View
+            }.getOrNull() } ?: root?.findViewById<View>(2131400082)) as? android.widget.TextView ?: return null
             val parent = text.parent as? android.view.ViewGroup ?: return null
             val existing = (0 until parent.childCount).mapNotNull { parent.getChildAt(it) as? LinearLayout }
                 .firstOrNull { it.getTag(0x7f0f7a11) != null }
@@ -129,7 +133,7 @@ object PublishMetadataHook {
         }
         fun ensureAuthorRow(owner: Any, view: View?, source: String): Boolean {
             val root = view ?: runCatching { authorRoot.invoke(owner) as? View }.getOrNull()
-            val host = authorContainer(root) ?: return false
+            val host = authorContainer(root, owner) ?: return false
             val row = fallbackRows[owner]?.takeIf { it.owns(host) } ?: PublishMetadataRow.createAuthorFallback(host).also { fallbackRows[owner] = it }
             row.configure(config); row.bind(times[owner], regions[owner])
             HookRuntime.event(feature, "author fallback active source=$source textId=2131400082 noDescRequired=true")
