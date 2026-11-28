@@ -201,6 +201,7 @@
     <string name="status_feature_video_translate" formatted="false">"سب ٹائٹلز اور ترجمے کا مینو"</string>
     <string name="status_feature_comment_copy" formatted="false">"تبصرے کاپی کرنا"</string>
     <string name="status_feature_author" formatted="false">"تخلیق کار کا خطہ"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
     <string name="status_feature_download" formatted="false">"ویڈیو محفوظ کرنا"</string>
     <string name="status_feature_music" formatted="false">"آڈیو کی پابندیاں"</string>
     <string name="status_feature_sim" formatted="false">"SIM اور ملک"</string>
