@@ -28,8 +28,9 @@ class PublishMetadataRowTest {
         fun config(rainbow: Boolean, opacity: String) = ConfigSnapshot(mapOf("publish_metadata_enabled" to true, "publish_metadata_rainbow" to rainbow, "publish_time_color" to "#448AFF", "publish_metadata_opacity" to opacity))
         controller.configure(config(true, "38"))
         val metadata = controller.row.getChildAt(0) as android.widget.TextView
-        assertEquals(1, controller.row.childCount)
-        assertEquals(Int.MAX_VALUE, metadata.maxLines)
+        assertEquals(android.widget.LinearLayout.VERTICAL, controller.row.orientation)
+        assertEquals(2, controller.row.childCount)
+        assertEquals(1, metadata.maxLines)
         assertNull(metadata.ellipsize)
         assertTrue(metadata.text.toString().contains(" · "))
         assertTrue((metadata.text as android.text.Spanned).getSpans(0, metadata.length(), android.text.style.ForegroundColorSpan::class.java).isNotEmpty())
@@ -46,6 +47,26 @@ class PublishMetadataRowTest {
         assertEquals(1f, description.alpha, 0f)
     }
 
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test fun wideLayoutKeepsTimestampFlagAndLocalizedCountryOnOneLine() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val caption = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; id = 2131368691 }
+        caption.addView(android.widget.TextView(activity).apply { id = 2131370170; text = "caption" })
+        activity.setContentView(caption)
+        val controller = PublishMetadataRow(caption)
+        controller.configure(ConfigSnapshot(mapOf("publish_metadata_enabled" to true, "publish_metadata_locale" to "zh-Hans")))
+        controller.bind(1700000000, "UA")
+        controller.row.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        controller.row.layout(0, 0, 600, controller.row.measuredHeight)
+        val time = controller.row.getChildAt(0) as android.widget.TextView
+        val region = controller.row.getChildAt(1) as android.widget.TextView
+        assertTrue(time.text.toString().contains("🇺🇦 乌克兰"))
+        assertEquals(View.GONE, region.visibility)
+        assertEquals(1, time.lineCount)
+        assertEquals(1, time.maxLines)
+        assertEquals(0, time.layout.getEllipsisCount(0))
+        controller.close()
+    }
     @Test fun reuseDisableAndDestructionRestoreHost() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val root = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL; alpha = 0f }
@@ -62,9 +83,9 @@ class PublishMetadataRowTest {
         assertTrue(root.getChildAt(1).contentDescription.toString().contains("2023"))
         row.bind(1700000000, "JP")
         assertTrue(root.getChildAt(1).contentDescription.toString().contains("🇯🇵 Japan"))
-        assertEquals(1, row.row.childCount)
+        assertEquals(2, row.row.childCount)
         assertTrue(row.row.getChildAt(0) is android.widget.TextView)
-        assertEquals(android.widget.LinearLayout.HORIZONTAL, row.row.orientation)
+        assertEquals(android.widget.LinearLayout.VERTICAL, row.row.orientation)
         assertEquals("🇵🇭 菲律宾", PublishMetadataRow.formatRegion("PH", "zh-Hans"))
         assertEquals("🇧🇷 Brasil", PublishMetadataRow.formatRegion("BR", "pt-BR"))
         assertNull(PublishMetadataRow.formatRegion("", "zh-Hans"))
@@ -99,8 +120,14 @@ class PublishMetadataRowTest {
         controller.row.measure(View.MeasureSpec.makeMeasureSpec(80, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
         controller.row.layout(0, 0, 80, controller.row.measuredHeight)
         assertTrue(metadata.text.toString().endsWith("🇺🇦 乌克兰"))
-        assertTrue(metadata.lineCount > 1)
-        for (line in 0 until metadata.lineCount) assertEquals(0, metadata.layout.getEllipsisCount(line))
+        val regionLine = controller.row.getChildAt(1) as android.widget.TextView
+        assertEquals(1, metadata.lineCount)
+        assertEquals("🇺🇦 乌克兰", regionLine.text.toString())
+        assertEquals(1, regionLine.lineCount)
+        assertEquals(1, metadata.maxLines)
+        assertEquals(1, regionLine.maxLines)
+        assertEquals(0, metadata.layout.getEllipsisCount(0))
+        assertEquals(0, regionLine.layout.getEllipsisCount(0))
         assertEquals(0.38f, description.alpha, 0f)
         assertEquals(0.91f, likes.alpha, 0f)
         assertEquals(0.82f, comments.alpha, 0f)

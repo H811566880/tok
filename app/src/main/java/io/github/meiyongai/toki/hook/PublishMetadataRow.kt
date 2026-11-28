@@ -14,15 +14,21 @@ import java.util.Locale
 /** Real in-flow metadata block after the caption: reserves its own space, never overlays host slots. */
 internal class PublishMetadataRow(private val container: LinearLayout) : AutoCloseable {
     internal fun owns(candidate: LinearLayout): Boolean = container === candidate
-    internal val row = LinearLayout(container.context).apply { orientation = LinearLayout.HORIZONTAL }
+    internal val row = LinearLayout(container.context).apply { orientation = LinearLayout.VERTICAL }
     private val spacer: View = row
     private val time = TextView(container.context).apply {
         textSize = 12f
-        setSingleLine(false)
-        maxLines = Int.MAX_VALUE
+        setSingleLine(true)
+        maxLines = 1
         ellipsize = null
-        setHorizontallyScrolling(false)
     }
+    private val regionText = TextView(container.context).apply {
+        textSize = 12f
+        setSingleLine(true)
+        maxLines = 1
+        ellipsize = null
+    }
+    private var renderedRegion: String? = null
     private val description = requireNotNull(container.findViewById<View>(2131370170))
     private val originalDescriptionAlpha = description.alpha
     private val nativeTimes = linkedMapOf<View, Int>()
@@ -75,6 +81,8 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         require(container.orientation == LinearLayout.VERTICAL)
         require(container.findViewById<View>(2131370170) != null)
         row.addView(time, LinearLayout.LayoutParams(-1, -2))
+        row.addView(regionText, LinearLayout.LayoutParams(-1, -2))
+        row.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitLines() }
         row.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         anchorSpacer()
         container.addOnLayoutChangeListener(relayout)
@@ -99,7 +107,9 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         spacer.visibility = View.VISIBLE
         spacer.layoutParams = LinearLayout.LayoutParams(-1, -2)
         val region = creatorRegion?.let { formatRegion(it, c.string("publish_metadata_locale", "system")) }
-        time.text = if (region.isNullOrBlank()) text else "$text  ·  $region"
+        time.text = text
+        renderedRegion = region
+        regionText.text = region.orEmpty()
         // Resolve ISO profile region into a flag and a country name in the selected Toki UI language.
         val baseColor = Color.parseColor(c.string("publish_time_color", "#80DEEA"))
         if (c.boolean("publish_metadata_rainbow")) {
@@ -115,12 +125,48 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
                 }
             }
         } else time.setTextColor(baseColor)
+        regionText.setTextColor(baseColor)
+        if (c.boolean("publish_metadata_rainbow") && region != null) {
+            regionText.text = android.text.SpannableString(region).apply {
+                var start = 0; var index = 0
+                while (start < length) {
+                    val cp = Character.codePointAt(this, start)
+                    val end = start + Character.charCount(cp)
+                    setSpan(android.text.style.ForegroundColorSpan(intArrayOf(Color.RED,0xFFFF9800.toInt(),Color.YELLOW,Color.GREEN,Color.CYAN,Color.BLUE,0xFFE040FB.toInt())[index % 7]), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    start = end; index++
+                }
+            }
+        }
+        fitLines()
         val pairOpacity = c.string("publish_metadata_opacity", "100")!!.toInt().coerceIn(0, 100) / 100f
         row.alpha = pairOpacity
         // Dedicated description + metadata pair. Never touch the container or SIDE controls.
         description.alpha = originalDescriptionAlpha * pairOpacity
-        spacer.contentDescription = time.text
+        spacer.contentDescription = listOfNotNull(time.text?.toString(), region).joinToString("  ·  ")
         position()
+    }
+    private fun fitLines() {
+        val region = renderedRegion
+        if (region.isNullOrBlank()) { regionText.visibility = View.GONE; time.textSize = 12f; return }
+        regionText.visibility = View.VISIBLE
+        val available = row.width - row.paddingLeft - row.paddingRight
+        if (available <= 0) return
+        var size = 12f
+        while (size > 9f) {
+            time.textSize = size; regionText.textSize = size
+            if (time.paint.measureText(time.text.toString() + "  ·  " + region) <= available) break
+            size -= 0.5f
+        }
+        if (time.paint.measureText(time.text.toString() + "  ·  " + region) <= available) {
+            time.text = "${time.text}  ·  $region"
+            time.maxLines = 1; time.isSingleLine = true
+            regionText.visibility = View.GONE
+        } else {
+            time.text = format(seconds).orEmpty(); time.textSize = 12f
+            time.maxLines = 1; time.isSingleLine = true
+            regionText.text = region; regionText.textSize = 12f
+            regionText.maxLines = 1; regionText.isSingleLine = true
+        }
     }
     private fun removeOverlay() { /* No overlay: host and metadata participate in one layout pass. */ }
     private fun position() {
