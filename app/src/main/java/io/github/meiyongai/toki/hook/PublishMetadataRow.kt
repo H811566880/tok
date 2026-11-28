@@ -30,6 +30,8 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
     }
     private var renderedRegion: String? = null
     private var baseTimeText: String = ""
+    private var rainbowEnabled = false
+    private var metadataColor = Color.WHITE
     private val description = requireNotNull(container.findViewById<View>(2131370170))
     private val originalDescriptionAlpha = description.alpha
     private val nativeTimes = linkedMapOf<View, Int>()
@@ -112,33 +114,10 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         baseTimeText = text
         renderedRegion = region
         regionText.text = region.orEmpty()
-        // Resolve ISO profile region into a flag and a country name in the selected Toki UI language.
-        val baseColor = Color.parseColor(c.string("publish_time_color", "#80DEEA"))
-        if (c.boolean("publish_metadata_rainbow")) {
-            val colors = intArrayOf(Color.RED, 0xFFFF9800.toInt(), Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, 0xFFE040FB.toInt())
-            time.text = android.text.SpannableString(time.text).apply {
-                var start = 0
-                var codePointIndex = 0
-                while (start < length) {
-                    val end = start + Character.charCount(Character.codePointAt(this, start))
-                    setSpan(android.text.style.ForegroundColorSpan(colors[codePointIndex % colors.size]), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    start = end
-                    codePointIndex++
-                }
-            }
-        } else time.setTextColor(baseColor)
-        regionText.setTextColor(baseColor)
-        if (c.boolean("publish_metadata_rainbow") && region != null) {
-            regionText.text = android.text.SpannableString(region).apply {
-                var start = 0; var index = 0
-                while (start < length) {
-                    val cp = Character.codePointAt(this, start)
-                    val end = start + Character.charCount(cp)
-                    setSpan(android.text.style.ForegroundColorSpan(intArrayOf(Color.RED,0xFFFF9800.toInt(),Color.YELLOW,Color.GREEN,Color.CYAN,Color.BLUE,0xFFE040FB.toInt())[index % 7]), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    start = end; index++
-                }
-            }
-        }
+        metadataColor = Color.parseColor(c.string("publish_time_color", "#80DEEA"))
+        rainbowEnabled = c.boolean("publish_metadata_rainbow")
+        time.setTextColor(metadataColor)
+        regionText.setTextColor(metadataColor)
         fitLines()
         val pairOpacity = c.string("publish_metadata_opacity", "100")!!.toInt().coerceIn(0, 100) / 100f
         row.alpha = pairOpacity
@@ -150,11 +129,16 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
     private fun fitLines() {
         val region = renderedRegion
         time.text = baseTimeText
-        if (region.isNullOrBlank()) { regionText.visibility = View.GONE; time.textSize = 12f; return }
+        time.textSize = 12f
+        regionText.textSize = 12f
+        if (region.isNullOrBlank()) { regionText.visibility = View.GONE; applyRainbow(); return }
         regionText.visibility = View.VISIBLE
         val available = row.width - row.paddingLeft - row.paddingRight
         if (available <= 0) {
-            time.text = "$baseTimeText  ·  $region"
+            // Width is not known until measure/layout; conservatively preserve complete values
+            // on separate lines rather than briefly combining/truncating them.
+            setFallbackLines(region)
+            applyRainbow()
             return
         }
         var size = 12f
@@ -167,12 +151,33 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
             time.text = "$baseTimeText  ·  $region"
             time.maxLines = 1; time.isSingleLine = true
             regionText.visibility = View.GONE
+        } else setFallbackLines(region)
+        applyRainbow()
+    }
+    private fun setFallbackLines(region: String) {
+        time.text = baseTimeText
+        time.maxLines = 1; time.isSingleLine = true; time.ellipsize = null
+        regionText.text = region
+        regionText.maxLines = Int.MAX_VALUE; regionText.isSingleLine = false
+        regionText.ellipsize = null
+    }
+    private fun applyRainbow() {
+        val colors = intArrayOf(Color.RED, 0xFFFF9800.toInt(), Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, 0xFFE040FB.toInt())
+        fun rainbow(text: CharSequence): CharSequence = android.text.SpannableString(text).apply {
+            var start = 0; var index = 0
+            while (start < length) {
+                val cp = Character.codePointAt(this, start)
+                val end = start + Character.charCount(cp)
+                setSpan(android.text.style.ForegroundColorSpan(colors[index++ % colors.size]), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                start = end
+            }
+        }
+        if (rainbowEnabled) {
+            time.text = rainbow(time.text)
+            if (regionText.visibility == View.VISIBLE) regionText.text = rainbow(regionText.text)
         } else {
-            time.text = format(seconds).orEmpty(); time.textSize = 12f
-            time.maxLines = 1; time.isSingleLine = true
-            regionText.text = region; regionText.textSize = 12f
-            regionText.maxLines = Int.MAX_VALUE; regionText.isSingleLine = false
-            regionText.ellipsize = null
+            time.setTextColor(metadataColor)
+            regionText.setTextColor(metadataColor)
         }
     }
     private fun removeOverlay() { /* No overlay: host and metadata participate in one layout pass. */ }
