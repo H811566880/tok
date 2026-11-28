@@ -201,6 +201,7 @@
     <string name="status_feature_video_translate" formatted="false">"Meny för undertexter och översättning"</string>
     <string name="status_feature_comment_copy" formatted="false">"Kopiera kommentarer"</string>
     <string name="status_feature_author" formatted="false">"Skaparens region"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
     <string name="status_feature_download" formatted="false">"Spara videor"</string>
     <string name="status_feature_music" formatted="false">"Ljudbegränsningar"</string>
     <string name="status_feature_sim" formatted="false">"SIM och land"</string>
