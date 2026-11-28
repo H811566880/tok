@@ -11,11 +11,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Reserves a row after the verified description block; renders outside faded ancestors. */
+/** Real in-flow metadata block after the caption: reserves its own space, never overlays host slots. */
 internal class PublishMetadataRow(private val container: LinearLayout) : AutoCloseable {
     internal fun owns(candidate: LinearLayout): Boolean = container === candidate
-    private val spacer = View(container.context)
     internal val row = LinearLayout(container.context).apply { orientation = LinearLayout.HORIZONTAL }
+    private val spacer: View = row
     private val time = TextView(container.context).apply {
         textSize = 12f
         setSingleLine(false)
@@ -26,7 +26,6 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
     private val description = requireNotNull(container.findViewById<View>(2131370170))
     private val originalDescriptionAlpha = description.alpha
 
-    private var overlayHost: ViewGroup? = null
     private var seconds: Long? = null
     private var creatorRegion: String? = null
     private var config: ConfigSnapshot? = null
@@ -40,7 +39,7 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         val desired = container.indexOfChild(descriptionBlock()) + 1
         val current = container.indexOfChild(spacer)
         if (current != desired) {
-            val params = spacer.layoutParams ?: LinearLayout.LayoutParams(-1, 0)
+            val params = spacer.layoutParams ?: LinearLayout.LayoutParams(-1, -2)
             if (current >= 0) container.removeView(spacer)
             container.addView(spacer, container.indexOfChild(descriptionBlock()) + 1, params)
         }
@@ -66,11 +65,14 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         val c = config
         val text = format(seconds)
         if (c == null || !c.boolean("publish_metadata_enabled") || text == null) {
+            spacer.visibility = View.GONE
             spacer.layoutParams = LinearLayout.LayoutParams(-1, 0)
             spacer.contentDescription = null
             description.alpha = originalDescriptionAlpha
             removeOverlay(); return
         }
+        spacer.visibility = View.VISIBLE
+        spacer.layoutParams = LinearLayout.LayoutParams(-1, -2)
         val region = creatorRegion?.let { formatRegion(it, c.string("publish_metadata_locale", "system")) }
         time.text = if (region.isNullOrBlank()) text else "$text  ·  $region"
         // Resolve ISO profile region into a flag and a country name in the selected Toki UI language.
@@ -95,26 +97,12 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         spacer.contentDescription = time.text
         position()
     }
-    private fun removeOverlay() { overlayHost?.overlay?.remove(row); overlayHost = null }
+    private fun removeOverlay() { /* No overlay: host and metadata participate in one layout pass. */ }
     private fun position() {
-        if (closed || config?.boolean("publish_metadata_enabled") != true || format(seconds) == null || !container.isAttachedToWindow) return
+        if (closed || config?.boolean("publish_metadata_enabled") != true || format(seconds) == null) return
+        // The actual row replaces the old spacer in the layout. Caption/like relayout moves it
+        // atomically with its siblings, so it cannot paint across or steal another host slot.
         anchorSpacer()
-        var ancestor: View? = container
-        while (ancestor != null) {
-            if (ancestor.visibility != View.VISIBLE) { removeOverlay(); return }
-            ancestor = ancestor.parent as? View
-        }
-        val host = container.rootView as? ViewGroup ?: return
-        val availableWidth = container.width - container.paddingLeft - container.paddingRight
-        if (availableWidth <= 0) return
-        val rect = android.graphics.Rect()
-        if (!container.getGlobalVisibleRect(rect)) { removeOverlay(); return }
-        row.measure(View.MeasureSpec.makeMeasureSpec(availableWidth, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-        if (spacer.layoutParams.height != row.measuredHeight) spacer.layoutParams = LinearLayout.LayoutParams(-1, row.measuredHeight)
-        if (overlayHost !== host) { removeOverlay(); host.overlay.add(row); overlayHost = host }
-        val a = IntArray(2); val b = IntArray(2)
-        spacer.getLocationOnScreen(a); host.getLocationOnScreen(b)
-        row.layout(a[0]-b[0], a[1]-b[1], a[0]-b[0]+availableWidth, a[1]-b[1]+row.measuredHeight)
     }
     override fun close() {
         if (closed) return
