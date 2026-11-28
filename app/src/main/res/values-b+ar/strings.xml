@@ -202,6 +202,7 @@
     <string name="status_feature_comment_copy" formatted="false">"نسخ التعليقات"</string>
     <string name="status_feature_author" formatted="false">"منطقة المنشئ"</string>
     <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
+    <string name="status_feature_interaction_counts" formatted="false">"Interaction counts"</string>
     <string name="status_feature_download" formatted="false">"حفظ الفيديو"</string>
     <string name="status_feature_music" formatted="false">"قيود الصوت"</string>
     <string name="status_feature_sim" formatted="false">"SIM والبلد"</string>
