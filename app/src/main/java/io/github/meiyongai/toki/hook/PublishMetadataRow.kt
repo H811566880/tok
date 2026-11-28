@@ -153,7 +153,10 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         if (region.isNullOrBlank()) { regionText.visibility = View.GONE; time.textSize = 12f; return }
         regionText.visibility = View.VISIBLE
         val available = row.width - row.paddingLeft - row.paddingRight
-        if (available <= 0) return
+        if (available <= 0) {
+            time.text = "$baseTimeText  ·  $region"
+            return
+        }
         var size = 12f
         while (size > 9f) {
             time.textSize = size; regionText.textSize = size
