@@ -202,6 +202,7 @@
     <string name="status_feature_comment_copy" formatted="false">"Kopiuj komentarze"</string>
     <string name="status_feature_author" formatted="false">"Region twórcy"</string>
     <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
+    <string name="status_feature_interaction_counts" formatted="false">"Interaction counts"</string>
     <string name="status_feature_download" formatted="false">"Zapisuj filmy"</string>
     <string name="status_feature_music" formatted="false">"Ograniczenia audio"</string>
     <string name="status_feature_sim" formatted="false">"Region i SIM"</string>
