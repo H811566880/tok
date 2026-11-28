@@ -201,6 +201,7 @@
     <string name="status_feature_video_translate" formatted="false">"Menu for undertekster og oversættelse"</string>
     <string name="status_feature_comment_copy" formatted="false">"Kopiér kommentarer"</string>
     <string name="status_feature_author" formatted="false">"Skaberens region"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
     <string name="status_feature_download" formatted="false">"Gem videoer"</string>
     <string name="status_feature_music" formatted="false">"Lydbegrænsninger"</string>
     <string name="status_feature_sim" formatted="false">"Region og SIM"</string>
