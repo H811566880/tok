@@ -12,6 +12,54 @@ import java.util.concurrent.atomic.AtomicLong
 
 /** Direct named contract; host callbacks never inspect or mutate the view hierarchy. */
 object PublishMetadataHook {
+    // Main-thread only. Values MUST NOT strongly retain their weak container keys.
+    // The generated child owns its controller; the registry only observes it weakly.
+    private class RowEntry(val row: java.lang.ref.WeakReference<PublishMetadataRow>, val detach: View.OnAttachStateChangeListener)
+    private val containerRows = WeakHashMap<View, RowEntry>()
+    private val ownerContainers = WeakHashMap<Any, java.lang.ref.WeakReference<LinearLayout>>()
+
+    internal fun ensureForOwner(owner: Any, container: LinearLayout, config: ConfigSnapshot?,
+                                seconds: Long?, region: String?, update: Boolean = true): PublishMetadataRow {
+        check(Looper.myLooper() == Looper.getMainLooper())
+        require(container.id == 2131368691 && container.orientation == LinearLayout.VERTICAL)
+        ownerContainers[owner] = java.lang.ref.WeakReference(container)
+        // Recover even if a registry entry was lost, without touching a host view tag.
+        val children = (0 until container.childCount).mapNotNull {
+            (container.getChildAt(it).tag as? PublishMetadataRow)?.takeIf { row -> row.owns(container) }
+        }
+        val entry = containerRows[container]
+        val current = entry?.row?.get()?.takeIf { it.owns(container) }
+        val row = current ?: children.firstOrNull() ?: PublishMetadataRow(container)
+        children.filter { it !== row }.forEach { it.close() }
+        if (current !== row) {
+            entry?.let { container.removeOnAttachStateChangeListener(it.detach) }
+            val detach = object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) = Unit
+                override fun onViewDetachedFromWindow(v: View) { disposeContainer(v) }
+            }
+            containerRows[container] = RowEntry(java.lang.ref.WeakReference(row), detach)
+            container.addOnAttachStateChangeListener(detach)
+        }
+        if (update) row.bind(seconds, region)
+        row.configure(config)
+        return row
+    }
+    internal fun releaseOwner(owner: Any) {
+        // A desc destroy / cell unselect is NOT a content-container destruction.
+        // Keep the in-flow row for the partner and for the next recycled bind.
+        ownerContainers.remove(owner)
+    }
+    private fun disposeContainer(container: View) {
+        val entry = containerRows.remove(container) ?: return
+        container.removeOnAttachStateChangeListener(entry.detach)
+        entry.row.get()?.close()
+        ownerContainers.entries.removeAll { it.value.get() == null || it.value.get() === container }
+    }
+    internal fun disposeRows() {
+        containerRows.keys.toList().forEach(::disposeContainer)
+        ownerContainers.clear()
+    }
+
     internal fun init(module: XposedModule, loader: ClassLoader, symbols: HostSymbols = HostSymbols) {
         val desc = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.desc.VideoDescAssem")
         val videoCell = symbols.resolve(loader, HostSymbol.VIDEO_CELL)
@@ -31,12 +79,7 @@ object PublishMetadataHook {
         val ownerRoot = runCatching { desc.getDeclaredMethod("bo") }.getOrNull()?.takeIf { View::class.java.isAssignableFrom(it.returnType) }
         listOfNotNull(create, bind, rebind, destroy, hostDestroy, ownerRoot, cellBind, cellUnselect).forEach { it.isAccessible = true }
         val main = Handler(Looper.getMainLooper())
-        val rows = WeakHashMap<Any, PublishMetadataRow>()
-        val cellRows = WeakHashMap<View, PublishMetadataRow>()
-        val cellViews = WeakHashMap<Any, java.lang.ref.WeakReference<View>>()
-        val cellTimes = WeakHashMap<Any, Long?>()
-        val cellRegions = WeakHashMap<Any, String?>()
-        HookRuntime.event("PublishMetadataHook", "build=metadata-root-v3 mainThread=true retryBoundMs=8000")
+        HookRuntime.event("PublishMetadataHook", "build=metadata-shared-container-v4 mainThread=true retryBoundMs=8000")
         val diagnosticSeen = WeakHashMap<Any, MutableSet<String>>()
         val times = WeakHashMap<Any, Long?>()
         val regions = WeakHashMap<Any, String?>()
@@ -54,6 +97,7 @@ object PublishMetadataHook {
         fun isCurrent(owner: Any, ticket: Long): Boolean = synchronized(issueLock) { issued[owner] == ticket }
         var config: ConfigSnapshot? = null
         val feature = "PublishMetadataHook"
+        val lastTimeDiagnostic = AtomicLong(-5000L)
         fun report(operation: String, error: Throwable) {
             HookRuntime.failure(feature, error, "主线程视图操作失败: $operation")
             Log.e(feature, "主线程视图操作失败: $operation", error)
@@ -68,16 +112,10 @@ object PublishMetadataHook {
             val valid = PublishMetadataRow.resolveContainer(view ?: views[owner]?.get()) ?: PublishMetadataRow.resolveContainer(boView)
             if (valid == null) {
                 val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
-                if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-root-v3 retryBoundMs=8000")
+                if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-shared-container-v4 retryBoundMs=8000")
                 return false
             }
-            val current = rows[owner]
-            if (current != null && current.owns(valid)) {
-                current.bind(times[owner], regions[owner]); current.configure(config)
-            } else {
-                rows.remove(owner)?.close()
-                rows[owner] = PublishMetadataRow(valid).also { it.configure(config); it.bind(times[owner], regions[owner]) }
-            }
+            ensureForOwner(owner, valid, config, times[owner], regions[owner], times.containsKey(owner))
             return true
         }
         fun renderWithRetry(owner: Any, view: View?, source: String) {
@@ -93,7 +131,7 @@ object PublishMetadataHook {
                     try {
                         if (ensureRow(target, null, source)) { retries.remove(target); return }
                         if (android.os.SystemClock.uptimeMillis() - started < 8000L) main.postDelayed(this, 200L)
-                        else { retries.remove(target); HookRuntime.event(feature, "row root unavailable after bounded retry build=metadata-root-v3") }
+                        else { retries.remove(target); HookRuntime.event(feature, "row root unavailable after bounded retry build=metadata-shared-container-v4") }
                     } catch (error: Throwable) { retries.remove(target); report("retry", error) }
                 }
             }
@@ -102,10 +140,9 @@ object PublishMetadataHook {
         }
         HookRuntime.onDispose(feature) {
             post("dispose") {
-                rows.values.toList().forEach { it.close() }
-                cellRows.values.toList().forEach { it.close() }; cellRows.clear(); cellViews.clear(); cellTimes.clear(); cellRegions.clear()
+                disposeRows()
                 retries.values.toList().forEach(main::removeCallbacks); retries.clear()
-                rows.clear(); diagnosticSeen.clear(); times.clear(); regions.clear(); views.clear()
+                diagnosticSeen.clear(); times.clear(); regions.clear(); views.clear()
                 synchronized(issueLock) { issued.clear() }
             }
         }
@@ -114,7 +151,7 @@ object PublishMetadataHook {
             post("config") {
                 if (configVersions.get() != ticket) return@post
                 config = snapshot
-                rows.values.toList().forEach { it.configure(snapshot) }; cellRows.values.toList().forEach { it.configure(snapshot) }
+                containerRows.values.toList().forEach { it.row.get()?.configure(snapshot) }
             }
         }
         module.trackHook(feature, create).intercept { chain ->
@@ -133,28 +170,25 @@ object PublishMetadataHook {
             val seconds = if (value != null && aweme.isInstance(value)) timestamp.invoke(value) as Long else null
             val creator = if (value != null && aweme.isInstance(value)) author.invoke(value) else null
             val creatorRegion = if (creator != null) region.invoke(creator) as String? else null
+            val ticket = issue(owner)
             post("cell-bind") {
+                if (!isCurrent(owner, ticket)) return@post
+                times[owner] = seconds; regions[owner] = creatorRegion
                 val root = (runCatching { owner.javaClass.getMethod("getRootView").invoke(owner) as? View }.getOrNull()
                     ?: runCatching { owner.javaClass.getMethod("getItemView").invoke(owner) as? View }.getOrNull())
-                if (root == null) { HookRuntime.event(feature, "VideoViewCell root unavailable; no fallback injected"); return@post }
-                cellViews[owner] = java.lang.ref.WeakReference(root); cellTimes[owner] = seconds; cellRegions[owner] = creatorRegion
-                val container = root.findViewById<View>(2131368691) as? LinearLayout
-                if (container == null || container.orientation != LinearLayout.VERTICAL) {
-                    HookRuntime.event(feature, "VideoViewCell verified content root id=2131368691 missing; no fallback injected"); return@post
-                }
-                // A VideoDescAssem row already attached to this exact container owns it.
-                val existing = cellRows[container]
-                if (existing == null) cellRows[container] = PublishMetadataRow(container).also { it.configure(config); it.bind(seconds, creatorRegion) }
-                else { existing.configure(config); existing.bind(seconds, creatorRegion) }
+                // Same verified f4q resolution and bounded retry as the description path;
+                // no caption or VideoDescAssem callback is required.
+                renderWithRetry(owner, root, "cell-bind")
             }
             result
         }
         module.trackHook(feature, cellUnselect).intercept { chain ->
             val owner = chain.thisObject!!
+            val ticket = issue(owner)
             post("cell-unselect") {
-                val root = cellViews.remove(owner)?.get() ?: return@post
-                val container = root.findViewById<View>(2131368691) as? LinearLayout ?: return@post
-                cellRows.remove(container)?.close(); cellTimes.remove(owner); cellRegions.remove(owner)
+                if (!isCurrent(owner, ticket)) return@post
+                cancelRetry(owner); releaseOwner(owner)
+                views.remove(owner); times.remove(owner); regions.remove(owner); diagnosticSeen.remove(owner)
             }
             chain.proceed()
         }
@@ -173,12 +207,13 @@ object PublishMetadataHook {
             val localeTag = locale.toLanguageTag()
             val localeCategory = "system-default"
             val rainbow = runCatching { config?.boolean("publish_metadata_rainbow") == true }.getOrDefault(false)
-            HookRuntime.event("PublishMetadataTimeDiag", "source=${method.name} createTime=$timeStatus timezone=${java.util.TimeZone.getDefault().id} localeCategory=$localeCategory localeTag=$localeTag rainbow=$rainbow regionPresent=${!creatorRegion.isNullOrBlank()} regionIso2Valid=${creatorRegion?.trim()?.matches(Regex("(?i)^[a-z]{2}$")) == true}")
+            val now = android.os.SystemClock.uptimeMillis()
+            val previous = lastTimeDiagnostic.get()
+            if (now - previous >= 5000L && lastTimeDiagnostic.compareAndSet(previous, now)) HookRuntime.event("PublishMetadataTimeDiag", "source=${method.name} createTime=$timeStatus timezone=${java.util.TimeZone.getDefault().id} localeCategory=$localeCategory localeTag=$localeTag rainbow=$rainbow regionPresent=${!creatorRegion.isNullOrBlank()} regionIso2Valid=${creatorRegion?.trim()?.matches(Regex("(?i)^[a-z]{2}$")) == true}")
             post("bind-render") {
                 if (!isCurrent(owner, ticket)) return@post
                 times[owner] = seconds; regions[owner] = creatorRegion
                 renderWithRetry(owner, null, method.name)
-                rows[owner]?.bind(seconds, creatorRegion)
             }
             result
         }
@@ -188,7 +223,7 @@ object PublishMetadataHook {
             post("destroy") {
                 if (!isCurrent(owner, ticket)) return@post
                 cancelRetry(owner); views.remove(owner); diagnosticSeen.remove(owner)
-                rows.remove(owner)?.close(); times.remove(owner); regions.remove(owner)
+                releaseOwner(owner); times.remove(owner); regions.remove(owner)
             }
             chain.proceed()
         }
