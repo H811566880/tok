@@ -30,7 +30,7 @@ internal fun PublishMetadataCard() {
                 OutlinedTextField(value = place, onValueChange = { place = it; if (valid(it)) ConfigClient.putString(context, "publish_location_color", it) },
                     label = { Text(if (zh) "地点颜色 #RRGGBB" else "Location color #RRGGBB") }, isError = !valid(place), singleLine = true)
                 Text(if (zh) "预览（示例时间）" else "Preview (example time)")
-                Column(Modifier.alpha(opacity / 100f)) {
+                Column(Modifier.alpha(0.72f)) {
                     Text("2026-11-28 12:30", color = Color(android.graphics.Color.parseColor(if (valid(time)) time else "#80DEEA")))
                     Text(if (zh) "发布地点不可用" else "Publication location unavailable", color = Color(android.graphics.Color.parseColor(if (valid(place)) place else "#FFD180")))
                 }
