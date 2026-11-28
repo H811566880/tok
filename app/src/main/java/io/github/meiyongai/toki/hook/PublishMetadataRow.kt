@@ -135,9 +135,10 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         regionText.visibility = View.VISIBLE
         val available = row.width - row.paddingLeft - row.paddingRight
         if (available <= 0) {
-            // Width is not known until measure/layout; conservatively preserve complete values
-            // on separate lines rather than briefly combining/truncating them.
-            setFallbackLines(region)
+            // Unmeasured row: retain the legacy combined presentation, but preserve the
+            // fallback decision for its first real layout pass.
+            time.text = "$baseTimeText  ·  $region"
+            regionText.visibility = View.GONE
             applyRainbow()
             return
         }
