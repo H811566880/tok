@@ -15,7 +15,7 @@ import java.util.IllformedLocaleException
 /** Reserves a row after the verified description block; renders outside faded ancestors. */
 internal class PublishMetadataRow(private val container: LinearLayout) : AutoCloseable {
     private val spacer = View(container.context)
-    internal val row = LinearLayout(container.context).apply { orientation = LinearLayout.VERTICAL }
+    internal val row = LinearLayout(container.context).apply { orientation = LinearLayout.HORIZONTAL }
     private val time = TextView(container.context).apply { textSize = 12f }
     private val place = TextView(container.context).apply { textSize = 12f }
     private var overlayHost: ViewGroup? = null
