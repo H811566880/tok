@@ -10,14 +10,21 @@ import io.github.meiyongai.toki.provider.ConfigSnapshot
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.IllformedLocaleException
 
 /** Reserves a row after the verified description block; renders outside faded ancestors. */
 internal class PublishMetadataRow(private val container: LinearLayout) : AutoCloseable {
     internal fun owns(candidate: LinearLayout): Boolean = container === candidate
     private val spacer = View(container.context)
     internal val row = LinearLayout(container.context).apply { orientation = LinearLayout.HORIZONTAL }
-    private val time = TextView(container.context).apply { textSize = 12f; setSingleLine(true); ellipsize = android.text.TextUtils.TruncateAt.END }
+    private val time = TextView(container.context).apply {
+        textSize = 12f
+        setSingleLine(false)
+        maxLines = Int.MAX_VALUE
+        ellipsize = null
+        setHorizontallyScrolling(false)
+    }
+    private val description = requireNotNull(container.findViewById<View>(2131370170))
+    private val originalDescriptionAlpha = description.alpha
 
     private var overlayHost: ViewGroup? = null
     private var seconds: Long? = null
@@ -30,9 +37,9 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         override fun onViewDetachedFromWindow(v: View) { container.viewTreeObserver.removeOnPreDrawListener(draw); removeOverlay() }
     }
     init {
-        require(container.id == 2131368691 && container.orientation == LinearLayout.VERTICAL)
+        require(container.orientation == LinearLayout.VERTICAL)
         require(container.findViewById<View>(2131370170) != null)
-        row.addView(time)
+        row.addView(time, LinearLayout.LayoutParams(-1, -2))
         row.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         container.addView(spacer, 1, LinearLayout.LayoutParams(-1, 0))
         container.addOnAttachStateChangeListener(attach)
@@ -47,6 +54,7 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         if (c == null || !c.boolean("publish_metadata_enabled") || text == null) {
             spacer.layoutParams = LinearLayout.LayoutParams(-1, 0)
             spacer.contentDescription = null
+            description.alpha = originalDescriptionAlpha
             removeOverlay(); return
         }
         val region = creatorRegion?.let { formatRegion(it, c.string("publish_metadata_locale", "system")) }
@@ -68,6 +76,8 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         } else time.setTextColor(baseColor)
         val pairOpacity = c.string("publish_metadata_opacity", "100")!!.toInt().coerceIn(0, 100) / 100f
         row.alpha = pairOpacity
+        // Dedicated description + metadata pair. Never touch the container or SIDE controls.
+        description.alpha = originalDescriptionAlpha * pairOpacity
         spacer.contentDescription = time.text
         position()
     }
@@ -80,15 +90,16 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
             ancestor = ancestor.parent as? View
         }
         val host = container.rootView as? ViewGroup ?: return
-        if (spacer.width <= 0) return
+        val availableWidth = container.width - container.paddingLeft - container.paddingRight
+        if (availableWidth <= 0) return
         val rect = android.graphics.Rect()
         if (!container.getGlobalVisibleRect(rect)) { removeOverlay(); return }
-        row.measure(View.MeasureSpec.makeMeasureSpec(spacer.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        row.measure(View.MeasureSpec.makeMeasureSpec(availableWidth, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
         if (spacer.layoutParams.height != row.measuredHeight) spacer.layoutParams = LinearLayout.LayoutParams(-1, row.measuredHeight)
         if (overlayHost !== host) { removeOverlay(); host.overlay.add(row); overlayHost = host }
         val a = IntArray(2); val b = IntArray(2)
         spacer.getLocationOnScreen(a); host.getLocationOnScreen(b)
-        row.layout(a[0]-b[0], a[1]-b[1], a[0]-b[0]+spacer.width, a[1]-b[1]+row.measuredHeight)
+        row.layout(a[0]-b[0], a[1]-b[1], a[0]-b[0]+availableWidth, a[1]-b[1]+row.measuredHeight)
     }
     override fun close() {
         if (closed) return
@@ -96,6 +107,7 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         container.removeOnAttachStateChangeListener(attach)
         container.viewTreeObserver.removeOnPreDrawListener(draw)
         removeOverlay(); container.removeView(spacer)
+        description.alpha = originalDescriptionAlpha
         seconds = null; creatorRegion = null; config = null
     }
     companion object {

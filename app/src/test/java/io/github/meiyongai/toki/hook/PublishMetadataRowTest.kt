@@ -28,7 +28,8 @@ class PublishMetadataRowTest {
         controller.configure(config(true, "38"))
         val metadata = controller.row.getChildAt(0) as android.widget.TextView
         assertEquals(1, controller.row.childCount)
-        assertEquals(1, metadata.maxLines)
+        assertEquals(Int.MAX_VALUE, metadata.maxLines)
+        assertNull(metadata.ellipsize)
         assertTrue(metadata.text.toString().contains(" · "))
         assertTrue((metadata.text as android.text.Spanned).getSpans(0, metadata.length(), android.text.style.ForegroundColorSpan::class.java).isNotEmpty())
         assertEquals(0.38f, controller.row.alpha, 0f)
@@ -41,6 +42,7 @@ class PublishMetadataRowTest {
         assertFalse(ConfigSchema.booleanDefault("publish_metadata_rainbow"))
         ConfigSchema.validate(mapOf("publish_metadata_rainbow" to true))
         controller.close()
+        assertEquals(1f, description.alpha, 0f)
     }
 
     @Test fun reuseDisableAndDestructionRestoreHost() {
@@ -75,6 +77,35 @@ class PublishMetadataRowTest {
         row.close(); row.close()
         assertEquals(1, root.childCount)
         assertSame(block, root.getChildAt(0))
+    }
+    @Test fun narrowCaptionWrapsFullCountryAndNeverFadesLikesCommentsOrShare() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val scene = LinearLayout(activity)
+        val caption = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
+        val description = android.widget.TextView(activity).apply { id = 2131370170; text = "caption" }
+        caption.addView(description)
+        scene.addView(caption)
+        val likes = View(activity).apply { alpha = 0.91f }
+        val comments = View(activity).apply { alpha = 0.82f }
+        val share = View(activity).apply { alpha = 0.73f }
+        listOf(likes, comments, share).forEach { scene.addView(it) }
+        activity.setContentView(scene)
+        val controller = PublishMetadataRow(caption)
+        controller.configure(ConfigSnapshot(mapOf("publish_metadata_enabled" to true, "publish_metadata_locale" to "zh-Hans", "publish_metadata_opacity" to "38")))
+        controller.bind(1700000000, "UA")
+        val metadata = controller.row.getChildAt(0) as android.widget.TextView
+        controller.row.measure(View.MeasureSpec.makeMeasureSpec(180, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        controller.row.layout(0, 0, 180, controller.row.measuredHeight)
+        assertTrue(metadata.text.toString().endsWith("🇺🇦 乌克兰"))
+        assertTrue(metadata.lineCount > 1)
+        for (line in 0 until metadata.lineCount) assertEquals(0, metadata.layout.getEllipsisCount(line))
+        assertEquals(0.38f, description.alpha, 0f)
+        assertEquals(0.91f, likes.alpha, 0f)
+        assertEquals(0.82f, comments.alpha, 0f)
+        assertEquals(0.73f, share.alpha, 0f)
+        assertEquals(1f, scene.alpha, 0f)
+        controller.close()
+        assertEquals(1f, description.alpha, 0f)
     }
     @Test fun timestampsAndSchemaRejectInvalidInputs() {
         assertNull(PublishMetadataRow.format(null))

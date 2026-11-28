@@ -29,11 +29,14 @@ object PublishMetadataHook {
         listOfNotNull(create, bind, rebind, destroy, hostDestroy, ownerRoot).forEach { it.isAccessible = true }
         val main = Handler(Looper.getMainLooper())
         val rows = WeakHashMap<Any, PublishMetadataRow>()
+        HookRuntime.event("PublishMetadataHook", "build=metadata-wrap-v2 mainThread=true retryBoundMs=8000")
         val diagnosticSeen = WeakHashMap<Any, MutableSet<String>>()
         val times = WeakHashMap<Any, Long?>()
         val regions = WeakHashMap<Any, String?>()
         val configVersions = AtomicLong()
-        val versions = WeakHashMap<Any, Long>() // main-thread-only owner state
+        val views = WeakHashMap<Any, java.lang.ref.WeakReference<View>>()
+        val retries = WeakHashMap<Any, Runnable>()
+        fun cancelRetry(owner: Any) { retries.remove(owner)?.let(main::removeCallbacks) }
         val issued = WeakHashMap<Any, Long>() // synchronized generation tickets, no view state
         val issueLock = Any()
         fun issue(owner: Any): Long = synchronized(issueLock) {
@@ -52,51 +55,68 @@ object PublishMetadataHook {
             val task = Runnable { try { action() } catch (error: Throwable) { report(operation, error) } }
             if (Looper.myLooper() == Looper.getMainLooper()) task.run() else main.post(task)
         }
-        fun ensureRow(owner: Any, view: View?, source: String) {
-            val boResult = runCatching { ownerRoot?.invoke(owner) as? View }.onFailure {
-                HookRuntime.failure(feature, it, "bo() diagnostic read failed")
+        fun resolveContainer(view: View?): LinearLayout? {
+            // Search only the assem-local subtree and its nearby ancestors, never Activity.rootView.
+            for (candidate in generateSequence(view) { it.parent as? View }.take(5)) {
+                val exact = candidate.findViewById<View>(2131368691) as? LinearLayout
+                if (exact?.orientation == LinearLayout.VERTICAL && exact.findViewById<View>(2131370170) != null) return exact
+                val description = candidate.findViewById<View>(2131370170) ?: continue
+                val parent = generateSequence(description.parent as? View) { it.parent as? View }
+                    .takeWhile { it !== candidate.parent }.filterIsInstance<LinearLayout>()
+                    .firstOrNull { it.orientation == LinearLayout.VERTICAL }
+                if (parent != null) return parent
             }
-            val boView = boResult.getOrNull()
-            val root = view?.findViewById<View>(2131368691) ?: boView?.findViewById<View>(2131368691)
-            val valid = root as? LinearLayout
-            if (valid == null || valid.id != 2131368691 || valid.orientation != LinearLayout.VERTICAL || valid.findViewById<View>(2131370170) == null) {
-                runCatching {
-                    val chain = generateSequence(view) { it.parent as? View }.take(8).joinToString(" > ") { "${it.javaClass.name}#${it.id}" }
-                    val nodes = mutableListOf<String>(); var count = 0
-                    fun walk(node: View, depth: Int) {
-                        if (count >= 40 || depth > 4) return
-                        count++; nodes += "${"  ".repeat(depth)}${node.javaClass.name}#${node.id}"
-                        if (depth < 4 && node is android.view.ViewGroup) for (i in 0 until minOf(node.childCount, 40-count)) walk(node.getChildAt(i), depth+1)
-                    }
-                    view?.let { walk(it, 0) }
-                    val desc = root?.findViewById<View>(2131370170) != null
-                    val summary = "source=$source owner=${owner.javaClass.name} view=${view?.javaClass?.name}#${view?.id} bo=${boView?.javaClass?.name}#${boView?.id} candidate=${root?.javaClass?.name}#${root?.id} orientation=${(root as? LinearLayout)?.orientation} desc=$desc ancestors=[$chain] tree=[${nodes.joinToString(";")}]"
-                    val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
-                    if (seen.add(source)) HookRuntime.event("PublishMetadataRowDiag", summary)
-                    HookRuntime.event(feature, "row root mismatch source=$source status=REJECTED")
-                }.onFailure { HookRuntime.failure(feature, it, "bounded row diagnostics failed") }
-                rows.remove(owner)?.close()
-                return
+            return null
+        }
+        fun ensureRow(owner: Any, view: View?, source: String): Boolean {
+            if (view != null) views[owner] = java.lang.ref.WeakReference(view)
+            val boView = runCatching { ownerRoot?.invoke(owner) as? View }.getOrNull()
+            val valid = resolveContainer(view ?: views[owner]?.get()) ?: resolveContainer(boView)
+            if (valid == null) {
+                val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
+                if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-wrap-v2 retryBoundMs=8000")
+                return false
             }
             val current = rows[owner]
             if (current != null && current.owns(valid)) {
                 current.bind(times[owner], regions[owner]); current.configure(config)
-                return
+            } else {
+                rows.remove(owner)?.close()
+                rows[owner] = PublishMetadataRow(valid).also { it.configure(config); it.bind(times[owner], regions[owner]) }
             }
-            rows.remove(owner)?.close()
-            rows[owner] = PublishMetadataRow(valid).also { it.configure(config); it.bind(times[owner], regions[owner]) }
+            return true
+        }
+        fun renderWithRetry(owner: Any, view: View?, source: String) {
+            cancelRetry(owner)
+            if (ensureRow(owner, view, source)) return
+            val started = android.os.SystemClock.uptimeMillis()
+            val ticket = synchronized(issueLock) { issued[owner] }
+            val weak = java.lang.ref.WeakReference(owner)
+            val task = object : Runnable {
+                override fun run() {
+                    val target = weak.get() ?: return
+                    if (synchronized(issueLock) { issued[target] } != ticket) { retries.remove(target); return }
+                    try {
+                        if (ensureRow(target, null, source)) { retries.remove(target); return }
+                        if (android.os.SystemClock.uptimeMillis() - started < 8000L) main.postDelayed(this, 200L)
+                        else { retries.remove(target); HookRuntime.event(feature, "row root unavailable after bounded retry build=metadata-wrap-v2") }
+                    } catch (error: Throwable) { retries.remove(target); report("retry", error) }
+                }
+            }
+            retries[owner] = task
+            main.postDelayed(task, 200L)
         }
         fun invalidate(owner: Any, ticket: Long) {
             post("bind-start") {
                 if (!isCurrent(owner, ticket)) return@post
-                versions[owner] = ticket
                 times.remove(owner); regions.remove(owner); rows[owner]?.bind(null)
             }
         }
         HookRuntime.onDispose(feature) {
             post("dispose") {
                 rows.values.toList().forEach { it.close() }
-                rows.clear(); diagnosticSeen.clear(); times.clear(); regions.clear(); versions.clear()
+                retries.values.toList().forEach(main::removeCallbacks); retries.clear()
+                rows.clear(); diagnosticSeen.clear(); times.clear(); regions.clear(); views.clear()
                 synchronized(issueLock) { issued.clear() }
             }
         }
@@ -112,11 +132,8 @@ object PublishMetadataHook {
             val owner = chain.thisObject!!
             val view = chain.args[0] as? View
             val result = chain.proceed()
-            val ticket = issue(owner)
             post("onViewCreated") {
-                if (!isCurrent(owner, ticket)) return@post
-                versions[owner] = ticket
-                ensureRow(owner, view, "onViewCreated")
+                renderWithRetry(owner, view, "onViewCreated")
             }
             result
         }
@@ -138,9 +155,9 @@ object PublishMetadataHook {
             val rainbow = runCatching { config?.boolean("publish_metadata_rainbow") == true }.getOrDefault(false)
             HookRuntime.event("PublishMetadataTimeDiag", "source=${method.name} createTime=$timeStatus timezone=${java.util.TimeZone.getDefault().id} localeCategory=$localeCategory localeTag=$localeTag rainbow=$rainbow regionPresent=${!creatorRegion.isNullOrBlank()} regionIso2Valid=${creatorRegion?.trim()?.matches(Regex("(?i)^[a-z]{2}$")) == true}")
             post("bind-render") {
-                if (!isCurrent(owner, ticket) || versions[owner] != ticket) return@post
+                if (!isCurrent(owner, ticket)) return@post
                 times[owner] = seconds; regions[owner] = creatorRegion
-                ensureRow(owner, null, method.name)
+                renderWithRetry(owner, null, method.name)
                 rows[owner]?.bind(seconds, creatorRegion)
             }
             result
@@ -150,7 +167,7 @@ object PublishMetadataHook {
             val ticket = issue(owner)
             post("destroy") {
                 if (!isCurrent(owner, ticket)) return@post
-                versions[owner] = ticket
+                cancelRetry(owner); views.remove(owner); diagnosticSeen.remove(owner)
                 rows.remove(owner)?.close(); times.remove(owner); regions.remove(owner)
             }
             chain.proceed()
