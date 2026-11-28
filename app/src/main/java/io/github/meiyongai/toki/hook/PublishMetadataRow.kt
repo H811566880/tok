@@ -1,0 +1,91 @@
+package io.github.meiyongai.toki.hook
+
+import android.graphics.Color
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewTreeObserver
+import android.widget.LinearLayout
+import android.widget.TextView
+import io.github.meiyongai.toki.provider.ConfigSnapshot
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** Reserves a row after the verified description block; renders outside faded ancestors. */
+internal class PublishMetadataRow(private val container: LinearLayout) : AutoCloseable {
+    private val spacer = View(container.context)
+    internal val row = LinearLayout(container.context).apply { orientation = LinearLayout.VERTICAL }
+    private val time = TextView(container.context).apply { textSize = 12f }
+    private val place = TextView(container.context).apply { textSize = 12f }
+    private var overlayHost: ViewGroup? = null
+    private var seconds: Long? = null
+    private var config: ConfigSnapshot? = null
+    private var closed = false
+    private val draw = ViewTreeObserver.OnPreDrawListener { position(); true }
+    private val attach = object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(v: View) { container.viewTreeObserver.addOnPreDrawListener(draw); render() }
+        override fun onViewDetachedFromWindow(v: View) { container.viewTreeObserver.removeOnPreDrawListener(draw); removeOverlay() }
+    }
+    init {
+        require(container.id == 2131368691 && container.orientation == LinearLayout.VERTICAL)
+        require(container.findViewById<View>(2131370170) != null)
+        row.addView(time); row.addView(place)
+        row.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        container.addView(spacer, 1, LinearLayout.LayoutParams(-1, 0))
+        container.addOnAttachStateChangeListener(attach)
+        if (container.isAttachedToWindow) container.viewTreeObserver.addOnPreDrawListener(draw)
+    }
+    fun bind(value: Long?) { seconds = value; render() }
+    fun configure(value: ConfigSnapshot?) { config = value; render() }
+    private fun render() {
+        if (closed) return
+        val c = config
+        val text = format(seconds)
+        if (c == null || !c.boolean("publish_metadata_enabled") || text == null) {
+            spacer.layoutParams = LinearLayout.LayoutParams(-1, 0)
+            spacer.contentDescription = null
+            removeOverlay(); return
+        }
+        time.text = text
+        // No verified publication-place field in this host contract. Never use author/POI/region.
+        place.text = if (Locale.getDefault().language == "zh") "发布地点不可用" else "Publication location unavailable"
+        time.setTextColor(Color.parseColor(c.string("publish_time_color", "#80DEEA")))
+        place.setTextColor(Color.parseColor(c.string("publish_location_color", "#FFD180")))
+        row.alpha = (c.string("publish_metadata_opacity", "100")!!.toInt() / 100f)
+        spacer.contentDescription = "${time.text}, ${place.text}"
+        position()
+    }
+    private fun removeOverlay() { overlayHost?.overlay?.remove(row); overlayHost = null }
+    private fun position() {
+        if (closed || config?.boolean("publish_metadata_enabled") != true || format(seconds) == null || !container.isAttachedToWindow) return
+        var ancestor: View? = container
+        while (ancestor != null) {
+            if (ancestor.visibility != View.VISIBLE) { removeOverlay(); return }
+            ancestor = ancestor.parent as? View
+        }
+        val host = container.rootView as? ViewGroup ?: return
+        if (spacer.width <= 0) return
+        val rect = android.graphics.Rect()
+        if (!container.getGlobalVisibleRect(rect)) { removeOverlay(); return }
+        row.measure(View.MeasureSpec.makeMeasureSpec(spacer.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        if (spacer.layoutParams.height != row.measuredHeight) spacer.layoutParams = LinearLayout.LayoutParams(-1, row.measuredHeight)
+        if (overlayHost !== host) { removeOverlay(); host.overlay.add(row); overlayHost = host }
+        val a = IntArray(2); val b = IntArray(2)
+        spacer.getLocationOnScreen(a); host.getLocationOnScreen(b)
+        row.layout(a[0]-b[0], a[1]-b[1], a[0]-b[0]+spacer.width, a[1]-b[1]+row.measuredHeight)
+    }
+    override fun close() {
+        if (closed) return
+        closed = true
+        container.removeOnAttachStateChangeListener(attach)
+        container.viewTreeObserver.removeOnPreDrawListener(draw)
+        removeOverlay(); container.removeView(spacer)
+        seconds = null; config = null
+    }
+    companion object {
+        fun format(seconds: Long?): String? {
+            if (seconds == null || seconds <= 0 || seconds > 253402300799L) return null
+            return SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(seconds * 1000))
+        }
+    }
+}

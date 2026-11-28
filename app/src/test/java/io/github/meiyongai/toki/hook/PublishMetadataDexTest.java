@@ -16,15 +16,19 @@ public class PublishMetadataDexTest {
    boolean model=n.equals("Lcom/ss/android/ugc/aweme/feed/model/Aweme;");
    boolean desc=n.contains("/desc/VideoDescAssem;");
    boolean loc=n.equals("Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;") || n.equals("Lcom/ss/android/ugc/feed/platform/cell/BaseCellSlotComponent;");
+   if(n.contains("/feed/model/")) for(var f:c.getFields()) for(var a:f.getAnnotations()) for(var e:a.getElements()) {
+    String label=e.getValue().toString().toLowerCase(Locale.ROOT);
+    if(label.matches(".*(ip_location|publish_location|publish_region|ip_country|ip_city|location_info).*")) System.out.println("LOCATION_CANDIDATE "+f+" "+label);
+   }
    if(!model&&!desc&&!loc) {
     for(var m:c.getMethods()) {
      if(m.getImplementation()==null)continue;
      boolean hit=false;
      for(var i:m.getImplementation().getInstructions()) if(i instanceof ReferenceInstruction r) {
       String ref=r.getReference().toString();
-      if(ref.equals("Lcom/ss/android/ugc/aweme/feed/model/Aweme;->getRegion()Ljava/lang/String;"))hit=true;
+      if(ref.equals("Lcom/ss/android/ugc/aweme/feed/model/Aweme;->getCreateTime()J"))hit=true;
      }
-     if(hit){System.out.println("REGION_CALLER "+m); for(var i:m.getImplementation().getInstructions())if(i instanceof ReferenceInstruction r)System.out.println("  "+i.getOpcode()+" "+r.getReference());}
+     if(hit){System.out.println("TIME_CALLER "+m); for(var i:m.getImplementation().getInstructions())if(i instanceof ReferenceInstruction r)System.out.println("  "+i.getOpcode()+" "+r.getReference()); else if(i instanceof WideLiteralInstruction l)System.out.println("  "+i.getOpcode()+" "+l.getWideLiteral());}
     }
     return;
    }

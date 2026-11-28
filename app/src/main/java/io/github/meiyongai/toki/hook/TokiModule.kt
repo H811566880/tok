@@ -134,6 +134,7 @@ class TokiModule : XposedModule() {
             "BackgroundAudioHook" -> BackgroundAudioHook.init(this, loader)
             "CommentCopyHook" -> CommentCopyHook.init(this, loader)
             "AuthorLocationHook" -> AuthorLocationHook.init(this, loader)
+            "PublishMetadataHook" -> PublishMetadataHook.init(this, loader)
             "ProgressBarHook" -> ProgressBarHook.init(this, loader)
             "AutoCleanModeHook" -> AutoCleanModeHook.init(this, loader)
             "LayoutCleanupHook" -> LayoutCleanupHook.init(this, loader)

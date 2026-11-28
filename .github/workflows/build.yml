@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      diagnostics:
+        description: Verbose publication DEX and resource discovery
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -50,6 +55,7 @@ jobs:
           gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.0.2.apk
           test "$(wc -c < validation/feed/tiktok-global-48.0.2.apk)" -eq 490218939
       - name: Inspect description resource layout
+        if: inputs.diagnostics == true
         run: |
           "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources validation/feed/tiktok-global-48.0.2.apk > "$RUNNER_TEMP/resources.txt"
           python3 - <<'PY'
@@ -63,6 +69,7 @@ jobs:
                       subprocess.run([os.environ['ANDROID_HOME']+'/build-tools/37.0.0/aapt2','dump','xmltree','validation/feed/tiktok-global-48.0.2.apk','--file',path])
           PY
       - name: Diagnose publication model and description bindings
+        if: inputs.diagnostics == true
         run: |
           ./gradlew :app:testDebugUnitTest --tests '*PublishMetadataDexTest' --console=plain
           cat app/build/test-results/testDebugUnitTest/TEST-*PublishMetadataDexTest.xml
