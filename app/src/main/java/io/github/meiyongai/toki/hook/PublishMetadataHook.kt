@@ -29,7 +29,7 @@ object PublishMetadataHook {
         listOfNotNull(create, bind, rebind, destroy, hostDestroy, ownerRoot).forEach { it.isAccessible = true }
         val main = Handler(Looper.getMainLooper())
         val rows = WeakHashMap<Any, PublishMetadataRow>()
-        HookRuntime.event("PublishMetadataHook", "build=metadata-wrap-v2 mainThread=true retryBoundMs=8000")
+        HookRuntime.event("PublishMetadataHook", "build=metadata-root-v3 mainThread=true retryBoundMs=8000")
         val diagnosticSeen = WeakHashMap<Any, MutableSet<String>>()
         val times = WeakHashMap<Any, Long?>()
         val regions = WeakHashMap<Any, String?>()
@@ -55,26 +55,13 @@ object PublishMetadataHook {
             val task = Runnable { try { action() } catch (error: Throwable) { report(operation, error) } }
             if (Looper.myLooper() == Looper.getMainLooper()) task.run() else main.post(task)
         }
-        fun resolveContainer(view: View?): LinearLayout? {
-            // Search only the assem-local subtree and its nearby ancestors, never Activity.rootView.
-            for (candidate in generateSequence(view) { it.parent as? View }.take(5)) {
-                val exact = candidate.findViewById<View>(2131368691) as? LinearLayout
-                if (exact?.orientation == LinearLayout.VERTICAL && exact.findViewById<View>(2131370170) != null) return exact
-                val description = candidate.findViewById<View>(2131370170) ?: continue
-                val parent = generateSequence(description.parent as? View) { it.parent as? View }
-                    .takeWhile { it !== candidate.parent }.filterIsInstance<LinearLayout>()
-                    .firstOrNull { it.orientation == LinearLayout.VERTICAL }
-                if (parent != null) return parent
-            }
-            return null
-        }
         fun ensureRow(owner: Any, view: View?, source: String): Boolean {
             if (view != null) views[owner] = java.lang.ref.WeakReference(view)
             val boView = runCatching { ownerRoot?.invoke(owner) as? View }.getOrNull()
-            val valid = resolveContainer(view ?: views[owner]?.get()) ?: resolveContainer(boView)
+            val valid = PublishMetadataRow.resolveContainer(view ?: views[owner]?.get()) ?: PublishMetadataRow.resolveContainer(boView)
             if (valid == null) {
                 val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
-                if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-wrap-v2 retryBoundMs=8000")
+                if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-root-v3 retryBoundMs=8000")
                 return false
             }
             val current = rows[owner]
@@ -99,18 +86,12 @@ object PublishMetadataHook {
                     try {
                         if (ensureRow(target, null, source)) { retries.remove(target); return }
                         if (android.os.SystemClock.uptimeMillis() - started < 8000L) main.postDelayed(this, 200L)
-                        else { retries.remove(target); HookRuntime.event(feature, "row root unavailable after bounded retry build=metadata-wrap-v2") }
+                        else { retries.remove(target); HookRuntime.event(feature, "row root unavailable after bounded retry build=metadata-root-v3") }
                     } catch (error: Throwable) { retries.remove(target); report("retry", error) }
                 }
             }
             retries[owner] = task
             main.postDelayed(task, 200L)
-        }
-        fun invalidate(owner: Any, ticket: Long) {
-            post("bind-start") {
-                if (!isCurrent(owner, ticket)) return@post
-                times.remove(owner); regions.remove(owner); rows[owner]?.bind(null)
-            }
         }
         HookRuntime.onDispose(feature) {
             post("dispose") {
@@ -140,7 +121,6 @@ object PublishMetadataHook {
         for (method in listOf(bind, rebind)) module.trackHook(feature, method).intercept { chain ->
             val owner = chain.thisObject!!
             val ticket = issue(owner)
-            invalidate(owner, ticket)
             val result = chain.proceed()
             // Reflection only reads model data; no views or UI-owned maps are touched here.
             val item = chain.args[0]
