@@ -6,6 +6,33 @@ import java.util.*;
 import org.jf.dexlib2.iface.instruction.ReferenceInstruction;
 import org.jf.dexlib2.iface.instruction.WideLiteralInstruction;
 public class PublishMetadataDexTest {
+ @Test public void requiredHostContract() throws Exception {
+  Path apk=Path.of("../validation/feed/tiktok-global-48.0.2.apk");
+  org.junit.Assume.assumeTrue(Files.isRegularFile(apk));
+  var methods=new HashSet<String>();
+  var secondsCallers=new ArrayList<String>();
+  HostDexIndex.visit(List.of(apk.toString()),c->{
+   for(var m:c.getMethods()) {
+    String sig=m.toString();
+    if(c.getType().endsWith("/VideoDescAssem;") || c.getType().endsWith("/VideoItemParams;") || c.getType().endsWith("/Aweme;")) methods.add(sig);
+    if(m.getImplementation()==null)continue;
+    boolean time=false, thousand=false, multiply=false;
+    for(var i:m.getImplementation().getInstructions()) {
+     if(i instanceof ReferenceInstruction r && r.getReference().toString().equals("Lcom/ss/android/ugc/aweme/feed/model/Aweme;->getCreateTime()J"))time=true;
+     if(i instanceof WideLiteralInstruction l && l.getWideLiteral()==1000)thousand=true;
+     if(i.getOpcode().name().startsWith("MUL_LONG"))multiply=true;
+    }
+    if(time&&thousand&&multiply)secondsCallers.add(sig);
+   }
+  });
+  String d="Lcom/ss/android/ugc/aweme/feed/assem/desc/VideoDescAssem;->";
+  for(String signature:List.of("onViewCreated(Landroid/view/View;)V","U1(Ljava/lang/Object;)V","Rr(Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;)V","onDestroyView()V","onHostDestroy()V")) Assert.assertTrue(signature,methods.contains(d+signature));
+  Assert.assertTrue(methods.contains("Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;->getAweme()Lcom/ss/android/ugc/aweme/feed/model/Aweme;"));
+  Assert.assertTrue(methods.contains("Lcom/ss/android/ugc/aweme/feed/model/Aweme;->getCreateTime()J"));
+  Assert.assertFalse("Expected real host seconds-to-milliseconds callers",secondsCallers.isEmpty());
+  System.out.println("SECONDS_TO_MILLIS_CALLERS "+secondsCallers);
+ }
+
  @Test public void inspectPublicationContract() throws Exception {
   Path apk=Path.of("../validation/feed/tiktok-global-48.0.2.apk");
   org.junit.Assume.assumeTrue(Files.isRegularFile(apk));
