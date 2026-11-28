@@ -136,6 +136,7 @@ class TokiModule : XposedModule() {
             "AuthorLocationHook" -> AuthorLocationHook.init(this, loader)
             "PublishMetadataHook" -> PublishMetadataHook.init(this, loader, HostSymbols)
             "InteractionCountHook" -> InteractionCountHook.init(this, loader)
+            "InteractionCountHook" -> InteractionCountHook.init(this, loader)
             "ProgressBarHook" -> ProgressBarHook.init(this, loader)
             "AutoCleanModeHook" -> AutoCleanModeHook.init(this, loader)
             "LayoutCleanupHook" -> LayoutCleanupHook.init(this, loader)
