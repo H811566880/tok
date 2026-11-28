@@ -5,6 +5,11 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class FeedPublishLineTest {
+    @Test fun epochSecondsRejectMissingAndOverflow() {
+        assertEquals(1795592230000L, FeedPublishLine.fromEpochSeconds(1795592230L))
+        for (v in listOf(null, 0L, -1L, Long.MAX_VALUE)) assertNull(FeedPublishLine.fromEpochSeconds(v))
+    }
+
     @Test fun appendsOnlyVerifiedPostLocationAfterYearTimestamp() {
         val utc = java.util.TimeZone.getTimeZone("UTC")
         assertEquals("2026-11-25 07:37:10 发布地: 山东 青岛市",
