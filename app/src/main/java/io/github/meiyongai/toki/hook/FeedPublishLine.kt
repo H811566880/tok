@@ -9,6 +9,9 @@ import java.util.TimeZone
  * Never accepts creator-profile region as a substitute; missing timestamp/location stays absent.
  */
 object FeedPublishLine {
+    /** Convert verified host epoch seconds; absent or overflowing values stay absent. */
+    fun fromEpochSeconds(seconds: Long?): Long? = seconds?.takeIf { it > 0L && it <= Long.MAX_VALUE / 1000L }?.times(1000L)
+
     const val DEFAULT_PATTERN = "yyyy-MM-dd HH:mm:ss"
 
     /** Timestamp input is epoch milliseconds; invalid/missing values never become current time. */
