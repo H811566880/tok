@@ -30,6 +30,12 @@ class PublishMetadataRowTest {
         val metadata = controller.row.getChildAt(0) as android.widget.TextView
         assertEquals(android.widget.LinearLayout.VERTICAL, controller.row.orientation)
         assertEquals(2, controller.row.childCount)
+        // fitLines waits for a measured width before combining labels.
+        controller.row.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        controller.row.layout(0, 0, 600, controller.row.measuredHeight)
+        val time = controller.row.getChildAt(0) as android.widget.TextView
+        time.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        time.layout(0, 0, 600, time.measuredHeight)
         assertEquals(1, metadata.maxLines)
         assertNull(metadata.ellipsize)
         assertTrue(metadata.text.toString().contains(" · "))
