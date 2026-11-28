@@ -30,6 +30,8 @@ class PublishMetadataRowTest {
         assertEquals(0.75f, row.row.alpha, 0f)
         assertEquals(0f, root.alpha, 0f)
         assertTrue(root.getChildAt(1).contentDescription.toString().contains("2023"))
+        row.bind(1700000000, "JP")
+        assertTrue(root.getChildAt(1).contentDescription.toString().contains("JP"))
         row.bind(null)
         assertNull(root.getChildAt(1).contentDescription)
         assertEquals(0, root.getChildAt(1).layoutParams.height)
