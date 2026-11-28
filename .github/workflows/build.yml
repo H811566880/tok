@@ -30,6 +30,29 @@ jobs:
           packages: ""
       - name: Install Android SDK
         run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+      - name: Retrieve private 48.0.2 sample on runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p validation/feed
+          ASSET="repos/$GITHUB_REPOSITORY/releases/assets/801890243"
+          if gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"; then
+            echo 'Draft sample accessible with Actions token'
+          else
+            test -n "$SAMPLE_TOKEN"
+            export GH_TOKEN="$SAMPLE_TOKEN"
+            gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"
+            echo 'Draft sample requires existing sample secret'
+          fi
+          test "$(cat "$RUNNER_TEMP/sample-size")" = 490218939
+          gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.0.2.apk
+          test "$(wc -c < validation/feed/tiktok-global-48.0.2.apk)" -eq 490218939
+      - name: Diagnose publication model and description bindings
+        run: |
+          ./gradlew :app:testDebugUnitTest --tests '*PublishMetadataDexTest' --console=plain
+          cat app/build/test-results/testDebugUnitTest/TEST-*PublishMetadataDexTest.xml
       - name: Verify and build unsigned release
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
       - name: Sign release with original certificate
