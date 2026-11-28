@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicLong
 
 /** Direct named contract; host callbacks never inspect or mutate the view hierarchy. */
 object PublishMetadataHook {
-    fun init(module: XposedModule, loader: ClassLoader, symbols: HostSymbols = HostSymbols) {
+    internal fun init(module: XposedModule, loader: ClassLoader, symbols: HostSymbols = HostSymbols) {
         val desc = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.desc.VideoDescAssem")
         val videoCell = symbols.resolve(loader, HostSymbol.VIDEO_CELL)
         val params = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams")
