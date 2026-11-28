@@ -82,7 +82,7 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         container.removeOnAttachStateChangeListener(attach)
         container.viewTreeObserver.removeOnPreDrawListener(draw)
         removeOverlay(); container.removeView(spacer)
-        seconds = null; config = null
+        seconds = null; creatorRegion = null; config = null
     }
     companion object {
         fun format(seconds: Long?): String? {
