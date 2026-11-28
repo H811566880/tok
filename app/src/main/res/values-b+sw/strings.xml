@@ -202,6 +202,7 @@
     <string name="status_feature_comment_copy" formatted="false">"Nakili maoni"</string>
     <string name="status_feature_author" formatted="false">"Eneo la mtayarishi"</string>
     <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
+    <string name="status_feature_interaction_counts" formatted="false">"Interaction counts"</string>
     <string name="status_feature_download" formatted="false">"Hifadhi video"</string>
     <string name="status_feature_music" formatted="false">"Vizuizi vya sauti"</string>
     <string name="status_feature_sim" formatted="false">"Eneo na SIM"</string>
