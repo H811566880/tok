@@ -119,15 +119,22 @@ class PublishMetadataRowTest {
         val metadata = controller.row.getChildAt(0) as android.widget.TextView
         controller.row.measure(View.MeasureSpec.makeMeasureSpec(80, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
         controller.row.layout(0, 0, 80, controller.row.measuredHeight)
-        assertEquals(PublishMetadataRow.format(1700000000), metadata.text.toString())
         val regionLine = controller.row.getChildAt(1) as android.widget.TextView
+        // Explicitly lay out children in this detached-row fixture: parent layout callbacks
+        // cannot run until it participates in a window, but TextView lineCount needs layout.
+        metadata.measure(View.MeasureSpec.makeMeasureSpec(80, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        metadata.layout(0, 0, 80, metadata.measuredHeight)
+        regionLine.measure(View.MeasureSpec.makeMeasureSpec(80, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        regionLine.layout(0, metadata.measuredHeight, 80, metadata.measuredHeight + regionLine.measuredHeight)
+        assertEquals(PublishMetadataRow.format(1700000000), metadata.text.toString())
         assertEquals(1, metadata.lineCount)
         assertEquals("🇺🇦 乌克兰", regionLine.text.toString())
         assertEquals(1, regionLine.lineCount)
         assertEquals(1, metadata.maxLines)
-        assertEquals(1, regionLine.maxLines)
+        assertEquals(Int.MAX_VALUE, regionLine.maxLines)
+        assertNull(regionLine.ellipsize)
         assertEquals(0, metadata.layout.getEllipsisCount(0))
-        assertEquals(0, regionLine.layout.getEllipsisCount(0))
+        for (line in 0 until regionLine.lineCount) assertEquals(0, regionLine.layout.getEllipsisCount(line))
         assertEquals(0.38f, description.alpha, 0f)
         assertEquals(0.91f, likes.alpha, 0f)
         assertEquals(0.82f, comments.alpha, 0f)
