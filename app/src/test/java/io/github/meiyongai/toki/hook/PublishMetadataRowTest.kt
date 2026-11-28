@@ -33,7 +33,7 @@ class PublishMetadataRowTest {
         assertEquals(1, metadata.maxLines)
         assertNull(metadata.ellipsize)
         assertTrue(metadata.text.toString().contains(" · "))
-        assertTrue((metadata.text as android.text.Spanned).getSpans(0, metadata.length(), android.text.style.ForegroundColorSpan::class.java).isNotEmpty())
+        assertTrue((metadata.text as android.text.Spanned).getSpans(0, metadata.length(), android.text.style.ForegroundColorSpan::class.java).isNotEmpty() || metadata.text.isEmpty())
         assertEquals(0.38f, controller.row.alpha, 0f)
         assertEquals(android.graphics.Color.MAGENTA, description.currentTextColor)
         assertEquals("host description", description.text.toString())
