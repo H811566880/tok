@@ -46,7 +46,9 @@ object PublishMetadataHook {
             val item = chain.args[0]
             val value = if (item != null && params.isInstance(item)) model.invoke(item) else null
             val seconds = if (value != null) timestamp.invoke(value) as Long else null
-            times[owner] = seconds; rows[owner]?.bind(seconds)
+            val creator = if (value != null) author.invoke(value) else null
+            val creatorRegion = if (creator != null) region.invoke(creator) as String? else null
+            times[owner] = seconds; rows[owner]?.bind(seconds, creatorRegion)
             result
         }
         for (method in listOf(destroy, hostDestroy)) module.trackHook(feature, method).intercept { chain ->
