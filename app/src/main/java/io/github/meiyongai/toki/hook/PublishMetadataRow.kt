@@ -29,6 +29,7 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         ellipsize = null
     }
     private var renderedRegion: String? = null
+    private var baseTimeText: String = ""
     private val description = requireNotNull(container.findViewById<View>(2131370170))
     private val originalDescriptionAlpha = description.alpha
     private val nativeTimes = linkedMapOf<View, Int>()
@@ -108,6 +109,7 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         spacer.layoutParams = LinearLayout.LayoutParams(-1, -2)
         val region = creatorRegion?.let { formatRegion(it, c.string("publish_metadata_locale", "system")) }
         time.text = text
+        baseTimeText = text
         renderedRegion = region
         regionText.text = region.orEmpty()
         // Resolve ISO profile region into a flag and a country name in the selected Toki UI language.
@@ -147,6 +149,7 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
     }
     private fun fitLines() {
         val region = renderedRegion
+        time.text = baseTimeText
         if (region.isNullOrBlank()) { regionText.visibility = View.GONE; time.textSize = 12f; return }
         regionText.visibility = View.VISIBLE
         val available = row.width - row.paddingLeft - row.paddingRight
@@ -158,14 +161,15 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
             size -= 0.5f
         }
         if (time.paint.measureText(time.text.toString() + "  ·  " + region) <= available) {
-            time.text = "${time.text}  ·  $region"
+            time.text = "$baseTimeText  ·  $region"
             time.maxLines = 1; time.isSingleLine = true
             regionText.visibility = View.GONE
         } else {
             time.text = format(seconds).orEmpty(); time.textSize = 12f
             time.maxLines = 1; time.isSingleLine = true
             regionText.text = region; regionText.textSize = 12f
-            regionText.maxLines = 1; regionText.isSingleLine = true
+            regionText.maxLines = Int.MAX_VALUE; regionText.isSingleLine = false
+            regionText.ellipsize = null
         }
     }
     private fun removeOverlay() { /* No overlay: host and metadata participate in one layout pass. */ }
