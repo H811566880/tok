@@ -24,7 +24,7 @@ class PublishMetadataRowTest {
         activity.setContentView(root)
         val controller = PublishMetadataRow(root)
         controller.bind(1700000000, "JP")
-        fun config(rainbow: Boolean, opacity: String) = ConfigSnapshot(mapOf("publish_metadata_enabled" to true, "publish_metadata_rainbow" to rainbow, "publish_time_color" to "#448AFF", "layout_opacity_side_enabled" to true, "layout_opacity_side" to opacity))
+        fun config(rainbow: Boolean, opacity: String) = ConfigSnapshot(mapOf("publish_metadata_enabled" to true, "publish_metadata_rainbow" to rainbow, "publish_time_color" to "#448AFF", "publish_metadata_opacity" to opacity))
         controller.configure(config(true, "38"))
         val metadata = controller.row.getChildAt(0) as android.widget.TextView
         assertEquals(1, controller.row.childCount)
@@ -51,7 +51,7 @@ class PublishMetadataRowTest {
         root.addView(block)
         activity.setContentView(root)
         val row = PublishMetadataRow(root)
-        row.configure(ConfigSnapshot(mapOf("publish_metadata_enabled" to true, "layout_opacity_side_enabled" to true, "layout_opacity_side" to "62")))
+        row.configure(ConfigSnapshot(mapOf("publish_metadata_enabled" to true, "publish_metadata_opacity" to "62")))
         row.bind(1700000000)
         assertEquals(2, root.childCount)
         assertEquals(0.62f, row.row.alpha, 0f)
