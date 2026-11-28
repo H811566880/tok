@@ -107,6 +107,30 @@ class PublishMetadataRowTest {
         controller.close()
         assertEquals(1f, description.alpha, 0f)
     }
+    @Test fun spacerFollowsActualDescriptionNotAssumedIndexDuringRelayout() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val caption = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
+        val author = View(activity)
+        val description = android.widget.TextView(activity).apply { id = 2131370170; text = "description" }
+        val footer = View(activity)
+        caption.addView(author); caption.addView(description); caption.addView(footer)
+        activity.setContentView(caption)
+        val controller = PublishMetadataRow(caption)
+        controller.configure(ConfigSnapshot(mapOf("publish_metadata_enabled" to true)))
+        controller.bind(1700000000, "UA")
+        val spacer = caption.getChildAt(2)
+        assertSame(description, caption.getChildAt(1))
+        assertSame(footer, caption.getChildAt(3))
+        for (height in listOf(400, 640, 320)) {
+            caption.measure(View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+            caption.layout(0, 0, 320, height)
+            caption.viewTreeObserver.dispatchOnPreDraw()
+            assertSame(spacer, caption.getChildAt(caption.indexOfChild(description) + 1))
+            assertTrue(spacer.top >= description.bottom)
+            assertEquals(spacer.top, controller.row.top)
+        }
+        controller.close()
+    }
     @Test fun timestampsAndSchemaRejectInvalidInputs() {
         assertNull(PublishMetadataRow.format(null))
         assertNull(PublishMetadataRow.format(0))

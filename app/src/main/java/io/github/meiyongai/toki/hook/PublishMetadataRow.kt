@@ -32,18 +32,32 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
     private var config: ConfigSnapshot? = null
     private var closed = false
     private val draw = ViewTreeObserver.OnPreDrawListener { position(); true }
+    private val relayout = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> position() }
+    private val scroll = ViewTreeObserver.OnScrollChangedListener { position() }
+    private fun descriptionBlock(): View = generateSequence(description) { it.parent as? View }
+        .first { it.parent === container }
+    private fun anchorSpacer() {
+        val desired = container.indexOfChild(descriptionBlock()) + 1
+        val current = container.indexOfChild(spacer)
+        if (current != desired) {
+            val params = spacer.layoutParams ?: LinearLayout.LayoutParams(-1, 0)
+            if (current >= 0) container.removeView(spacer)
+            container.addView(spacer, container.indexOfChild(descriptionBlock()) + 1, params)
+        }
+    }
     private val attach = object : View.OnAttachStateChangeListener {
-        override fun onViewAttachedToWindow(v: View) { container.viewTreeObserver.addOnPreDrawListener(draw); render() }
-        override fun onViewDetachedFromWindow(v: View) { container.viewTreeObserver.removeOnPreDrawListener(draw); removeOverlay() }
+        override fun onViewAttachedToWindow(v: View) { container.viewTreeObserver.addOnPreDrawListener(draw); container.viewTreeObserver.addOnScrollChangedListener(scroll); render() }
+        override fun onViewDetachedFromWindow(v: View) { container.viewTreeObserver.removeOnPreDrawListener(draw); container.viewTreeObserver.removeOnScrollChangedListener(scroll); removeOverlay() }
     }
     init {
         require(container.orientation == LinearLayout.VERTICAL)
         require(container.findViewById<View>(2131370170) != null)
         row.addView(time, LinearLayout.LayoutParams(-1, -2))
         row.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        container.addView(spacer, 1, LinearLayout.LayoutParams(-1, 0))
+        anchorSpacer()
+        container.addOnLayoutChangeListener(relayout)
         container.addOnAttachStateChangeListener(attach)
-        if (container.isAttachedToWindow) container.viewTreeObserver.addOnPreDrawListener(draw)
+        if (container.isAttachedToWindow) { container.viewTreeObserver.addOnPreDrawListener(draw); container.viewTreeObserver.addOnScrollChangedListener(scroll) }
     }
     fun bind(value: Long?, authorRegion: String? = null) { seconds = value; creatorRegion = authorRegion?.trim()?.takeIf { it.isNotEmpty() }; render() }
     fun configure(value: ConfigSnapshot?) { config = value; render() }
@@ -84,6 +98,7 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
     private fun removeOverlay() { overlayHost?.overlay?.remove(row); overlayHost = null }
     private fun position() {
         if (closed || config?.boolean("publish_metadata_enabled") != true || format(seconds) == null || !container.isAttachedToWindow) return
+        anchorSpacer()
         var ancestor: View? = container
         while (ancestor != null) {
             if (ancestor.visibility != View.VISIBLE) { removeOverlay(); return }
@@ -105,6 +120,8 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         if (closed) return
         closed = true
         container.removeOnAttachStateChangeListener(attach)
+        container.removeOnLayoutChangeListener(relayout)
+        container.viewTreeObserver.removeOnScrollChangedListener(scroll)
         container.viewTreeObserver.removeOnPreDrawListener(draw)
         removeOverlay(); container.removeView(spacer)
         description.alpha = originalDescriptionAlpha
