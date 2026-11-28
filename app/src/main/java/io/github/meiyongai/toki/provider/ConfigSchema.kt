@@ -40,7 +40,7 @@ object ConfigSchema {
         "custom_language", "custom_timezone", "custom_latitude", "custom_longitude",
         "fixed_speed_value", "speed_expand_list", "download_video_path", "download_image_path",
         "video_duration_alert_threshold", "feed_filter_keywords_json", "video_fit_mode",
-        "publish_time_color", "publish_location_color", "publish_metadata_opacity") +
+        "publish_time_color", "publish_location_color", "publish_metadata_opacity", "publish_metadata_locale") +
         rangePrefixes.flatMap { listOf("${it}_min", "${it}_max") } +
         io.github.meiyongai.toki.model.LayoutGroup.entries.map { it.opacityKey }
     val keys: Set<String> = booleanDefaults.keys + stringKeys
@@ -74,6 +74,7 @@ object ConfigSchema {
             when (key) {
                 "publish_time_color", "publish_location_color" -> require(value.matches(Regex("#[0-9a-fA-F]{6}"))) { "颜色必须为 #RRGGBB" }
                 "publish_metadata_opacity" -> require(value.toIntOrNull() in 0..100) { "透明度必须为 0 至 100" }
+                "publish_metadata_locale" -> require(value == "system" || value.matches(Regex("[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*"))) { "界面语言标识无效" }
                 "video_fit_mode" -> require(value in setOf("center", "smart")) { "视频显示模式无效" }
                 "target_region" -> require(value.matches(Regex("[A-Za-z]{2}"))) { "国家代码必须为两个英文字母" }
                 "sim_operator_code" -> require(value.matches(Regex("[0-9]{5,6}"))) { "运营商代码必须为五至六位数字" }
