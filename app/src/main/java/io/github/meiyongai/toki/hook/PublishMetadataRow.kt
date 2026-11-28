@@ -25,6 +25,29 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
     }
     private val description = requireNotNull(container.findViewById<View>(2131370170))
     private val originalDescriptionAlpha = description.alpha
+    private val nativeTimes = linkedMapOf<View, Int>()
+    internal fun setNativeRelativeTimes(views: List<View>) {
+        restoreNativeTimes()
+        if (config?.boolean("publish_metadata_enabled") != true) return
+        for (view in views) if (view !== description && view !is ViewGroup && view is TextView &&
+            view.parent === container && view !== time && view.id != 2131370170) {
+            nativeTimes[view] = view.visibility
+            view.visibility = View.GONE
+        }
+    }
+    private fun findNativeRelativeTimes(): List<View> {
+        val candidates = mutableListOf<View>()
+        fun walk(v: View) {
+            if (v !== description && v.id in NATIVE_RELATIVE_TIME_IDS && v is TextView) candidates += v
+            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(container)
+        return candidates
+    }
+    private fun restoreNativeTimes() {
+        nativeTimes.forEach { (view, visibility) -> if (view.visibility == View.GONE) view.visibility = visibility }
+        nativeTimes.clear()
+    }
 
     private var seconds: Long? = null
     private var creatorRegion: String? = null
@@ -65,12 +88,14 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         val c = config
         val text = format(seconds)
         if (c == null || !c.boolean("publish_metadata_enabled") || text == null) {
+            restoreNativeTimes()
             spacer.visibility = View.GONE
             spacer.layoutParams = LinearLayout.LayoutParams(-1, 0)
             spacer.contentDescription = null
             description.alpha = originalDescriptionAlpha
             removeOverlay(); return
         }
+        setNativeRelativeTimes(findNativeRelativeTimes())
         spacer.visibility = View.VISIBLE
         spacer.layoutParams = LinearLayout.LayoutParams(-1, -2)
         val region = creatorRegion?.let { formatRegion(it, c.string("publish_metadata_locale", "system")) }
@@ -111,11 +136,14 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         container.removeOnLayoutChangeListener(relayout)
         container.viewTreeObserver.removeOnScrollChangedListener(scroll)
         container.viewTreeObserver.removeOnPreDrawListener(draw)
+        restoreNativeTimes()
         removeOverlay(); container.removeView(spacer)
         description.alpha = originalDescriptionAlpha
         seconds = null; creatorRegion = null; config = null
     }
     companion object {
+        // Verified caption subtree resource IDs for native relative publish-time labels only.
+        internal val NATIVE_RELATIVE_TIME_IDS: Set<Int> = emptySet()
         internal fun formatRegion(rawRegion: String, languageTag: String?): String? {
             val code = rawRegion.trim().uppercase(Locale.ROOT)
             if (!code.matches(Regex("[A-Z]{2}"))) return null

@@ -98,6 +98,7 @@ class PublishMetadataRowTest {
         controller.row.layout(0, 0, 180, controller.row.measuredHeight)
         assertTrue(metadata.text.toString().endsWith("🇺🇦 乌克兰"))
         assertTrue(metadata.lineCount > 1)
+        assertEquals(0, metadata.ellipsize?.ordinal ?: 0)
         for (line in 0 until metadata.lineCount) assertEquals(0, metadata.layout.getEllipsisCount(line))
         assertEquals(0.38f, description.alpha, 0f)
         assertEquals(0.91f, likes.alpha, 0f)
@@ -130,6 +131,24 @@ class PublishMetadataRowTest {
             assertEquals(spacer.top, controller.row.top)
         }
         controller.close()
+    }
+    @Test fun nativeTimestampVisibilityIsScopedAndRestoredWhenDisabled() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val caption = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
+        val description = android.widget.TextView(activity).apply { id = 2131370170; text = "caption" }
+        val nativeTime = android.widget.TextView(activity).apply { id = 98765; text = "2h ago" }
+        val unrelated = android.widget.TextView(activity).apply { id = 98766; text = "comment time" }
+        caption.addView(description); caption.addView(nativeTime); caption.addView(unrelated)
+        activity.setContentView(caption)
+        val row = PublishMetadataRow(caption)
+        row.configure(ConfigSnapshot(mapOf("publish_metadata_enabled" to true)))
+        row.setNativeRelativeTimes(listOf(nativeTime))
+        assertEquals(View.GONE, nativeTime.visibility)
+        assertEquals(View.VISIBLE, unrelated.visibility)
+        row.configure(ConfigSnapshot(mapOf("publish_metadata_enabled" to false)))
+        assertEquals(View.VISIBLE, nativeTime.visibility)
+        assertEquals(View.VISIBLE, unrelated.visibility)
+        row.close()
     }
     @Test fun timestampsAndSchemaRejectInvalidInputs() {
         assertNull(PublishMetadataRow.format(null))
