@@ -272,6 +272,7 @@ class PublishMetadataRowTest {
         assertThrows(IllegalArgumentException::class.java) { ConfigSchema.validate(mapOf("publish_metadata_opacity" to "101")) }
         val requested = ConfigSnapshot(mapOf("publish_metadata_enabled" to true))
         assertFalse(HostFeaturePlan(ConfigSnapshot(emptyMap())).apply(requested).boolean("publish_metadata_enabled"))
-        assertTrue("PublishMetadataHook" in HostFeaturePlan(requested).directHostFeatures)
+        assertTrue("PublishMetadataHook" in HostFeaturePlan(requested).adaptedFeatures)
+        assertTrue(HostSymbol.VIDEO_CELL in HostFeaturePlan(requested).symbols)
     }
 }
