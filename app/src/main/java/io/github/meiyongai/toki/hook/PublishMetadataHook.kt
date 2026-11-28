@@ -151,7 +151,7 @@ object PublishMetadataHook {
             val timeStatus = when { seconds == null -> "null"; seconds <= 0 || seconds > 253402300799L -> "invalid"; else -> "valid" }
             val locale = java.util.Locale.getDefault()
             val localeTag = locale.toLanguageTag()
-            val localeCategory = if (localeTag == "und" || localeTag.isBlank()) "system" else "explicit-or-system"
+            val localeCategory = "system-default"
             val rainbow = runCatching { config?.boolean("publish_metadata_rainbow") == true }.getOrDefault(false)
             HookRuntime.event("PublishMetadataTimeDiag", "source=${method.name} createTime=$timeStatus timezone=${java.util.TimeZone.getDefault().id} localeCategory=$localeCategory localeTag=$localeTag rainbow=$rainbow regionPresent=${!creatorRegion.isNullOrBlank()} regionIso2Valid=${creatorRegion?.trim()?.matches(Regex("(?i)^[a-z]{2}$")) == true}")
             post("bind-render") {
