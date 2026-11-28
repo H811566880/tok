@@ -19,6 +19,8 @@ object PublishMetadataHook {
         val hostDestroy = desc.getDeclaredMethod("onHostDestroy")
         val model = params.getMethod("getAweme").apply { check(returnType == aweme) }
         val timestamp = aweme.getMethod("getCreateTime").apply { check(returnType == Long::class.javaPrimitiveType) }
+        val author = aweme.getMethod("getAuthor").apply { check(returnType != Void.TYPE) }
+        val region = author.returnType.getMethod("getRegion").apply { check(returnType == String::class.java) }
         listOf(create, bind, rebind, destroy, hostDestroy).forEach { it.isAccessible = true }
         val rows = WeakHashMap<Any, PublishMetadataRow>()
         val times = WeakHashMap<Any, Long?>()
