@@ -70,6 +70,10 @@ android {
     // 语言测试直接验证编译后的Android资源选择，而非只比较XML键名。
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            // repo1 intermittently returns 404 for Robolectric checksum files.
+            systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+        }
     }
 }
 
