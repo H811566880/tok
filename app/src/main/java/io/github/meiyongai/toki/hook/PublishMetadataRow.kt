@@ -93,8 +93,8 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
             if (!code.matches(Regex("[A-Z]{2}"))) return null
             val displayLocale = if (languageTag.isNullOrBlank() || languageTag == "system") Locale.getDefault()
                 else runCatching { Locale.forLanguageTag(languageTag) }.getOrDefault(Locale.getDefault())
-            val flag = String(Character.toChars(0x1F1E6 + code[0] - 'A')) +
-                String(Character.toChars(0x1F1E6 + code[1] - 'A'))
+            val flag = String(Character.toChars(0x1F1E6 + code[0].code - 'A'.code)) +
+                String(Character.toChars(0x1F1E6 + code[1].code - 'A'.code))
             val name = Locale("", code).getDisplayCountry(displayLocale).takeIf { it.isNotBlank() } ?: code
             return "$flag $name"
         }
