@@ -24,7 +24,7 @@ internal fun PublishMetadataCard() {
             CompactPreferenceSwitch(title = if (zh) "显示发布信息" else "Publication metadata", checked = enabled,
                 onCheckedChange = { enabled = it; ConfigClient.putBoolean(context, "publish_metadata_enabled", it) })
             if (enabled) {
-                Text(if (zh) "首次开启需重启宿主。时间按本地时区显示；当前版本未提供已验证的发布地点。" else "Restart the host after first enabling. Time uses the local timezone; publication location is unavailable.")
+                Text(if (zh) "首次开启需重启宿主。地区紧随时间显示，语言跟随 Toki 设置；透明度与文案一致。" else "Restart the host after first enabling. Region follows time, its name follows Toki language, and opacity follows the description.")
                 OutlinedTextField(value = time, onValueChange = { time = it; if (valid(it)) ConfigClient.putString(context, "publish_time_color", it) },
                     label = { Text(if (zh) "时间颜色 #RRGGBB" else "Time color #RRGGBB") }, isError = !valid(time), singleLine = true)
                 OutlinedTextField(value = place, onValueChange = { place = it; if (valid(it)) ConfigClient.putString(context, "publish_location_color", it) },
