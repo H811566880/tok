@@ -29,9 +29,6 @@ internal fun PublishMetadataCard() {
                     label = { Text(if (zh) "时间颜色 #RRGGBB" else "Time color #RRGGBB") }, isError = !valid(time), singleLine = true)
                 OutlinedTextField(value = place, onValueChange = { place = it; if (valid(it)) ConfigClient.putString(context, "publish_location_color", it) },
                     label = { Text(if (zh) "地点颜色 #RRGGBB" else "Location color #RRGGBB") }, isError = !valid(place), singleLine = true)
-                Text((if (zh) "发布信息不透明度：" else "Metadata opacity: ") + "${opacity.toInt()}%")
-                Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0f..100f,
-                    onValueChangeFinished = { ConfigClient.putString(context, "publish_metadata_opacity", opacity.toInt().toString()) })
                 Text(if (zh) "预览（示例时间）" else "Preview (example time)")
                 Column(Modifier.alpha(opacity / 100f)) {
                     Text("2026-11-28 12:30", color = Color(android.graphics.Color.parseColor(if (valid(time)) time else "#80DEEA")))
