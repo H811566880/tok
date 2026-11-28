@@ -36,7 +36,7 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         container.addOnAttachStateChangeListener(attach)
         if (container.isAttachedToWindow) container.viewTreeObserver.addOnPreDrawListener(draw)
     }
-    fun bind(value: Long?) { seconds = value; render() }
+    fun bind(value: Long?, authorRegion: String? = null) { seconds = value; creatorRegion = authorRegion?.trim()?.takeIf { it.isNotEmpty() }; render() }
     fun configure(value: ConfigSnapshot?) { config = value; render() }
     private fun render() {
         if (closed) return
