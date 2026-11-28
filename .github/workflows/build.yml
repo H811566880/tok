@@ -49,6 +49,19 @@ jobs:
           test "$(cat "$RUNNER_TEMP/sample-size")" = 490218939
           gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.0.2.apk
           test "$(wc -c < validation/feed/tiktok-global-48.0.2.apk)" -eq 490218939
+      - name: Inspect description resource layout
+        run: |
+          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources validation/feed/tiktok-global-48.0.2.apk > "$RUNNER_TEMP/resources.txt"
+          python3 - <<'PY'
+          import os,re,subprocess
+          text=open(os.environ['RUNNER_TEMP']+'/resources.txt').read()
+          for ident in [2131560827,2131368691,2131370170]:
+              pattern=r'(?m)^.*resource 0x%08x.*(?:\n(?!.*resource 0x).*)*'%ident
+              for m in re.finditer(pattern,text):
+                  print(m.group()[:8000])
+                  for path in set(re.findall(r'res/[^ ]+\.xml',m.group())):
+                      subprocess.run([os.environ['ANDROID_HOME']+'/build-tools/37.0.0/aapt2','dump','xmltree','validation/feed/tiktok-global-48.0.2.apk','--file',path])
+          PY
       - name: Diagnose publication model and description bindings
         run: |
           ./gradlew :app:testDebugUnitTest --tests '*PublishMetadataDexTest' --console=plain

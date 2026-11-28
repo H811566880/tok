@@ -15,8 +15,19 @@ public class PublishMetadataDexTest {
    String n=c.getType();
    boolean model=n.equals("Lcom/ss/android/ugc/aweme/feed/model/Aweme;");
    boolean desc=n.contains("/desc/VideoDescAssem;");
-   boolean loc=n.toLowerCase(Locale.ROOT).matches(".*(iplocation|publishlocation|regioninfo|locationinfo).*;");
-   if(!model&&!desc&&!loc)return;
+   boolean loc=n.equals("Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;") || n.equals("Lcom/ss/android/ugc/feed/platform/cell/BaseCellSlotComponent;");
+   if(!model&&!desc&&!loc) {
+    for(var m:c.getMethods()) {
+     if(m.getImplementation()==null)continue;
+     boolean hit=false;
+     for(var i:m.getImplementation().getInstructions()) if(i instanceof ReferenceInstruction r) {
+      String ref=r.getReference().toString();
+      if(ref.equals("Lcom/ss/android/ugc/aweme/feed/model/Aweme;->getRegion()Ljava/lang/String;"))hit=true;
+     }
+     if(hit){System.out.println("REGION_CALLER "+m); for(var i:m.getImplementation().getInstructions())if(i instanceof ReferenceInstruction r)System.out.println("  "+i.getOpcode()+" "+r.getReference());}
+    }
+    return;
+   }
    System.out.println("TYPE "+n+" SUPER "+c.getSuperclass());
    for(var f:c.getFields()) if(!model||f.getName().toLowerCase(Locale.ROOT).matches(".*(time|region|location|city|poi|ip).*")) {
     System.out.println("FIELD "+f);
