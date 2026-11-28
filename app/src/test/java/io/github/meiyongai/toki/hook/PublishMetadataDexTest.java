@@ -14,7 +14,7 @@ public class PublishMetadataDexTest {
   HostDexIndex.visit(List.of(apk.toString()),c->{
    for(var m:c.getMethods()) {
     String sig=m.toString();
-    if(c.getType().endsWith("/VideoDescAssem;") || c.getType().endsWith("/VideoItemParams;") || c.getType().endsWith("/Aweme;")) methods.add(sig);
+    if(c.getType().endsWith("/VideoDescAssem;") || c.getType().endsWith("/VideoItemParams;") || c.getType().endsWith("/Aweme;") || c.getType().equals("Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;")) methods.add(sig);
     if(m.getImplementation()==null)continue;
     boolean time=false, thousand=false, multiply=false;
     for(var i:m.getImplementation().getInstructions()) {
@@ -42,12 +42,13 @@ public class PublishMetadataDexTest {
    String n=c.getType();
    boolean model=n.equals("Lcom/ss/android/ugc/aweme/feed/model/Aweme;");
    boolean desc=n.contains("/desc/VideoDescAssem;");
+   boolean author=n.equals("Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;");
    boolean loc=n.equals("Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;") || n.equals("Lcom/ss/android/ugc/feed/platform/cell/BaseCellSlotComponent;");
    if(n.contains("/feed/model/")) for(var f:c.getFields()) for(var a:f.getAnnotations()) for(var e:a.getElements()) {
     String label=e.getValue().toString().toLowerCase(Locale.ROOT);
     if(label.matches(".*(ip_location|publish_location|publish_region|ip_country|ip_city|location_info).*")) System.out.println("LOCATION_CANDIDATE "+f+" "+label);
    }
-   if(!model&&!desc&&!loc) {
+   if(!model&&!desc&&!loc&&!author) {
     for(var m:c.getMethods()) {
      if(m.getImplementation()==null)continue;
      boolean hit=false;
@@ -55,7 +56,8 @@ public class PublishMetadataDexTest {
       String ref=r.getReference().toString();
       if(ref.equals("Lcom/ss/android/ugc/aweme/feed/model/Aweme;->getCreateTime()J"))hit=true;
      }
-     if(hit){System.out.println("TIME_CALLER "+m); for(var i:m.getImplementation().getInstructions())if(i instanceof ReferenceInstruction r)System.out.println("  "+i.getOpcode()+" "+r.getReference()); else if(i instanceof WideLiteralInstruction l)System.out.println("  "+i.getOpcode()+" "+l.getWideLiteral());}
+     if(hit){System.out.println("TIME_CALLER "+m); for(var i:m.getImplementation().getInstructions())if(i instanceof ReferenceInstruction r)System.out.println("  "+i.getOpcode()+" "+r.getReference()); else if(i instanceof WideLiteralInstruction l)System.out.println("  "+i.getOpcode()+" "+l.getWideLiteral());
+     else if(author && i.getOpcode().name().startsWith("CONST") && i instanceof org.jf.dexlib2.iface.instruction.NarrowLiteralInstruction l)System.out.println("  "+i.getOpcode()+" "+l.getNarrowLiteral());}
     }
     return;
    }
@@ -64,12 +66,14 @@ public class PublishMetadataDexTest {
     System.out.println("FIELD "+f);
     for(var a:f.getAnnotations())for(var e:a.getElements())System.out.println("ANNOTATION "+e.getName()+"="+e.getValue());
    }
+   for(var f:c.getFields()) if(author)System.out.println("AUTHOR_FIELD "+f);
    for(var m:c.getMethods()) {
     if(model&&!m.getName().toLowerCase(Locale.ROOT).matches(".*(createtime|region|location|city|poi|ip).*"))continue;
     System.out.println("METHOD "+m);
     if(m.getImplementation()!=null)for(var i:m.getImplementation().getInstructions()) {
      if(i instanceof ReferenceInstruction r)System.out.println("  "+i.getOpcode()+" "+r.getReference());
      else if(i instanceof WideLiteralInstruction l)System.out.println("  "+i.getOpcode()+" "+l.getWideLiteral());
+     else if(author && i.getOpcode().name().startsWith("CONST") && i instanceof org.jf.dexlib2.iface.instruction.NarrowLiteralInstruction l)System.out.println("  "+i.getOpcode()+" "+l.getNarrowLiteral());
     }
    }
   });
