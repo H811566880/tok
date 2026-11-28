@@ -53,7 +53,9 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         place.text = creatorRegion?.let { formatRegion(it, c.string("publish_metadata_locale", "system")) }.orEmpty()
         time.setTextColor(Color.parseColor(c.string("publish_time_color", "#80DEEA")))
         place.setTextColor(Color.parseColor(c.string("publish_location_color", "#FFD180")))
-        row.alpha = (c.string("publish_metadata_opacity", "100")!!.toInt() / 100f)
+        val descriptionOpacity = if (c.boolean("layout_opacity_side_enabled"))
+            c.string("layout_opacity_side", "100")!!.toInt().coerceIn(0, 100) / 100f else 1f
+        row.alpha = descriptionOpacity
         place.visibility = if (place.text.isNullOrBlank()) View.GONE else View.VISIBLE
         spacer.contentDescription = listOf(time.text, place.text).filter { !it.isNullOrBlank() }.joinToString(", ")
         position()
