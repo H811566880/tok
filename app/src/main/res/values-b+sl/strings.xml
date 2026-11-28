@@ -201,6 +201,7 @@
     <string name="status_feature_video_translate" formatted="false">"Meni podnapisov in prevoda"</string>
     <string name="status_feature_comment_copy" formatted="false">"Kopiranje komentarjev"</string>
     <string name="status_feature_author" formatted="false">"Regija ustvarjalca"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
     <string name="status_feature_download" formatted="false">"Shranjevanje videov"</string>
     <string name="status_feature_music" formatted="false">"Omejitve zvoka"</string>
     <string name="status_feature_sim" formatted="false">"SIM in država"</string>
