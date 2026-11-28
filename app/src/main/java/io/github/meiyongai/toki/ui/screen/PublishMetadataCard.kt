@@ -32,7 +32,7 @@ internal fun PublishMetadataCard() {
                 Text(if (zh) "预览（示例时间）" else "Preview (example time)")
                 Column(Modifier.alpha(0.72f)) {
                     Text("2026-11-28 12:30", color = Color(android.graphics.Color.parseColor(if (valid(time)) time else "#80DEEA")))
-                    Text(if (zh) "发布地点不可用" else "Publication location unavailable", color = Color(android.graphics.Color.parseColor(if (valid(place)) place else "#FFD180")))
+                    Text(if (zh) "🇵🇭 菲律宾" else "🇵🇭 Philippines", color = Color(android.graphics.Color.parseColor(if (valid(place)) place else "#FFD180")))
                 }
             }
         }
