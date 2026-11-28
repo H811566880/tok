@@ -53,7 +53,8 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         time.setTextColor(Color.parseColor(c.string("publish_time_color", "#80DEEA")))
         place.setTextColor(Color.parseColor(c.string("publish_location_color", "#FFD180")))
         row.alpha = (c.string("publish_metadata_opacity", "100")!!.toInt() / 100f)
-        spacer.contentDescription = "${time.text}, ${place.text}"
+        place.visibility = if (place.text.isNullOrBlank()) View.GONE else View.VISIBLE
+        spacer.contentDescription = listOf(time.text, place.text).filter { !it.isNullOrBlank() }.joinToString(", ")
         position()
     }
     private fun removeOverlay() { overlayHost?.overlay?.remove(row); overlayHost = null }
