@@ -119,7 +119,7 @@ class PublishMetadataRowTest {
         val metadata = controller.row.getChildAt(0) as android.widget.TextView
         controller.row.measure(View.MeasureSpec.makeMeasureSpec(80, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
         controller.row.layout(0, 0, 80, controller.row.measuredHeight)
-        assertTrue(metadata.text.toString().endsWith("🇺🇦 乌克兰"))
+        assertEquals(PublishMetadataRow.format(1700000000), metadata.text.toString())
         val regionLine = controller.row.getChildAt(1) as android.widget.TextView
         assertEquals(1, metadata.lineCount)
         assertEquals("🇺🇦 乌克兰", regionLine.text.toString())
