@@ -185,6 +185,70 @@ class PublishMetadataRowTest {
         assertEquals(View.VISIBLE, unrelated.visibility)
         row.close()
     }
+    @Test fun noCaptionRootIsResolvedAndMetadataAppendsAfterAuthor() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val root = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
+        val author = android.widget.TextView(activity).apply { text = "author" }
+        root.addView(author)
+        activity.setContentView(root)
+        assertSame(root, PublishMetadataRow.resolveContainer(root))
+        assertSame(root, PublishMetadataRow.resolveContainer(author))
+        val controller = PublishMetadataRow(root)
+        controller.configure(ConfigSnapshot(mapOf("publish_metadata_enabled" to true)))
+        controller.bind(1700000000, "JP")
+        assertSame(author, root.getChildAt(0))
+        assertSame(controller.row, root.getChildAt(1))
+        assertEquals(View.VISIBLE, controller.row.visibility)
+        assertTrue(controller.row.contentDescription.toString().contains("2023"))
+        repeat(5) { root.viewTreeObserver.dispatchOnPreDraw() }
+        assertEquals(2, root.childCount)
+        assertSame(controller.row, root.getChildAt(1))
+        controller.close()
+    }
+    @Test fun emptyVerifiedRootDoesNotAnchorToItselfOrAcceptActivityRoot() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val outer = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        activity.setContentView(outer)
+        assertNull(PublishMetadataRow.resolveContainer(outer))
+        val root = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
+        outer.addView(root)
+        val controller = PublishMetadataRow(root)
+        controller.configure(ConfigSnapshot(mapOf("publish_metadata_enabled" to true)))
+        controller.bind(1700000000)
+        repeat(5) { root.viewTreeObserver.dispatchOnPreDraw() }
+        assertEquals(1, root.childCount)
+        assertSame(controller.row, root.getChildAt(0))
+        controller.close()
+    }
+    @Test fun captionRemountAndLikePlaceholderRelayoutKeepOneInFlowRow() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val root = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
+        val old = android.widget.TextView(activity).apply { id = 2131370170; text = "before" }
+        root.addView(old)
+        activity.setContentView(root)
+        val controller = PublishMetadataRow(root)
+        controller.configure(ConfigSnapshot(mapOf("publish_metadata_enabled" to true)))
+        controller.bind(1700000000)
+        // Like/reuse replaces the caption subtree and inserts a quick-comment placeholder.
+        root.removeView(old)
+        val fresh = android.widget.TextView(activity).apply { id = 2131370170; text = "after"; textSize = 19f }
+        root.addView(fresh)
+        val placeholder = View(activity)
+        root.addView(placeholder)
+        repeat(5) {
+            root.viewTreeObserver.dispatchOnPreDraw()
+            controller.bind(1700000000)
+            assertSame(controller.row, root.getChildAt(root.indexOfChild(fresh) + 1))
+            assertTrue(root.indexOfChild(controller.row) < root.indexOfChild(placeholder))
+            assertEquals(3, root.childCount)
+        }
+        assertEquals(fresh.textSize, (controller.row.getChildAt(0) as android.widget.TextView).textSize, 0f)
+        root.removeView(fresh)
+        root.viewTreeObserver.dispatchOnPreDraw()
+        assertSame(controller.row, root.getChildAt(root.childCount - 1))
+        assertEquals(View.VISIBLE, controller.row.visibility)
+        controller.close()
+    }
     @Test fun timestampsAndSchemaRejectInvalidInputs() {
         assertNull(PublishMetadataRow.format(null))
         assertNull(PublishMetadataRow.format(0))
