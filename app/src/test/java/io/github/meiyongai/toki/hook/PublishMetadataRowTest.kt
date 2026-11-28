@@ -17,8 +17,9 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class PublishMetadataRowTest {
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test fun combinedStyleDoesNotChangeHostDescription() {
-        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
         val root = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
         val description = android.widget.TextView(activity).apply { id = 2131370170; text = "host description"; setTextColor(android.graphics.Color.MAGENTA) }
         root.addView(description)
@@ -30,17 +31,21 @@ class PublishMetadataRowTest {
         val metadata = controller.row.getChildAt(0) as android.widget.TextView
         assertEquals(android.widget.LinearLayout.VERTICAL, controller.row.orientation)
         assertEquals(2, controller.row.childCount)
-        // fitLines waits for a measured width before combining labels.
-        controller.row.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-        controller.row.layout(0, 0, 600, controller.row.measuredHeight)
-        val time = controller.row.getChildAt(0) as android.widget.TextView
-        time.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-        time.layout(0, 0, 600, time.measuredHeight)
+        // Exercise the attached window hierarchy with a realistic viewport. fitLines
+        // deliberately keeps the labels separate until layout supplies a row width.
+        val decor = activity.window.decorView
+        repeat(2) {
+            decor.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY))
+            decor.layout(0, 0, 1080, 1920)
+            decor.viewTreeObserver.dispatchOnPreDraw()
+        }
+        assertTrue(controller.row.isAttachedToWindow)
+        assertTrue(controller.row.width > 0)
         assertEquals(1, metadata.maxLines)
         assertNull(metadata.ellipsize)
         assertTrue(metadata.text.toString().contains(" · "))
-        assertEquals(1, metadata.maxLines)
-        assertNull(metadata.ellipsize)
+        assertEquals(View.GONE, controller.row.getChildAt(1).visibility)
+        assertTrue((metadata.text as android.text.Spanned).getSpans(0, metadata.length(), android.text.style.ForegroundColorSpan::class.java).isNotEmpty())
         assertEquals(0.38f, controller.row.alpha, 0f)
         assertEquals(android.graphics.Color.MAGENTA, description.currentTextColor)
         assertEquals("host description", description.text.toString())
