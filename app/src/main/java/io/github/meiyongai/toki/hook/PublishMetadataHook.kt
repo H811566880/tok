@@ -40,7 +40,7 @@ object PublishMetadataHook {
                 return
             }
             val current = rows[owner]
-            if (current != null && current.container === valid) {
+            if (current != null && current.owns(valid)) {
                 current.bind(times[owner], regions[owner]); current.configure(config)
                 return
             }
