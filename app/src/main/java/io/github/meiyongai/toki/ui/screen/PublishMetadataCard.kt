@@ -18,7 +18,6 @@ internal fun PublishMetadataCard() {
     var enabled by remember { mutableStateOf(ConfigClient.getBoolean(context, "publish_metadata_enabled")) }
     var time by remember { mutableStateOf(ConfigClient.getString(context, "publish_time_color", "#80DEEA")!!) }
     var place by remember { mutableStateOf(ConfigClient.getString(context, "publish_location_color", "#FFD180")!!) }
-    var opacity by remember { mutableStateOf(ConfigClient.getString(context, "publish_metadata_opacity", "100")!!.toFloat()) }
     val valid = { s: String -> s.matches(Regex("#[0-9a-fA-F]{6}")) }
     Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
