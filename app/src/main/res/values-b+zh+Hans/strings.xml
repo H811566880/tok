@@ -201,6 +201,7 @@
     <string name="status_feature_video_translate" formatted="false">"字幕和翻译入口"</string>
     <string name="status_feature_comment_copy" formatted="false">"评论复制"</string>
     <string name="status_feature_author" formatted="false">"作者地区"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"发布信息"</string>
     <string name="status_feature_download" formatted="false">"视频保存"</string>
     <string name="status_feature_music" formatted="false">"音频限制"</string>
     <string name="status_feature_sim" formatted="false">"SIM 与国家代码"</string>
