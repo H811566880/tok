@@ -201,6 +201,7 @@
     <string name="status_feature_video_translate" formatted="false">"Menú de subtítulos y traducción"</string>
     <string name="status_feature_comment_copy" formatted="false">"Copiar comentarios"</string>
     <string name="status_feature_author" formatted="false">"Región del creador"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
     <string name="status_feature_download" formatted="false">"Guardar videos"</string>
     <string name="status_feature_music" formatted="false">"Límites de audio"</string>
     <string name="status_feature_sim" formatted="false">"Región y SIM"</string>
