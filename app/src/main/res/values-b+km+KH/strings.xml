@@ -201,6 +201,7 @@
     <string name="status_feature_video_translate" formatted="false">"ម៉ឺនុយចំណងជើងរង និងការបកប្រែ"</string>
     <string name="status_feature_comment_copy" formatted="false">"ចម្លងមតិ"</string>
     <string name="status_feature_author" formatted="false">"តំបន់អ្នកបង្កើត"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
     <string name="status_feature_download" formatted="false">"រក្សាទុកវីដេអូ"</string>
     <string name="status_feature_music" formatted="false">"ការរឹតបន្តឹងសំឡេង"</string>
     <string name="status_feature_sim" formatted="false">"SIM និងប្រទេស"</string>
