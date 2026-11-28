@@ -19,6 +19,7 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
     private val place = TextView(container.context).apply { textSize = 12f }
     private var overlayHost: ViewGroup? = null
     private var seconds: Long? = null
+    private var creatorRegion: String? = null
     private var config: ConfigSnapshot? = null
     private var closed = false
     private val draw = ViewTreeObserver.OnPreDrawListener { position(); true }
