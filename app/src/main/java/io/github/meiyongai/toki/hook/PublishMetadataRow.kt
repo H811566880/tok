@@ -14,6 +14,7 @@ import java.util.IllformedLocaleException
 
 /** Reserves a row after the verified description block; renders outside faded ancestors. */
 internal class PublishMetadataRow(private val container: LinearLayout) : AutoCloseable {
+    internal fun owns(candidate: LinearLayout): Boolean = container === candidate
     private val spacer = View(container.context)
     internal val row = LinearLayout(container.context).apply { orientation = LinearLayout.HORIZONTAL }
     private val time = TextView(container.context).apply { textSize = 12f; setSingleLine(true); ellipsize = android.text.TextUtils.TruncateAt.END }
