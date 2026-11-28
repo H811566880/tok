@@ -10,6 +10,7 @@ import io.github.meiyongai.toki.provider.ConfigSnapshot
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.IllformedLocaleException
 
 /** Reserves a row after the verified description block; renders outside faded ancestors. */
 internal class PublishMetadataRow(private val container: LinearLayout) : AutoCloseable {
@@ -48,8 +49,8 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
             removeOverlay(); return
         }
         time.text = text
-        // The requested location semantics use the video creator's profile region.
-        place.text = creatorRegion?.let { (if (Locale.getDefault().language == "zh") "发布地：" else "Creator region: ") + it }.orEmpty()
+        // Resolve ISO profile region into a flag and a country name in the selected Toki UI language.
+        place.text = creatorRegion?.let { formatRegion(it, c.string("publish_metadata_locale", "system")) }.orEmpty()
         time.setTextColor(Color.parseColor(c.string("publish_time_color", "#80DEEA")))
         place.setTextColor(Color.parseColor(c.string("publish_location_color", "#FFD180")))
         row.alpha = (c.string("publish_metadata_opacity", "100")!!.toInt() / 100f)
@@ -85,6 +86,16 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         seconds = null; creatorRegion = null; config = null
     }
     companion object {
+        internal fun formatRegion(rawRegion: String, languageTag: String?): String? {
+            val code = rawRegion.trim().uppercase(Locale.ROOT)
+            if (!code.matches(Regex("[A-Z]{2}"))) return null
+            val displayLocale = if (languageTag.isNullOrBlank() || languageTag == "system") Locale.getDefault()
+                else runCatching { Locale.forLanguageTag(languageTag) }.getOrDefault(Locale.getDefault())
+            val flag = String(Character.toChars(0x1F1E6 + code[0] - 'A')) +
+                String(Character.toChars(0x1F1E6 + code[1] - 'A'))
+            val name = Locale("", code).getDisplayCountry(displayLocale).takeIf { it.isNotBlank() } ?: code
+            return "$flag $name"
+        }
         fun format(seconds: Long?): String? {
             if (seconds == null || seconds <= 0 || seconds > 253402300799L) return null
             return SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(seconds * 1000))
