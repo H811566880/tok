@@ -55,13 +55,18 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         if (c.boolean("publish_metadata_rainbow")) {
             val colors = intArrayOf(Color.RED, 0xFFFF9800.toInt(), Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, 0xFFE040FB.toInt())
             time.text = android.text.SpannableString(time.text).apply {
-                val length = length.coerceAtLeast(1)
-                for (i in 0 until length) setSpan(android.text.style.ForegroundColorSpan(colors[i * colors.size / length]), i, i + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                var start = 0
+                var codePointIndex = 0
+                while (start < length) {
+                    val end = start + Character.charCount(Character.codePointAt(this, start))
+                    setSpan(android.text.style.ForegroundColorSpan(colors[codePointIndex % colors.size]), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    start = end
+                    codePointIndex++
+                }
             }
         } else time.setTextColor(baseColor)
-        val descriptionOpacity = if (c.boolean("layout_opacity_side_enabled"))
-            c.string("layout_opacity_side", "100")!!.toInt().coerceIn(0, 100) / 100f else 1f
-        row.alpha = descriptionOpacity
+        val pairOpacity = c.string("publish_metadata_opacity", "100")!!.toInt().coerceIn(0, 100) / 100f
+        row.alpha = pairOpacity
         spacer.contentDescription = time.text
         position()
     }
