@@ -201,6 +201,7 @@
     <string name="status_feature_video_translate" formatted="false">"စာတန်းထိုးနှင့် ဘာသာပြန် မီနူး"</string>
     <string name="status_feature_comment_copy" formatted="false">"မှတ်ချက်ကူးခြင်း"</string>
     <string name="status_feature_author" formatted="false">"ဖန်တီးသူ၏ဒေသ"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
     <string name="status_feature_download" formatted="false">"ဗီဒီယိုသိမ်းခြင်း"</string>
     <string name="status_feature_music" formatted="false">"အသံကန့်သတ်မှုများ"</string>
     <string name="status_feature_sim" formatted="false">"SIM နှင့် နိုင်ငံ"</string>
