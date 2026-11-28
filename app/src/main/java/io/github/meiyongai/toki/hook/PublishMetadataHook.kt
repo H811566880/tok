@@ -12,8 +12,9 @@ import java.util.concurrent.atomic.AtomicLong
 
 /** Direct named contract; host callbacks never inspect or mutate the view hierarchy. */
 object PublishMetadataHook {
-    fun init(module: XposedModule, loader: ClassLoader) {
+    fun init(module: XposedModule, loader: ClassLoader, symbols: HostSymbols = HostSymbols) {
         val desc = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.desc.VideoDescAssem")
+        val videoCell = symbols.resolve(loader, HostSymbol.VIDEO_CELL)
         val params = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams")
         val aweme = loader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")
         val create = desc.getDeclaredMethod("onViewCreated", View::class.java)
@@ -21,14 +22,20 @@ object PublishMetadataHook {
         val rebind = desc.getDeclaredMethod("Rr", params)
         val destroy = desc.getDeclaredMethod("onDestroyView")
         val hostDestroy = desc.getDeclaredMethod("onHostDestroy")
+        val cellBind = videoCell.getDeclaredMethod(symbols.member(HostSymbol.VIDEO_CELL, "bind"), aweme)
+        val cellUnselect = videoCell.getDeclaredMethod(symbols.member(HostSymbol.VIDEO_CELL, "unselect"), Boolean::class.javaPrimitiveType)
         val model = params.getMethod("getAweme").apply { check(returnType == aweme) }
         val timestamp = aweme.getMethod("getCreateTime").apply { check(returnType == Long::class.javaPrimitiveType) }
         val author = aweme.getMethod("getAuthor").apply { check(returnType != Void.TYPE) }
         val region = author.returnType.getMethod("getRegion").apply { check(returnType == String::class.java) }
         val ownerRoot = runCatching { desc.getDeclaredMethod("bo") }.getOrNull()?.takeIf { View::class.java.isAssignableFrom(it.returnType) }
-        listOfNotNull(create, bind, rebind, destroy, hostDestroy, ownerRoot).forEach { it.isAccessible = true }
+        listOfNotNull(create, bind, rebind, destroy, hostDestroy, ownerRoot, cellBind, cellUnselect).forEach { it.isAccessible = true }
         val main = Handler(Looper.getMainLooper())
         val rows = WeakHashMap<Any, PublishMetadataRow>()
+        val cellRows = WeakHashMap<View, PublishMetadataRow>()
+        val cellViews = WeakHashMap<Any, java.lang.ref.WeakReference<View>>()
+        val cellTimes = WeakHashMap<Any, Long?>()
+        val cellRegions = WeakHashMap<Any, String?>()
         HookRuntime.event("PublishMetadataHook", "build=metadata-root-v3 mainThread=true retryBoundMs=8000")
         val diagnosticSeen = WeakHashMap<Any, MutableSet<String>>()
         val times = WeakHashMap<Any, Long?>()
@@ -96,6 +103,7 @@ object PublishMetadataHook {
         HookRuntime.onDispose(feature) {
             post("dispose") {
                 rows.values.toList().forEach { it.close() }
+                cellRows.values.toList().forEach { it.close() }; cellRows.clear(); cellViews.clear(); cellTimes.clear(); cellRegions.clear()
                 retries.values.toList().forEach(main::removeCallbacks); retries.clear()
                 rows.clear(); diagnosticSeen.clear(); times.clear(); regions.clear(); views.clear()
                 synchronized(issueLock) { issued.clear() }
@@ -106,7 +114,7 @@ object PublishMetadataHook {
             post("config") {
                 if (configVersions.get() != ticket) return@post
                 config = snapshot
-                rows.values.toList().forEach { it.configure(snapshot) }
+                rows.values.toList().forEach { it.configure(snapshot) }; cellRows.values.toList().forEach { it.configure(snapshot) }
             }
         }
         module.trackHook(feature, create).intercept { chain ->
@@ -117,6 +125,38 @@ object PublishMetadataHook {
                 renderWithRetry(owner, view, "onViewCreated")
             }
             result
+        }
+        module.trackHook(feature, cellBind).intercept { chain ->
+            val owner = chain.thisObject!!
+            val result = chain.proceed()
+            val value = chain.args[0]
+            val seconds = if (value != null && aweme.isInstance(value)) timestamp.invoke(value) as Long else null
+            val creator = if (value != null && aweme.isInstance(value)) author.invoke(value) else null
+            val creatorRegion = if (creator != null) region.invoke(creator) as String? else null
+            post("cell-bind") {
+                val root = (runCatching { owner.javaClass.getMethod("getRootView").invoke(owner) as? View }.getOrNull()
+                    ?: runCatching { owner.javaClass.getMethod("getItemView").invoke(owner) as? View }.getOrNull())
+                if (root == null) { HookRuntime.event(feature, "VideoViewCell root unavailable; no fallback injected"); return@post }
+                cellViews[owner] = java.lang.ref.WeakReference(root); cellTimes[owner] = seconds; cellRegions[owner] = creatorRegion
+                val container = root.findViewById<View>(2131368691) as? LinearLayout
+                if (container == null || container.orientation != LinearLayout.VERTICAL) {
+                    HookRuntime.event(feature, "VideoViewCell verified content root id=2131368691 missing; no fallback injected"); return@post
+                }
+                // A VideoDescAssem row already attached to this exact container owns it.
+                val existing = cellRows[container]
+                if (existing == null) cellRows[container] = PublishMetadataRow(container).also { it.configure(config); it.bind(seconds, creatorRegion) }
+                else { existing.configure(config); existing.bind(seconds, creatorRegion) }
+            }
+            result
+        }
+        module.trackHook(feature, cellUnselect).intercept { chain ->
+            val owner = chain.thisObject!!
+            post("cell-unselect") {
+                val root = cellViews.remove(owner)?.get() ?: return@post
+                val container = root.findViewById<View>(2131368691) as? LinearLayout ?: return@post
+                cellRows.remove(container)?.close(); cellTimes.remove(owner); cellRegions.remove(owner)
+            }
+            chain.proceed()
         }
         for (method in listOf(bind, rebind)) module.trackHook(feature, method).intercept { chain ->
             val owner = chain.thisObject!!

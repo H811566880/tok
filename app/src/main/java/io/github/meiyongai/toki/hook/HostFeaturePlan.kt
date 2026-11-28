@@ -65,7 +65,7 @@ internal class HostFeaturePlan(private val startup: ConfigSnapshot?) {
 
     companion object {
         val platform = setOf("SimHook", "LocaleHook", "TimeZoneHook", "GpsHook")
-        val directHost = setOf("StatusBarHook", "VideoDurationAlertHook", "PublishMetadataHook")
+        val directHost = setOf("StatusBarHook", "VideoDurationAlertHook")
 
         fun enabled(feature: String, snapshot: ConfigSnapshot): Boolean = when (feature) {
             "ProgressBarHook" -> snapshot.boolean("always_show_progress_bar") || snapshot.boolean("clean_mode_on_play")
@@ -106,6 +106,7 @@ internal class HostFeaturePlan(private val startup: ConfigSnapshot?) {
                 HostSymbol.AUTO_SCROLL_MENU, HostSymbol.AUTO_SCROLL_PLAYBACK, HostSymbol.AUTO_SCROLL_CONTEXT,
                 HostSymbol.AUTO_SCROLL_REGISTRATION, HostSymbol.AUTO_SCROLL_REGISTER),
             "MusicUnlockHook" to setOf(HostSymbol.MUTE_INFO),
+            "PublishMetadataHook" to setOf(HostSymbol.VIDEO_CELL),
         )
     }
 }
