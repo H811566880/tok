@@ -1,5 +1,8 @@
 package io.github.meiyongai.toki.hook
 
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import android.view.View
 import android.widget.LinearLayout
 import io.github.libxposed.api.XposedModule
@@ -23,13 +26,48 @@ object PublishMetadataHook {
         val region = author.returnType.getMethod("getRegion").apply { check(returnType == String::class.java) }
         val ownerRoot = runCatching { desc.getDeclaredMethod("bo") }.getOrNull()?.takeIf { View::class.java.isAssignableFrom(it.returnType) }
         listOfNotNull(create, bind, rebind, destroy, hostDestroy, ownerRoot).forEach { it.isAccessible = true }
+        val main = Handler(Looper.getMainLooper())
         val rows = WeakHashMap<Any, PublishMetadataRow>()
         val times = WeakHashMap<Any, Long?>()
         val regions = WeakHashMap<Any, String?>()
-        var config: ConfigSnapshot? = null
+        val generations = WeakHashMap<Any, Long>()
+        val tokenLock = Any()
+        val issued = WeakHashMap<Any, Long>()
+        fun issue(owner: Any): Long = synchronized(tokenLock) {
+            val next = (issued[owner] ?: 0L) + 1L
+            issued[owner] = next
+            next
+        }
         val feature = "PublishMetadataHook"
-        HookRuntime.onDispose(feature) { rows.values.toList().forEach { it.close() }; rows.clear(); times.clear(); regions.clear() }
-        HookRuntime.subscribe(feature) { c -> config = c; rows.values.toList().forEach { it.configure(c) } }
+        var config: ConfigSnapshot? = null
+        fun report(operation: String, error: Throwable) {
+            HookRuntime.failure(feature, error, "主线程视图操作失败: $operation")
+            Log.e(feature, "主线程视图操作失败: $operation", error)
+        }
+        fun post(operation: String, action: () -> Unit) {
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                try { action() } catch (error: Throwable) { report(operation, error); throw error }
+            } else main.post {
+                try { action() } catch (error: Throwable) { report(operation, error) }
+            }
+        }
+        fun enqueue(owner: Any, operation: String, action: (Long) -> Unit) {
+            val generation = issue(owner)
+            post(operation) {
+                if ((issued[owner] ?: 0L) == generation) {
+                    generations[owner] = generation
+                    action(generation)
+                }
+            }
+        }
+        HookRuntime.onDispose(feature) { post("dispose") {
+            rows.values.toList().forEach { it.close() }
+            rows.clear(); times.clear(); regions.clear(); generations.clear()
+        } }
+        HookRuntime.subscribe(feature) { c -> post("config") {
+            config = c
+            rows.values.toList().forEach { it.configure(c) }
+        } }
         fun ensureRow(owner: Any, view: View? = null) {
             val root = view?.findViewById<View>(2131368691)
                 ?: ownerRoot?.let { runCatching { it.invoke(owner) as? View }.getOrNull() }?.findViewById(2131368691)
@@ -48,25 +86,44 @@ object PublishMetadataHook {
             rows[owner] = PublishMetadataRow(valid).also { it.configure(config); it.bind(times[owner], regions[owner]) }
         }
         module.trackHook(feature, create).intercept { chain ->
+            val owner = chain.thisObject!!
+            val view = chain.args[0] as? View
             val result = chain.proceed()
-            ensureRow(chain.thisObject!!, chain.args[0] as? View)
+            enqueue(owner, "onViewCreated") { ensureRow(owner, view) }
             result
         }
         for (method in listOf(bind, rebind)) module.trackHook(feature, method).intercept { chain ->
             val owner = chain.thisObject!!
-            times.remove(owner); regions.remove(owner); rows[owner]?.bind(null)
+            // Reserve sequence on main before proceeding; prior queued bind cannot overwrite this bind.
+            val token = issue(owner)
+            post("bind-start") {
+                if ((issued[owner] ?: 0L) == token) {
+                    generations[owner] = token
+                    times.remove(owner); regions.remove(owner); rows[owner]?.bind(null)
+                }
+            }
             val result = chain.proceed()
+            // Reflective model reads stay on the callback thread and produce immutable values only.
             val item = chain.args[0]
             val value = if (item != null && params.isInstance(item)) model.invoke(item) else null
             val seconds = if (value != null) timestamp.invoke(value) as Long else null
             val creator = if (value != null) author.invoke(value) else null
             val creatorRegion = if (creator != null) region.invoke(creator) as String? else null
-            times[owner] = seconds; regions[owner] = creatorRegion
-            ensureRow(owner)
+            post("bind-render") {
+                if ((issued[owner] ?: 0L) == token && generations[owner] == token) {
+                    times[owner] = seconds; regions[owner] = creatorRegion
+                    ensureRow(owner)
+                    rows[owner]?.bind(seconds, creatorRegion)
+                }
+            }
             result
         }
         for (method in listOf(destroy, hostDestroy)) module.trackHook(feature, method).intercept { chain ->
-            rows.remove(chain.thisObject)?.close(); times.remove(chain.thisObject); regions.remove(chain.thisObject)
+            val owner = chain.thisObject!!
+            enqueue(owner, "destroy") {
+                rows.remove(owner)?.close(); times.remove(owner); regions.remove(owner)
+                generations[owner] = (generations[owner] ?: 0L) + 1L
+            }
             chain.proceed()
         }
     }
