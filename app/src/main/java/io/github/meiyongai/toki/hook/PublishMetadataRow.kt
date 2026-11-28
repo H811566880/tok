@@ -12,11 +12,7 @@ import java.util.Date
 import java.util.Locale
 
 /** In-flow metadata anchored to the verified description subtree, independent of side controls. */
-internal class PublishMetadataRow private constructor(private val container: LinearLayout, private val authorFallback: Boolean) : AutoCloseable {
-    internal constructor(container: LinearLayout) : this(container, false)
-    internal constructor(container: LinearLayout, authorFallbackMarker: AuthorFallbackMarker) : this(container, true)
-    internal class AuthorFallbackMarker private constructor()
-    companion object { internal fun authorFallbackMarker() = AuthorFallbackMarker() }
+internal class PublishMetadataRow internal constructor(private val container: LinearLayout, private val authorFallback: Boolean = false) : AutoCloseable {
     internal fun owns(candidate: LinearLayout) = !closed && container === candidate
     internal val row = LinearLayout(container.context).apply { orientation = LinearLayout.VERTICAL }
     private val spacer: View = row
@@ -132,6 +128,9 @@ internal class PublishMetadataRow private constructor(private val container: Lin
         container.viewTreeObserver.removeOnScrollChangedListener(scroll); container.viewTreeObserver.removeOnPreDrawListener(draw); restoreNativeTimes(); container.removeView(spacer)
         if (!authorFallback) description?.alpha=1f; row.tag=null; seconds=null; creatorRegion=null; config=null }
     companion object {
+        private val authorFallbackTag = Any()
+        internal fun markAuthorFallback(container: LinearLayout) { container.setTag(0x7f0f7a11, authorFallbackTag) }
+        internal fun createAuthorFallback(container: LinearLayout) = PublishMetadataRow(container, true)
         /** Exact resource from 48.0.2 b5t.xml; absence of caption text is not a gate. */
         internal fun resolveContainer(view: View?): LinearLayout? {
             for (candidate in generateSequence(view) { it.parent as? View }.take(5)) {
@@ -141,9 +140,6 @@ internal class PublishMetadataRow private constructor(private val container: Lin
             return null
         }
 
-        private val authorFallbackTag = Any()
-        internal fun markAuthorFallback(container: LinearLayout) { container.setTag(0x7f0f7a11, authorFallbackTag) }
-        internal fun createAuthorFallback(container: LinearLayout) = PublishMetadataRow(container, AuthorFallbackMarker())
         internal val NATIVE_RELATIVE_TIME_IDS: Set<Int> = emptySet()
         internal fun formatRegion(rawRegion:String, languageTag:String?):String? { val code=rawRegion.trim().uppercase(Locale.ROOT); if(!code.matches(Regex("[A-Z]{2}"))) return null
             val locale=if(languageTag.isNullOrBlank()||languageTag=="system") Locale.getDefault() else runCatching{Locale.forLanguageTag(languageTag)}.getOrDefault(Locale.getDefault())
