@@ -16,7 +16,7 @@ import java.util.IllformedLocaleException
 internal class PublishMetadataRow(private val container: LinearLayout) : AutoCloseable {
     private val spacer = View(container.context)
     internal val row = LinearLayout(container.context).apply { orientation = LinearLayout.HORIZONTAL }
-    private val time = TextView(container.context).apply { textSize = 12f }
+    private val time = TextView(container.context).apply { textSize = 12f; setSingleLine(true); ellipsize = android.text.TextUtils.TruncateAt.END }
 
     private var overlayHost: ViewGroup? = null
     private var seconds: Long? = null

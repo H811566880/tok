@@ -27,6 +27,7 @@ internal fun PublishMetadataCard() {
     var enabled by remember { mutableStateOf(ConfigClient.getBoolean(context, "publish_metadata_enabled")) }
     var time by remember { mutableStateOf(ConfigClient.getString(context, "publish_time_color", "#80DEEA")!!) }
     var rainbow by remember { mutableStateOf(ConfigClient.getBoolean(context, "publish_metadata_rainbow")) }
+    var opacity by remember { mutableStateOf(if (ConfigClient.getBoolean(context, "layout_opacity_side_enabled")) ConfigClient.getString(context, "layout_opacity_side", "100")!!.toFloat() else 100f) }
     var choosing by remember { mutableStateOf(false) }
     fun choose() { choosing = true }
     Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -34,11 +35,18 @@ internal fun PublishMetadataCard() {
             CompactPreferenceSwitch(title = if (zh) "显示发布信息" else "Publication metadata", checked = enabled,
                 onCheckedChange = { enabled = it; ConfigClient.putBoolean(context, "publish_metadata_enabled", it) })
             if (enabled) {
-                Text(if (zh) "首次开启需重启宿主。时间与地区合并显示，颜色可选炫彩字；透明度与文案一致。" else "Restart the host after first enabling. Timestamp and region share one style; metadata opacity follows the description.")
+                Text(if (zh) "首次开启需重启宿主。时间与地区合并显示，颜色可选炫彩字；共用透明度滑杆同时调整时间、地区和文案（沿用侧边透明度控制）。" else "Restart the host after first enabling. Timestamp and region share one style; the shared side-opacity slider adjusts timestamp, region and description together.")
                 SwatchChoice(if (zh) "时间与地区颜色" else "Timestamp and region color", time) { choose() }
                 CompactPreferenceSwitch(title = if (zh) "炫彩字" else "Rainbow text", checked = rainbow, onCheckedChange = { rainbow = it; ConfigClient.putBoolean(context, "publish_metadata_rainbow", it) })
+                Text(if (zh) "时间、地区与文案共用透明度：${opacity.toInt()}%" else "Timestamp, region and description opacity: ${opacity.toInt()}%")
+                Slider(value = opacity, onValueChange = {
+                    opacity = it
+                    ConfigClient.putBoolean(context, "layout_opacity_side_enabled", true)
+                    ConfigClient.putString(context, "layout_opacity_side", it.toInt().toString())
+                }, valueRange = 0f..100f)
+                Text(if (zh) "该控制与现有侧边透明度共用，也会影响其他侧边元素；颜色仅影响时间与地区。" else "Shares the existing side-opacity control, including other side elements; color affects only timestamp and region.")
                 Text(if (zh) "预览（示例时间）" else "Preview (example time)")
-                Column(Modifier.alpha(0.72f)) {
+                Column(Modifier.alpha(opacity / 100f)) {
                     Text("2026-11-28 12:30  ·  " + if (zh) "🇵🇭 菲律宾" else "🇵🇭 Philippines", color = Color(android.graphics.Color.parseColor(time)))
                 }
             }

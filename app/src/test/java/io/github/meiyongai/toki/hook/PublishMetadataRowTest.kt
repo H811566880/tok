@@ -16,6 +16,33 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class PublishMetadataRowTest {
+    @Test fun combinedStyleDoesNotChangeHostDescription() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val root = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
+        val description = android.widget.TextView(activity).apply { id = 2131370170; text = "host description"; setTextColor(android.graphics.Color.MAGENTA) }
+        root.addView(description)
+        activity.setContentView(root)
+        val controller = PublishMetadataRow(root)
+        controller.bind(1700000000, "JP")
+        fun config(rainbow: Boolean, opacity: String) = ConfigSnapshot(mapOf("publish_metadata_enabled" to true, "publish_metadata_rainbow" to rainbow, "publish_time_color" to "#448AFF", "layout_opacity_side_enabled" to true, "layout_opacity_side" to opacity))
+        controller.configure(config(true, "38"))
+        val metadata = controller.row.getChildAt(0) as android.widget.TextView
+        assertEquals(1, controller.row.childCount)
+        assertEquals(1, metadata.maxLines)
+        assertTrue(metadata.text.toString().contains(" · "))
+        assertTrue((metadata.text as android.text.Spanned).getSpans(0, metadata.length(), android.text.style.ForegroundColorSpan::class.java).isNotEmpty())
+        assertEquals(0.38f, controller.row.alpha, 0f)
+        assertEquals(android.graphics.Color.MAGENTA, description.currentTextColor)
+        assertEquals("host description", description.text.toString())
+        controller.configure(config(false, "81"))
+        assertEquals(android.graphics.Color.parseColor("#448AFF"), metadata.currentTextColor)
+        assertEquals(0.81f, controller.row.alpha, 0f)
+        assertEquals(android.graphics.Color.MAGENTA, description.currentTextColor)
+        assertFalse(ConfigSchema.booleanDefault("publish_metadata_rainbow"))
+        ConfigSchema.validate(mapOf("publish_metadata_rainbow" to true))
+        controller.close()
+    }
+
     @Test fun reuseDisableAndDestructionRestoreHost() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val root = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL; alpha = 0f }
