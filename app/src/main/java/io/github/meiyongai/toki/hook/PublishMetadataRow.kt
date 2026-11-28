@@ -48,8 +48,8 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
             removeOverlay(); return
         }
         time.text = text
-        // No verified publication-place field in this host contract. Never use author/POI/region.
-        place.text = if (Locale.getDefault().language == "zh") "发布地点不可用" else "Publication location unavailable"
+        // The requested location semantics use the video creator's profile region.
+        place.text = creatorRegion?.let { (if (Locale.getDefault().language == "zh") "发布地：" else "Creator region: ") + it }.orEmpty()
         time.setTextColor(Color.parseColor(c.string("publish_time_color", "#80DEEA")))
         place.setTextColor(Color.parseColor(c.string("publish_location_color", "#FFD180")))
         row.alpha = (c.string("publish_metadata_opacity", "100")!!.toInt() / 100f)
