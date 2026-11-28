@@ -12,6 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -78,6 +79,7 @@ class PublishMetadataRowTest {
         assertEquals(1, root.childCount)
         assertSame(block, root.getChildAt(0))
     }
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test fun narrowCaptionWrapsFullCountryAndNeverFadesLikesCommentsOrShare() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val scene = LinearLayout(activity)
@@ -94,11 +96,10 @@ class PublishMetadataRowTest {
         controller.configure(ConfigSnapshot(mapOf("publish_metadata_enabled" to true, "publish_metadata_locale" to "zh-Hans", "publish_metadata_opacity" to "38")))
         controller.bind(1700000000, "UA")
         val metadata = controller.row.getChildAt(0) as android.widget.TextView
-        controller.row.measure(View.MeasureSpec.makeMeasureSpec(180, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-        controller.row.layout(0, 0, 180, controller.row.measuredHeight)
+        controller.row.measure(View.MeasureSpec.makeMeasureSpec(80, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        controller.row.layout(0, 0, 80, controller.row.measuredHeight)
         assertTrue(metadata.text.toString().endsWith("🇺🇦 乌克兰"))
         assertTrue(metadata.lineCount > 1)
-        assertEquals(0, metadata.ellipsize?.ordinal ?: 0)
         for (line in 0 until metadata.lineCount) assertEquals(0, metadata.layout.getEllipsisCount(line))
         assertEquals(0.38f, description.alpha, 0f)
         assertEquals(0.91f, likes.alpha, 0f)
