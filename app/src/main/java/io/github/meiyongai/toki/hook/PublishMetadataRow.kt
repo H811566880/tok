@@ -12,13 +12,17 @@ import java.util.Date
 import java.util.Locale
 
 /** In-flow metadata anchored to the verified description subtree, independent of side controls. */
-internal class PublishMetadataRow(private val container: LinearLayout) : AutoCloseable {
+internal class PublishMetadataRow private constructor(private val container: LinearLayout, private val authorFallback: Boolean) : AutoCloseable {
+    internal constructor(container: LinearLayout) : this(container, false)
+    internal constructor(container: LinearLayout, authorFallbackMarker: AuthorFallbackMarker) : this(container, true)
+    internal class AuthorFallbackMarker private constructor()
+    companion object { internal fun authorFallbackMarker() = AuthorFallbackMarker() }
     internal fun owns(candidate: LinearLayout) = !closed && container === candidate
     internal val row = LinearLayout(container.context).apply { orientation = LinearLayout.VERTICAL }
     private val spacer: View = row
     private val time = TextView(container.context).apply { setSingleLine(true); maxLines = 1; ellipsize = null }
     private val regionText = TextView(container.context).apply { maxLines = Int.MAX_VALUE; isSingleLine = false; ellipsize = null }
-    private val description: View? get() = container.findViewById(2131370170)
+    private val description: View? get() = if (authorFallback) null else container.findViewById(2131370170)
     private val nativeTimes = linkedMapOf<View, Int>()
     internal fun setNativeRelativeTimes(views: List<View>) {
         restoreNativeTimes()
@@ -68,7 +72,7 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
     }
     init {
         check(android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) { "Metadata views require main thread" }
-        require(container.orientation == LinearLayout.VERTICAL && container.id == 2131368691)
+        require(container.orientation == LinearLayout.VERTICAL && (if (authorFallback) container.getTag(0x7f0f7a11) === authorFallbackTag else container.id == 2131368691))
         row.tag = this // Only our generated child is tagged; no host tag/resource key collision.
         row.addView(time, LinearLayout.LayoutParams(-1, -2)); row.addView(regionText, LinearLayout.LayoutParams(-1, -2))
         row.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitLines() }
@@ -83,7 +87,7 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         val c = config; val text = format(seconds)
         if (c == null || !c.boolean("publish_metadata_enabled") || text == null) {
             restoreNativeTimes(); spacer.visibility = View.GONE; spacer.layoutParams = LinearLayout.LayoutParams(-1, 0)
-            spacer.contentDescription = null; description?.alpha = 1f; return
+            spacer.contentDescription = null; if (!authorFallback) description?.alpha = 1f; return
         }
         setNativeRelativeTimes(findNativeRelativeTimes())
         spacer.visibility = View.VISIBLE; spacer.layoutParams = LinearLayout.LayoutParams(-1, -2)
@@ -97,7 +101,7 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
         time.setTextColor(color); regionText.setTextColor(color)
         fitLines()
         val opacity = c.string("publish_metadata_opacity", "100")!!.toInt().coerceIn(0,100) / 100f
-        row.alpha = opacity; description?.alpha = opacity
+        row.alpha = opacity; if (!authorFallback) description?.alpha = opacity
         spacer.contentDescription = listOfNotNull(text, region).joinToString("  ·  "); position()
     }
     private fun fitLines() {
@@ -126,7 +130,7 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
     private fun position() { if (!closed && config?.boolean("publish_metadata_enabled") == true && format(seconds)!=null) anchorSpacer() }
     override fun close() { if (closed) return; closed=true; container.removeOnAttachStateChangeListener(attach); container.removeOnLayoutChangeListener(relayout)
         container.viewTreeObserver.removeOnScrollChangedListener(scroll); container.viewTreeObserver.removeOnPreDrawListener(draw); restoreNativeTimes(); container.removeView(spacer)
-        description?.alpha=1f; row.tag=null; seconds=null; creatorRegion=null; config=null }
+        if (!authorFallback) description?.alpha=1f; row.tag=null; seconds=null; creatorRegion=null; config=null }
     companion object {
         /** Exact resource from 48.0.2 b5t.xml; absence of caption text is not a gate. */
         internal fun resolveContainer(view: View?): LinearLayout? {
@@ -137,6 +141,9 @@ internal class PublishMetadataRow(private val container: LinearLayout) : AutoClo
             return null
         }
 
+        private val authorFallbackTag = Any()
+        internal fun markAuthorFallback(container: LinearLayout) { container.setTag(0x7f0f7a11, authorFallbackTag) }
+        internal fun createAuthorFallback(container: LinearLayout) = PublishMetadataRow(container, AuthorFallbackMarker())
         internal val NATIVE_RELATIVE_TIME_IDS: Set<Int> = emptySet()
         internal fun formatRegion(rawRegion:String, languageTag:String?):String? { val code=rawRegion.trim().uppercase(Locale.ROOT); if(!code.matches(Regex("[A-Z]{2}"))) return null
             val locale=if(languageTag.isNullOrBlank()||languageTag=="system") Locale.getDefault() else runCatching{Locale.forLanguageTag(languageTag)}.getOrDefault(Locale.getDefault())

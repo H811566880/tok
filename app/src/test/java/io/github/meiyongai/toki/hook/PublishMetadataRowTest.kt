@@ -340,3 +340,4 @@ class PublishMetadataRowTest {
         assertTrue(HostSymbol.VIDEO_CELL in HostFeaturePlan(requested).symbols)
     }
 }
+

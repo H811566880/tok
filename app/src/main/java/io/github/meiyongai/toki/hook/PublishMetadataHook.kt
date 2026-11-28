@@ -63,6 +63,10 @@ object PublishMetadataHook {
     internal fun init(module: XposedModule, loader: ClassLoader, symbols: HostSymbols = HostSymbols) {
         val desc = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.desc.VideoDescAssem")
         val videoCell = symbols.resolve(loader, HostSymbol.VIDEO_CELL)
+        val authorAssem = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.author.VideoAuthorInfoRelationAssem")
+        val authorCreated = authorAssem.getDeclaredMethod("onViewCreated", View::class.java)
+        val authorBind = authorAssem.getDeclaredMethod("Rr", loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams"))
+        val authorRoot = authorAssem.getDeclaredMethod("bo").apply { check(View::class.java.isAssignableFrom(returnType)); isAccessible = true }
         val params = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams")
         val aweme = loader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")
         val create = desc.getDeclaredMethod("onViewCreated", View::class.java)
@@ -77,7 +81,7 @@ object PublishMetadataHook {
         val author = aweme.getMethod("getAuthor").apply { check(returnType != Void.TYPE) }
         val region = author.returnType.getMethod("getRegion").apply { check(returnType == String::class.java) }
         val ownerRoot = runCatching { desc.getDeclaredMethod("bo") }.getOrNull()?.takeIf { View::class.java.isAssignableFrom(it.returnType) }
-        listOfNotNull(create, bind, rebind, destroy, hostDestroy, ownerRoot, cellBind, cellUnselect).forEach { it.isAccessible = true }
+        listOfNotNull(create, bind, rebind, destroy, hostDestroy, ownerRoot, cellBind, cellUnselect, authorCreated, authorBind).forEach { it.isAccessible = true }
         val main = Handler(Looper.getMainLooper())
         HookRuntime.event("PublishMetadataHook", "build=metadata-shared-container-v4 mainThread=true retryBoundMs=8000")
         val diagnosticSeen = WeakHashMap<Any, MutableSet<String>>()
@@ -106,6 +110,31 @@ object PublishMetadataHook {
             val task = Runnable { try { action() } catch (error: Throwable) { report(operation, error) } }
             if (Looper.myLooper() == Looper.getMainLooper()) task.run() else main.post(task)
         }
+        val fallbackRows = WeakHashMap<Any, PublishMetadataRow>()
+        fun authorContainer(root: View?): LinearLayout? {
+            val text = root?.findViewById<View>(2131400082) as? android.widget.TextView ?: return null
+            val parent = text.parent as? android.view.ViewGroup ?: return null
+            val existing = (0 until parent.childCount).mapNotNull { parent.getChildAt(it) as? LinearLayout }
+                .firstOrNull { it.getTag(0x7f0f7a11) != null }
+            if (existing != null) return existing
+            val index = parent.indexOfChild(text)
+            val rowHost = LinearLayout(text.context).apply {
+                orientation = LinearLayout.VERTICAL
+                id = View.generateViewId()
+                layoutParams = text.layoutParams?.let { android.view.ViewGroup.LayoutParams(it) }
+            }
+            PublishMetadataRow.markAuthorFallback(rowHost)
+            parent.addView(rowHost, index + 1)
+            return rowHost
+        }
+        fun ensureAuthorRow(owner: Any, view: View?, source: String): Boolean {
+            val root = view ?: runCatching { authorRoot.invoke(owner) as? View }.getOrNull()
+            val host = authorContainer(root) ?: return false
+            val row = fallbackRows[owner]?.takeIf { it.owns(host) } ?: PublishMetadataRow.createAuthorFallback(host).also { fallbackRows[owner] = it }
+            row.configure(config); row.bind(times[owner], regions[owner])
+            HookRuntime.event(feature, "author fallback active source=$source textId=2131400082 noDescRequired=true")
+            return true
+        }
         fun ensureRow(owner: Any, view: View?, source: String): Boolean {
             if (view != null) views[owner] = java.lang.ref.WeakReference(view)
             val boView = runCatching { ownerRoot?.invoke(owner) as? View }.getOrNull()
@@ -115,6 +144,7 @@ object PublishMetadataHook {
                 if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-shared-container-v4 retryBoundMs=8000")
                 return false
             }
+            fallbackRows.remove(owner)?.close()
             ensureForOwner(owner, valid, config, times[owner], regions[owner], times.containsKey(owner))
             return true
         }
@@ -140,6 +170,7 @@ object PublishMetadataHook {
         }
         HookRuntime.onDispose(feature) {
             post("dispose") {
+                fallbackRows.values.toList().forEach { it.close() }; fallbackRows.clear()
                 disposeRows()
                 retries.values.toList().forEach(main::removeCallbacks); retries.clear()
                 diagnosticSeen.clear(); times.clear(); regions.clear(); views.clear()
@@ -159,8 +190,26 @@ object PublishMetadataHook {
             val view = chain.args[0] as? View
             val result = chain.proceed()
             post("onViewCreated") {
-                renderWithRetry(owner, view, "onViewCreated")
+                if (!ensureRow(owner, view, "onViewCreated")) ensureAuthorRow(owner, view, "onViewCreated")
             }
+            result
+        }
+        module.trackHook(feature, authorCreated).intercept { chain ->
+            val owner = chain.thisObject!!; val view = chain.args[0] as? View
+            val result = chain.proceed()
+            post("author-onViewCreated") { ensureAuthorRow(owner, view, "author-onViewCreated") }
+            result
+        }
+        module.trackHook(feature, authorBind).intercept { chain ->
+            val owner = chain.thisObject!!; val result = chain.proceed()
+            val item = chain.args[0]; val value = if (item != null && params.isInstance(item)) model.invoke(item) else null
+            val seconds = if (value != null) timestamp.invoke(value) as Long else null
+            val creator = if (value != null) author.invoke(value) else null
+            val creatorRegion = if (creator != null) region.invoke(creator) as String? else null
+            val ticket = issue(owner)
+            post("author-bind") { if (isCurrent(owner, ticket)) { times[owner]=seconds; regions[owner]=creatorRegion
+                if (!ensureRow(owner, null, "author-bind") && !ensureAuthorRow(owner, null, "author-bind")) HookRuntime.event(feature, "author fallback anchor absent textId=2131400082; skipped")
+            } }
             result
         }
         module.trackHook(feature, cellBind).intercept { chain ->
@@ -223,6 +272,7 @@ object PublishMetadataHook {
             post("destroy") {
                 if (!isCurrent(owner, ticket)) return@post
                 cancelRetry(owner); views.remove(owner); diagnosticSeen.remove(owner)
+                fallbackRows.remove(owner)?.close()
                 releaseOwner(owner); times.remove(owner); regions.remove(owner)
             }
             chain.proceed()
