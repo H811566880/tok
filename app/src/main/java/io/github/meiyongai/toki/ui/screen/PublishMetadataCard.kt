@@ -46,17 +46,40 @@ internal fun PublishMetadataCard() {
             }
         }
     }
-    if (choosing) AlertDialog(onDismissRequest = { choosing = false },
+    if (choosing) AlertDialog(
+        onDismissRequest = { choosing = false },
         title = { Text(if (zh) "选择颜色" else "Choose color") },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            metadataPalette.chunked(5).forEach { colors -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                colors.forEach { hex -> Box(Modifier.size(40.dp).clip(CircleShape).background(Color(android.graphics.Color.parseColor(hex)))
-                    .clickable { if (target == "publish_time_color") { time = hex; ConfigClient.putString(context, target, hex) } else { place = hex; ConfigClient.putString(context, target, hex) }; choosing = false }
-                    .semantics { contentDescription = hex }, contentAlignment = Alignment.Center) {
-                    if ((if (target == "publish_time_color") time else place).equals(hex, true)) Text("✓", color = if (hex == "#000000") Color.White else Color.Black)
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                metadataPalette.chunked(5).forEach { colors ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        colors.forEach { hex ->
+                            Box(
+                                Modifier.size(40.dp).clip(CircleShape)
+                                    .background(Color(android.graphics.Color.parseColor(hex)))
+                                    .clickable {
+                                        if (target == "publish_time_color") {
+                                            time = hex
+                                        } else {
+                                            place = hex
+                                        }
+                                        ConfigClient.putString(context, target, hex)
+                                        choosing = false
+                                    }.semantics { contentDescription = hex },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if ((if (target == "publish_time_color") time else place).equals(hex, true))
+                                    Text("✓", color = if (hex == "#000000") Color.White else Color.Black)
+                            }
+                        }
+                    }
                 }
-            } }
-        } }, confirmButton = { TextButton(onClick = { choosing = false }) { Text(if (zh) "取消" else "Cancel") } })
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { choosing = false }) { Text(if (zh) "取消" else "Cancel") }
+        }
+    )
 }
 
 @Composable
