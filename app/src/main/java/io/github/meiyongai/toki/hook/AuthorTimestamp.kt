@@ -56,5 +56,20 @@ internal class AuthorTimestamp(private val label: TextView) : AutoCloseable {
             index = end
         }
     }
-    // INLINE_CONTROLLER_BODY
+    override fun close() {
+        if (closed) return
+        closed = true
+        label.removeTextChangedListener(watcher)
+        label.text = host
+        seconds = null; config = null
+    }
+    private fun clean(value: CharSequence): CharSequence {
+        val result = SpannableStringBuilder(value)
+        val spans = result.getSpans(0, result.length, Suffix::class.java)
+        for (span in spans.sortedByDescending { result.getSpanStart(it) }) {
+            val start = result.getSpanStart(span); val end = result.getSpanEnd(span)
+            if (start >= 0 && end >= start) result.delete(start,end)
+        }
+        return SpannedString(result)
+    }
 }
