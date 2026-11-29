@@ -22,8 +22,8 @@ object ConfigSchema {
         "ProgressBarHook" to listOf("always_show_progress_bar", "clean_mode_show_progress_bar"),
         "AutoCleanModeHook" to listOf("clean_mode_on_play"),
         "LayoutCleanupHook" to io.github.meiyongai.toki.model.LayoutElement.entries.map { it.key } +
-            io.github.meiyongai.toki.model.LayoutOpacityRegion.entries.map { it.opacityEnabledKey } +
-            listOf(io.github.meiyongai.toki.model.LayoutGroup.SIDE.opacityEnabledKey),
+            io.github.meiyongai.toki.model.LayoutGroup.entries.map { it.opacityEnabledKey } +
+            listOf("publish_metadata_opacity_required"),
         "ImmersiveFullScreenHook" to listOf("immersive_full_screen"),
         "AutoScrollHook" to listOf("auto_scroll_unlock"),
         "DownloadHook" to listOf("download_force_no_watermark", "download_path_enabled"),
@@ -36,7 +36,8 @@ object ConfigSchema {
             "feed_remove_topic_recommendations", "feed_remove_creator_recommendations")
     )
     val booleanDefaults: Map<String, Boolean> = featureSwitches.values.flatten().associateWith { false } +
-        listOf("language_follow_region", "timezone_follow_region", "gps_follow_region").associateWith { true } + mapOf("publish_metadata_rainbow" to false)
+        listOf("language_follow_region", "timezone_follow_region", "gps_follow_region").associateWith { true } + mapOf("publish_metadata_rainbow" to false,
+            "layout_opacity_left_enabled" to false, "layout_opacity_right_enabled" to false)
     private val rangePrefixes = listOf("feed_filter_views", "feed_filter_likes", "feed_filter_duration")
     private val stringKeys = setOf("target_region", "sim_operator_code", "sim_operator_name",
         "custom_language", "custom_timezone", "custom_latitude", "custom_longitude",
@@ -50,7 +51,7 @@ object ConfigSchema {
     val layoutOpacityKeys: Set<String> =
         io.github.meiyongai.toki.model.LayoutOpacityRegion.entries.flatMap {
             listOf(it.opacityKey, it.opacityEnabledKey)
-        }.toSet() + setOf("layout_opacity_side", "layout_opacity_side_enabled")
+        }.toSet() + setOf("layout_opacity_side", "layout_opacity_side_enabled", "publish_metadata_opacity_required")
 
     /**
      * 返回唯一的布尔默认值，未知键立即报告以避免拼写错误被解释为关闭。
@@ -116,11 +117,13 @@ object ConfigSchema {
                 require(min <= Long.MAX_VALUE / 1000 && max <= Long.MAX_VALUE / 1000) { "视频时长超出支持范围" }
             }
         }
-        // Validate the ORIGINAL map above before adding compatibility fields. Never mutate input.
-        // An explicit switch (including false or a deliberate 100%) always wins over legacy data.
+        // The old LEFT/RIGHT switches remain readable archive data, never feature gates.
+        // A separate installation hint lets description opacity install without enabling metadata.
+        // HostFeaturePlan may explicitly clear this hint after rejecting layout installation;
+        // it must not be regenerated from the percentage in that effective session snapshot.
         return values.toMutableMap().apply {
-            if ("layout_opacity_left_enabled" !in this && "publish_metadata_opacity" in this)
-                put("layout_opacity_left_enabled", (getValue("publish_metadata_opacity") as String).toInt() != 100)
+            if ("publish_metadata_opacity_required" !in this && "publish_metadata_opacity" in this)
+                put("publish_metadata_opacity_required", (getValue("publish_metadata_opacity") as String).toInt() != 100)
         }.toMap()
     }
 

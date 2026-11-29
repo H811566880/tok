@@ -210,11 +210,21 @@ object ConfigClient {
     fun putLayoutOpacity(context: Context, region: io.github.meiyongai.toki.model.LayoutOpacityRegion, percent: Int) {
         require(percent in 0..100)
         init(context)
-        store.update(mapOf(region.opacityKey to percent.toString(), region.opacityEnabledKey to (percent != 100)))
+        if (region == io.github.meiyongai.toki.model.LayoutOpacityRegion.LEFT) {
+            putString(context, "publish_metadata_opacity", percent.toString())
+        } else {
+            store.update(mapOf(region.opacityKey to percent.toString(), region.opacityEnabledKey to (percent != 100)))
+        }
     }
 
     /** 保存字符串。@param context 管理端上下文。@param key 配置键。@param value 值，null 删除。@return Unit。Callers: DashboardScreen。 */
-    fun putString(context: Context, key: String, value: String?) { init(context); store.update(mapOf(key to value)) }
+    fun putString(context: Context, key: String, value: String?) {
+        init(context)
+        val changes = mutableMapOf<String, Any?>(key to value)
+        if (key == "publish_metadata_opacity")
+            changes["publish_metadata_opacity_required"] = value?.toIntOrNull()?.let { it != 100 } ?: false
+        store.update(changes)
+    }
 
     /** 保存关联字段。@param context 管理端上下文。@param values 同批字段。@return Unit。Callers: DashboardScreen。 */
     fun putStrings(context: Context, values: Map<String, String?>) { init(context); store.update(values) }
@@ -228,6 +238,7 @@ object ConfigClient {
      */
     fun replace(context: Context, values: Map<String, Any>) {
         init(context)
-        importedRevisionState.value = store.update(values, replace = true)
+        val checked = ConfigSchema.validate(values)
+        importedRevisionState.value = store.update(checked - "publish_metadata_opacity_required", replace = true)
     }
 }
