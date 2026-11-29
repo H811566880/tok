@@ -1196,6 +1196,28 @@ class PublishMetadataRuntimeTest {
         assertNull(target.LLJLL)
     }
 
+    @Test fun regionDiagnosticsCoverAllBoundSourcesWithoutRecordingUserData() {
+        val entries = mutableListOf<Pair<String, String>>()
+        HookRuntime.start("metadata-runtime") { tag, message -> entries += tag to message }
+        val screen = Screen("native relative time", View.VISIBLE)
+        val author = screen.authorOwner(); val desc = screen.descOwner(); val cell = Cell().also { it.root = screen.root }
+        val secretAid = "do-not-log-this-video-identity"
+        val secretCaption = "do-not-log-this-caption"
+        invoke(author, "U1", model(aid = secretAid, desc = secretCaption, region = "jp"))
+        invoke(author, "Rr", model(aid = secretAid, desc = secretCaption, region = null))
+        invoke(desc, "U1", model(aid = secretAid, desc = secretCaption, region = "ua"))
+        invoke(cell, "fixtureBind", model(aid = secretAid, desc = secretCaption, region = null).aweme)
+        val messages = entries.filter { it.first == "PublishMetadataRegionDiag" }.map { it.second }
+        assertTrue(messages.any { it.contains("source=author-U1") && it.contains("regionPresent=true") })
+        assertTrue(messages.any { it.contains("source=author-Rr") && it.contains("regionPresent=false") && it.contains("sameOwnerAid=true") && it.contains("previousOwnerRegionPresent=true") })
+        assertTrue(messages.any { it.contains("source=desc-U1") && it.contains("regionPresent=true") })
+        assertTrue(messages.any { it.contains("source=cell-bind") && it.contains("regionPresent=false") && it.contains("previousRowRegionPresent=true") })
+        assertTrue(messages.all { it.contains("sourceField=Aweme.author.region") })
+        for (message in messages) for (privateValue in listOf(secretAid, secretCaption, "[🇯🇵JP] creator", "region=jp", "region=ua"))
+            assertFalse("state-only diagnostics must not leak content", message.contains(privateValue))
+        info(screen.author, expectedRegion = null)
+    }
+
     @After fun tearDown() {
         resetRuntime()
         field(HostSymbols::class.java, "resolved").set(null, originalSymbols)

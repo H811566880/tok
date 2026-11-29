@@ -225,12 +225,26 @@ object PublishMetadataHook {
         val ownerRoot = runCatching { desc.getDeclaredMethod("bo") }.getOrNull()?.takeIf { View::class.java.isAssignableFrom(it.returnType) }
         listOfNotNull(create, bind, rebind, destroy, hostDestroy, ownerRoot, cellBind, cellUnselect, authorBind, authorUpdate, authorCreate).forEach { it.isAccessible = true }
         val main = Handler(Looper.getMainLooper())
-        HookRuntime.event("PublishMetadataHook", "build=metadata-row-native-v10 mainThread=true retryBoundMs=8000")
+        HookRuntime.event("PublishMetadataHook", "build=metadata-row-native-v11 mainThread=true retryBoundMs=8000")
         val diagnosticSeen = WeakHashMap<Any, MutableSet<String>>()
         val videoIds = WeakHashMap<Any, String?>()
         val captions = WeakHashMap<Any, Boolean>()
         val times = WeakHashMap<Any, Long?>()
         val regions = WeakHashMap<Any, String?>()
+        val regionDiagnostics = WeakHashMap<Any, MutableMap<String, String>>()
+        fun diagnoseRegion(owner: Any, source: String, aid: String?, authorPresent: Boolean, raw: String?) {
+            val oldRowRegion = aid?.let(::videoContainer)?.let { containerRows[it]?.row?.get()?.snapshot()?.second }
+            val state = "source=$source authorPresent=$authorPresent regionPresent=${!raw.isNullOrBlank()} " +
+                "regionIso2Valid=${raw?.trim()?.matches(Regex("(?i)^[a-z]{2}$")) == true} " +
+                "sameOwnerAid=${!aid.isNullOrBlank() && videoIds[owner] == aid} " +
+                "previousOwnerRegionPresent=${!regions[owner].isNullOrBlank()} previousRowRegionPresent=${!oldRowRegion.isNullOrBlank()}"
+            // Only state transitions, never IDs, captions, account names or country values.
+            val seen = regionDiagnostics.getOrPut(owner) { mutableMapOf() }
+            if (seen[source] != state) {
+                seen[source] = state
+                HookRuntime.event("PublishMetadataRegionDiag", "$state build=metadata-row-native-v11 sourceField=Aweme.author.region")
+            }
+        }
         val configVersions = AtomicLong()
         val views = WeakHashMap<Any, java.lang.ref.WeakReference<View>>()
         val retries = WeakHashMap<Any, Runnable>()
@@ -274,7 +288,7 @@ object PublishMetadataHook {
             val host = PublishMetadataRow.resolveAuthorHost(root)
             if (host == null) {
                 val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
-                if (seen.add("author-host:$source")) HookRuntime.event(feature, "author metadata pending: no safe exact-root/direct-vertical-parent source=$source rootPresent=${root != null} build=metadata-row-native-v10 nativePreserved=true")
+                if (seen.add("author-host:$source")) HookRuntime.event(feature, "author metadata pending: no safe exact-root/direct-vertical-parent source=$source rootPresent=${root != null} build=metadata-row-native-v11 nativePreserved=true")
                 return false
             }
             releaseInline(aid)
@@ -292,7 +306,7 @@ object PublishMetadataHook {
                 return renderPlacement(owner, valid, null, aid, captions[owner], config, times[owner], regions[owner])
             if (captions[owner] == false) return ensureAuthorRow(owner, root, source)
             val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
-            if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-row-native-v10 retryBoundMs=8000 nativePreserved=true")
+            if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-row-native-v11 retryBoundMs=8000 nativePreserved=true")
             return false
         }
         fun renderWithRetry(owner: Any, view: View?, source: String) {
@@ -309,7 +323,7 @@ object PublishMetadataHook {
                     try {
                         if (ensureRow(target, null, source)) { retries.remove(target); return }
                         if (android.os.SystemClock.uptimeMillis() - started < 8000L) main.postDelayed(this, 200L)
-                        else { retries.remove(target); HookRuntime.event(feature, "row root unavailable after bounded retry build=metadata-row-native-v10") }
+                        else { retries.remove(target); HookRuntime.event(feature, "row root unavailable after bounded retry build=metadata-row-native-v11") }
                     } catch (error: Throwable) { retries.remove(target); report("retry", error) }
                 }
             }
@@ -322,7 +336,7 @@ object PublishMetadataHook {
             val container = ownerContainers.remove(owner)?.get()
             val label = ownerAuthors.remove(owner)?.get()
             val native = ownerNativeTimes.remove(owner)?.get()
-            times.remove(owner); regions.remove(owner); captions.remove(owner)
+            times.remove(owner); regions.remove(owner); regionDiagnostics.remove(owner); captions.remove(owner)
             // Explicit absence is not an unbound onViewCreated: retire only this
             // owner's placement, still on its old aid, unless a bound partner shares it.
             // Never clear by aid alone: a different owner may have recycled the view.
@@ -343,7 +357,7 @@ object PublishMetadataHook {
             post("dispose") {
                 disposeRows()
                 retries.values.toList().forEach(main::removeCallbacks); retries.clear()
-                diagnosticSeen.clear(); times.clear(); regions.clear(); views.clear(); videoIds.clear(); captions.clear()
+                diagnosticSeen.clear(); times.clear(); regions.clear(); regionDiagnostics.clear(); views.clear(); videoIds.clear(); captions.clear()
                 synchronized(issueLock) { issued.clear() }
             }
         }
@@ -384,6 +398,7 @@ object PublishMetadataHook {
             post("author-bind") {
                 if (!isCurrent(owner, ticket)) return@post
                 if (value == null || aid.isNullOrBlank()) { clearBinding(owner); return@post }
+                diagnoseRegion(owner, "author-${method.name}", aid, creator != null, creatorRegion)
                 videoIds[owner]=aid; captions[owner]=hasCaption; times[owner]=seconds; regions[owner]=creatorRegion
                 renderWithRetry(owner, null, "author-bind")
             }
@@ -401,6 +416,7 @@ object PublishMetadataHook {
             post("cell-bind") {
                 if (!isCurrent(owner, ticket)) return@post
                 if (value == null || aid.isNullOrBlank()) { clearBinding(owner); return@post }
+                diagnoseRegion(owner, "cell-bind", aid, creator != null, creatorRegion)
                 videoIds[owner] = aid; times[owner] = seconds; regions[owner] = creatorRegion
                 captions[owner] = if (value != null) !(caption.invoke(value) as String?).isNullOrBlank() else true
                 val root = (runCatching { owner.javaClass.getMethod("getRootView").invoke(owner) as? View }.getOrNull()
@@ -417,7 +433,7 @@ object PublishMetadataHook {
             post("cell-unselect") {
                 if (!isCurrent(owner, ticket)) return@post
                 cancelRetry(owner); releaseOwner(owner)
-                views.remove(owner); times.remove(owner); regions.remove(owner); diagnosticSeen.remove(owner)
+                views.remove(owner); times.remove(owner); regions.remove(owner); regionDiagnostics.remove(owner); diagnosticSeen.remove(owner)
                 videoIds.remove(owner); captions.remove(owner)
             }
             chain.proceed()
@@ -444,6 +460,7 @@ object PublishMetadataHook {
             post("bind-render") {
                 if (!isCurrent(owner, ticket)) return@post
                 if (value == null || aid.isNullOrBlank()) { clearBinding(owner); return@post }
+                diagnoseRegion(owner, "desc-${method.name}", aid, creator != null, creatorRegion)
                 videoIds[owner] = aid; times[owner] = seconds; regions[owner] = creatorRegion
                 captions[owner] = if (value != null) !(caption.invoke(value) as String?).isNullOrBlank() else true
                 renderWithRetry(owner, null, method.name)
@@ -457,7 +474,7 @@ object PublishMetadataHook {
                 if (!isCurrent(owner, ticket)) return@post
                 cancelRetry(owner); views.remove(owner); diagnosticSeen.remove(owner)
                 releaseAuthorFallback(owner)
-                releaseOwner(owner); times.remove(owner); regions.remove(owner)
+                releaseOwner(owner); times.remove(owner); regions.remove(owner); regionDiagnostics.remove(owner)
                 videoIds.remove(owner); captions.remove(owner)
             }
             chain.proceed()
