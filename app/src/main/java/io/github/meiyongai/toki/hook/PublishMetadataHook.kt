@@ -239,8 +239,7 @@ object PublishMetadataHook {
                 (if (authorAssem.isInstance(owner)) authorRoot else ownerRoot)?.invoke(owner) as? View
             }.getOrNull()
             val label = authorLabel(root, owner) ?: return false
-            ensureInlineAuthor(label, aid, config, times[owner])
-            return true
+            return renderPlacement(owner, null, label, aid, false, config, times[owner], regions[owner])
         }
         fun ensureRow(owner: Any, view: View?, source: String): Boolean {
             if (view != null) views[owner] = java.lang.ref.WeakReference(view)
