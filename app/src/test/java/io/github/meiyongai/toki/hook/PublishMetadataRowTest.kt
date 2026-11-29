@@ -385,7 +385,18 @@ class PublishMetadataRowTest {
         val parent = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         val author = android.widget.TextView(activity).apply { id = 2131400082; text = "creator" }
         parent.addView(author); activity.setContentView(parent)
-        // AUTHOR_ONLY_REGRESSION
+        val host = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        PublishMetadataRow.markAuthorFallback(host); parent.addView(host)
+        val config = ConfigSnapshot(mapOf("publish_metadata_enabled" to true))
+        val owner = Any(); val aid = "author-only"
+        val row = PublishMetadataHook.ensureAuthorForOwner(owner, host, config, 1700000000, "JP", aid)!!
+        repeat(5) {
+            assertSame(row, PublishMetadataHook.ensureAuthorForOwner(owner, host, config, 1700000000, "JP", aid))
+            assertEquals(1, host.childCount)
+            assertEquals(View.VISIBLE, row.row.visibility)
+            assertEquals(1700000000L to "JP", row.snapshot())
+        }
+        // AUTHOR_ONLY_CLEANUP
     }
 
     @Test fun timestampsAndSchemaRejectInvalidInputs() {
