@@ -372,7 +372,10 @@ object PublishMetadataHook {
             ensureAuthorForOwner(owner, host, config, times[owner], regions[owner], aid)
             return true
         }
-        class SlotBinding(val aid: String, val generation: Long, val seconds: Long?, val region: String?, val caption: Boolean)
+        class SlotBinding(val aid: String, val generation: Long, val seconds: Long?, val region: String?, val caption: Boolean,
+                          root: View?) {
+            val root = java.lang.ref.WeakReference(root)
+        }
         class SlotState(slot: LinearLayout) {
             val view = java.lang.ref.WeakReference(slot)
             val owners = WeakHashMap<Any, SlotBinding>()
@@ -398,6 +401,20 @@ object PublishMetadataHook {
                     return
                 }
                 val data = winner.value
+                // One placement per aid across all live runtime slots. Layout/draw never
+                // issues a binding generation, so an older slot cannot reclaim the row.
+                val elected = slots.values.asSequence().filter { candidate ->
+                    !candidate.closed && candidate.view.get()?.let {
+                        it.isAttachedToWindow && PublishMetadataRow.runtimeSlot(it) === it
+                    } == true
+                }.mapNotNull { candidate ->
+                    candidate.owners.values.maxByOrNull { it.generation }?.let { candidate to it }
+                }.filter { it.second.aid == data.aid }.maxByOrNull { it.second.generation }?.first
+                if (elected !== state) {
+                    state.placement.get()?.let(::disposeContainer)
+                    state.placement.clear(); state.rendered = -1L
+                    return
+                }
                 val caption = PublishMetadataRow.resolveContainer(slot)?.takeIf(PublishMetadataRow::canHostDescription)
                 val target = caption ?: if (!data.caption) PublishMetadataRow.resolveAuthorHost(slot) else null
                 if (target == null) {
@@ -411,7 +428,11 @@ object PublishMetadataHook {
                     else ensureForOwner(winner.key, target, config, data.seconds, data.region, videoAid = data.aid)
                     state.placement = java.lang.ref.WeakReference(target); state.rendered = data.generation
                 }
-                PublishMetadataRow.resolveNativeTime(slot)?.let { bindNative(winner.key, it, data.aid) }
+                PublishMetadataRow.resolveNativeTime(slot)?.let {
+                    if (videoNativeTimes[data.aid]?.get() !== it || nativeTimes[it]?.controller?.get() == null)
+                        bindNative(winner.key, it, data.aid)
+                    else ownerNativeTimes[winner.key] = java.lang.ref.WeakReference(it)
+                }
                 refreshNative(data.aid)
             } finally { state.busy = false }
         }
@@ -427,7 +448,8 @@ object PublishMetadataHook {
             val state = ownerSlots.remove(owner)?.get() ?: return
             state.owners.remove(owner)
             if (state.owners.isEmpty()) { closeSlot(state); state.view.get()?.let { slots.remove(it) } }
-            else renderSlot(state)
+            // Re-elect from surviving weak bindings immediately, including another slot.
+            slots.values.toList().forEach(::renderSlot)
         }
         runtimeCleanup = {
             slots.values.toList().forEach(::closeSlot); slots.clear(); ownerSlots.clear()
@@ -436,15 +458,33 @@ object PublishMetadataHook {
             synchronized(issueLock) { issued.clear() }
         }
         fun observeSlot(owner: Any, root: View?): Boolean {
-            val slot = PublishMetadataRow.runtimeSlot(root) ?: ownerSlots[owner]?.get()?.view?.get() ?: return false
             val ticket = bindingGenerations[owner] ?: return true
             val aid = videoIds[owner] ?: return true
+            val previous = ownerSlots[owner]?.get()
+            val binding = previous?.owners?.get(owner)
+            val slot = PublishMetadataRow.runtimeSlot(root) ?: previous?.takeIf {
+                !it.closed && binding != null && binding.aid == aid && root != null && binding.root.get() === root
+            }?.view?.get()
+            if (slot == null) {
+                // A pending/rejected new video root must leave partners on the old aid
+                // intact, but this owner's stale binding must no longer compete for it.
+                if (binding != null && binding.aid != aid) {
+                    forgetSlotOwner(owner)
+                    releaseOwner(owner)
+                }
+                return false
+            }
             var state = slots[slot]
             if (state == null || state.closed) {
                 state = SlotState(slot)
                 val owned = state
                 owned.draw = android.view.ViewTreeObserver.OnPreDrawListener { renderSlot(owned); true }
-                owned.layout = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> renderSlot(owned) }
+                // View.layout clears its layout-request flag after these callbacks.
+                // Mutating children here can strand a new host at 0x0. Let preDraw
+                // migrate after layout, so its requestLayout survives to the next pass.
+                owned.layout = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                    owned.view.get()?.invalidate()
+                }
                 fun attachObserver() {
                     owned.observer.get()?.takeIf { it.isAlive }?.removeOnPreDrawListener(owned.draw)
                     owned.observer = java.lang.ref.WeakReference(owned.view.get()?.viewTreeObserver)
@@ -468,7 +508,7 @@ object PublishMetadataHook {
             }
             ownerSlots[owner]?.get()?.takeIf { it !== state }?.let { forgetSlotOwner(owner) }
             ownerSlots[owner] = java.lang.ref.WeakReference(state)
-            state.owners[owner] = SlotBinding(aid, ticket, times[owner], regions[owner], captions[owner] == true)
+            state.owners[owner] = SlotBinding(aid, ticket, times[owner], regions[owner], captions[owner] == true, root)
             renderSlot(state)
             return true
         }

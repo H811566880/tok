@@ -1512,6 +1512,125 @@ class PublishMetadataRuntimeTest {
         assertTrue(metadataRows(screen).isEmpty()); nativeTimeUnchanged(screen, false)
     }
 
+    @Test fun newAidWithPendingOrRejectedRootPreservesOldSlotPartnerAndRetriesActualRoot() {
+        for (rejected in listOf(false, true)) for (partnerPresent in listOf(true, false)) {
+            val old = Screen("native old pending", View.VISIBLE); val oldSlots = RuntimeSlots(old)
+            val next = Screen("native next pending", View.VISIBLE); val nextSlots = RuntimeSlots(next)
+            val owner = oldSlots.owner("desc") as Desc
+            val partner = oldSlots.owner("author")
+            val suffix = "$rejected-$partnerPresent"
+            bindRuntimeModel(owner, model(aid = "pending-A-$suffix"))
+            if (partnerPresent) bindRuntimeModel(partner, model(aid = "pending-A-$suffix"))
+            visibleTimes(old, firstText)
+            val original = metadataRows(old).single()
+            // bo remains the old wrapper; a foreign getter must be rejected, not
+            // silently replaced by ownerSlots. A null getter is equally pending.
+            owner.content = if (rejected) next.caption else null
+            bindRuntimeModel(owner, model(aid = "pending-B-$suffix", time = second, region = "ua"), method = "Rr")
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400))
+            frame()
+            assertEquals(0, occurrences(old.root, secondText))
+            assertEquals(0, occurrences(old.root, "🇺🇦 Ukraine"))
+            assertTrue(metadataRows(next).isEmpty()); nativeTimeUnchanged(next, false)
+            assertFalse(PublishMetadataHook.hasVisibleTime("pending-B-$suffix"))
+            if (partnerPresent) {
+                assertSame(original, metadataRows(old).single()); visibleTimes(old, firstText)
+            } else {
+                assertTrue(metadataRows(old).isEmpty()); nativeTimeUnchanged(old, false)
+                assertNull(original.parent); assertNull(original.tag)
+            }
+            // Publish the actual B root without another model/view callback.
+            owner.root = nextSlots.descWrapper; owner.content = next.caption
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400))
+            visibleTimes(next, secondText)
+            assertEquals(second to "ua", (metadataRows(next).single().tag as PublishMetadataRow).snapshot())
+            assertEquals(1, occurrences(next.root, "🇺🇦 Ukraine"))
+            assertEquals(0, occurrences(next.root, firstText))
+            if (partnerPresent) {
+                assertSame(original, metadataRows(old).single()); visibleTimes(old, firstText)
+                bindRuntimeModel(partner, null)
+            }
+            bindRuntimeModel(owner, null); frame()
+            assertTrue(metadataRows(old).isEmpty()); assertTrue(metadataRows(next).isEmpty())
+        }
+    }
+
+    @Test fun sameAidRuntimeSlotsElectLatestTrueBindWithoutDrawReclaimAndReleaseToSurvivor() {
+        for (reverse in listOf(false, true)) for (destroy in listOf(false, true)) {
+            val one = Screen("native arbitration one", View.VISIBLE); val oneSlots = RuntimeSlots(one)
+            val two = Screen("native arbitration two", View.VISIBLE); val twoSlots = RuntimeSlots(two)
+            val oneOwner = oneSlots.owner("desc"); val twoOwner = twoSlots.owner("desc")
+            val loser = if (reverse) two else one; val winner = if (reverse) one else two
+            val loserOwner = if (reverse) twoOwner else oneOwner
+            val winnerOwner = if (reverse) oneOwner else twoOwner
+            val aid = "arbitration-$reverse-$destroy"
+            bindRuntimeModel(loserOwner, model(aid = aid, region = "jp"))
+            visibleTimes(loser, firstText)
+            val retired = metadataRows(loser).single()
+            bindRuntimeModel(winnerOwner, model(aid = aid, time = second, region = "ua"), method = "Rr")
+            visibleTimes(winner, secondText)
+            val generated = metadataRows(winner).single()
+            val nativeEntries = field(PublishMetadataHook::class.java, "nativeTimes").get(null) as Map<*, *>
+            val nativeEntry = nativeEntries[winner.nativeTime]
+            assertNotNull(nativeEntry)
+            assertNull(retired.parent); assertNull(retired.tag)
+            repeat(8) {
+                frame()
+                assertSame(generated, metadataRows(winner).single())
+                assertEquals(second to "ua", (generated.tag as PublishMetadataRow).snapshot())
+                assertTrue(metadataRows(loser).isEmpty()); nativeTimeUnchanged(loser, false)
+                assertEquals(0, occurrences(loser.root, secondText))
+                assertSame("no native controller flip on draw", nativeEntry, nativeEntries[winner.nativeTime])
+                assertNull(nativeEntries[loser.nativeTime])
+                assertTrue(completeReplacement(winner)); nativeTimeUnchanged(winner, true)
+                assertFalse("settled row must not request another layout", generated.isLayoutRequested)
+                activity.window.decorView.viewTreeObserver.dispatchOnPreDraw()
+                assertFalse("preDraw must not rebuild/request layout", generated.isLayoutRequested)
+            }
+            // Migration must request a real later layout, even while the older
+            // same-aid slot keeps receiving layout/preDraw callbacks.
+            val winnerSlots = if (reverse) oneSlots else twoSlots
+            winnerSlots.descWrapper.visibility = View.GONE
+            visibleTimes(winner, secondText)
+            val fallback = winnerSlots.fallback()
+            val migrated = metadataRows(winner).single()
+            assertTrue(migrated.width > 0 && migrated.height > 0)
+            assertFalse(migrated.isLayoutRequested)
+            assertTrue(metadataRows(loser).isEmpty()); nativeTimeUnchanged(loser, false)
+            winnerSlots.descWrapper.visibility = View.VISIBLE
+            visibleTimes(winner, secondText)
+            assertNull(fallback.parent)
+            val restored = metadataRows(winner).single()
+            winner.caption.alpha = 0f
+            activity.window.decorView.viewTreeObserver.dispatchOnPreDraw()
+            assertFalse(completeReplacement(winner)); nativeTimeUnchanged(winner, false)
+            assertTrue(metadataRows(loser).isEmpty()); nativeTimeUnchanged(loser, false)
+            winner.caption.alpha = 1f; visibleTimes(winner, secondText)
+            if (destroy) invoke(winnerOwner, "onDestroyView") else bindRuntimeModel(winnerOwner, null)
+            visibleTimes(loser, firstText)
+            val surviving = metadataRows(loser).single()
+            assertNull(generated.parent); assertNull(generated.tag)
+            assertNull(restored.parent); assertNull(restored.tag)
+            repeat(4) {
+                frame(); assertSame(surviving, metadataRows(loser).single())
+                assertTrue(metadataRows(winner).isEmpty()); nativeTimeUnchanged(winner, false)
+                assertEquals(first to "jp", (surviving.tag as PublishMetadataRow).snapshot())
+                assertEquals(1, occurrences(loser.root, firstText))
+                assertEquals(1, occurrences(loser.root, "🇯🇵 Japan"))
+            }
+            // A new aid invalidates the old local generation; view callbacks and
+            // disposal cannot let either old same-aid contender reclaim it.
+            bindRuntimeModel(loserOwner, model(aid = "reused-$aid", time = second, region = "us"))
+            invoke(winnerOwner, "onViewCreated", if (reverse) oneSlots.descWrapper else twoSlots.descWrapper)
+            visibleTimes(loser, secondText); assertTrue(metadataRows(winner).isEmpty())
+            assertFalse(PublishMetadataHook.hasVisibleTime(aid))
+            PublishMetadataHook.disposeRows(); frame()
+            configure(false); configure(true); frame()
+            assertTrue(metadataRows(one).isEmpty()); assertTrue(metadataRows(two).isEmpty())
+            nativeTimeUnchanged(one, false); nativeTimeUnchanged(two, false)
+        }
+    }
+
     @After fun tearDown() {
         resetRuntime()
         field(HostSymbols::class.java, "resolved").set(null, originalSymbols)
