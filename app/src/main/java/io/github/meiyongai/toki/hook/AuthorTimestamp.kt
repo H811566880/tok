@@ -29,5 +29,20 @@ internal class AuthorTimestamp(private val label: TextView) : AutoCloseable {
     init { label.addTextChangedListener(watcher) }
     fun bind(value: Long?) { seconds = value; render() }
     fun configure(value: ConfigSnapshot?) { config = value; render() }
+    private fun render() {
+        if (closed) return
+        val c = config
+        val time = if (c?.boolean("publish_metadata_enabled") == true) PublishMetadataRow.format(seconds) else null
+        val output = SpannableStringBuilder(host)
+        if (time != null && c != null) {
+            val start = output.length
+            output.append(" · ").append(time)
+            output.setSpan(Suffix(), start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            output.setSpan(RelativeSizeSpan(0.8f), start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            style(output, start, c)
+        }
+        writing = true
+        try { rendered = output.toString(); label.text = output } finally { writing = false }
+    }
     // INLINE_CONTROLLER_BODY
 }
