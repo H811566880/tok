@@ -34,6 +34,27 @@ object PublishMetadataHook {
     }
     internal fun releaseInline(aid: String) { videoAuthors[aid]?.get()?.let(::removeInline) }
 
+    internal fun ensureInlineAuthor(label: android.widget.TextView, aid: String, config: ConfigSnapshot?, seconds: Long?): AuthorTimestamp {
+        check(Looper.myLooper() == Looper.getMainLooper())
+        videoContainer(aid)?.let(::disposeContainer)
+        videoAuthors[aid]?.get()?.takeIf { it !== label }?.let(::removeInline)
+        val entry = inlineAuthors[label]
+        if (entry != null && entry.aid != aid) removeInline(label)
+        var controller = inlineAuthors[label]?.controller?.get()
+        if (controller == null) {
+            controller = AuthorTimestamp(label)
+            val detach = object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) = Unit
+                override fun onViewDetachedFromWindow(v: View) { removeInline(label) }
+            }
+            inlineAuthors[label] = InlineEntry(java.lang.ref.WeakReference(controller), detach, aid)
+            label.addOnAttachStateChangeListener(detach)
+        }
+        videoAuthors[aid] = java.lang.ref.WeakReference(label)
+        controller.bind(seconds); controller.configure(config)
+        return controller
+    }
+
     private fun videoContainer(aid: String): LinearLayout? {
         val container = videoContainers[aid]?.get()
         val entry = container?.let { containerRows[it] }
