@@ -8,11 +8,12 @@ import android.view.View
 import android.widget.TextView
 import io.github.meiyongai.toki.provider.ConfigSnapshot
 
-/** Owns only a marked timestamp suffix; never rewrites the host nickname or its spans. */
+/** Owns only a marked time/region suffix; never rewrites the host nickname or its spans. */
 internal class AuthorTimestamp(private val label: TextView, observeAttachment: Boolean = false) : AutoCloseable {
     private class Suffix { val styles = mutableListOf<Any>() }
     private var host: CharSequence = clean(label.text)
     private var seconds: Long? = null
+    private var creatorRegion: String? = null
     private var config: ConfigSnapshot? = null
     private var writing = false
     private var closed = false
@@ -53,8 +54,16 @@ internal class AuthorTimestamp(private val label: TextView, observeAttachment: B
         label.addTextChangedListener(watcher)
         render()
     }
-    fun bind(value: Long?) { seconds = value; render() }
+    fun bind(value: Long?, authorRegion: String? = null) {
+        seconds = value
+        creatorRegion = authorRegion?.trim()?.takeIf { PublishMetadataRow.formatRegion(it, null) != null }
+        render()
+    }
     fun configure(value: ConfigSnapshot?) { config = value; render() }
+    internal fun hasVisibleTime(): Boolean =
+        !closed && !suspended && label.isAttachedToWindow && label.isShown &&
+            config?.boolean("publish_metadata_enabled") == true && PublishMetadataRow.format(seconds) != null &&
+            (label.text as? Spanned)?.let { it.getSpans(0, it.length, Suffix::class.java).isNotEmpty() } == true
     private fun render() {
         if (closed || suspended) return
         val c = config
@@ -63,6 +72,8 @@ internal class AuthorTimestamp(private val label: TextView, observeAttachment: B
         if (time != null && c != null) {
             val start = output.length
             output.append(" · ").append(time)
+            creatorRegion?.let { PublishMetadataRow.formatRegion(it, c.string("publish_metadata_locale", "system")) }
+                ?.let { output.append("  ·  ").append(it) }
             if (host is Spanned) {
                 val base = host as Spanned
                 for (span in base.getSpans(0, base.length, Any::class.java))
@@ -100,7 +111,7 @@ internal class AuthorTimestamp(private val label: TextView, observeAttachment: B
         // The host can rename or restyle while our watcher is suspended.
         host = clean(label.text)
         label.text = host
-        seconds = null; config = null
+        seconds = null; creatorRegion = null; config = null
     }
     private fun clean(value: CharSequence): CharSequence {
         val result = SpannableStringBuilder(value)
