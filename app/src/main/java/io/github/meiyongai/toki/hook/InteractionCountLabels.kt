@@ -40,7 +40,7 @@ internal object InteractionCountLabels {
     internal fun format(count: Long): String = count.coerceAtLeast(0).toString()
     /** Accept any icon/view anchor; only a verified native TextView receives count text. */
     internal fun render(owner: Any, view: View?, count: Long?, enabled: Boolean) =
-        renderLive(owner, view, { count }, enabled)
+        renderLive(owner, view as? TextView, { count }, enabled)
 
     internal fun renderLive(owner: Any, text: TextView?, count: () -> Long?, enabled: Boolean) {
         val old = labels[owner]
