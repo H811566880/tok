@@ -220,6 +220,170 @@ class PublishMetadataRuntimeTest {
         failure?.let { throw it }
     }
 
+    private fun runtimeOwner(screen: Screen, kind: String): Any = when (kind) {
+        "desc" -> screen.descOwner()
+        "author" -> screen.authorOwner().also { invoke(it, "onViewCreated", screen.root) }
+        "cell" -> Cell().also { it.root = screen.root }
+        else -> error(kind)
+    }
+    private fun bindRuntimeModel(owner: Any, value: Params?, method: String = "U1", duringProceed: (() -> Unit)? = null) {
+        invoke(owner, if (owner is Cell) "fixtureBind" else method,
+            if (owner is Cell) value?.aweme else value, duringProceed = duringProceed)
+    }
+    private fun clearedMetadata(screen: Screen, name: String = "[🇯🇵JP] creator", caption: String = "native caption") {
+        assertEquals("only the native caption child may remain", 1, screen.caption.childCount)
+        assertSame(screen.text, screen.caption.getChildAt(0))
+        assertEquals(caption, screen.text.text.toString())
+        assertEquals(name, screen.author.text.toString())
+        assertEquals(1f, screen.text.alpha, 0f)
+        assertEquals("no generated author container", 2, screen.root.childCount)
+    }
+
+    @Test fun explicitNullModelsClearOnlyOwnedPlacementAndAllowValidModelReuse() {
+        for (kind in listOf("desc", "author", "cell")) {
+            val emptyModels = if (kind == "cell") listOf<Params?>(null) else listOf(null, Params(null))
+            for ((index, empty) in emptyModels.withIndex()) for (captioned in listOf(false, true)) {
+                val screen = Screen(); val owner = runtimeOwner(screen, kind)
+                val aid = "null-$kind-$index-$captioned"
+                val native = "native caption 2001-02-03 04:05"
+                val name = "[🇯🇵JP] creator 2001-02-03 04:05"
+                val nameSpan = StyleSpan(android.graphics.Typeface.BOLD)
+                val captionSpan = StyleSpan(android.graphics.Typeface.ITALIC)
+                screen.author.text = SpannableString(name).apply {
+                    setSpan(nameSpan, 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                screen.text.text = SpannableString(native).apply {
+                    setSpan(captionSpan, 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                screen.text.setTextColor(Color.MAGENTA)
+                val tag = Any(); screen.text.tag = tag
+                var clicks = 0; screen.text.setOnClickListener { clicks++ }
+                bindRuntimeModel(owner, model(aid = aid, desc = if (captioned) native else " \n\t"))
+                val generated = if (captioned) row(screen) else null
+                if (!captioned) inline(screen.author, name = name)
+                visibleTimes(screen, firstText)
+
+                // Distinguish explicit U1(null)/U1(Params(null)) from an unbound view callback.
+                bindRuntimeModel(owner, empty)
+                clearedMetadata(screen, name, native)
+                generated?.let { assertNull(it.parent); assertNull(it.tag) }
+                assertSame(tag, screen.text.tag)
+                assertEquals(Color.MAGENTA, screen.text.currentTextColor)
+                assertTrue(screen.text.performClick()); assertEquals(1, clicks)
+                val actualName = screen.author.text as Spanned
+                assertEquals(0, actualName.getSpanStart(nameSpan))
+                assertEquals(name.length, actualName.getSpanEnd(nameSpan))
+                val actualCaption = screen.text.text as Spanned
+                assertEquals(0, actualCaption.getSpanStart(captionSpan))
+                assertEquals(native.length, actualCaption.getSpanEnd(captionSpan))
+                if (owner !is Cell) invoke(owner, "onViewCreated", screen.root)
+                shadowOf(Looper.getMainLooper()).idle()
+                clearedMetadata(screen, name, native)
+
+                // Reuse the same aid and view, switching placement through the real Rr hook.
+                bindRuntimeModel(owner, model(aid = aid, desc = if (captioned) "" else native,
+                    time = second, region = "ua"), method = "Rr")
+                if (captioned) {
+                    inline(screen.author, secondText, name)
+                    assertEquals(1, screen.caption.childCount)
+                } else {
+                    assertEquals(name, screen.author.text.toString())
+                    val restored = row(screen)
+                    assertEquals(second to "ua", (restored.tag as PublishMetadataRow).snapshot())
+                    assertEquals(0.38f, restored.alpha, 0f)
+                    assertEquals(Color.parseColor("#448AFF"), (restored.getChildAt(0) as TextView).currentTextColor)
+                }
+                assertEquals(native, screen.text.text.toString())
+                visibleTimes(screen, secondText)
+            }
+        }
+    }
+
+    @Test fun nullModelsPreserveUnboundViewsAndBoundPartnersUntilLastSharedOwnerClears() {
+        for (captioned in listOf(false, true)) {
+            val screen = Screen(); val desc = screen.descOwner()
+            val cell = Cell().also { it.root = screen.root }
+            val item = model(aid = "shared-$captioned", desc = if (captioned) "caption" else "")
+            bindRuntimeModel(cell, item)
+            val generated = if (captioned) row(screen) else null
+            invoke(desc, "onViewCreated", screen.root)
+            bindRuntimeModel(desc, null) // This owner has never had a verified model.
+            visibleTimes(screen, firstText)
+            generated?.let { assertSame(it, row(screen)) }
+            bindRuntimeModel(desc, item)
+            bindRuntimeModel(desc, Params(null)) // The bound cell still owns this exact placement.
+            visibleTimes(screen, firstText)
+            generated?.let { assertSame(it, row(screen)); assertEquals(first to "jp", (it.tag as PublishMetadataRow).snapshot()) }
+            if (!captioned) inline(screen.author)
+            bindRuntimeModel(cell, null)
+            clearedMetadata(screen)
+            invoke(desc, "onViewCreated", screen.root)
+            clearedMetadata(screen)
+        }
+    }
+
+    @Test fun queuedAndNestedNullCallbacksCannotResurrectOrEraseNewerBindings() {
+        for (kind in listOf("desc", "author", "cell")) for (captioned in listOf(false, true)) {
+            val screen = Screen(); val owner = runtimeOwner(screen, kind)
+            val aid = "queued-$kind-$captioned"
+            val item = model(aid = aid, desc = if (captioned) "caption" else "")
+            bindRuntimeModel(owner, item)
+            worker { bindRuntimeModel(owner, model(aid = aid, desc = item.aweme!!.desc, time = second)) }
+            bindRuntimeModel(owner, null)
+            shadowOf(Looper.getMainLooper()).idle()
+            clearedMetadata(screen) // Older valid post must not undo an explicit clear.
+
+            bindRuntimeModel(owner, item)
+            worker { bindRuntimeModel(owner, null) }
+            bindRuntimeModel(owner, model(aid = "new-$aid", desc = item.aweme!!.desc, time = second))
+            shadowOf(Looper.getMainLooper()).idle()
+            if (captioned) assertEquals(second to "jp", (row(screen).tag as PublishMetadataRow).snapshot())
+            else inline(screen.author, secondText)
+            visibleTimes(screen, secondText) // Older null post must not erase a newer video.
+
+            bindRuntimeModel(owner, null, duringProceed = {
+                bindRuntimeModel(owner, model(aid = "nested-$aid", desc = item.aweme!!.desc, time = second))
+            })
+            visibleTimes(screen, secondText)
+            bindRuntimeModel(owner, item, duringProceed = { bindRuntimeModel(owner, null) })
+            clearedMetadata(screen) // An outer valid completion cannot undo a nested clear.
+        }
+        for (kind in listOf("desc", "author")) {
+            val owner: Any = if (kind == "desc") Desc() else Author()
+            bindRuntimeModel(owner, model(aid = "late-$kind", desc = if (kind == "desc") "caption" else ""))
+            bindRuntimeModel(owner, Params(null)) // Cancel the pending bounded view retry.
+            val screen = Screen()
+            invoke(owner, "onViewCreated", screen.root)
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(8200))
+            clearedMetadata(screen)
+            bindRuntimeModel(owner, model(aid = "late-$kind", desc = if (kind == "desc") "caption" else "", time = second))
+            visibleTimes(screen, secondText)
+        }
+    }
+
+    @Test fun nullFromOldOwnerCannotClearPartnerReusedViewOrAdjacentVideo() {
+        for (kind in listOf("desc", "author", "cell")) for (captioned in listOf(false, true)) {
+            val screen = Screen(); val adjacent = Screen()
+            val old = runtimeOwner(screen, kind); val newer = runtimeOwner(screen, kind)
+            val other = runtimeOwner(adjacent, kind)
+            val suffix = "$kind-$captioned"
+            val desc = if (captioned) "caption" else ""
+            bindRuntimeModel(old, model(aid = "old-$suffix", desc = desc))
+            worker { bindRuntimeModel(old, null) }
+            bindRuntimeModel(newer, model(aid = "new-$suffix", desc = desc, time = second, region = "ua"))
+            bindRuntimeModel(other, model(aid = "adjacent-$suffix", desc = desc))
+            val generated = if (captioned) row(screen) else null
+            shadowOf(Looper.getMainLooper()).idle()
+            bindRuntimeModel(old, Params(null)) // Repeated null after the old owner's state is gone.
+            generated?.let { assertSame(it, row(screen)); assertEquals(second to "ua", (it.tag as PublishMetadataRow).snapshot()) }
+            if (!captioned) inline(screen.author, secondText)
+            visibleTimes(screen, secondText); visibleTimes(adjacent, firstText)
+            bindRuntimeModel(newer, null)
+            clearedMetadata(screen)
+            visibleTimes(adjacent, firstText)
+        }
+    }
+
     @Test fun authorU1BeforeViewAndRepeatedRrAppendOneSuffixToNativeField() {
         val screen = Screen()
         val owner = Author()
