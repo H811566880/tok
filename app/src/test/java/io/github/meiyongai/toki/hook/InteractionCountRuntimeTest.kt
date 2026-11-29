@@ -28,11 +28,11 @@ import org.robolectric.annotation.LooperMode
 @LooperMode(LooperMode.Mode.PAUSED)
 class InteractionCountRuntimeTest {
     private val hooks = mutableMapOf<Method, XposedInterface.Hooker>()
-    class Stats(var value: Long) {
-        fun getDiggCount() = value
-        fun getCommentCount() = value
-        fun getCollectCount() = value
-        fun getShareCount() = value
+    class Stats(var likes: Long, var comments: Long, var favorites: Long, var shares: Long) {
+        fun getDiggCount() = likes
+        fun getCommentCount() = comments
+        fun getCollectCount() = favorites
+        fun getShareCount() = shares
     }
     class Aweme(val statistics: Stats)
     class Params(val aweme: Aweme)
@@ -130,25 +130,41 @@ class InteractionCountRuntimeTest {
             assertTrue(type.name, hooks.containsKey(type.getDeclaredMethod("U1", Any::class.java)))
             assertTrue(type.name, hooks.containsKey(type.getDeclaredMethod("onViewCreated", View::class.java)))
         }
+        val expected = listOf("154321", "2789", "45678", "13321")
+        val changed = listOf("154329", "2792", "45689", "13327")
+        val rebound = listOf("9876543210", "4567", "89123", "105432")
         for ((index, owner) in listOf(Like(), Comment(), Favorite(), Share()).withIndex()) {
-            val stats = Stats(154321L + index)
+            // Every model has four different counts: the wrong getter must fail visibly.
+            val stats = Stats(154321L, 2789L, 45678L, 13321L)
             val params = Params(Aweme(stats))
             invoke(owner, "U1", params) // Bind arrives before native text field is initialized.
             val text = TextView(RuntimeEnvironment.getApplication()).apply { this.text = "15.4万" }
             invoke(owner, "onViewCreated", text)
-            assertEquals(stats.value.toString(), text.text.toString())
-            stats.value++
+            assertEquals(expected[index], text.text.toString())
+            // Updating only unrelated counters must not change this control's raw value.
+            if (index != 0) stats.likes = 999991L
+            if (index != 1) stats.comments = 88882L
+            if (index != 2) stats.favorites = 77773L
+            if (index != 3) stats.shares = 66664L
+            text.text = "20.0万"
+            assertEquals(expected[index], text.text.toString())
+            when (index) {
+                0 -> stats.likes = 154329L
+                1 -> stats.comments = 2792L
+                2 -> stats.favorites = 45689L
+                3 -> stats.shares = 13327L
+            }
             text.text = "15.5万" // Late state observer must not win over the exact count.
-            assertEquals(stats.value.toString(), text.text.toString())
+            assertEquals(changed[index], text.text.toString())
             prefs.edit().putLong(ConfigStore.REVISION,index * 3L + 2).putBoolean("interaction_counts_enabled",false).commit()
             shadowOf(Looper.getMainLooper()).idle()
             assertEquals("15.5万", text.text.toString())
             text.text = "15.6万"
             prefs.edit().putLong(ConfigStore.REVISION,index * 3L + 3).putBoolean("interaction_counts_enabled",true).commit()
             shadowOf(Looper.getMainLooper()).idle()
-            assertEquals(stats.value.toString(), text.text.toString())
-            invoke(owner, "U1", Params(Aweme(Stats(13321L + index))))
-            assertEquals((13321L + index).toString(), text.text.toString())
+            assertEquals(changed[index], text.text.toString())
+            invoke(owner, "U1", Params(Aweme(Stats(9876543210L, 4567L, 89123L, 105432L))))
+            assertEquals(rebound[index], text.text.toString())
             InteractionCountLabels.clear()
             assertEquals("15.4万", text.text.toString())
         }
