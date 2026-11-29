@@ -33,7 +33,7 @@ object LayoutCleanupHook {
         if (Looper.myLooper() == Looper.getMainLooper()) action() else main.post(action)
     }
 
-    /** Main-thread bridge. false releases ONLY this generated row's LEFT ownership. */
+    /** Main-thread bridge. false releases only this row's shared metadata opacity claim. */
     fun bindMetadataOpacity(view: View, enabled: Boolean = true) {
         check(Looper.myLooper() == Looper.getMainLooper()) { "Metadata opacity requires the main thread" }
         metadataOpacity.bind(view, enabled)

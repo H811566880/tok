@@ -12,6 +12,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -28,9 +30,16 @@ internal fun PublishMetadataCard() {
     var enabled by remember { mutableStateOf(ConfigClient.getBoolean(context, "publish_metadata_enabled")) }
     var time by remember { mutableStateOf(ConfigClient.getString(context, "publish_time_color", "#80DEEA")!!) }
     var rainbow by remember { mutableStateOf(ConfigClient.getBoolean(context, "publish_metadata_rainbow")) }
+    var opacity by remember { mutableFloatStateOf(LayoutOpacityRegion.LEFT.percent(ConfigClient.snapshot()).toFloat()) }
     var previewOpacity by remember { mutableFloatStateOf(LayoutOpacityRegion.LEFT.factor(ConfigClient.snapshot())) }
     DisposableEffect(context) {
-        val subscription = ConfigClient.addStateListener { previewOpacity = LayoutOpacityRegion.LEFT.factor(it) }
+        val subscription = ConfigClient.addStateListener { snapshot ->
+            enabled = snapshot?.boolean("publish_metadata_enabled") == true
+            time = snapshot?.string("publish_time_color", "#80DEEA") ?: "#80DEEA"
+            rainbow = snapshot?.boolean("publish_metadata_rainbow") == true
+            opacity = LayoutOpacityRegion.LEFT.percent(snapshot).toFloat()
+            previewOpacity = LayoutOpacityRegion.LEFT.factor(snapshot)
+        }
         onDispose { subscription.close() }
     }
     var choosing by remember { mutableStateOf(false) }
@@ -40,11 +49,21 @@ internal fun PublishMetadataCard() {
             CompactPreferenceSwitch(title = if (zh) "显示发布信息" else "Publication metadata", checked = enabled,
                 onCheckedChange = { enabled = it; ConfigClient.putBoolean(context, "publish_metadata_enabled", it) })
             if (enabled) {
-                Text(if (zh) "首次开启需重启宿主。时间与地区合并显示，颜色可选炫彩字。透明度随左侧文案，前往“视频页面”统一设置。" else "Restart the host after first enabling. Timestamp and region share one style. Their opacity follows the left-side text; configure it in Video page.")
+                Text(if (zh) "首次开启需重启宿主。时间与地区合并显示，颜色可选炫彩字；下方透明度仅调整文案、时间与地区，不影响右侧控件。" else "Restart the host after first enabling. Timestamp and region share one style. The slider below adjusts description, timestamp and region only, not right-side controls.")
                 SwatchChoice(if (zh) "时间与地区颜色" else "Timestamp and region color", time) { choose() }
                 CompactPreferenceSwitch(title = if (zh) "炫彩字" else "Rainbow text", checked = rainbow, onCheckedChange = { rainbow = it; ConfigClient.putBoolean(context, "publish_metadata_rainbow", it) })
+                Text(if (zh) "时间、地区与文案共用透明度：${opacity.roundToInt()}%" else "Timestamp, region and description opacity: ${opacity.roundToInt()}%")
+                Slider(modifier = Modifier.testTag("opacity:publish_metadata_opacity"), value = opacity,
+                    onValueChange = {
+                        opacity = it
+                        previewOpacity = it / 100f * LayoutOpacityRegion.globalPercent(ConfigClient.snapshot()) / 100f
+                    }, valueRange = 0f..100f,
+                    onValueChangeFinished = { ConfigClient.putString(context, "publish_metadata_opacity", opacity.roundToInt().toString()) })
+                Text(if (zh) "仅作用于文案、时间与地区，不影响昵称、点赞、评论、收藏、分享等控件；视频页面总透明度仍生效。颜色仅影响时间与地区。" else "Affects description, timestamp and region only, not nickname, likes, comments, favorites or share. Video page global opacity still applies. Color affects only timestamp and region.")
                 Text(if (zh) "预览（示例时间）" else "Preview (example time)")
-                Column(Modifier.alpha(previewOpacity)) {
+                Column(Modifier.testTag("publish-metadata-preview").semantics {
+                    contentDescription = "Preview opacity: ${(previewOpacity * 100).roundToInt()}%"
+                }.alpha(previewOpacity)) {
                     Text("2026-11-28 12:30  ·  " + if (zh) "🇵🇭 菲律宾" else "🇵🇭 Philippines", color = Color(android.graphics.Color.parseColor(time)))
                 }
             }

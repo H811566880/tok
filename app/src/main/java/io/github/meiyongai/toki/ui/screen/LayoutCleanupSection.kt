@@ -55,7 +55,6 @@ internal fun LayoutCleanupSection() {
                 androidx.compose.runtime.key(group) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
                         LayoutOpacityControl(selected)
-                        if (selected == LayoutGroup.SIDE) LayoutRegionOpacityControls()
                         for (element in LayoutElement.entries.filter { it.group == selected }) {
                             CompactPreferenceSwitch(
                                 title = strings.getString(element.title),

@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -16,7 +17,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import io.github.meiyongai.toki.R
 import io.github.meiyongai.toki.model.LayoutGroup
-import io.github.meiyongai.toki.model.LayoutOpacityRegion
 import io.github.meiyongai.toki.provider.ConfigClient
 import kotlin.math.roundToInt
 
@@ -34,20 +34,6 @@ internal fun LayoutOpacityControl(group: LayoutGroup) {
     }
 }
 
-/** Shared controls are the actual four sliders rendered in the existing video dialog. */
-@Composable
-internal fun LayoutRegionOpacityControls() {
-    LayoutOpacityRegion.entries.forEach { LayoutOpacityControl(it) }
-}
-
-@Composable
-internal fun LayoutOpacityControl(region: LayoutOpacityRegion) {
-    LayoutOpacitySlider(region.opacityKey, region.opacityEnabledKey,
-        "${stringResource(region.title)} · ${stringResource(R.string.layout_opacity)}") {
-        context, percent -> ConfigClient.putLayoutOpacity(context, region, percent)
-    }
-}
-
 @Composable
 private fun LayoutOpacitySlider(valueKey: String, enabledKey: String, title: String,
     save: (android.content.Context, Int) -> Unit) {
@@ -57,6 +43,13 @@ private fun LayoutOpacitySlider(valueKey: String, enabledKey: String, title: Str
         ConfigClient.init(context)
         mutableFloatStateOf(if (ConfigClient.getBoolean(enabledKey))
             checkNotNull(ConfigClient.getString(valueKey, "100")).toFloat() else 100f)
+    }
+    DisposableEffect(context, valueKey, enabledKey) {
+        val subscription = ConfigClient.addStateListener { snapshot ->
+            percent = if (snapshot?.boolean(enabledKey) == true)
+                checkNotNull(snapshot.string(valueKey, "100")).toFloat() else 100f
+        }
+        onDispose { subscription.close() }
     }
     Column {
         Text("$title · ${percent.roundToInt()}%", style = MaterialTheme.typography.labelLarge)
