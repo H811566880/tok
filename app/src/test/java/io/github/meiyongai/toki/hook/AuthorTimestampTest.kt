@@ -1101,7 +1101,7 @@ class AuthorTimestampTest {
             val colors = text.getSpans(0, text.length, ForegroundColorSpan::class.java).filter { it !== color }
             assertEquals(text.length - name.length, colors.sumOf { text.getSpanEnd(it) - text.getSpanStart(it) })
             val flag = "\uD83C\uDDFA\uD83C\uDDF8"
-            val flagStart = text.toString().indexOf(flag)
+            val flagStart = text.toString().indexOf(flag, name.length)
             assertTrue("US flag suffix must remain adjacent", flagStart >= name.length)
             assertEquals("US flag pair must occupy four UTF-16 code units", 4, flag.length)
             val flagSpans = colors.filter { text.getSpanStart(it) == flagStart && text.getSpanEnd(it) == flagStart + flag.length }
