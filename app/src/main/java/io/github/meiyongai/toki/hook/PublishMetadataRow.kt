@@ -109,7 +109,8 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         val single = available > 0 && time.paint.measureText(timeText) <= available
         // Only our own labels wrap. The host nickname and its constraints are never changed.
         if (time.isSingleLine != single) time.isSingleLine = single
-        time.maxLines = if (single) 1 else Int.MAX_VALUE
+        val max = if (single) 1 else Int.MAX_VALUE
+        if (time.maxLines != max) time.maxLines = max
         time.ellipsize = null
         time.text = if (combined) "$timeText  ·  $region" else timeText
         regionText.text = region.orEmpty()
@@ -193,11 +194,13 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         }
         private fun localAncestors(view: View?) = generateSequence(view) { it.parent as? View }.take(5).takeWhile { !boundary(it) }
         private fun contains(ancestor: View, descendant: View) = generateSequence(descendant) { it.parent as? View }.any { it === ancestor }
+        private fun ambiguous(tree: LocalTree) = tree.blocked || tree.native.size > 1 || tree.captions.size > 1 || tree.authors.size > 1 ||
+            tree.titles.count { title -> tree.captions.none { contains(it, title) } } > 1
         /** Exact b5t.xml VERTICAL content root; blank/GONE caption text is not a mount gate. */
         internal fun resolveContainer(view: View?): LinearLayout? {
             for (candidate in localAncestors(view)) {
                 val tree = inspect(candidate)
-                if (tree.blocked || tree.native.size > 1 || tree.captions.size > 1 || tree.authors.size > 1) return null
+                if (ambiguous(tree)) return null
                 tree.captions.singleOrNull()?.let { return it }
             }
             return null
@@ -205,7 +208,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         internal fun resolveNativeTime(view: View?): TextView? {
             for (candidate in localAncestors(view)) {
                 val tree = inspect(candidate)
-                if (tree.blocked || tree.native.size > 1 || tree.captions.size > 1 || tree.authors.size > 1) return null
+                if (ambiguous(tree)) return null
                 tree.native.singleOrNull()?.let { return it }
             }
             return null
@@ -213,7 +216,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         internal fun sharesLocalTree(one: View, other: View): Boolean {
             for (candidate in localAncestors(one)) {
                 val tree = inspect(candidate)
-                if (tree.blocked || tree.native.size > 1 || tree.captions.size > 1 || tree.authors.size > 1) return false
+                if (ambiguous(tree)) return false
                 if (contains(candidate, other)) return true
             }
             return false
@@ -231,15 +234,16 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         internal fun resolveAuthorHost(view: View?): LinearLayout? {
             for (candidate in localAncestors(view)) {
                 val tree = inspect(candidate)
-                if (tree.blocked || tree.native.size > 1 || tree.authors.size > 1 || tree.captions.size > 1 || tree.captions.any(::canHostDescription)) return null
+                if (ambiguous(tree) || tree.captions.any(::canHostDescription)) return null
                 val author = tree.authors.singleOrNull() ?: continue
                 val parent = (author.parent as? LinearLayout)?.takeIf { it.orientation == LinearLayout.VERTICAL && !boundary(it) } ?: return null
                 val local = inspect(parent)
-                if (local.blocked || local.authors.singleOrNull() !== author || local.titles.size != 1 || local.native.size != 1 || local.captions.size > 1 || local.captions.any(::canHostDescription)) return null
+                if (ambiguous(local) || local.authors.singleOrNull() !== author || local.native.size != 1 ||
+                    local.titles.count { contains(author, it) } != 1 || local.captions.any(::canHostDescription)) return null
                 // Respect host hide/clear-screen policy; a sibling fallback must not bypass it.
                 if (generateSequence(author) { it.parent as? View }.any { it.visibility != View.VISIBLE }) return null
                 val block = (author as? ViewGroup)?.findViewById<View>(0x7f0a70ad) as? LinearLayout ?: return null
-                if (block.orientation != LinearLayout.HORIZONTAL || !contains(block, local.titles.single()) || !contains(block, local.native.single())) return null
+                if (block.orientation != LinearLayout.HORIZONTAL || !contains(block, local.titles.single { contains(author, it) }) || !contains(block, local.native.single())) return null
                 val hosts = (0 until parent.childCount).mapNotNull { parent.getChildAt(it) as? LinearLayout }.filter(::isAuthorFallback)
                 if (hosts.size > 1) return null
                 val host = hosts.singleOrNull() ?: LinearLayout(parent.context).apply {

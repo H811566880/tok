@@ -259,11 +259,12 @@ object PublishMetadataHook {
         }
         fun nativeTime(root: View?, owner: Any): android.widget.TextView? {
             val exact = if (authorAssem.isInstance(owner)) runCatching { nativeTimeField.get(owner) as? android.widget.TextView }.getOrNull() else null
-            return exact ?: PublishMetadataRow.resolveNativeTime(root)
+            if (exact != null && root != null && PublishMetadataRow.sharesLocalTree(exact, root)) return exact
+            return PublishMetadataRow.resolveNativeTime(root)
         }
-        fun ownerView(owner: Any, view: View?): View? = view ?: views[owner]?.get() ?: runCatching {
+        fun ownerView(owner: Any, view: View?): View? = view ?: runCatching {
             (if (authorAssem.isInstance(owner)) authorRoot else ownerRoot)?.invoke(owner) as? View
-        }.getOrNull()
+        }.getOrNull() ?: views[owner]?.get()
         fun ensureAuthorRow(owner: Any, view: View?, source: String): Boolean {
             val aid = videoIds[owner]?.takeIf { it.isNotBlank() } ?: return true
             if (captions[owner] != false) return true
