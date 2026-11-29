@@ -22,6 +22,18 @@ object PublishMetadataHook {
     // Aweme.getAid(), never author text, timestamps, or diagnostic IDs. All access is on main.
     private val videoContainers = mutableMapOf<String, java.lang.ref.WeakReference<LinearLayout>>()
 
+    private class InlineEntry(val controller: java.lang.ref.WeakReference<AuthorTimestamp>,
+                              val detach: View.OnAttachStateChangeListener, val aid: String)
+    private val inlineAuthors = WeakHashMap<android.widget.TextView, InlineEntry>()
+    private val videoAuthors = mutableMapOf<String, java.lang.ref.WeakReference<android.widget.TextView>>()
+    private fun removeInline(label: android.widget.TextView) {
+        val entry = inlineAuthors.remove(label) ?: return
+        label.removeOnAttachStateChangeListener(entry.detach)
+        entry.controller.get()?.close()
+        if (videoAuthors[entry.aid]?.get() === label) videoAuthors.remove(entry.aid)
+    }
+    internal fun releaseInline(aid: String) { videoAuthors[aid]?.get()?.let(::removeInline) }
+
     private fun videoContainer(aid: String): LinearLayout? {
         val container = videoContainers[aid]?.get()
         val entry = container?.let { containerRows[it] }
