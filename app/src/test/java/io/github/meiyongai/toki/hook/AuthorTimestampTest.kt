@@ -976,7 +976,7 @@ class AuthorTimestampTest {
         var originalRow: LinearLayout? = null
         // Missing nickname is not missing placement: an exact caption still owns the row.
         val regions = listOf(Triple("en", "JP", "(JP) Japan 🇯🇵"), Triple("en", "US", "(US) United States 🇺🇸"),
-            Triple("zh-CN", "JP", "🇯🇵 日本"), Triple("zh-CN", "US", "🇺🇸 美国"))
+            Triple("zh-CN", "JP", "（JP）日本🇯🇵"), Triple("zh-CN", "US", "（US）美国🇺🇸"))
         for (hasCaption in listOf(false, true)) for ((locale, raw, expected) in regions) {
             assertTrue(PublishMetadataHook.renderPlacement(owner, caption, null, "blank", hasCaption,
                 config(locale = locale), first, raw))
@@ -1014,7 +1014,7 @@ class AuthorTimestampTest {
         val author = controller(label)
         val cases = listOf(Triple("en", "JP", "(JP) Japan 🇯🇵"),
             Triple("en", "us", "(US) United States 🇺🇸"),
-            Triple("zh-CN", "JP", "🇯🇵 日本"), Triple("zh-CN", "us", "🇺🇸 美国"))
+            Triple("zh-CN", "JP", "（JP）日本🇯🇵"), Triple("zh-CN", "us", "（US）美国🇺🇸"))
         for ((locale, raw, expected) in cases) {
             author.configure(config(locale = locale))
             repeat(4) {
@@ -1050,7 +1050,7 @@ class AuthorTimestampTest {
         author.configure(config(locale = "en")); author.bind(first, "us")
         assertInline(label, "creator", region = "(US) United States 🇺🇸")
         author.configure(config(locale = "zh-CN"))
-        assertInline(label, "creator", region = "🇺🇸 美国")
+        assertInline(label, "creator", region = "（US）美国🇺🇸")
         author.configure(config(locale = "en"))
         assertInline(label, "creator", region = "(US) United States 🇺🇸")
     }
@@ -1135,7 +1135,7 @@ class AuthorTimestampTest {
             parent.addView(label)
             assertEquals(name, label.text.toString()); assertNoModuleStyles(label.text)
             bound.configure(config(locale = "zh-CN"))
-            assertInline(label, name, second, "🇺🇸 美国")
+            assertInline(label, name, second, "（US）美国🇺🇸")
             assertSpan(label.text, span, 0, name.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
             parent.removeView(label)
             bound.configure(config(locale = "en"))

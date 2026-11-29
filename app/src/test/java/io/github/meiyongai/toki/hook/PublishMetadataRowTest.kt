@@ -108,7 +108,7 @@ class PublishMetadataRowTest {
         controller.row.layout(0, 0, 600, controller.row.measuredHeight)
         val time = controller.row.getChildAt(0) as android.widget.TextView
         val region = controller.row.getChildAt(1) as android.widget.TextView
-        assertTrue(time.text.toString().contains("乌克兰 (UA) 🇺🇦"))
+        assertTrue(time.text.toString().contains("（UA）乌克兰🇺🇦"))
         assertEquals(View.GONE, region.visibility)
         assertEquals(1, time.lineCount)
         assertEquals("wide row retains one-line time", 1, time.maxLines)
@@ -130,7 +130,7 @@ class PublishMetadataRowTest {
         assertEquals(0f, root.alpha, 0f)
         assertTrue(root.getChildAt(1).contentDescription.toString().contains("2023"))
         row.bind(1700000000, "JP")
-        assertTrue(root.getChildAt(1).contentDescription.toString().contains("Japan (JP) 🇯🇵"))
+        assertTrue(root.getChildAt(1).contentDescription.toString().contains("(JP) Japan 🇯🇵"))
         assertEquals(2, row.row.childCount)
         assertTrue(row.row.getChildAt(0) is android.widget.TextView)
         assertEquals(android.widget.LinearLayout.VERTICAL, row.row.orientation)
@@ -171,6 +171,12 @@ class PublishMetadataRowTest {
         controller.row.measure(View.MeasureSpec.makeMeasureSpec(80, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
         controller.row.layout(0, 0, 80, controller.row.measuredHeight)
         val regionLine = controller.row.getChildAt(1) as android.widget.TextView
+        val completeRegion = PublishMetadataRow.formatRegion("UA", "zh-Hans")!!
+        val regionTextWidth = regionLine.paint.measureText(completeRegion)
+        val availableTextWidth = 80 - regionLine.compoundPaddingLeft - regionLine.compoundPaddingRight
+        // Allow the entire country name/flag to wrap only when the complete string
+        // genuinely exceeds the available width; never use truncation as an escape.
+        assertTrue("narrow fixture should not fit the complete region on one line", regionTextWidth > availableTextWidth)
         // Explicitly lay out children in this detached-row fixture: parent layout callbacks
         // cannot run until it participates in a window, but TextView lineCount needs layout.
         metadata.measure(View.MeasureSpec.makeMeasureSpec(80, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
@@ -179,7 +185,7 @@ class PublishMetadataRowTest {
         regionLine.layout(0, metadata.measuredHeight, 80, metadata.measuredHeight + regionLine.measuredHeight)
         assertEquals(PublishMetadataRow.format(1700000000), metadata.text.toString())
         assertTrue(metadata.lineCount >= 1)
-        assertEquals("乌克兰 (UA) 🇺🇦", regionLine.text.toString())
+        assertEquals(completeRegion, regionLine.text.toString())
         assertTrue(regionLine.lineCount >= 1)
         assertEquals(regionLine.length(), regionLine.layout.getLineEnd(regionLine.lineCount - 1))
         assertTrue(metadata.maxLines > 1)
