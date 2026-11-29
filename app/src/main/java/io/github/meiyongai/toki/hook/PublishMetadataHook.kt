@@ -286,7 +286,7 @@ object PublishMetadataHook {
             result
         }
         module.trackHook(feature, authorBind).intercept { chain ->
-            val owner = chain.thisObject!!; val result = chain.proceed()
+            val owner = chain.thisObject!!; val ticket = issue(owner); val result = chain.proceed()
             val item = chain.args[0]; val value = if (item != null && params.isInstance(item)) model.invoke(item) else null
             val aid = value?.let { videoId.invoke(it) as String? }
             val hasCaption = value?.let { !(caption.invoke(it) as String?).isNullOrBlank() } == true
