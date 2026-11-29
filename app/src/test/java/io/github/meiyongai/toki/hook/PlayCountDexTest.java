@@ -18,7 +18,7 @@ public class PlayCountDexTest {
    for(var f:c.getFields())System.out.println("PLAY_VM_FIELD "+f+" flags="+f.getAccessFlags());
    for(var m:c.getMethods())if(m.getName().contains("paramSync2StateAccept")&&m.getImplementation()!=null){
     System.out.println("PLAY_VM_BIND "+m);
-    var ins=m.getImplementation().getInstructions();
+    var ins=new ArrayList<>(m.getImplementation().getInstructions());
     for(int i=0;i<ins.size();i++){var in=ins.get(i);String ref=in instanceof ReferenceInstruction r?r.getReference().toString():"";String lit=in instanceof NarrowLiteralInstruction l?Integer.toString(l.getNarrowLiteral()):"";
      if(ref.contains("getPlayCount")||ref.contains("getStatistics")||ref.contains("View;->")||ref.contains("show_play_count")||ref.contains("setText")||ref.contains("Lcom/bytedance/tux/input/TuxTextView")||lit.equals("31744")){
       System.out.println("PLAY_VM_INS index="+i+" opcode="+in.getOpcode()+" "+ref+" "+lit);
