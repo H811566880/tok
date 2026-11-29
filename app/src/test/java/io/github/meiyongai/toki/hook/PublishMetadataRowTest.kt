@@ -4,6 +4,8 @@ import android.app.Activity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.FrameLayout
+import android.widget.TextView
+import io.github.meiyongai.toki.model.LayoutGroup
 import io.github.meiyongai.toki.provider.ConfigSchema
 import io.github.meiyongai.toki.provider.ConfigSnapshot
 import org.junit.Assert.*
@@ -17,46 +19,74 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class PublishMetadataRowTest {
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    @Test fun combinedStyleDoesNotChangeHostDescription() {
-        val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
-        val root = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
-        val description = android.widget.TextView(activity).apply { id = 2131370170; text = "host description"; setTextColor(android.graphics.Color.MAGENTA) }
-        root.addView(description)
-        activity.setContentView(root)
-        val controller = PublishMetadataRow(root)
-        controller.bind(1700000000, "JP")
-        fun config(rainbow: Boolean, opacity: String) = ConfigSnapshot(mapOf("publish_metadata_enabled" to true, "publish_metadata_rainbow" to rainbow, "publish_time_color" to "#448AFF", "publish_metadata_opacity" to opacity))
-        controller.configure(config(true, "38"))
-        val metadata = controller.row.getChildAt(0) as android.widget.TextView
-        assertEquals(android.widget.LinearLayout.VERTICAL, controller.row.orientation)
-        assertEquals(2, controller.row.childCount)
-        // Exercise the attached window hierarchy with a realistic viewport. fitLines
-        // deliberately keeps the labels separate until layout supplies a row width.
+    private fun transition(view: View) = View::class.java.getMethod("getTransitionAlpha").invoke(view) as Float
+    private fun frame(activity: Activity, width: Int = 1080) {
         val decor = activity.window.decorView
-        repeat(2) {
-            decor.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY))
-            decor.layout(0, 0, 1080, 1920)
+        repeat(3) {
+            decor.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY))
+            decor.layout(0, 0, width, 1920)
             decor.viewTreeObserver.dispatchOnPreDraw()
         }
-        assertTrue(controller.row.isAttachedToWindow)
-        assertTrue(controller.row.width > 0)
-        assertEquals(1, metadata.maxLines)
-        assertNull(metadata.ellipsize)
-        assertTrue(metadata.text.toString().contains(" · "))
-        assertEquals(View.GONE, controller.row.getChildAt(1).visibility)
-        assertTrue((metadata.text as android.text.Spanned).getSpans(0, metadata.length(), android.text.style.ForegroundColorSpan::class.java).isNotEmpty())
-        assertEquals(0.38f, controller.row.alpha, 0f)
-        assertEquals(android.graphics.Color.MAGENTA, description.currentTextColor)
-        assertEquals("host description", description.text.toString())
-        controller.configure(config(false, "81"))
-        assertEquals(android.graphics.Color.parseColor("#448AFF"), metadata.currentTextColor)
-        assertEquals(0.81f, controller.row.alpha, 0f)
-        assertEquals(android.graphics.Color.MAGENTA, description.currentTextColor)
-        assertFalse(ConfigSchema.booleanDefault("publish_metadata_rainbow"))
-        ConfigSchema.validate(mapOf("publish_metadata_rainbow" to true))
-        controller.close()
-        assertEquals(1f, description.alpha, 0f)
+    }
+    // Inject the real gate, exercise the production bridge, then restore other tests' state.
+    private fun withLeftGate(percent: Float, action: (LayoutOpacityGate) -> Unit) {
+        val field = LayoutCleanupHook::class.java.getDeclaredField("opacity").apply { isAccessible = true }
+        val saved = field.get(null); val gate = LayoutOpacityGate()
+        field.set(null, gate)
+        try {
+            gate.configure(LayoutGroup.entries.associateWith { if (it == LayoutGroup.LEFT) percent else 1f })
+            action(gate)
+        } finally { gate.close(); field.set(null, saved) }
+    }
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test fun combinedStyleDoesNotChangeHostDescription() {
+        withLeftGate(0.38f) { gate ->
+            val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
+            val root = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
+            val description = TextView(activity).apply {
+                id = 2131370170; text = "host description"; setTextColor(android.graphics.Color.MAGENTA); alpha = 0.72f
+            }
+            root.addView(description); activity.setContentView(root)
+            LayoutCleanupHook.bindMetadataOpacity(root)
+            val controller = PublishMetadataRow(root)
+            controller.row.alpha = 0.83f
+            controller.bind(1700000000, "JP")
+            fun config(rainbow: Boolean, enabled: Boolean = true) = ConfigSnapshot(mapOf(
+                "publish_metadata_enabled" to enabled, "publish_metadata_rainbow" to rainbow,
+                "publish_time_color" to "#448AFF", "publish_metadata_opacity" to "38"))
+            controller.configure(config(true)); frame(activity)
+            val metadata = controller.row.getChildAt(0) as TextView
+            assertEquals(LinearLayout.VERTICAL, controller.row.orientation); assertEquals(2, controller.row.childCount)
+            assertTrue(controller.row.isAttachedToWindow); assertTrue(controller.row.width > 0)
+            assertNull(metadata.ellipsize); assertTrue(metadata.text.toString().contains(" · "))
+            assertEquals(View.GONE, controller.row.getChildAt(1).visibility)
+            assertTrue((metadata.text as android.text.Spanned).getSpans(0, metadata.length(),
+                android.text.style.ForegroundColorSpan::class.java).isNotEmpty())
+            assertEquals("host alpha is never an opacity implementation detail", 0.72f, description.alpha, 0f)
+            assertEquals(0.83f, controller.row.alpha, 0f)
+            assertEquals("one LEFT factor at the common ancestor", 0.38f, transition(root), 0.001f)
+            assertEquals("no nested LEFT double attenuation", 1f, transition(controller.row), 0.001f)
+            assertEquals(android.graphics.Color.MAGENTA, description.currentTextColor)
+            assertEquals("host description", description.text.toString())
+            controller.configure(config(false))
+            assertEquals(android.graphics.Color.parseColor("#448AFF"), metadata.currentTextColor)
+            gate.configure(LayoutGroup.entries.associateWith { if (it == LayoutGroup.LEFT) 0.81f else 1f })
+            assertEquals(0.81f, transition(root), 0.001f); assertEquals(1f, transition(controller.row), 0.001f)
+            assertEquals(0.72f, description.alpha, 0f); assertEquals(0.83f, controller.row.alpha, 0f)
+            controller.configure(config(false, enabled = false))
+            assertEquals("metadata off must not reset the LEFT region", 0.81f, transition(root), 0.001f)
+            assertFalse(ConfigSchema.booleanDefault("publish_metadata_rainbow"))
+            ConfigSchema.validate(mapOf("publish_metadata_rainbow" to true))
+            description.alpha = 0.49f; controller.row.alpha = 0.67f
+            controller.close()
+            assertEquals("close preserves the host's latest alpha", 0.49f, description.alpha, 0f)
+            assertEquals(0.67f, controller.row.alpha, 0f)
+            assertEquals(0.81f, transition(root), 0.001f)
+            LayoutCleanupHook.bindMetadataOpacity(root, false)
+            activity.finish()
+        }
     }
 
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -75,7 +105,7 @@ class PublishMetadataRowTest {
         assertTrue(time.text.toString().contains("🇺🇦 乌克兰"))
         assertEquals(View.GONE, region.visibility)
         assertEquals(1, time.lineCount)
-        assertEquals(1, time.maxLines)
+        assertEquals("wide row retains one-line time", 1, time.maxLines)
         assertEquals(0, time.layout.getEllipsisCount(0))
         controller.close()
     }
@@ -90,7 +120,7 @@ class PublishMetadataRowTest {
         row.configure(ConfigSnapshot(mapOf("publish_metadata_enabled" to true, "publish_metadata_opacity" to "62")))
         row.bind(1700000000)
         assertEquals(2, root.childCount)
-        assertEquals(0.62f, row.row.alpha, 0f)
+        assertEquals("Row must not write View.alpha", 1f, row.row.alpha, 0f)
         assertEquals(0f, root.alpha, 0f)
         assertTrue(root.getChildAt(1).contentDescription.toString().contains("2023"))
         row.bind(1700000000, "JP")
@@ -102,7 +132,9 @@ class PublishMetadataRowTest {
         assertEquals("🇧🇷 Brasil", PublishMetadataRow.formatRegion("BR", "pt-BR"))
         assertNull(PublishMetadataRow.formatRegion("", "zh-Hans"))
         assertNull(PublishMetadataRow.formatRegion("USA", "en"))
+        block.alpha = 0.37f
         row.bind(null, null)
+        assertEquals(0.37f, block.alpha, 0f)
         assertNull(root.getChildAt(1).contentDescription)
         assertEquals(0, root.getChildAt(1).layoutParams.height)
         row.bind(1800000000)
@@ -111,6 +143,7 @@ class PublishMetadataRowTest {
         row.close(); row.close()
         assertEquals(1, root.childCount)
         assertSame(block, root.getChildAt(0))
+        assertEquals("dispose must preserve host latest alpha", 0.37f, block.alpha, 0f)
     }
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test fun narrowCaptionWrapsFullCountryAndNeverFadesLikesCommentsOrShare() {
@@ -139,15 +172,16 @@ class PublishMetadataRowTest {
         regionLine.measure(View.MeasureSpec.makeMeasureSpec(80, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
         regionLine.layout(0, metadata.measuredHeight, 80, metadata.measuredHeight + regionLine.measuredHeight)
         assertEquals(PublishMetadataRow.format(1700000000), metadata.text.toString())
-        assertEquals(1, metadata.lineCount)
+        assertTrue(metadata.lineCount >= 1)
         assertEquals("🇺🇦 乌克兰", regionLine.text.toString())
         assertEquals(1, regionLine.lineCount)
-        assertEquals(1, metadata.maxLines)
+        assertTrue(metadata.maxLines > 1)
         assertEquals(Int.MAX_VALUE, regionLine.maxLines)
         assertNull(regionLine.ellipsize)
-        assertEquals(0, metadata.layout.getEllipsisCount(0))
+        for (line in 0 until metadata.lineCount) assertEquals(0, metadata.layout.getEllipsisCount(line))
+        assertEquals(metadata.length(), metadata.layout.getLineEnd(metadata.lineCount - 1))
         for (line in 0 until regionLine.lineCount) assertEquals(0, regionLine.layout.getEllipsisCount(line))
-        assertEquals(0.38f, description.alpha, 0f)
+        assertEquals("Row must not rewrite description alpha", 1f, description.alpha, 0f)
         assertEquals(0.91f, likes.alpha, 0f)
         assertEquals(0.82f, comments.alpha, 0f)
         assertEquals(0.73f, share.alpha, 0f)
@@ -179,24 +213,35 @@ class PublishMetadataRowTest {
         }
         controller.close()
     }
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test fun nativeTimestampVisibilityIsScopedAndRestoredWhenDisabled() {
-        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
         val caption = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
-        val description = android.widget.TextView(activity).apply { id = 2131370170; text = "caption" }
-        val nativeTime = android.widget.TextView(activity).apply { id = 98765; text = "2h ago" }
-        val unrelated = android.widget.TextView(activity).apply { id = 98766; text = "comment time" }
+        val description = TextView(activity).apply { id = 2131370170; text = "caption" }
+        val nativeTime = TextView(activity).apply { id = 2131400082; text = "2h ago" }
+        val unrelated = TextView(activity).apply { id = 98766; text = "comment time" }
         caption.addView(description); caption.addView(nativeTime); caption.addView(unrelated)
         activity.setContentView(caption)
         val row = PublishMetadataRow(caption)
-        row.configure(ConfigSnapshot(mapOf("publish_metadata_enabled" to true)))
+        val enabled = ConfigSnapshot(mapOf("publish_metadata_enabled" to true))
+        row.configure(enabled); row.setNativeRelativeTimes(listOf(nativeTime))
+        assertEquals("enabled without a timestamp is not a replacement", View.VISIBLE, nativeTime.visibility)
+        assertFalse(row.hasVisibleTime()); assertEquals(View.VISIBLE, unrelated.visibility)
+        row.bind(1700000000, "UA"); row.setNativeRelativeTimes(listOf(nativeTime))
+        assertEquals("nonempty timestamp before layout is not visible evidence", View.VISIBLE, nativeTime.visibility)
+        frame(activity); assertTrue(row.hasVisibleTime())
         row.setNativeRelativeTimes(listOf(nativeTime))
-        assertEquals(View.GONE, nativeTime.visibility)
-        assertEquals(View.VISIBLE, unrelated.visibility)
+        assertEquals(View.GONE, nativeTime.visibility); assertEquals(View.VISIBLE, unrelated.visibility)
         row.configure(ConfigSnapshot(mapOf("publish_metadata_enabled" to false)))
+        assertEquals(View.VISIBLE, nativeTime.visibility); assertEquals(View.VISIBLE, unrelated.visibility)
+        row.configure(enabled); frame(activity); row.setNativeRelativeTimes(listOf(nativeTime))
+        assertEquals(View.GONE, nativeTime.visibility)
+        row.configure(null); assertEquals(View.VISIBLE, nativeTime.visibility)
+        row.configure(enabled); row.bind(0); assertFalse(row.hasVisibleTime())
         assertEquals(View.VISIBLE, nativeTime.visibility)
-        assertEquals(View.VISIBLE, unrelated.visibility)
-        row.close()
+        row.close(); assertEquals(View.VISIBLE, nativeTime.visibility); activity.finish()
     }
+
     @Test fun noCaptionRootIsResolvedAndMetadataAppendsAfterAuthor() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val root = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
@@ -438,6 +483,57 @@ class PublishMetadataRowTest {
         assertSame(caption, row.row.parent)
         assertSame(host, fallback.row.parent)
         PublishMetadataHook.disposeRows()
+    }
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test fun visibleTimeRequiresAttachedShownCompleteLayoutAndPositiveAncestorAlpha() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
+        val caption = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
+        caption.addView(TextView(activity).apply { id = 2131370170; text = "" })
+        activity.setContentView(caption)
+        val row = PublishMetadataRow(caption)
+        row.configure(ConfigSnapshot(mapOf("publish_metadata_enabled" to true)))
+        row.bind(1700000000, "UA")
+        assertFalse("a nonempty label is not a measured replacement", row.hasVisibleTime())
+        frame(activity); assertTrue(row.hasVisibleTime())
+        row.row.alpha = 0f; assertFalse(row.hasVisibleTime()); row.row.alpha = 1f
+        caption.alpha = 0f; assertFalse(row.hasVisibleTime()); caption.alpha = 1f
+        val setter = View::class.java.getMethod("setTransitionAlpha", Float::class.javaPrimitiveType)
+        setter.invoke(caption, 0f); assertFalse(row.hasVisibleTime()); setter.invoke(caption, 1f)
+        row.row.visibility = View.INVISIBLE; assertFalse(row.hasVisibleTime()); row.row.visibility = View.VISIBLE
+        val label = row.row.getChildAt(0) as TextView
+        label.layout(0, 0, label.width, 1)
+        assertFalse("vertically clipped timestamp is not a full replacement", row.hasVisibleTime())
+        label.requestLayout(); frame(activity); assertTrue(row.hasVisibleTime())
+        for (time in listOf<Long?>(null, 0, -1, 253402300800L, Long.MAX_VALUE)) {
+            row.bind(time, "UA"); frame(activity); assertFalse(row.hasVisibleTime())
+        }
+        row.bind(1700000000, "UA"); frame(activity); assertTrue(row.hasVisibleTime())
+        activity.setContentView(View(activity)); assertFalse(row.hasVisibleTime())
+        row.close(); assertFalse(row.hasVisibleTime()); activity.finish()
+    }
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test fun narrowInformationRowWrapsTheEntireTimestampRatherThanClaimingClippedVisibility() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
+        val caption = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
+        caption.addView(TextView(activity).apply { id = 2131370170; text = "" })
+        activity.setContentView(caption)
+        val row = PublishMetadataRow(caption)
+        row.configure(ConfigSnapshot(mapOf("publish_metadata_enabled" to true, "publish_metadata_locale" to "en")))
+        row.bind(1700000000, "UA")
+        frame(activity, 80)
+        val time = row.row.getChildAt(0) as TextView
+        val layout = time.layout
+        assertEquals(PublishMetadataRow.format(1700000000), time.text.toString())
+        assertTrue("time may wrap; it must not be silently cut after one line", layout.lineCount > 1)
+        assertEquals(time.length(), layout.getLineEnd(layout.lineCount - 1))
+        for (line in 0 until layout.lineCount) {
+            assertEquals(0, layout.getEllipsisCount(line))
+            assertTrue(layout.getLineWidth(line) <= time.width + 0.5f)
+        }
+        assertNull(time.ellipsize); assertTrue(time.height >= layout.height)
+        assertTrue(row.hasVisibleTime()); row.close(); activity.finish()
     }
 
     @Test fun timestampsAndSchemaRejectInvalidInputs() {
