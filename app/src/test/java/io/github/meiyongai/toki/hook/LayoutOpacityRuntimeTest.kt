@@ -325,7 +325,7 @@ class LayoutOpacityRuntimeTest {
         val two = Video(activity).also(stage::addView)
         val owner = Like().apply { content = two.right; container = stage }
         callback(owner, "onViewCreated", stage) // shared callback contains LEFT and two mounted videos
-        assertEquals(0.435f, transition(two.right), 0.001f)
+        assertEquals(0.5f, transition(two.right), 0.001f)
         assertEquals(1f, transition(one.right), 0f); assertEquals(1f, transition(stage), 0f)
         assertEquals(1f, transition(one), 0f); assertEquals(1f, transition(two), 0f)
         val desc = Desc().apply { content = two.caption; container = stage }
@@ -340,32 +340,32 @@ class LayoutOpacityRuntimeTest {
         row.addView(TextView(activity).apply { text = "generated region" })
         LayoutCleanupHook.bindMetadataOpacity(row)
         assertEquals(0.325f, transition(two.caption), 0.001f)
-        assertEquals(0.325f, transition(two.nickname), 0.001f)
-        assertEquals(0.325f, transition(two.time), 0.001f)
+        assertEquals(0.5f, transition(two.nickname), 0.001f)
+        assertEquals(0.5f, transition(two.time), 0.001f)
         assertEquals(1f, transition(row), 0f) // metadata and caption share LEFT exactly once
         assertEquals(1f, transition(one.caption), 0f)
         val top = TabView(activity).also(stage::addView)
         invoke(Top::class.java.getMethod("bind", View::class.java, Tag::class.java), Top(), top, Tag("For You"))
-        assertEquals(0.105f, transition(top), 0.001f)
+        assertEquals(0.21f, transition(top), 0.001f)
         val bottom = Bottom(IconData(activity, "HOME")).also(stage::addView)
         invoke(Toolbar::class.java.getMethod("tag", View::class.java, String::class.java), null, bottom, "coin")
-        assertEquals("toolbar override remains TOP", 0.105f, transition(bottom), 0.001f)
+        assertEquals("toolbar override remains TOP", 0.21f, transition(bottom), 0.001f)
         val icon = IconData(activity, "HOME")
         // Drive the real constructor hooks too; reflection cannot re-run a Kotlin constructor.
         invokeConstructor(IconBase::class.java.getDeclaredConstructor(Context::class.java, String::class.java, String::class.java),
             icon, activity, "HOME", "HOME")
         invokeConstructor(Bottom::class.java.getConstructor(IconData::class.java), bottom, icon)
-        assertEquals(0.215f, transition(bottom), 0.001f)
+        assertEquals(0.43f, transition(bottom), 0.001f)
         configure("publish_metadata_opacity" to "0")
-        assertEquals(0f, transition(two.caption), 0f); assertEquals(0f, transition(two.nickname), 0f)
-        assertEquals(0f, transition(two.time), 0f); assertEquals(1f, transition(row), 0f)
-        assertEquals(0.435f, transition(two.right), 0.001f)
-        assertEquals(0.105f, transition(top), 0.001f); assertEquals(0.215f, transition(bottom), 0.001f)
+        assertEquals(0f, transition(two.caption), 0f); assertEquals(0.5f, transition(two.nickname), 0f)
+        assertEquals(0.5f, transition(two.time), 0f); assertEquals(1f, transition(row), 0f)
+        assertEquals(0.5f, transition(two.right), 0.001f)
+        assertEquals(0.21f, transition(top), 0.001f); assertEquals(0.43f, transition(bottom), 0.001f)
         configure("publish_metadata_opacity" to "100", "layout_opacity_left_enabled" to false)
         assertEquals(0.5f, transition(two.caption), 0.001f)
         configure("layout_opacity_side_enabled" to false)
         assertEquals(1f, transition(two.caption), 0f)
-        assertEquals(0.87f, transition(two.right), 0.001f)
+        assertEquals(1f, transition(two.right), 0.001f)
         LayoutCleanupHook.bindMetadataOpacity(row, false)
         assertTrue(diagnostics.any { it.contains("source=config") && it.contains("global=50") })
         assertTrue(diagnostics.any { it.contains("root=getContentView") && it.contains("targets=1") })
@@ -389,14 +389,14 @@ class LayoutOpacityRuntimeTest {
             callback(owner, "onViewCreated", target)
             assertEquals("detached callback must not fade an unproven root", 1f, transition(target), 0f)
             stage.addView(target)
-            assertEquals(0.435f, transition(target), 0.001f)
+            assertEquals(0.5f, transition(target), 0.001f)
             nativeTransition(target, 0.62f)
-            assertEquals(0.62f * 0.435f, transition(target), 0.001f)
+            assertEquals(0.62f * 0.5f, transition(target), 0.001f)
             stage.removeView(target)
             assertEquals("detach releases only the regional multiplier", 0.62f, transition(target), 0.001f)
             configure("layout_opacity_right" to "20")
             stage.addView(target)
-            assertEquals(0.062f, transition(target), 0.001f)
+            assertEquals(0.31f, transition(target), 0.001f)
             callback(owner, "onDestroyView")
             assertEquals(0.62f, transition(target), 0.001f)
             stage.removeView(target); stage.addView(target)
@@ -413,12 +413,12 @@ class LayoutOpacityRuntimeTest {
         assertEquals("shared root is still refused", 1f, transition(stage), 0f)
         owner.content = video.right
         callback(owner, "U1", Params())
-        assertEquals(0.435f, transition(video.right), 0.001f)
+        assertEquals(0.5f, transition(video.right), 0.001f)
         val replacement = FrameLayout(activity).also(video::addView)
         owner.content = replacement
         callback(owner, "Rr", Params())
         assertEquals(1f, transition(video.right), 0f)
-        assertEquals(0.435f, transition(replacement), 0.001f)
+        assertEquals(0.5f, transition(replacement), 0.001f)
         val nativeHidden = View(activity).also(stage::addView)
         val local = Comment().apply { content = nativeHidden; container = nativeHidden }
         configure(LayoutElement.COMMENT.key to true)
@@ -430,7 +430,7 @@ class LayoutOpacityRuntimeTest {
         assertEquals(View.GONE, nativeHidden.visibility)
         configure(LayoutElement.COMMENT.key to false)
         assertEquals(View.VISIBLE, nativeHidden.visibility)
-        assertEquals(0f, transition(nativeHidden), 0f)
+        assertEquals(0.5f, transition(nativeHidden), 0f)
     }
 
     @Test fun ambiguousIdFallbackRejectsTwoVideosButExactOwnerFieldAndSingleVideoRemainValid() {
@@ -448,16 +448,16 @@ class LayoutOpacityRuntimeTest {
         assertEquals(1f, transition(two.time), 0f)
         author.content = two.authorRoot
         callback(author, "Rr", Params())
-        assertEquals(0.325f, transition(two.nickname), 0.001f)
-        assertEquals(0.325f, transition(two.time), 0.001f)
+        assertEquals(0.5f, transition(two.nickname), 0.001f)
+        assertEquals(0.5f, transition(two.time), 0.001f)
         assertEquals(1f, transition(one.nickname), 0f); assertEquals(1f, transition(one.time), 0f)
         stage.removeView(two)
         callback(desc, "U1", Params())
         assertEquals("normal single-video fallback is not rejected", 0.325f, transition(one.caption), 0.001f)
         val singleAuthor = Author().apply { content = one.authorRoot; container = stage }
         callback(singleAuthor, "onViewCreated", stage)
-        assertEquals(0.325f, transition(one.nickname), 0.001f)
-        assertEquals(0.325f, transition(one.time), 0.001f)
+        assertEquals(0.5f, transition(one.nickname), 0.001f)
+        assertEquals(0.5f, transition(one.time), 0.001f)
         assertEquals(1f, transition(stage), 0f)
     }
 
@@ -469,7 +469,7 @@ class LayoutOpacityRuntimeTest {
         callback(owner, "onViewCreated", stage)
         video.right.alpha = 0.73f
         nativeTransition(video.right, 0.38f)
-        assertEquals(0.38f * 0.435f, transition(video.right), 0.001f)
+        assertEquals(0.38f * 0.5f, transition(video.right), 0.001f)
         prefs.edit().remove(ConfigStore.PROTOCOL).commit()
         shadowOf(Looper.getMainLooper()).idle()
         assertFalse(ConfigClient.isReady)
@@ -477,7 +477,7 @@ class LayoutOpacityRuntimeTest {
         assertEquals(0.73f, video.right.alpha, 0f)
         assertTrue(prefs.edit().putInt(ConfigStore.PROTOCOL, 1).putLong(ConfigStore.REVISION, ++revision).commit())
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(0.38f * 0.435f, transition(video.right), 0.001f)
+        assertEquals(0.38f * 0.5f, transition(video.right), 0.001f)
         val forbidden = listOf(activity.window.decorView, activity.findViewById<View>(android.R.id.content),
             FakeRecyclerView(activity).also(stage::addView), FakeViewPager(activity).also(stage::addView))
         for (root in forbidden) {
@@ -522,4 +522,39 @@ class LayoutOpacityRuntimeTest {
         for (name in listOf("isReady", "host")) field(ConfigStore::class.java, name).set(store, false)
         hooks.clear()
     }
+    @Test fun retiredLeftAndRightSwitchCallbacksCannotOverrideSharedCardOpacity() {
+        val video = Video(activity).also(stage::addView)
+        val desc = Desc().apply { content = video.caption; container = stage }
+        val right = Like().apply { content = video.right; container = stage }
+        val author = Author().apply {
+            content = video.authorRoot; container = stage
+            LLJLILLLLZIIL = video.nickname; LLJLL = video.time
+        }
+        callback(desc, "onViewCreated", stage); callback(right, "onViewCreated", stage)
+        callback(author, "onViewCreated", stage)
+        val row = LinearLayout(activity).also(video.caption::addView)
+        row.addView(TextView(activity).apply { text = "generated time" })
+        row.addView(TextView(activity).apply { text = "generated region" })
+        LayoutCleanupHook.bindMetadataOpacity(row)
+        video.caption.alpha = 0.73f
+        val layout = video.caption.layoutParams
+        nativeTransition(video.caption, 0.62f)
+        configure("layout_opacity_left_enabled" to false, "layout_opacity_right_enabled" to true,
+            "layout_opacity_right" to "0", "publish_metadata_opacity" to "38")
+        assertEquals(0.62f * 0.19f, transition(video.caption), 0.001f)
+        assertEquals(1f, transition(row), 0f)
+        assertEquals(0.5f, transition(video.right), 0.001f)
+        assertEquals(0.5f, transition(video.nickname), 0.001f)
+        configure("layout_opacity_left_enabled" to true, "layout_opacity_right_enabled" to false)
+        assertEquals(0.62f * 0.19f, transition(video.caption), 0.001f)
+        assertEquals(0.5f, transition(video.right), 0.001f)
+        assertEquals(0.73f, video.caption.alpha, 0f)
+        assertSame(layout, video.caption.layoutParams)
+        assertEquals("native nickname", video.nickname.text.toString())
+        assertEquals(1f, transition(stage), 0f)
+        LayoutCleanupHook.bindMetadataOpacity(row, false)
+        callback(desc, "onDestroyView")
+        assertEquals(0.62f, transition(video.caption), 0.001f)
+    }
+
 }

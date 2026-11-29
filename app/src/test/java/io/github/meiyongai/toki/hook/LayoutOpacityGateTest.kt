@@ -227,14 +227,14 @@ class LayoutOpacityGateTest {
     }
 
     @Test fun hideFoldersAndExplicitRegionCompatibilityStayIndependent() {
-        val left = setOf(LayoutElement.AUTHOR, LayoutElement.DESCRIPTION, LayoutElement.MUSIC_TITLE,
-            LayoutElement.TAGS, LayoutElement.SEARCH_LABEL)
+        val left = setOf(LayoutElement.DESCRIPTION)
         left.forEach {
             assertEquals(LayoutGroup.SIDE, it.group)
             assertEquals(LayoutOpacityRegion.LEFT, it.opacityRegion)
         }
         listOf(LayoutElement.AVATAR, LayoutElement.FOLLOW, LayoutElement.LIKE, LayoutElement.COMMENT,
-            LayoutElement.FAVORITE, LayoutElement.SHARE, LayoutElement.MUSIC).forEach {
+            LayoutElement.FAVORITE, LayoutElement.SHARE, LayoutElement.MUSIC, LayoutElement.AUTHOR,
+            LayoutElement.MUSIC_TITLE, LayoutElement.TAGS, LayoutElement.SEARCH_LABEL).forEach {
             assertEquals(LayoutGroup.SIDE, it.group)
             assertEquals(LayoutOpacityRegion.RIGHT, it.opacityRegion)
         }
