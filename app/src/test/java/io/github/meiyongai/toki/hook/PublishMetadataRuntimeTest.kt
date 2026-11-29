@@ -46,13 +46,15 @@ class PublishMetadataRuntimeTest {
     class Aweme(val aid: String?, val desc: String?, val createTime: Long, val author: Creator?)
     class Params(val aweme: Aweme?)
     class Author {
-        @JvmField var LLJLL: TextView? = null
+        @JvmField var LLJLILLLLZIIL: TextView? = null // Nickname title.
+        @JvmField var LLJLL: TextView? = null // Native postTimeView, never our suffix target.
         var root: View? = null
         fun bo(): View? = root
         fun Rr(item: Params?) = Unit
         fun U1(item: Any?) = Unit
         fun onViewCreated(view: View) {
             root = view
+            LLJLILLLLZIIL = view.findViewById(2131397052)
             LLJLL = view.findViewById(2131400082)
         }
     }
@@ -71,14 +73,15 @@ class PublishMetadataRuntimeTest {
         fun fixtureBind(item: Aweme?) = Unit
         fun fixtureUnselect(selected: Boolean) = Unit
     }
-    private inner class Screen {
+    private inner class Screen(val nativeTimeText: String = "native post time", val nativeTimeVisibility: Int = View.GONE) {
         private val context = activity
         val root = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        val author = TextView(context).apply { id = 2131400082; text = "[🇯🇵JP] creator" }
+        val author = TextView(context).apply { id = 2131397052; text = "[🇯🇵JP] creator" }
+        val nativeTime = TextView(context).apply { id = 2131400082; text = nativeTimeText; visibility = nativeTimeVisibility }
         val caption = LinearLayout(context).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
         val text = TextView(context).apply { id = 2131370170; this.text = "native caption" }
-        init { caption.addView(text); root.addView(author); root.addView(caption); stage.addView(root) }
-        fun authorOwner() = Author().also { it.LLJLL = author; it.root = root }
+        init { caption.addView(text); root.addView(author); root.addView(nativeTime); root.addView(caption); stage.addView(root) }
+        fun authorOwner() = Author().also { it.LLJLILLLLZIIL = author; it.LLJLL = nativeTime; it.root = root }
         fun descOwner() = Desc().also { it.root = root }
     }
     private val hooks = linkedMapOf<Method, XposedInterface.Hooker>()
@@ -192,6 +195,12 @@ class PublishMetadataRuntimeTest {
         assertEquals("$name · $time", label.text.toString())
         assertEquals(1, Regex(" · ").findAll(label.text).count())
     }
+    private fun nativeTimeUnchanged(screen: Screen) {
+        assertEquals("native postTimeView text must be untouched", screen.nativeTimeText, screen.nativeTime.text.toString())
+        assertEquals("native postTimeView visibility must be untouched", screen.nativeTimeVisibility, screen.nativeTime.visibility)
+        assertSame(screen.root, screen.nativeTime.parent)
+        assertEquals("nickname must remain visible", View.VISIBLE, screen.author.visibility)
+    }
     private fun visibleTimes(screen: Screen, expected: String) {
         var occurrences = 0
         fun walk(view: View) {
@@ -200,6 +209,7 @@ class PublishMetadataRuntimeTest {
             if (view is android.view.ViewGroup) for (i in 0 until view.childCount) walk(view.getChildAt(i))
         }
         walk(screen.root)
+        nativeTimeUnchanged(screen)
         assertEquals("timestamp occurrences across the whole video subtree", 1, occurrences)
     }
     private fun row(screen: Screen): LinearLayout {
@@ -236,7 +246,8 @@ class PublishMetadataRuntimeTest {
         assertEquals(caption, screen.text.text.toString())
         assertEquals(name, screen.author.text.toString())
         assertEquals(1f, screen.text.alpha, 0f)
-        assertEquals("no generated author container", 2, screen.root.childCount)
+        assertEquals("no generated author container", 3, screen.root.childCount)
+        nativeTimeUnchanged(screen)
     }
 
     @Test fun explicitNullModelsClearOnlyOwnedPlacementAndAllowValidModelReuse() {
@@ -387,11 +398,11 @@ class PublishMetadataRuntimeTest {
     @Test fun authorU1BeforeViewAndRepeatedRrAppendOneSuffixToNativeField() {
         val screen = Screen()
         val owner = Author()
-        invoke(owner, "U1", model(desc = " \n\t")) // Real state bind before LLJLL exists.
+        invoke(owner, "U1", model(desc = " \n\t")) // Real state bind before the nickname field exists.
         assertEquals("[🇯🇵JP] creator", screen.author.text.toString())
         invoke(owner, "onViewCreated", screen.root)
         inline(screen.author)
-        // Prove the exact LLJLL wins even if no resource-id traversal can find it.
+        // Prove the exact nickname field wins even if resource-id traversal cannot find it.
         screen.author.id = View.NO_ID
         repeat(4) {
             invoke(owner, "Rr", model())
@@ -403,7 +414,8 @@ class PublishMetadataRuntimeTest {
         invoke(owner, "U1", model(time = second))
         inline(screen.author, secondText, "[🇺🇦UA] renamed")
         assertEquals(1, screen.caption.childCount)
-        assertEquals(2, screen.root.childCount) // No synthetic author row/container.
+        assertEquals(3, screen.root.childCount) // Nickname, native post time, caption; no synthetic author container.
+        nativeTimeUnchanged(screen); visibleTimes(screen, secondText)
     }
 
     @Test fun captionedDescU1AndRrPreserveNativePlacementSpansAndStyle() {
@@ -554,6 +566,120 @@ class PublishMetadataRuntimeTest {
         assertTrue(colors.all { styled.getSpanStart(it) >= "latest host name".length })
         configure(false); configure(true)
         inline(blank.author, secondText, "latest host name")
+    }
+
+    @Test fun dualControlCallbacksAppendOnlyToVisibleNicknameAndPreserveNativeTimeSlot() {
+        for ((nativeText, nativeVisibility) in listOf("" to View.GONE,
+            "native post time" to View.INVISIBLE, "native post time" to View.VISIBLE)) {
+            val screen = Screen(nativeText, nativeVisibility); val owner = Author()
+            invoke(owner, "onViewCreated", screen.root)
+            assertSame(screen.author, owner.LLJLILLLLZIIL)
+            assertSame(screen.nativeTime, owner.LLJLL)
+            for (callback in listOf("U1", "Rr", "U1", "Rr")) {
+                invoke(owner, callback, model(desc = " \n\t"))
+                inline(screen.author); visibleTimes(screen, firstText)
+                assertEquals(1, screen.caption.childCount)
+                assertEquals(3, screen.root.childCount)
+                invoke(owner, "onViewCreated", screen.root)
+                inline(screen.author); nativeTimeUnchanged(screen)
+            }
+            invoke(owner, "Rr", model(time = second))
+            inline(screen.author, secondText); visibleTimes(screen, secondText)
+        }
+    }
+
+    @Test fun exactNicknameFieldBeatsNativeTimeSlotAndDuplicateIdDecoys() {
+        val screen = Screen(); val owner = Author()
+        invoke(owner, "onViewCreated", screen.root)
+        screen.author.id = View.NO_ID
+        screen.nativeTime.id = 2131397052 // ID traversal alone now points at the wrong host slot.
+        val decoy = TextView(activity).apply { id = 2131397052; text = "decoy nickname" }
+        screen.root.addView(decoy)
+        repeat(3) {
+            invoke(owner, "U1", model())
+            invoke(owner, "Rr", model(time = second))
+            inline(screen.author, secondText); visibleTimes(screen, secondText)
+            assertSame(screen.author, owner.LLJLILLLLZIIL)
+            assertSame(screen.nativeTime, owner.LLJLL)
+            assertEquals("decoy nickname", decoy.text.toString())
+            assertEquals(View.VISIBLE, decoy.visibility)
+            assertEquals(1, screen.caption.childCount)
+        }
+    }
+
+    @Test fun nullNicknameFieldFallsBackOnlyToUniqueNicknameIdAndRejectsAmbiguity() {
+        val screen = Screen("", View.GONE); val owner = Author()
+        invoke(owner, "onViewCreated", screen.root)
+        owner.LLJLILLLLZIIL = null
+        assertSame(screen.nativeTime, owner.LLJLL)
+        invoke(owner, "U1", model())
+        inline(screen.author); visibleTimes(screen, firstText)
+        invoke(owner, "Rr", model(time = second))
+        inline(screen.author, secondText); visibleTimes(screen, secondText)
+        assertNull(owner.LLJLILLLLZIIL) // Resolution used the nickname ID, not the native field.
+
+        val ambiguous = Screen(); val target = Author()
+        invoke(target, "onViewCreated", ambiguous.root)
+        target.LLJLILLLLZIIL = null
+        val duplicate = TextView(activity).apply { id = 2131397052; text = "duplicate nickname" }
+        ambiguous.root.addView(duplicate)
+        invoke(target, "U1", model(aid = "ambiguous"))
+        invoke(target, "Rr", model(aid = "ambiguous"))
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(8200))
+        assertEquals("[🇯🇵JP] creator", ambiguous.author.text.toString())
+        assertEquals("duplicate nickname", duplicate.text.toString())
+        assertEquals(View.VISIBLE, duplicate.visibility)
+        nativeTimeUnchanged(ambiguous)
+        assertEquals(1, ambiguous.caption.childCount)
+        assertEquals(4, ambiguous.root.childCount)
+        inline(screen.author, secondText); visibleTimes(screen, secondText)
+        ambiguous.root.removeView(duplicate)
+        invoke(target, "Rr", model(aid = "ambiguous"))
+        inline(ambiguous.author); visibleTimes(ambiguous, firstText)
+        assertNull(target.LLJLILLLLZIIL)
+        assertSame(ambiguous.nativeTime, target.LLJLL)
+    }
+
+    @Test fun lateAttachAndHostNicknameRewritePreservePrefixSpansThroughInstalledCallbacks() {
+        val screen = Screen("", View.GONE); stage.removeView(screen.root)
+        assertFalse(screen.author.isAttachedToWindow)
+        val owner = Author()
+        invoke(owner, "U1", model())
+        invoke(owner, "onViewCreated", screen.root)
+        assertEquals("[🇯🇵JP] creator", screen.author.text.toString())
+        nativeTimeUnchanged(screen)
+        val name = "[🇺🇦UA] renamed"
+        val span = StyleSpan(android.graphics.Typeface.BOLD)
+        screen.author.text = SpannableString(name).apply {
+            setSpan(span, 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        stage.addView(screen.root)
+        shadowOf(Looper.getMainLooper()).idle()
+        inline(screen.author, name = name); visibleTimes(screen, firstText)
+        fun preservedPrefix() {
+            val styled = screen.author.text as Spanned
+            assertEquals(0, styled.getSpanStart(span))
+            assertEquals(name.length, styled.getSpanEnd(span))
+            assertEquals(Spanned.SPAN_EXCLUSIVE_EXCLUSIVE, styled.getSpanFlags(span))
+            assertTrue(styled.toString().startsWith("[🇺🇦UA] "))
+        }
+        preservedPrefix()
+        repeat(3) {
+            screen.author.text = SpannableString(name).apply {
+                setSpan(span, 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            inline(screen.author, if (it == 0) firstText else secondText, name)
+            invoke(owner, "Rr", model(time = second))
+            invoke(owner, "U1", model(time = second))
+            inline(screen.author, secondText, name); preservedPrefix()
+            visibleTimes(screen, secondText)
+        }
+        stage.removeView(screen.root)
+        assertEquals(name, screen.author.text.toString())
+        invoke(owner, "Rr", model())
+        stage.addView(screen.root)
+        shadowOf(Looper.getMainLooper()).idle()
+        inline(screen.author, name = name); preservedPrefix(); visibleTimes(screen, firstText)
     }
 
     @After fun tearDown() {
