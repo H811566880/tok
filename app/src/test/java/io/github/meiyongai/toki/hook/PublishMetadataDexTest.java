@@ -40,7 +40,7 @@ public class PublishMetadataDexTest {
   Assert.assertTrue(methods.contains("Lcom/ss/android/ugc/aweme/feed/model/Aweme;->getCreateTime()J"));
   Assert.assertTrue(methods.contains("Lcom/ss/android/ugc/aweme/feed/model/Aweme;->getAid()Ljava/lang/String;"));
   Assert.assertTrue(methods.contains("Lcom/ss/android/ugc/aweme/feed/model/Aweme;->getDesc()Ljava/lang/String;"));
-  for(String signature:List.of("Rr(Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;)V","bo()Landroid/view/View;","onViewCreated(Landroid/view/View;)V")) Assert.assertTrue(signature,methods.contains(a+"->"+signature));
+  for(String signature:List.of("Rr(Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;)V","U1(Ljava/lang/Object;)V","bo()Landroid/view/View;","onViewCreated(Landroid/view/View;)V")) Assert.assertTrue(signature,methods.contains(a+"->"+signature));
   String authorLabel=a+"->LLJLL:Lcom/bytedance/tux/input/TuxTextView;";
   Assert.assertTrue("author label has exact TextView-compatible type",authorFields.contains(authorLabel));
   Assert.assertTrue("onViewCreated writes the production author label",authorCreateWrites.contains(authorLabel));
