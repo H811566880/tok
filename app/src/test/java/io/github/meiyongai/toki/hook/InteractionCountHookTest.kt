@@ -40,7 +40,7 @@ class InteractionCountHookTest {
     @Test fun lifecycleRemovalOnDisableAndDisposeAndExactFormatting() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val parent = LinearLayout(activity)
-        val icon = TextView(activity)
+        val icon = View(activity)
         parent.addView(icon)
         val owner = Any()
         assertEquals("1000000", InteractionCountLabels.format(1_000_000))
