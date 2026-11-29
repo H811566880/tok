@@ -413,7 +413,18 @@ class PublishMetadataRowTest {
         val first = LinearLayout(activity)
         val second = LinearLayout(activity)
         scene.addView(first); scene.addView(second); activity.setContentView(scene)
-        // ADJACENT_VIDEO_FIXTURE
+        fun author(parent: LinearLayout) = android.widget.TextView(activity).apply {
+            id = 2131400082; text = "same creator"; parent.addView(this)
+        }
+        author(first)
+        val otherAuthor = author(second)
+        val caption = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
+        first.addView(caption)
+        assertSame(caption, PublishMetadataRow.resolveContainer(caption))
+        assertNull(PublishMetadataRow.resolveContainer(otherAuthor))
+        val config = ConfigSnapshot(mapOf("publish_metadata_enabled" to true))
+        val row = PublishMetadataHook.ensureForOwner(Any(), caption, config, 1700000000, "JP", videoAid = "first-video")
+        // ADJACENT_VIDEO_ASSERTIONS
     }
 
     @Test fun timestampsAndSchemaRejectInvalidInputs() {
