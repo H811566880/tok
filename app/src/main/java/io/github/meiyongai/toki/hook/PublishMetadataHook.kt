@@ -56,10 +56,14 @@ object PublishMetadataHook {
                                   videoAid: String?, authorFallback: Boolean): PublishMetadataRow {
         check(Looper.myLooper() == Looper.getMainLooper())
         val aid = videoAid?.takeIf { it.isNotBlank() } ?: containerRows[container]?.videoAid.takeUnless { update }
+        var previous: Pair<Long?, String?>? = null
         if (aid != null) {
             // A description arriving after author bind retires that fallback, even though
             // the callbacks have different owners and use different parent containers.
-            videoContainer(aid)?.takeIf { it !== container }?.let(::disposeContainer)
+            videoContainer(aid)?.takeIf { it !== container }?.let { old ->
+                if (!update) previous = containerRows[old]?.row?.get()?.snapshot()
+                disposeContainer(old)
+            }
         }
         val entry = containerRows[container]
         val previousAid = entry?.videoAid
@@ -83,7 +87,7 @@ object PublishMetadataHook {
             container.addOnAttachStateChangeListener(detach)
         } else entry?.videoAid = aid
         if (aid != null) videoContainers[aid] = java.lang.ref.WeakReference(container)
-        if (update) row.bind(seconds, region)
+        if (update) row.bind(seconds, region) else previous?.let { row.bind(it.first, it.second) }
         row.configure(config)
         return row
     }
