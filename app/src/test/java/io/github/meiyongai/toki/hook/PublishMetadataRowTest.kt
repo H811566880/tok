@@ -353,6 +353,10 @@ class PublishMetadataRowTest {
         assertTrue(PublishMetadataHook.hasDescriptionRow(aid))
         assertFalse(PublishMetadataHook.shouldUseAuthorFallback(aid, false))
         assertEquals(1, (0 until caption.childCount).count { caption.getChildAt(it).tag is PublishMetadataRow })
+        assertSame(shared, PublishMetadataHook.ensureForOwner(descriptionOwner, caption, config, null, null, videoAid = aid))
+        assertEquals(null to null, shared.snapshot())
+        assertEquals(View.GONE, shared.row.visibility)
+        assertNull(shared.row.contentDescription)
         PublishMetadataHook.disposeRows()
     }
 
