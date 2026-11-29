@@ -296,6 +296,7 @@ object PublishMetadataHook {
             val ticket = issue(owner)
             post("author-bind") { if (isCurrent(owner, ticket)) {
                 videoIds[owner]=aid; captions[owner]=hasCaption; times[owner]=seconds; regions[owner]=creatorRegion
+                if (hasCaption || value == null) authorLabel(null, owner)?.let(::removeInline)
                 renderWithRetry(owner, null, "author-bind")
             } }
             result
