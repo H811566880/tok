@@ -9,28 +9,54 @@ import android.widget.TextView
 import io.github.meiyongai.toki.provider.ConfigSnapshot
 
 /** Owns only a marked timestamp suffix; never rewrites the host nickname or its spans. */
-internal class AuthorTimestamp(private val label: TextView) : AutoCloseable {
-    private class Suffix
+internal class AuthorTimestamp(private val label: TextView, observeAttachment: Boolean = false) : AutoCloseable {
+    private class Suffix { val styles = mutableListOf<Any>() }
     private var host: CharSequence = clean(label.text)
     private var seconds: Long? = null
     private var config: ConfigSnapshot? = null
     private var writing = false
     private var closed = false
+    private var suspended = observeAttachment && !label.isAttachedToWindow
     private var rendered: String? = null
     private val watcher = object : TextWatcher {
         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
         override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
         override fun afterTextChanged(s: Editable?) {
-            if (writing || closed) return
-            if (s.toString() != rendered) host = clean(s ?: "")
+            if (writing || closed || suspended) return
+            // A marked copy may have identical characters but newly supplied host spans.
+            // An unmarked toString() reset must still not adopt our timestamp as a name.
+            if (s.toString() != rendered || (s?.getSpans(0, s.length, Suffix::class.java)?.isNotEmpty() == true))
+                host = clean(s ?: "")
             render()
         }
     }
-    init { label.addTextChangedListener(watcher) }
+    // The view, not the weak registry, owns this listener and keeps a paused controller alive.
+    private val attachmentListener = object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(v: View) { resumeAfterAttach() }
+        override fun onViewDetachedFromWindow(v: View) { pauseForDetach() }
+    }
+    init {
+        if (observeAttachment) label.addOnAttachStateChangeListener(attachmentListener)
+        if (!suspended) label.addTextChangedListener(watcher)
+    }
+    private fun pauseForDetach() {
+        if (closed || suspended) return
+        host = clean(label.text)
+        suspended = true
+        label.removeTextChangedListener(watcher)
+        label.text = host
+    }
+    private fun resumeAfterAttach() {
+        if (closed || !suspended) return
+        host = clean(label.text)
+        suspended = false
+        label.addTextChangedListener(watcher)
+        render()
+    }
     fun bind(value: Long?) { seconds = value; render() }
     fun configure(value: ConfigSnapshot?) { config = value; render() }
     private fun render() {
-        if (closed) return
+        if (closed || suspended) return
         val c = config
         val time = if (c?.boolean("publish_metadata_enabled") == true) PublishMetadataRow.format(seconds) else null
         val output = SpannableStringBuilder(host)
@@ -42,14 +68,17 @@ internal class AuthorTimestamp(private val label: TextView) : AutoCloseable {
                 for (span in base.getSpans(0, base.length, Any::class.java))
                     output.setSpan(span, base.getSpanStart(span), base.getSpanEnd(span), base.getSpanFlags(span))
             }
-            output.setSpan(Suffix(), start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            output.setSpan(RelativeSizeSpan(0.8f), start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            style(output, start, c)
+            val suffix = Suffix()
+            output.setSpan(suffix, start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            val size = RelativeSizeSpan(0.8f)
+            suffix.styles += size
+            output.setSpan(size, start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            style(output, start, c, suffix)
         }
         writing = true
         try { rendered = output.toString(); label.text = output } finally { writing = false }
     }
-    private fun style(text: SpannableStringBuilder, start: Int, c: ConfigSnapshot) {
+    private fun style(text: SpannableStringBuilder, start: Int, c: ConfigSnapshot, suffix: Suffix) {
         val alpha = ((c.string("publish_metadata_opacity", "100")?.toIntOrNull() ?: 100).coerceIn(0,100) * 255 / 100)
         val base = Color.parseColor(c.string("publish_time_color", "#80DEEA"))
         val colors = intArrayOf(Color.RED, 0xFFFF9800.toInt(), Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, 0xFFE040FB.toInt())
@@ -57,14 +86,19 @@ internal class AuthorTimestamp(private val label: TextView) : AutoCloseable {
         while (index < text.length) {
             val end = index + Character.charCount(Character.codePointAt(text,index))
             val color = if (c.boolean("publish_metadata_rainbow")) colors[i++ % colors.size] else base
-            text.setSpan(ForegroundColorSpan((color and 0xFFFFFF) or (alpha shl 24)), index, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            val span = ForegroundColorSpan((color and 0xFFFFFF) or (alpha shl 24))
+            suffix.styles += span
+            text.setSpan(span, index, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             index = end
         }
     }
     override fun close() {
         if (closed) return
         closed = true
+        label.removeOnAttachStateChangeListener(attachmentListener)
         label.removeTextChangedListener(watcher)
+        // The host can rename or restyle while our watcher is suspended.
+        host = clean(label.text)
         label.text = host
         seconds = null; config = null
     }
@@ -73,6 +107,9 @@ internal class AuthorTimestamp(private val label: TextView) : AutoCloseable {
         val spans = result.getSpans(0, result.length, Suffix::class.java)
         for (span in spans.sortedByDescending { result.getSpanStart(it) }) {
             val start = result.getSpanStart(span); val end = result.getSpanEnd(span)
+            // Remove only our styles, even if the host expanded their span bounds.
+            span.styles.forEach { result.removeSpan(it) }
+            result.removeSpan(span)
             if (start >= 0 && end >= start) result.delete(start,end)
         }
         return SpannedString(result)
