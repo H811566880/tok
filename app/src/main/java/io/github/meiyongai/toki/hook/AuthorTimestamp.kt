@@ -44,5 +44,17 @@ internal class AuthorTimestamp(private val label: TextView) : AutoCloseable {
         writing = true
         try { rendered = output.toString(); label.text = output } finally { writing = false }
     }
+    private fun style(text: SpannableStringBuilder, start: Int, c: ConfigSnapshot) {
+        val alpha = ((c.string("publish_metadata_opacity", "100")?.toIntOrNull() ?: 100).coerceIn(0,100) * 255 / 100)
+        val base = Color.parseColor(c.string("publish_time_color", "#80DEEA"))
+        val colors = intArrayOf(Color.RED, 0xFFFF9800.toInt(), Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, 0xFFE040FB.toInt())
+        var index = start; var i = 0
+        while (index < text.length) {
+            val end = index + Character.charCount(Character.codePointAt(text,index))
+            val color = if (c.boolean("publish_metadata_rainbow")) colors[i++ % colors.size] else base
+            text.setSpan(ForegroundColorSpan((color and 0xFFFFFF) or (alpha shl 24)), index, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            index = end
+        }
+    }
     // INLINE_CONTROLLER_BODY
 }
