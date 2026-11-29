@@ -6,6 +6,9 @@ import java.util.*;
 import org.jf.dexlib2.iface.instruction.ReferenceInstruction;
 import org.jf.dexlib2.iface.instruction.WideLiteralInstruction;
 public class PublishMetadataDexTest {
+ // Snapshot only primitives/Strings: retaining a DexBackedMethod keeps its entire
+ // DexBackedDexFile byte buffer alive across HostDexIndex.visit's multi-DEX scan.
+ private record GetterContract(String signature, String definingClass, int accessFlags, boolean hasImplementation) {}
  private static int invokeRegister(org.jf.dexlib2.iface.instruction.Instruction i,int index) {
   if(i instanceof org.jf.dexlib2.iface.instruction.FiveRegisterInstruction r && r.getRegisterCount()>index)
    return index==0?r.getRegisterC():index==1?r.getRegisterD():-1;
@@ -159,7 +162,7 @@ public class PublishMetadataDexTest {
   String nativeTime=a+"->LLJLL:Lcom/bytedance/tux/input/TuxTextView;";
   int nicknameId=2131397052, nativeTimeId=2131400082;
   var parents=new HashMap<String,String>();
-  var viewGetters=new HashMap<String,List<org.jf.dexlib2.iface.Method>>();
+  var viewGetters=new HashMap<String,List<GetterContract>>();
   var containerCalls=new HashMap<String,Set<String>>();
   var authorBindings=new HashMap<Integer,Set<String>>();
   var titleTextFields=new HashSet<String>();
@@ -171,7 +174,8 @@ public class PublishMetadataDexTest {
     String sig=m.toString();
     if((m.getName().equals("getContentView") || m.getName().equals("getContainerView"))
      && m.getParameterTypes().isEmpty() && m.getReturnType().equals("Landroid/view/View;"))
-     viewGetters.computeIfAbsent(c.getType()+":"+m.getName(),key->new ArrayList<>()).add(m);
+     viewGetters.computeIfAbsent(c.getType()+":"+m.getName(),key->new ArrayList<>())
+      .add(new GetterContract(sig,m.getDefiningClass(),m.getAccessFlags(),m.getImplementation()!=null));
     if(m.getName().equals("bo") && (c.getType().equals(a) || c.getType().endsWith("/desc/VideoDescAssem;"))
      && m.getImplementation()!=null) for(var i:m.getImplementation().getInstructions())
       if(i instanceof ReferenceInstruction r && r.getReference().toString().contains("->getContainerView()"))
@@ -231,7 +235,7 @@ public class PublishMetadataDexTest {
    var resolved=new HashMap<String,String>();
    for(String getter:List.of("getContentView","getContainerView")) {
     String current=owner; var seen=new HashSet<String>();
-    org.jf.dexlib2.iface.Method found=null;
+    GetterContract found=null;
     while(current!=null && seen.add(current)) {
      var declared=viewGetters.getOrDefault(current+":"+getter,List.of());
      Assert.assertTrue("unambiguous zero-arg View getter at "+current,declared.size()<=1);
@@ -239,11 +243,11 @@ public class PublishMetadataDexTest {
      current=parents.get(current);
     }
     Assert.assertNotNull(owner+" inherited "+getter,found);
-    Assert.assertTrue("getMethod requires public getter",(found.getAccessFlags() & 0x1)!=0);
-    Assert.assertEquals("instance getter",0,found.getAccessFlags() & 0x8);
-    Assert.assertNotNull("real getter implementation",found.getImplementation());
-    Assert.assertNotEquals("getter is inherited, not owner fixture fiction",owner,found.getDefiningClass());
-    resolved.put(getter,found.toString());
+    Assert.assertTrue("getMethod requires public getter",(found.accessFlags() & 0x1)!=0);
+    Assert.assertEquals("instance getter",0,found.accessFlags() & 0x8);
+    Assert.assertTrue("real getter implementation",found.hasImplementation());
+    Assert.assertNotEquals("getter is inherited, not owner fixture fiction",owner,found.definingClass());
+    resolved.put(getter,found.signature());
    }
    Assert.assertNotEquals(resolved.get("getContentView"),resolved.get("getContainerView"));
    System.out.println("METADATA_INHERITED_VIEW_GETTERS owner="+owner+" resolved="+resolved);
