@@ -17,7 +17,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+// Full-width replacement tests must run inside a matching physical test display.
+@Config(sdk = [35], qualifiers = "w1080dp-h1920dp-mdpi")
 class PublishMetadataRowTest {
     private fun transition(view: View) = View::class.java.getMethod("getTransitionAlpha").invoke(view) as Float
     private fun frame(activity: Activity, width: Int = 1080) {

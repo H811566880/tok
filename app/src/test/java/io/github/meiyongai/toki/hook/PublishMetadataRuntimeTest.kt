@@ -41,7 +41,9 @@ import org.robolectric.annotation.LooperMode
  * reflection/control flow only; PublishMetadataDexTest owns real-host evidence.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE, application = Application::class, sdk = [35])
+// Match the actual attached window/display to the measured multi-video fixture.
+// A 1080px label in Robolectric's default 320px display is genuinely clipped.
+@Config(manifest = Config.NONE, application = Application::class, sdk = [35], qualifiers = "w1080dp-h16384dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 class PublishMetadataRuntimeTest {
@@ -304,7 +306,12 @@ class PublishMetadataRuntimeTest {
         assertTrue("replacement must really render after measure/layout/preDraw: " + metadataRows(screen).joinToString { generated ->
             val label = generated.getChildAt(0) as TextView
             val layout = label.layout
+            val visible = android.graphics.Rect()
+            val actuallyVisible = label.getLocalVisibleRect(visible)
             "text=${label.text} bounds=${label.width}x${label.height} attached=${label.isAttachedToWindow} shown=${label.isShown} requested=${label.isLayoutRequested} " +
+                "visible=$actuallyVisible:$visible display=${label.resources.displayMetrics.widthPixels}x${label.resources.displayMetrics.heightPixels} " +
+                "padding=${label.compoundPaddingLeft},${label.compoundPaddingTop},${label.compoundPaddingRight},${label.compoundPaddingBottom} " +
+                "lineBounds=${layout?.let { if (it.lineCount > 0) listOf(it.getLineLeft(0), it.getLineRight(0), it.getLineBottom(it.lineCount-1)) else emptyList<Any>() }} " +
                 "layout=${layout?.javaClass?.simpleName} lines=${layout?.lineCount} ends=${layout?.let { if (it.lineCount > 0) it.getLineEnd(it.lineCount-1) else -1 }} " +
                 "ancestors=" + generateSequence<View>(label) { it.parent as? View }.joinToString { view ->
                     "${view.javaClass.simpleName}:${view.width}x${view.height},v=${view.visibility},a=${view.alpha},ta=${transitionAlpha(view)},req=${view.isLayoutRequested}"
