@@ -3,6 +3,7 @@ package io.github.meiyongai.toki.hook
 import android.app.Activity
 import android.graphics.Color
 import android.text.SpannableString
+import android.text.SpannedString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
@@ -159,6 +160,99 @@ class AuthorTimestampTest {
         assertEquals(0, actual.getSpanStart(color))
         assertEquals(name.length, actual.getSpanEnd(color))
     }
+    private fun assertSpan(text: CharSequence, span: Any, start: Int, end: Int, flags: Int) {
+        val actual = text as Spanned
+        assertTrue(actual.getSpans(0, actual.length, Any::class.java).any { it === span })
+        assertEquals(start, actual.getSpanStart(span))
+        assertEquals(end, actual.getSpanEnd(span))
+        assertEquals(flags, actual.getSpanFlags(span))
+    }
+    private fun assertNoModuleStyles(text: CharSequence, vararg hostSpans: Any) {
+        val actual = text as Spanned
+        val styles = actual.getSpans(0, actual.length, RelativeSizeSpan::class.java).toList() +
+            actual.getSpans(0, actual.length, ForegroundColorSpan::class.java).toList()
+        styles.forEach { style -> assertTrue(hostSpans.any { it === style }) }
+    }
+    @Test fun sameCharactersWithNewHostSpansSurviveRebindDisableAndClose() {
+        val name = "[🇯🇵JP] creator"
+        val label = label(name)
+        val author = controller(label)
+        author.configure(config()); author.bind(first)
+        val flags = listOf(Spanned.SPAN_INCLUSIVE_INCLUSIVE, Spanned.SPAN_EXCLUSIVE_INCLUSIVE,
+            Spanned.SPAN_INCLUSIVE_EXCLUSIVE, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        val spans = flags.map { StyleSpan(android.graphics.Typeface.BOLD) }
+        val color = ForegroundColorSpan(Color.MAGENTA)
+        val size = RelativeSizeSpan(1.25f)
+        val restyled = SpannableString(label.text).apply {
+            spans.forEachIndexed { i, span -> setSpan(span, 1, name.length, flags[i]) }
+            setSpan(color, 0, name.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+            setSpan(size, 0, name.length, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+        }
+        // Characters and the private suffix mark are unchanged, only host styles are new.
+        assertEquals(label.text.toString(), restyled.toString())
+        label.text = restyled
+        fun assertHostSpans() {
+            spans.forEachIndexed { i, span -> assertSpan(label.text, span, 1, name.length, flags[i]) }
+            assertSpan(label.text, color, 0, name.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+            assertSpan(label.text, size, 0, name.length, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+        }
+        assertInline(label, name); assertHostSpans()
+        author.bind(second); assertInline(label, name, second); assertHostSpans()
+        author.configure(config(false))
+        assertEquals(name, label.text.toString()); assertHostSpans()
+        assertNoModuleStyles(label.text, color, size)
+        author.configure(config()); assertInline(label, name, second)
+        val newest = StyleSpan(android.graphics.Typeface.ITALIC)
+        label.text = SpannableString(label.text).apply {
+            removeSpan(spans[0])
+            setSpan(newest, 0, name.length, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+        }
+        assertEquals(-1, (label.text as Spanned).getSpanStart(spans[0]))
+        assertSpan(label.text, newest, 0, name.length, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+        author.close()
+        assertEquals(name, label.text.toString())
+        assertEquals(-1, (label.text as Spanned).getSpanStart(spans[0]))
+        assertSpan(label.text, newest, 0, name.length, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+        assertNoModuleStyles(label.text, color, size)
+    }
+    @Test fun copiedSuffixStylesCannotLeakIntoRestoredNickname() {
+        val name = "[🇺🇦UA] creator"
+        val label = label(name)
+        val author = controller(label)
+        author.configure(config()); author.bind(first)
+        val restyled = SpannableString(label.text)
+        // Host processing can widen copied spans. Only module-owned objects may be removed.
+        restyled.getSpans(name.length, restyled.length, RelativeSizeSpan::class.java).forEach {
+            restyled.setSpan(it, 0, restyled.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+        }
+        restyled.getSpans(name.length, restyled.length, ForegroundColorSpan::class.java).forEach {
+            restyled.setSpan(it, 0, restyled.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+        }
+        val hostColor = ForegroundColorSpan(Color.MAGENTA)
+        val hostSize = RelativeSizeSpan(1.2f)
+        restyled.setSpan(hostColor, 0, name.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+        restyled.setSpan(hostSize, 0, name.length, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+        label.text = restyled
+        assertInline(label, name)
+        val rendered = label.text as Spanned
+        rendered.getSpans(0, rendered.length, ForegroundColorSpan::class.java).filter { it !== hostColor }.forEach {
+            assertTrue(rendered.getSpanStart(it) >= name.length)
+            assertEquals(38 * 255 / 100, Color.alpha(it.foregroundColor))
+            assertEquals(Color.parseColor("#448AFF") and 0xFFFFFF, it.foregroundColor and 0xFFFFFF)
+        }
+        rendered.getSpans(0, rendered.length, RelativeSizeSpan::class.java).filter { it !== hostSize }.forEach {
+            assertTrue(rendered.getSpanStart(it) >= name.length)
+            assertEquals(0.8f, it.sizeChange, 0f)
+        }
+        author.configure(null)
+        assertEquals(name, label.text.toString()); assertNoModuleStyles(label.text, hostColor, hostSize)
+        assertSpan(label.text, hostColor, 0, name.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+        assertSpan(label.text, hostSize, 0, name.length, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+        author.configure(config()); author.close()
+        assertNoModuleStyles(label.text, hostColor, hostSize)
+        assertSpan(label.text, hostColor, 0, name.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+        assertSpan(label.text, hostSize, 0, name.length, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+    }
     @Test fun timestampStylingNeverChangesHostColorAlphaClickOrHierarchy() {
         val label = label("[🇯🇵JP] creator")
         label.setTextColor(Color.MAGENTA); label.alpha = 0.73f
@@ -280,23 +374,286 @@ class AuthorTimestampTest {
         assertEquals("second creator", author.text.toString())
         assertEquals(1, parent.childCount)
     }
-    @Test fun detachRemovesSuffixAndWatcherThenReattachCanBindAgain() {
+    @Test fun bindOnceDetachReattachRestoresLatestNameAndTimeWithoutHelperRebind() {
         val author = label("creator")
         val parent = mount(author)
         assertTrue(author.isAttachedToWindow)
-        val old = inline(author, "aid")
+        val bound = inline(author, "aid")
+        repeat(4) { index ->
+            parent.removeView(author)
+            assertFalse(author.isAttachedToWindow)
+            assertFalse(author.text.toString().contains(" · "))
+            assertNoModuleStyles(author.text)
+            val name = "[🇺🇦UA] detached$index"
+            val span = StyleSpan(android.graphics.Typeface.BOLD)
+            author.text = SpannableString(name).apply {
+                setSpan(span, 1, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+            }
+            val seconds = if (index % 2 == 0) second else first
+            bound.bind(seconds); bound.configure(config(rainbow = index % 2 == 0))
+            assertEquals(name, author.text.toString())
+            // No ensureInlineAuthor()/inline() call: real reattachment must resume the binding.
+            parent.addView(author)
+            assertTrue(author.isAttachedToWindow)
+            assertInline(author, name, seconds)
+            assertEquals(1, Regex(" · ").findAll(author.text).count())
+            assertSpan(author.text, span, 1, name.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+            author.text = "$name attached"
+            assertInline(author, "$name attached", seconds)
+            assertEquals(1, parent.childCount)
+            assertSame(author, parent.getChildAt(0))
+        }
+    }
+    @Test fun disabledWhileDetachedStaysOffOnAttachUntilExplicitlyReenabled() {
+        val author = label("creator")
+        val parent = mount(author)
+        val bound = inline(author, "aid")
+        for (disabled in listOf(config(false), null)) {
+            parent.removeView(author)
+            author.text = "latest detached name"
+            bound.bind(second); bound.configure(disabled)
+            assertEquals("latest detached name", author.text.toString())
+            parent.addView(author)
+            assertEquals("latest detached name", author.text.toString())
+            author.text = "still disabled"
+            assertEquals("still disabled", author.text.toString())
+            bound.configure(config()); assertInline(author, "still disabled", second)
+        }
+    }
+    @Test fun configReenabledDuringDetachWaitsForAttachAndUsesLatestHostSpans() {
+        val author = label("creator")
+        val parent = mount(author)
+        val bound = inline(author, "aid")
         parent.removeView(author)
-        assertFalse(author.isAttachedToWindow)
-        assertEquals("creator", author.text.toString())
-        author.text = "detached name"
-        assertEquals("detached name", author.text.toString())
-        old.bind(second)
-        assertEquals("detached name", author.text.toString())
+        bound.configure(config(false)); bound.bind(second)
+        val name = "[🇯🇵JP] latest"
+        val firstSpan = StyleSpan(android.graphics.Typeface.BOLD)
+        author.text = SpannableString(name).apply {
+            setSpan(firstSpan, 0, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+        }
+        bound.configure(config(rainbow = true))
+        assertEquals(name, author.text.toString())
+        val latestSpan = ForegroundColorSpan(Color.MAGENTA)
+        author.text = SpannableString(name).apply {
+            setSpan(latestSpan, 0, length, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+        }
+        bound.configure(config()); assertEquals(name, author.text.toString())
         parent.addView(author)
-        val fresh = inline(author, "aid", second)
-        assertNotSame(old, fresh)
-        assertInline(author, "detached name", second)
+        assertInline(author, name, second)
+        assertSpan(author.text, latestSpan, 0, name.length, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+        assertEquals(-1, (author.text as Spanned).getSpanStart(firstSpan))
+        bound.close()
+        assertEquals(name, author.text.toString())
+        assertSpan(author.text, latestSpan, 0, name.length, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+        assertNoModuleStyles(author.text, latestSpan)
+    }
+    @Test fun detachedConfigBindAndHostRenameDoNotCauseWatcherWrites() {
+        val author = label("creator")
+        val parent = mount(author)
+        val bound = inline(author, "aid")
+        parent.removeView(author)
+        val snapshots = mutableListOf<CharSequence>()
+        val watcher = object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: android.text.Editable?) { snapshots += SpannedString(s ?: "") }
+        }
+        author.addTextChangedListener(watcher)
+        try {
+            author.text = "host update while detached"
+            assertEquals(1, snapshots.size)
+            repeat(4) { bound.bind(second); bound.configure(config(it % 2 == 0)) }
+            assertEquals(1, snapshots.size)
+            assertEquals("host update while detached", author.text.toString())
+            bound.configure(config()); assertEquals(1, snapshots.size)
+        } finally { author.removeTextChangedListener(watcher) }
+        parent.addView(author)
+        assertInline(author, "host update while detached", second)
+    }
+    @Test fun bindingBeforeFirstAttachDefersRenderingButStandaloneControllerStillWorks() {
+        val author = label("before mount")
+        assertFalse(author.isAttachedToWindow)
+        val bound = inline(author, "aid")
+        assertEquals("before mount", author.text.toString())
+        author.text = "latest before mount"
+        bound.bind(second); bound.configure(config())
+        assertEquals("latest before mount", author.text.toString())
+        val parent = mount(author)
+        assertInline(author, "latest before mount", second)
         assertEquals(1, parent.childCount)
+        val standalone = label("standalone")
+        controller(standalone).apply { configure(config()); bind(first) }
+        assertFalse(standalone.isAttachedToWindow)
+        assertInline(standalone, "standalone")
+    }
+    @Test fun releaseWhileDetachedPreservesLatestSpansAndCannotResurrect() {
+        val author = label("creator")
+        val parent = mount(author)
+        val bound = inline(author, "aid")
+        parent.removeView(author)
+        val name = "[🇯🇵JP] released"
+        val span = ForegroundColorSpan(Color.MAGENTA)
+        author.text = SpannableString(name).apply {
+            setSpan(span, 0, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+        }
+        PublishMetadataHook.releaseInline("aid"); PublishMetadataHook.releaseInline("aid")
+        assertEquals(name, author.text.toString())
+        assertSpan(author.text, span, 0, name.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+        bound.bind(second); bound.configure(config())
+        repeat(3) {
+            parent.addView(author)
+            assertEquals(name, author.text.toString()); assertNoModuleStyles(author.text, span)
+            parent.removeView(author)
+        }
+        author.text = "host after release"; parent.addView(author)
+        assertEquals("host after release", author.text.toString())
+        assertEquals(1, parent.childCount)
+    }
+    @Test fun closeWhileDetachedKeepsLatestNameAndNeverResumesClosedController() {
+        val author = label("creator")
+        val parent = mount(author)
+        val bound = inline(author, "aid")
+        parent.removeView(author)
+        val name = "latest before close"
+        val span = StyleSpan(android.graphics.Typeface.ITALIC)
+        author.text = SpannableString(name).apply {
+            setSpan(span, 0, length, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+        }
+        bound.close(); bound.close(); bound.configure(config()); bound.bind(second)
+        parent.addView(author)
+        assertEquals(name, author.text.toString())
+        assertSpan(author.text, span, 0, name.length, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+        assertNoModuleStyles(author.text)
+        author.text = "after closed attach"
+        assertEquals("after closed attach", author.text.toString())
+    }
+    @Test fun disposeWhileDetachedCannotResurrectOrOverwriteLatestHostText() {
+        val author = label("creator")
+        val parent = mount(author)
+        val bound = inline(author, "aid")
+        parent.removeView(author)
+        val name = "latest before dispose"
+        val span = RelativeSizeSpan(1.2f)
+        author.text = SpannableString(name).apply {
+            setSpan(span, 0, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+        }
+        PublishMetadataHook.disposeRows(); PublishMetadataHook.disposeRows()
+        assertEquals(name, author.text.toString())
+        assertSpan(author.text, span, 0, name.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+        bound.bind(second); bound.configure(config())
+        parent.addView(author)
+        assertEquals(name, author.text.toString()); assertNoModuleStyles(author.text, span)
+        author.text = "disposed host update"
+        assertEquals("disposed host update", author.text.toString())
+    }
+    @Test fun newAidBoundWhileDetachedResumesOnlyNewestBindingAndLatestHostText() {
+        val author = label("first creator")
+        val parent = mount(author)
+        val old = inline(author, "old", first)
+        parent.removeView(author)
+        author.text = "second creator"
+        val fresh = inline(author, "new", second)
+        assertNotSame(old, fresh)
+        assertEquals("second creator", author.text.toString())
+        old.bind(first); old.configure(config())
+        PublishMetadataHook.releaseInline("old")
+        val name = "[🇺🇦UA] latest creator"
+        val span = StyleSpan(android.graphics.Typeface.BOLD)
+        author.text = SpannableString(name).apply {
+            setSpan(span, 1, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+        }
+        parent.addView(author)
+        assertInline(author, name, second)
+        assertSpan(author.text, span, 1, name.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+        assertFalse(author.text.toString().contains(PublishMetadataRow.format(first)!!))
+        PublishMetadataHook.releaseInline("old"); assertInline(author, name, second)
+        PublishMetadataHook.releaseInline("new"); assertEquals(name, author.text.toString())
+    }
+    @Test fun sameAidMigrationWhileDetachedCannotReviveOldLabelOrReleaseNewOne() {
+        val oldLabel = label("old creator")
+        val parent = mount(oldLabel)
+        val old = inline(oldLabel, "same-aid", first)
+        parent.removeView(oldLabel)
+        oldLabel.text = "latest old name"
+        val freshLabel = label("new creator")
+        val fresh = inline(freshLabel, "same-aid", second)
+        assertNotSame(old, fresh)
+        assertEquals("new creator", freshLabel.text.toString())
+        old.bind(first); old.configure(config())
+        parent.addView(oldLabel); parent.addView(freshLabel)
+        assertEquals("latest old name", oldLabel.text.toString())
+        assertInline(freshLabel, "new creator", second)
+        repeat(3) {
+            parent.removeView(oldLabel); parent.addView(oldLabel)
+            assertEquals("latest old name", oldLabel.text.toString())
+            assertInline(freshLabel, "new creator", second)
+        }
+        PublishMetadataHook.releaseInline("same-aid")
+        assertEquals("new creator", freshLabel.text.toString())
+        assertEquals(2, parent.childCount)
+    }
+    @Test fun captionedTransitionWhileDetachedRetiresInlineBindingWithoutRevival() {
+        val author = label("creator")
+        val parent = mount(author)
+        val bound = inline(author, "aid")
+        parent.removeView(author); author.text = "captioned creator"
+        val caption = caption("native caption"); parent.addView(caption)
+        assertTrue(PublishMetadataHook.renderPlacement(Any(), caption, author, "aid", true,
+            config(), second, "JP"))
+        assertTrue(PublishMetadataHook.hasDescriptionRow("aid"))
+        bound.bind(first); bound.configure(config())
+        parent.addView(author)
+        assertEquals("captioned creator", author.text.toString())
+        assertEquals("native caption", (caption.getChildAt(0) as TextView).text.toString())
+        assertEquals(2, caption.childCount)
+        assertEquals(2, parent.childCount)
+    }
+    @Test fun descriptionPromotesDetachedInlineAndRepeatedOldAttachesNeverDuplicateTime() {
+        val author = label("[🇯🇵JP] creator")
+        val parent = mount(author)
+        val caption = caption("native caption"); parent.addView(caption)
+        val owner = Any()
+        repeat(4) {
+            val bound = inline(author, "aid", first)
+            assertInline(author, "[🇯🇵JP] creator")
+            assertEquals(1, caption.childCount)
+            parent.removeView(author)
+            val row = PublishMetadataHook.ensureForOwner(owner, caption, config(), second, "JP", videoAid = "aid")
+            assertEquals(2, caption.childCount)
+            assertTrue(PublishMetadataHook.hasDescriptionRow("aid"))
+            bound.bind(first); bound.configure(config())
+            repeat(2) {
+                parent.addView(author)
+                assertEquals("[🇯🇵JP] creator", author.text.toString())
+                assertSame(caption, row.row.parent)
+                assertEquals(2, caption.childCount)
+                parent.removeView(author)
+            }
+            parent.addView(author)
+            val fresh = inline(author, "aid", first)
+            assertNotSame(bound, fresh)
+            assertNull(row.row.parent)
+            assertEquals(1, caption.childCount)
+            assertInline(author, "[🇯🇵JP] creator")
+            assertEquals(1, Regex(" · ").findAll(author.text).count())
+            assertEquals("native caption", (caption.getChildAt(0) as TextView).text.toString())
+        }
+        assertEquals(2, parent.childCount)
+    }
+    @Test fun inlineRegistryDoesNotStronglyRetainViewOwnedAttachmentListener() {
+        val author = label("creator")
+        val parent = mount(author)
+        inline(author, "aid")
+        parent.removeView(author)
+        val registryField = PublishMetadataHook::class.java.getDeclaredField("inlineAuthors").apply { isAccessible = true }
+        val registry = registryField.get(PublishMetadataHook) as java.util.WeakHashMap<*, *>
+        val entry = registry[author]!!
+        val fields = entry.javaClass.declaredFields.filterNot { java.lang.reflect.Modifier.isStatic(it.modifiers) }
+        // Deterministic graph guard: no registry-held listener may capture controller -> label.
+        assertEquals(setOf("controller", "aid"), fields.map { it.name }.toSet())
+        val controllerField = fields.single { it.name == "controller" }.apply { isAccessible = true }
+        assertTrue(controllerField.get(entry) is java.lang.ref.WeakReference<*>)
+        parent.addView(author); assertInline(author, "creator")
     }
     @Test fun twoDifferentAidScopesStayIndependentAndDisposeRestoresBoth() {
         val one = label("same creator")
