@@ -164,7 +164,8 @@ object PublishMetadataHook {
         val desc = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.desc.VideoDescAssem")
         val videoCell = symbols.resolve(loader, HostSymbol.VIDEO_CELL)
         val authorAssem = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.videoauthorinfo.VideoAuthorInfoRelationAssem")
-        val authorLabelField = authorAssem.getDeclaredField("LLJLL").apply {
+        // LLJLL/2131400082 is the native postTimeView, not the nickname title.
+        val authorLabelField = authorAssem.getDeclaredField("LLJLILLLLZIIL").apply {
             check(android.widget.TextView::class.java.isAssignableFrom(type)); isAccessible = true
         }
         val authorBind = authorAssem.getDeclaredMethod("Rr", loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams"))
@@ -189,7 +190,7 @@ object PublishMetadataHook {
         val ownerRoot = runCatching { desc.getDeclaredMethod("bo") }.getOrNull()?.takeIf { View::class.java.isAssignableFrom(it.returnType) }
         listOfNotNull(create, bind, rebind, destroy, hostDestroy, ownerRoot, cellBind, cellUnselect, authorBind, authorUpdate, authorCreate).forEach { it.isAccessible = true }
         val main = Handler(Looper.getMainLooper())
-        HookRuntime.event("PublishMetadataHook", "build=metadata-author-inline-v7 mainThread=true retryBoundMs=8000")
+        HookRuntime.event("PublishMetadataHook", "build=metadata-author-nickname-v8 mainThread=true retryBoundMs=8000")
         val diagnosticSeen = WeakHashMap<Any, MutableSet<String>>()
         val videoIds = WeakHashMap<Any, String?>()
         val captions = WeakHashMap<Any, Boolean>()
@@ -226,7 +227,7 @@ object PublishMetadataHook {
             if (exact != null) return exact
             var result: android.widget.TextView? = null; var count = 0
             fun walk(v: View) {
-                if (v.id == 2131400082 && v is android.widget.TextView) { result = v; count++ }
+                if (v.id == 2131397052 && v is android.widget.TextView) { result = v; count++ }
                 if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
             }
             if (root != null) walk(root)
@@ -240,7 +241,12 @@ object PublishMetadataHook {
             val root = view ?: views[owner]?.get() ?: runCatching {
                 (if (authorAssem.isInstance(owner)) authorRoot else ownerRoot)?.invoke(owner) as? View
             }.getOrNull()
-            val label = authorLabel(root, owner) ?: return false
+            val label = authorLabel(root, owner)
+            if (label == null) {
+                val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
+                if (seen.add("author-label:$source")) HookRuntime.event(feature, "author nickname unresolved source=$source rootPresent=${root != null} build=metadata-author-nickname-v8 retryBoundMs=8000")
+                return false
+            }
             return renderPlacement(owner, null, label, aid, false, config, times[owner], regions[owner])
         }
         fun ensureRow(owner: Any, view: View?, source: String): Boolean {
@@ -251,7 +257,7 @@ object PublishMetadataHook {
             val valid = PublishMetadataRow.resolveContainer(view ?: views[owner]?.get()) ?: PublishMetadataRow.resolveContainer(boView)
             if (valid == null) {
                 val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
-                if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-author-inline-v7 retryBoundMs=8000")
+                if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-author-nickname-v8 retryBoundMs=8000")
                 return false
             }
             // An unbound description owner has no verified video identity yet.
@@ -273,7 +279,7 @@ object PublishMetadataHook {
                     try {
                         if (ensureRow(target, null, source)) { retries.remove(target); return }
                         if (android.os.SystemClock.uptimeMillis() - started < 8000L) main.postDelayed(this, 200L)
-                        else { retries.remove(target); HookRuntime.event(feature, "row root unavailable after bounded retry build=metadata-author-inline-v7") }
+                        else { retries.remove(target); HookRuntime.event(feature, "row root unavailable after bounded retry build=metadata-author-nickname-v8") }
                     } catch (error: Throwable) { retries.remove(target); report("retry", error) }
                 }
             }
