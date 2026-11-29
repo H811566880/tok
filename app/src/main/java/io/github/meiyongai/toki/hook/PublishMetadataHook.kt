@@ -315,7 +315,6 @@ object PublishMetadataHook {
             val seconds = if (value != null && aweme.isInstance(value)) timestamp.invoke(value) as Long else null
             val creator = if (value != null && aweme.isInstance(value)) author.invoke(value) else null
             val creatorRegion = if (creator != null) region.invoke(creator) as String? else null
-            val ticket = issue(owner)
             post("cell-bind") {
                 if (!isCurrent(owner, ticket)) return@post
                 videoIds[owner] = aid; times[owner] = seconds; regions[owner] = creatorRegion
