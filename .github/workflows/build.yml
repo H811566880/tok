@@ -61,7 +61,7 @@ jobs:
           python3 - <<'PY'
           import os,re,subprocess
           text=open(os.environ['RUNNER_TEMP']+'/resources.txt').read()
-          for ident in [2131560827,2131368691,2131370170]:
+          for ident in [2131560827,2131560839,2131368691,2131370170,2131397052,2131400082]:
               pattern=r'(?m)^.*resource 0x%08x.*(?:\n(?!.*resource 0x).*)*'%ident
               for m in re.finditer(pattern,text):
                   print(m.group()[:8000])
