@@ -30,7 +30,7 @@ internal object InteractionCountLabels {
             try { target.text = value } finally { changing = false }
         }
         fun close() {
-            view.get()?.let { target ->
+            textView?.let { target ->
                 target.removeTextChangedListener(this)
                 target.text = hostText
             }
