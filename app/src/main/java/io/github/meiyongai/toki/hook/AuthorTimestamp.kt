@@ -37,6 +37,11 @@ internal class AuthorTimestamp(private val label: TextView) : AutoCloseable {
         if (time != null && c != null) {
             val start = output.length
             output.append(" · ").append(time)
+            if (host is Spanned) {
+                val base = host as Spanned
+                for (span in base.getSpans(0, base.length, Any::class.java))
+                    output.setSpan(span, base.getSpanStart(span), base.getSpanEnd(span), base.getSpanFlags(span))
+            }
             output.setSpan(Suffix(), start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             output.setSpan(RelativeSizeSpan(0.8f), start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             style(output, start, c)
