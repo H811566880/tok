@@ -308,6 +308,7 @@ object PublishMetadataHook {
         }
         module.trackHook(feature, cellBind).intercept { chain ->
             val owner = chain.thisObject!!
+            val ticket = issue(owner)
             val result = chain.proceed()
             val value = chain.args[0]
             val aid = if (value != null && aweme.isInstance(value)) videoId.invoke(value) as String? else null
