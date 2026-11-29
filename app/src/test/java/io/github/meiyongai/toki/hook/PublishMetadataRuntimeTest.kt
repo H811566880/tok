@@ -50,7 +50,13 @@ class PublishMetadataRuntimeTest {
     class Creator(val region: String?)
     class Aweme(val aid: String?, val desc: String?, val createTime: Long, val author: Creator?)
     class Params(val aweme: Aweme?)
-    class Author {
+    // Host bo() is getContainerView(); getContentView() is a distinct inherited getter.
+    open class ContentSlot {
+        var content: View? = null
+        var contentReads = 0
+        fun getContentView(): View? { contentReads++; return content }
+    }
+    class Author : ContentSlot() {
         @JvmField var LLJLILLLLZIIL: TextView? = null // Nickname title.
         @JvmField var LLJLL: TextView? = null // Native postTimeView, never our suffix target.
         var root: View? = null
@@ -59,11 +65,11 @@ class PublishMetadataRuntimeTest {
         fun U1(item: Any?) = Unit
         fun onViewCreated(view: View) {
             root = view
-            LLJLILLLLZIIL = view.findViewById(2131397052)
-            LLJLL = view.findViewById(2131400082)
+            LLJLILLLLZIIL = (content ?: view).findViewById(2131397052)
+            LLJLL = (content ?: view).findViewById(2131400082)
         }
     }
-    class Desc {
+    class Desc : ContentSlot() {
         var root: View? = null
         fun bo(): View? = root
         fun U1(item: Any?) = Unit
@@ -1216,6 +1222,129 @@ class PublishMetadataRuntimeTest {
         for (message in messages) for (privateValue in listOf(secretAid, secretCaption, "[🇯🇵JP] creator", "region=jp", "region=ua"))
             assertFalse("state-only diagnostics must not leak content", message.contains(privateValue))
         info(screen.author, expectedRegion = null)
+    }
+
+    // Resource-backed b65/b5t content, but bo() deliberately returns a shared container.
+    // The extra FrameLayout is an UNKNOWN runtime wrapper, never a fallback insertion slot.
+    private fun wrappedContent(screen: Screen): FrameLayout {
+        screen.root.removeView(screen.authorBlock)
+        val wrapper = FrameLayout(activity)
+        wrapper.addView(screen.authorBlock, FrameLayout.LayoutParams(-2, -2))
+        screen.root.addView(wrapper, 0, LinearLayout.LayoutParams(-1, -2))
+        screen.authorStrip.layoutParams = FrameLayout.LayoutParams(-2, -2) // b65 XML is WRAP/WRAP.
+        return wrapper
+    }
+    private fun contentOwner(screen: Screen, kind: String): ContentSlot = when (kind) {
+        "author" -> Author().also { it.content = screen.authorBlock; invoke(it, "onViewCreated", stage) }
+        "desc" -> Desc().also { it.content = screen.caption; invoke(it, "onViewCreated", stage) }
+        else -> error(kind)
+    }
+    @Test fun sharedContainerAndInheritedContentGetterRenderOnlyTheOwningVideo() {
+        val one = Screen("native first", View.VISIBLE); val two = Screen("native second", View.VISIBLE)
+        wrappedContent(one); wrappedContent(two)
+        val firstOwner = contentOwner(one, "author"); val secondOwner = contentOwner(two, "desc")
+        bindRuntimeModel(firstOwner, model(aid = "content-one", desc = " \n\t"))
+        bindRuntimeModel(secondOwner, model(aid = "content-two", desc = "caption", time = second, region = "ua"))
+        assertTrue(firstOwner.contentReads > 0); assertTrue(secondOwner.contentReads > 0)
+        assertSame(stage, (firstOwner as Author).bo()); assertSame(stage, (secondOwner as Desc).bo())
+        info(one.author); info(two.author, secondText, expectedRegion = "ua")
+        visibleTimes(one, firstText); visibleTimes(two, secondText)
+        assertEquals(0, occurrences(one.root, secondText)); assertEquals(0, occurrences(two.root, firstText))
+        assertSame(one.caption, row(one).parent); assertSame(two.caption, row(two).parent)
+        assertEquals(1, metadataRows(one).size); assertEquals(1, metadataRows(two).size)
+        bindRuntimeModel(firstOwner, null); frame(); nativeTimeUnchanged(one, false)
+        visibleTimes(two, secondText)
+    }
+
+    @Test fun lateInheritedContentAppearsDuringBoundedRetryWithoutAnotherBind() {
+        for (kind in listOf("author", "desc")) {
+            val screen = Screen("native late", View.VISIBLE); wrappedContent(screen)
+            val adjacent = Screen("native adjacent", View.VISIBLE) // Keep the aggregate genuinely ambiguous.
+            val owner: ContentSlot = if (kind == "author") Author() else Desc()
+            invoke(owner, "onViewCreated", stage)
+            bindRuntimeModel(owner, model(aid = "late-content-$kind", desc = null))
+            assertTrue(metadataRows(screen).isEmpty()); nativeTimeUnchanged(screen, false)
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400))
+            owner.content = if (kind == "author") screen.authorBlock else screen.caption
+            if (owner is Author) { owner.LLJLILLLLZIIL = screen.author; owner.LLJLL = screen.nativeTime }
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400))
+            assertTrue(owner.contentReads > 0); info(screen.author); visibleTimes(screen, firstText)
+            assertSame(screen.caption, row(screen).parent)
+        }
+    }
+
+    @Test fun emptyContentGetterKeepsVerifiedCallbackRootAndNativeSafety() {
+        val screen = Screen("native callback", View.VISIBLE)
+        val owner = Author()
+        invoke(owner, "onViewCreated", screen.authorBlock)
+        bindRuntimeModel(owner, model(aid = "empty-content-safe-root", desc = null))
+        assertTrue(owner.contentReads > 0); assertNull(owner.content)
+        info(screen.author); visibleTimes(screen, firstText)
+        val generated = row(screen); configure(false); nativeTimeUnchanged(screen, false)
+        assertFalse(completeReplacement(screen)); configure(true)
+        visibleTimes(screen, firstText); assertSame(generated, row(screen))
+    }
+
+    @Test fun foreignDetachedContentCannotBorrowAnotherOwnersVideoOrSuppressItsNativeTime() {
+        val local = Screen("native local", View.VISIBLE); val foreign = Screen("native foreign", View.VISIBLE)
+        stage.removeView(foreign.root) // Getter is not in this owner container or window.
+        val owner = Author().also { it.content = foreign.authorBlock }
+        invoke(owner, "onViewCreated", local.authorBlock)
+        owner.LLJLILLLLZIIL = local.author; owner.LLJLL = local.nativeTime
+        bindRuntimeModel(owner, model(aid = "foreign-getter", desc = null))
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400)); frame()
+        assertTrue(metadataRows(foreign).isEmpty()); nativeTimeUnchanged(foreign, false)
+        assertEquals(0, occurrences(foreign.root, firstText))
+        // Either reject mismatched getter or safely use the exact callback tree; never foreign.
+        if (metadataRows(local).isNotEmpty()) { info(local.author); visibleTimes(local, firstText) }
+        else nativeTimeUnchanged(local, false)
+        owner.content = local.authorBlock
+        bindRuntimeModel(owner, model(aid = "foreign-getter", time = second), method = "Rr")
+        info(local.author, secondText); visibleTimes(local, secondText)
+        assertTrue(metadataRows(foreign).isEmpty()); nativeTimeUnchanged(foreign, false)
+    }
+
+    @Test fun goneDescriptionContentKeepsInformationRowAndSharedContentVisibilityRestoresNative() {
+        for (kind in listOf("author", "desc")) {
+            val screen = Screen("native visibility", View.VISIBLE); wrappedContent(screen)
+            screen.text.text = ""; screen.captionBlock.visibility = View.GONE
+            val owner = contentOwner(screen, kind)
+            bindRuntimeModel(owner, model(aid = "content-gone-$kind", desc = " \n\t"))
+            info(screen.author); visibleTimes(screen, firstText)
+            val generated = row(screen)
+            assertEquals(View.GONE, screen.captionBlock.visibility)
+            assertSame(screen.caption, generated.parent)
+            screen.caption.alpha = 0f; activity.window.decorView.viewTreeObserver.dispatchOnPreDraw()
+            assertFalse(completeReplacement(screen)); nativeTimeUnchanged(screen, false)
+            screen.caption.alpha = 1f; visibleTimes(screen, firstText)
+            screen.caption.clipBounds = android.graphics.Rect(0, 0, screen.caption.width, 1)
+            activity.window.decorView.viewTreeObserver.dispatchOnPreDraw()
+            assertFalse(completeReplacement(screen)); nativeTimeUnchanged(screen, false)
+            screen.caption.clipBounds = null; visibleTimes(screen, firstText)
+            bindRuntimeModel(owner, model(aid = "reused-content-$kind", time = second, region = "ua"))
+            visibleTimes(screen, secondText); info(screen.author, secondText, expectedRegion = "ua")
+            assertSame(generated, row(screen)); assertEquals(0, occurrences(screen.root, firstText))
+            configure(false); nativeTimeUnchanged(screen, false); assertFalse(completeReplacement(screen))
+            configure(true); visibleTimes(screen, secondText)
+            stage.removeView(screen.root); nativeTimeUnchanged(screen, false)
+        }
+    }
+
+    @Test fun goneWholeCaptionDoesNotGetForcedVisibleAndPromotesOnlyAfterSafeRemount() {
+        val screen = Screen("native hidden caption", View.VISIBLE)
+        screen.caption.visibility = View.GONE
+        val author = contentOwner(screen, "author")
+        bindRuntimeModel(author, model(aid = "whole-caption-gone", desc = ""))
+        val fallback = metadataRows(screen).single()
+        assertTrue(PublishMetadataRow.isAuthorFallback(fallback.parent as LinearLayout))
+        assertEquals(View.GONE, screen.caption.visibility)
+        assertEquals(1, screen.caption.childCount); visibleTimes(screen, firstText)
+        screen.caption.visibility = View.VISIBLE
+        val desc = contentOwner(screen, "desc")
+        bindRuntimeModel(desc, model(aid = "whole-caption-gone", desc = "caption", time = second, region = "ua"), method = "Rr")
+        assertNull(fallback.parent); assertNull(fallback.tag)
+        info(screen.author, secondText, expectedRegion = "ua"); visibleTimes(screen, secondText)
+        assertEquals(1, metadataRows(screen).size); assertEquals(2, screen.root.childCount)
     }
 
     @After fun tearDown() {

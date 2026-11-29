@@ -158,13 +158,24 @@ public class PublishMetadataDexTest {
   String authorLabel=a+"->LLJLILLLLZIIL:Lcom/bytedance/tux/input/TuxTextView;";
   String nativeTime=a+"->LLJLL:Lcom/bytedance/tux/input/TuxTextView;";
   int nicknameId=2131397052, nativeTimeId=2131400082;
+  var parents=new HashMap<String,String>();
+  var viewGetters=new HashMap<String,List<org.jf.dexlib2.iface.Method>>();
+  var containerCalls=new HashMap<String,Set<String>>();
   var authorBindings=new HashMap<Integer,Set<String>>();
   var titleTextFields=new HashSet<String>();
   var timeTextFields=new HashSet<String>();
   HostDexIndex.visit(List.of(apk.toString()),c->{
+   parents.put(c.getType(),c.getSuperclass());
    if(c.getType().equals(a)) for(var f:c.getFields()) authorFields.add(f.toString());
    for(var m:c.getMethods()) {
     String sig=m.toString();
+    if((m.getName().equals("getContentView") || m.getName().equals("getContainerView"))
+     && m.getParameterTypes().isEmpty() && m.getReturnType().equals("Landroid/view/View;"))
+     viewGetters.computeIfAbsent(c.getType()+":"+m.getName(),key->new ArrayList<>()).add(m);
+    if(m.getName().equals("bo") && (c.getType().equals(a) || c.getType().endsWith("/desc/VideoDescAssem;"))
+     && m.getImplementation()!=null) for(var i:m.getImplementation().getInstructions())
+      if(i instanceof ReferenceInstruction r && r.getReference().toString().contains("->getContainerView()"))
+       containerCalls.computeIfAbsent(c.getType(),key->new HashSet<>()).add(r.getReference().toString());
     if(c.getType().endsWith("/VideoDescAssem;") || c.getType().endsWith("/VideoItemParams;") || c.getType().endsWith("/Aweme;") || c.getType().equals("Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;")) methods.add(sig);
     if(m.getImplementation()==null)continue;
     if(c.getType().equals(a) && sig.equals(a+"->onViewCreated(Landroid/view/View;)V"))
@@ -202,6 +213,41 @@ public class PublishMetadataDexTest {
   Assert.assertEquals("title log getText receiver is nickname, not native time",Set.of(authorLabel),titleTextFields);
   Assert.assertEquals("time log getText receiver is native time, not nickname",Set.of(nativeTime),timeTextFields);
   Assert.assertFalse("Expected real host seconds-to-milliseconds callers",secondsCallers.isEmpty());
+  for(var contract:Map.of(
+   "Lcom/ss/android/ugc/feed/platform/cell/interact/view/InteractConstraintLayout;","Landroidx/constraintlayout/widget/ConstraintLayout;",
+   "Lcom/ss/android/ugc/feed/platform/cell/interact/view/InteractLinearLayout;","Landroid/widget/LinearLayout;").entrySet()) {
+   String current=contract.getKey(); var hierarchy=new LinkedHashSet<String>();
+   while(current!=null && hierarchy.add(current)) current=parents.get(current);
+   Assert.assertTrue("actual b65 resource root/strip superclass contract: "+hierarchy,hierarchy.contains(contract.getValue()));
+  }
+  // Reflection getMethod() must resolve PUBLIC inherited getters on each real owner.
+  for(String owner:List.of(a,"Lcom/ss/android/ugc/aweme/feed/assem/desc/VideoDescAssem;")) {
+   Assert.assertEquals("Lcom/ss/android/ugc/feed/platform/cell/BaseCellSlotComponent;",parents.get(owner));
+   Assert.assertEquals("Lcom/bytedance/assem/arch/reused/ReusedUISlotAssem;",
+    parents.get("Lcom/ss/android/ugc/feed/platform/cell/BaseCellSlotComponent;"));
+   Assert.assertEquals("bo() is container, not getContentView()",
+    Set.of("Lcom/bytedance/assem/arch/reused/ReusedUIAssem;->getContainerView()Landroid/view/View;"),
+    containerCalls.getOrDefault(owner,Set.of()));
+   var resolved=new HashMap<String,String>();
+   for(String getter:List.of("getContentView","getContainerView")) {
+    String current=owner; var seen=new HashSet<String>();
+    org.jf.dexlib2.iface.Method found=null;
+    while(current!=null && seen.add(current)) {
+     var declared=viewGetters.getOrDefault(current+":"+getter,List.of());
+     Assert.assertTrue("unambiguous zero-arg View getter at "+current,declared.size()<=1);
+     if(!declared.isEmpty()) { found=declared.get(0); break; }
+     current=parents.get(current);
+    }
+    Assert.assertNotNull(owner+" inherited "+getter,found);
+    Assert.assertTrue("getMethod requires public getter",(found.getAccessFlags() & 0x1)!=0);
+    Assert.assertEquals("instance getter",0,found.getAccessFlags() & 0x8);
+    Assert.assertNotNull("real getter implementation",found.getImplementation());
+    Assert.assertNotEquals("getter is inherited, not owner fixture fiction",owner,found.getDefiningClass());
+    resolved.put(getter,found.toString());
+   }
+   Assert.assertNotEquals(resolved.get("getContentView"),resolved.get("getContainerView"));
+   System.out.println("METADATA_INHERITED_VIEW_GETTERS owner="+owner+" resolved="+resolved);
+  }
   System.out.println("SECONDS_TO_MILLIS_CALLERS "+secondsCallers);
  }
 
