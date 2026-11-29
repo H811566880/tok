@@ -29,6 +29,8 @@ public class PublishMetadataDexTest {
   for(String signature:List.of("onViewCreated(Landroid/view/View;)V","U1(Ljava/lang/Object;)V","Rr(Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;)V","onDestroyView()V","onHostDestroy()V")) Assert.assertTrue(signature,methods.contains(d+signature));
   Assert.assertTrue(methods.contains("Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;->getAweme()Lcom/ss/android/ugc/aweme/feed/model/Aweme;"));
   Assert.assertTrue(methods.contains("Lcom/ss/android/ugc/aweme/feed/model/Aweme;->getCreateTime()J"));
+  Assert.assertTrue(methods.contains("Lcom/ss/android/ugc/aweme/feed/model/Aweme;->getAid()Ljava/lang/String;"));
+  Assert.assertTrue(methods.contains("Lcom/ss/android/ugc/aweme/feed/model/Aweme;->getDesc()Ljava/lang/String;"));
   Assert.assertFalse("Expected real host seconds-to-milliseconds callers",secondsCallers.isEmpty());
   System.out.println("SECONDS_TO_MILLIS_CALLERS "+secondsCallers);
  }

@@ -12,23 +12,105 @@ import java.util.concurrent.atomic.AtomicLong
 
 /** Direct named contract; host callbacks never inspect or mutate the view hierarchy. */
 object PublishMetadataHook {
+    // Main-thread only. Values MUST NOT strongly retain their weak container keys.
+    // The generated child owns its controller; the registry only observes it weakly.
+    private class RowEntry(val row: java.lang.ref.WeakReference<PublishMetadataRow>,
+                           val detach: View.OnAttachStateChangeListener,
+                           var videoAid: String?, val authorFallback: Boolean)
+    private val containerRows = WeakHashMap<View, RowEntry>()
+    private val ownerContainers = WeakHashMap<Any, java.lang.ref.WeakReference<LinearLayout>>()
+    // Aweme.getAid(), never author text, timestamps, or diagnostic IDs. All access is on main.
+    private val videoContainers = mutableMapOf<String, java.lang.ref.WeakReference<LinearLayout>>()
+
+    private fun videoContainer(aid: String): LinearLayout? {
+        val container = videoContainers[aid]?.get()
+        val entry = container?.let { containerRows[it] }
+        if (container != null && entry?.videoAid == aid && entry.row.get()?.owns(container) == true) return container
+        videoContainers.remove(aid)
+        return null
+    }
+    internal fun hasDescriptionRow(aid: String): Boolean =
+        videoContainer(aid)?.let { containerRows[it]?.authorFallback == false } == true
+    internal fun shouldUseAuthorFallback(aid: String?, hasCaption: Boolean): Boolean =
+        !aid.isNullOrBlank() && !hasCaption && !hasDescriptionRow(aid)
+
     internal fun ensureForOwner(owner: Any, container: LinearLayout, config: ConfigSnapshot?,
-                                seconds: Long?, region: String?, update: Boolean = true): PublishMetadataRow =
-        PublishMetadataRows.ensure(owner, container, config, seconds, region, update, fallback = false)
-
+                                seconds: Long?, region: String?, update: Boolean = true,
+                                videoAid: String? = null): PublishMetadataRow {
+        require(container.id == 2131368691 && container.orientation == LinearLayout.VERTICAL)
+        return ensureInContainer(owner, container, config, seconds, region, update, videoAid, false)
+    }
     internal fun ensureAuthorForOwner(owner: Any, container: LinearLayout, config: ConfigSnapshot?,
-                                      seconds: Long?, region: String?, update: Boolean = true): PublishMetadataRow =
-        PublishMetadataRows.ensure(owner, container, config, seconds, region, update, fallback = true)
-
-    // Owner lifecycle never destroys a partner's live row. Container detach owns cleanup.
-    internal fun releaseOwner(owner: Any) = PublishMetadataRows.release(owner)
-    internal fun disposeRows() = PublishMetadataRows.dispose()
+                                      seconds: Long?, region: String?, videoAid: String): PublishMetadataRow? {
+        check(Looper.myLooper() == Looper.getMainLooper())
+        require(PublishMetadataRow.isAuthorFallback(container))
+        if (hasDescriptionRow(videoAid)) {
+            releaseAuthorFallback(owner)
+            (container.parent as? android.view.ViewGroup)?.removeView(container)
+            return null
+        }
+        return ensureInContainer(owner, container, config, seconds, region, true, videoAid, true)
+    }
+    private fun ensureInContainer(owner: Any, container: LinearLayout, config: ConfigSnapshot?,
+                                  seconds: Long?, region: String?, update: Boolean,
+                                  videoAid: String?, authorFallback: Boolean): PublishMetadataRow {
+        check(Looper.myLooper() == Looper.getMainLooper())
+        val aid = videoAid?.takeIf { it.isNotBlank() } ?: containerRows[container]?.videoAid.takeUnless { update }
+        if (aid != null) {
+            // A description arriving after author bind retires that fallback, even though
+            // the callbacks have different owners and use different parent containers.
+            videoContainer(aid)?.takeIf { it !== container }?.let(::disposeContainer)
+        }
+        val entry = containerRows[container]
+        val previousAid = entry?.videoAid
+        if (previousAid != null && previousAid != aid && videoContainers[previousAid]?.get() === container)
+            videoContainers.remove(previousAid)
+        ownerContainers[owner] = java.lang.ref.WeakReference(container)
+        val children = (0 until container.childCount).mapNotNull {
+            (container.getChildAt(it).tag as? PublishMetadataRow)?.takeIf { row -> row.owns(container) }
+        }
+        val current = entry?.row?.get()?.takeIf { it.owns(container) }
+        val row = current ?: children.firstOrNull() ?: if (authorFallback)
+            PublishMetadataRow.createAuthorFallback(container) else PublishMetadataRow(container)
+        children.filter { it !== row }.forEach { it.close() }
+        if (current !== row) {
+            entry?.let { container.removeOnAttachStateChangeListener(it.detach) }
+            val detach = object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) = Unit
+                override fun onViewDetachedFromWindow(v: View) { disposeContainer(v) }
+            }
+            containerRows[container] = RowEntry(java.lang.ref.WeakReference(row), detach, aid, authorFallback)
+            container.addOnAttachStateChangeListener(detach)
+        } else entry?.videoAid = aid
+        if (aid != null) videoContainers[aid] = java.lang.ref.WeakReference(container)
+        if (update) row.bind(seconds, region)
+        row.configure(config)
+        return row
+    }
+    internal fun releaseAuthorFallback(owner: Any) {
+        ownerContainers[owner]?.get()?.takeIf { containerRows[it]?.authorFallback == true }?.let(::disposeContainer)
+    }
+    internal fun releaseOwner(owner: Any) {
+        // An owner disappearing must not destroy the row shared by its partner.
+        ownerContainers.remove(owner)
+    }
+    private fun disposeContainer(container: View) {
+        val entry = containerRows.remove(container) ?: return
+        val aid = entry.videoAid
+        if (aid != null && videoContainers[aid]?.get() === container) videoContainers.remove(aid)
+        container.removeOnAttachStateChangeListener(entry.detach)
+        entry.row.get()?.close()
+        ownerContainers.entries.removeAll { it.value.get() == null || it.value.get() === container }
+    }
+    internal fun disposeRows() {
+        containerRows.keys.toList().forEach(::disposeContainer)
+        ownerContainers.clear(); videoContainers.clear()
+    }
 
     internal fun init(module: XposedModule, loader: ClassLoader, symbols: HostSymbols = HostSymbols) {
         val desc = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.desc.VideoDescAssem")
         val videoCell = symbols.resolve(loader, HostSymbol.VIDEO_CELL)
         val authorAssem = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.videoauthorinfo.VideoAuthorInfoRelationAssem")
-        val authorCreated = authorAssem.getDeclaredMethod("onViewCreated", View::class.java)
         val authorBind = authorAssem.getDeclaredMethod("Rr", loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams"))
         val authorRoot = authorAssem.getDeclaredMethod("bo").apply { check(View::class.java.isAssignableFrom(returnType)); isAccessible = true }
         val params = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams")
@@ -41,14 +123,18 @@ object PublishMetadataHook {
         val cellBind = videoCell.getDeclaredMethod(symbols.member(HostSymbol.VIDEO_CELL, "bind"), aweme)
         val cellUnselect = videoCell.getDeclaredMethod(symbols.member(HostSymbol.VIDEO_CELL, "unselect"), Boolean::class.javaPrimitiveType)
         val model = params.getMethod("getAweme").apply { check(returnType == aweme) }
+        val videoId = aweme.getMethod("getAid").apply { check(returnType == String::class.java) }
+        val caption = aweme.getMethod("getDesc").apply { check(returnType == String::class.java) }
         val timestamp = aweme.getMethod("getCreateTime").apply { check(returnType == Long::class.javaPrimitiveType) }
         val author = aweme.getMethod("getAuthor").apply { check(returnType != Void.TYPE) }
         val region = author.returnType.getMethod("getRegion").apply { check(returnType == String::class.java) }
         val ownerRoot = runCatching { desc.getDeclaredMethod("bo") }.getOrNull()?.takeIf { View::class.java.isAssignableFrom(it.returnType) }
-        listOfNotNull(create, bind, rebind, destroy, hostDestroy, ownerRoot, cellBind, cellUnselect, authorCreated, authorBind).forEach { it.isAccessible = true }
+        listOfNotNull(create, bind, rebind, destroy, hostDestroy, ownerRoot, cellBind, cellUnselect, authorBind).forEach { it.isAccessible = true }
         val main = Handler(Looper.getMainLooper())
-        HookRuntime.event("PublishMetadataHook", "build=metadata-shared-container-v4 mainThread=true retryBoundMs=8000")
+        HookRuntime.event("PublishMetadataHook", "build=metadata-single-video-v5 mainThread=true retryBoundMs=8000")
         val diagnosticSeen = WeakHashMap<Any, MutableSet<String>>()
+        val videoIds = WeakHashMap<Any, String?>()
+        val captions = WeakHashMap<Any, Boolean>()
         val times = WeakHashMap<Any, Long?>()
         val regions = WeakHashMap<Any, String?>()
         val configVersions = AtomicLong()
@@ -74,7 +160,6 @@ object PublishMetadataHook {
             val task = Runnable { try { action() } catch (error: Throwable) { report(operation, error) } }
             if (Looper.myLooper() == Looper.getMainLooper()) task.run() else main.post(task)
         }
-        // Author and description use PublishMetadataRows, including config and disposal.
         fun authorContainer(root: View?, owner: Any? = null): LinearLayout? {
             // LLJLL is the verified author TextView field on VideoAuthorInfoRelationAssem.
             // Prefer that exact component anchor; ID lookup is only a safe fallback.
@@ -83,7 +168,7 @@ object PublishMetadataHook {
             }.getOrNull() } ?: root?.findViewById<View>(2131400082)) as? android.widget.TextView ?: return null
             val parent = text.parent as? android.view.ViewGroup ?: return null
             val existing = (0 until parent.childCount).mapNotNull { parent.getChildAt(it) as? LinearLayout }
-                .firstOrNull { it.getTag(0x7f0f7a11) != null }
+                .firstOrNull { PublishMetadataRow.isAuthorFallback(it) }
             if (existing != null) return existing
             val index = parent.indexOfChild(text)
             val rowHost = LinearLayout(text.context).apply {
@@ -96,27 +181,29 @@ object PublishMetadataHook {
             return rowHost
         }
         fun ensureAuthorRow(owner: Any, view: View?, source: String): Boolean {
-            val root = view ?: runCatching { authorRoot.invoke(owner) as? View }.getOrNull()
-            val exact = PublishMetadataRows.caption(root)
-            if (exact != null) {
-                ensureForOwner(owner, exact, config, times[owner], regions[owner], times.containsKey(owner))
+            val aid = videoIds[owner]?.takeIf { it.isNotBlank() } ?: return false
+            // Author callbacks run for captioned items too. Never create a competing row.
+            if (!shouldUseAuthorFallback(aid, captions[owner] == true)) {
+                releaseAuthorFallback(owner)
                 return true
             }
+            val root = view ?: runCatching { authorRoot.invoke(owner) as? View }.getOrNull()
             val host = authorContainer(root, owner) ?: return false
-            ensureAuthorForOwner(owner, host, config, times[owner], regions[owner], times.containsKey(owner))
-            HookRuntime.event(feature, "author fallback active source=$source textId=2131400082 captionContainerMissing=true")
+            ensureAuthorForOwner(owner, host, config, times[owner], regions[owner], aid)
+            HookRuntime.event(feature, "author fallback active source=$source textId=2131400082 captionBlank=true")
             return true
         }
         fun ensureRow(owner: Any, view: View?, source: String): Boolean {
             if (view != null) views[owner] = java.lang.ref.WeakReference(view)
             val boView = runCatching { ownerRoot?.invoke(owner) as? View }.getOrNull()
-            val valid = PublishMetadataRows.caption(view ?: views[owner]?.get()) ?: PublishMetadataRows.caption(boView)
+            val valid = PublishMetadataRow.resolveContainer(view ?: views[owner]?.get()) ?: PublishMetadataRow.resolveContainer(boView)
             if (valid == null) {
                 val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
-                if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-shared-container-v4 retryBoundMs=8000")
+                if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-single-video-v5 retryBoundMs=8000")
                 return false
             }
-            ensureForOwner(owner, valid, config, times[owner], regions[owner], times.containsKey(owner))
+            releaseAuthorFallback(owner)
+            ensureForOwner(owner, valid, config, times[owner], regions[owner], times.containsKey(owner), videoIds[owner])
             return true
         }
         fun renderWithRetry(owner: Any, view: View?, source: String) {
@@ -132,7 +219,7 @@ object PublishMetadataHook {
                     try {
                         if (ensureRow(target, null, source)) { retries.remove(target); return }
                         if (android.os.SystemClock.uptimeMillis() - started < 8000L) main.postDelayed(this, 200L)
-                        else { retries.remove(target); HookRuntime.event(feature, "row root unavailable after bounded retry build=metadata-shared-container-v4") }
+                        else { retries.remove(target); HookRuntime.event(feature, "row root unavailable after bounded retry build=metadata-single-video-v5") }
                     } catch (error: Throwable) { retries.remove(target); report("retry", error) }
                 }
             }
@@ -143,7 +230,7 @@ object PublishMetadataHook {
             post("dispose") {
                 disposeRows()
                 retries.values.toList().forEach(main::removeCallbacks); retries.clear()
-                diagnosticSeen.clear(); times.clear(); regions.clear(); views.clear()
+                diagnosticSeen.clear(); times.clear(); regions.clear(); views.clear(); videoIds.clear(); captions.clear()
                 synchronized(issueLock) { issued.clear() }
             }
         }
@@ -152,7 +239,7 @@ object PublishMetadataHook {
             post("config") {
                 if (configVersions.get() != ticket) return@post
                 config = snapshot
-                PublishMetadataRows.configure(snapshot)
+                containerRows.values.toList().forEach { it.row.get()?.configure(snapshot) }
             }
         }
         module.trackHook(feature, create).intercept { chain ->
@@ -164,20 +251,17 @@ object PublishMetadataHook {
             }
             result
         }
-        module.trackHook(feature, authorCreated).intercept { chain ->
-            val owner = chain.thisObject!!; val view = chain.args[0] as? View
-            val result = chain.proceed()
-            post("author-onViewCreated") { ensureAuthorRow(owner, view, "author-onViewCreated") }
-            result
-        }
         module.trackHook(feature, authorBind).intercept { chain ->
             val owner = chain.thisObject!!; val result = chain.proceed()
             val item = chain.args[0]; val value = if (item != null && params.isInstance(item)) model.invoke(item) else null
+            val aid = value?.let { videoId.invoke(it) as String? }
+            val hasCaption = value?.let { !(caption.invoke(it) as String?).isNullOrBlank() } == true
             val seconds = if (value != null) timestamp.invoke(value) as Long else null
             val creator = if (value != null) author.invoke(value) else null
             val creatorRegion = if (creator != null) region.invoke(creator) as String? else null
             val ticket = issue(owner)
-            post("author-bind") { if (isCurrent(owner, ticket)) { times[owner]=seconds; regions[owner]=creatorRegion
+            post("author-bind") { if (isCurrent(owner, ticket)) {
+                videoIds[owner]=aid; captions[owner]=hasCaption; times[owner]=seconds; regions[owner]=creatorRegion
                 if (!ensureRow(owner, null, "author-bind") && !ensureAuthorRow(owner, null, "author-bind")) HookRuntime.event(feature, "author fallback anchor absent textId=2131400082; skipped")
             } }
             result
@@ -186,13 +270,14 @@ object PublishMetadataHook {
             val owner = chain.thisObject!!
             val result = chain.proceed()
             val value = chain.args[0]
+            val aid = if (value != null && aweme.isInstance(value)) videoId.invoke(value) as String? else null
             val seconds = if (value != null && aweme.isInstance(value)) timestamp.invoke(value) as Long else null
             val creator = if (value != null && aweme.isInstance(value)) author.invoke(value) else null
             val creatorRegion = if (creator != null) region.invoke(creator) as String? else null
             val ticket = issue(owner)
             post("cell-bind") {
                 if (!isCurrent(owner, ticket)) return@post
-                times[owner] = seconds; regions[owner] = creatorRegion
+                videoIds[owner] = aid; times[owner] = seconds; regions[owner] = creatorRegion
                 val root = (runCatching { owner.javaClass.getMethod("getRootView").invoke(owner) as? View }.getOrNull()
                     ?: runCatching { owner.javaClass.getMethod("getItemView").invoke(owner) as? View }.getOrNull())
                 // Same verified f4q resolution and bounded retry as the description path;
@@ -208,6 +293,7 @@ object PublishMetadataHook {
                 if (!isCurrent(owner, ticket)) return@post
                 cancelRetry(owner); releaseOwner(owner)
                 views.remove(owner); times.remove(owner); regions.remove(owner); diagnosticSeen.remove(owner)
+                videoIds.remove(owner); captions.remove(owner)
             }
             chain.proceed()
         }
@@ -221,6 +307,7 @@ object PublishMetadataHook {
             val seconds = if (value != null) timestamp.invoke(value) as Long else null
             val creator = if (value != null) author.invoke(value) else null
             val creatorRegion = if (creator != null) region.invoke(creator) as String? else null
+            val aid = value?.let { videoId.invoke(it) as String? }
             val timeStatus = when { seconds == null -> "null"; seconds <= 0 || seconds > 253402300799L -> "invalid"; else -> "valid" }
             val locale = java.util.Locale.getDefault()
             val localeTag = locale.toLanguageTag()
@@ -231,7 +318,7 @@ object PublishMetadataHook {
             if (now - previous >= 5000L && lastTimeDiagnostic.compareAndSet(previous, now)) HookRuntime.event("PublishMetadataTimeDiag", "source=${method.name} createTime=$timeStatus timezone=${java.util.TimeZone.getDefault().id} localeCategory=$localeCategory localeTag=$localeTag rainbow=$rainbow regionPresent=${!creatorRegion.isNullOrBlank()} regionIso2Valid=${creatorRegion?.trim()?.matches(Regex("(?i)^[a-z]{2}$")) == true}")
             post("bind-render") {
                 if (!isCurrent(owner, ticket)) return@post
-                times[owner] = seconds; regions[owner] = creatorRegion
+                videoIds[owner] = aid; times[owner] = seconds; regions[owner] = creatorRegion
                 renderWithRetry(owner, null, method.name)
             }
             result
@@ -242,7 +329,9 @@ object PublishMetadataHook {
             post("destroy") {
                 if (!isCurrent(owner, ticket)) return@post
                 cancelRetry(owner); views.remove(owner); diagnosticSeen.remove(owner)
-                    releaseOwner(owner); times.remove(owner); regions.remove(owner)
+                releaseAuthorFallback(owner)
+                releaseOwner(owner); times.remove(owner); regions.remove(owner)
+                videoIds.remove(owner); captions.remove(owner)
             }
             chain.proceed()
         }

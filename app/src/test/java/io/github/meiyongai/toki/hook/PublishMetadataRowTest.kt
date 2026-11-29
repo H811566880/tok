@@ -325,6 +325,57 @@ class PublishMetadataRowTest {
         assertSame(hostTag, root.tag)
         assertFalse(row.owns(root))
     }
+    @Test fun authorThenDescriptionForSameVideoRetiresFallbackAndLeavesOneRow() {
+        PublishMetadataHook.disposeRows()
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val scene = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val authorParent = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val author = android.widget.TextView(activity).apply { text = "creator" }
+        authorParent.addView(author); scene.addView(authorParent)
+        val caption = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
+        caption.addView(android.widget.TextView(activity).apply { id = 2131370170; text = "caption" })
+        scene.addView(caption); activity.setContentView(scene)
+        val config = ConfigSnapshot(mapOf("publish_metadata_enabled" to true))
+        val aid = "verified-aweme-1"
+        val authorOwner = Any(); val descriptionOwner = Any()
+        val fallback = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        PublishMetadataRow.markAuthorFallback(fallback); authorParent.addView(fallback)
+        val first = PublishMetadataHook.ensureAuthorForOwner(authorOwner, fallback, config, 1700000000, "JP", aid)!!
+        assertSame(fallback, first.row.parent)
+        val shared = PublishMetadataHook.ensureForOwner(descriptionOwner, caption, config, 1700000000, "JP", videoAid = aid)
+        assertNotSame(first, shared)
+        assertNull(first.row.parent)
+        assertNull(fallback.parent)
+        assertSame(caption, shared.row.parent)
+        assertTrue(PublishMetadataHook.hasDescriptionRow(aid))
+        assertFalse(PublishMetadataHook.shouldUseAuthorFallback(aid, false))
+        assertEquals(1, (0 until caption.childCount).count { caption.getChildAt(it).tag is PublishMetadataRow })
+        PublishMetadataHook.disposeRows()
+    }
+
+    @Test fun descriptionFirstNeverCreatesSecondAuthorRowAndBlankCaptionUsesSingleFallback() {
+        PublishMetadataHook.disposeRows()
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val scene = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val authorParent = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        authorParent.addView(android.widget.TextView(activity).apply { text = "creator" }); scene.addView(authorParent)
+        val caption = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
+        caption.addView(android.widget.TextView(activity).apply { id = 2131370170; text = "" }); scene.addView(caption)
+        activity.setContentView(scene)
+        val config = ConfigSnapshot(mapOf("publish_metadata_enabled" to true))
+        val aid = "verified-aweme-2"
+        val desc = PublishMetadataHook.ensureForOwner(Any(), caption, config, 1700000000, null, videoAid = aid)
+        assertFalse(PublishMetadataHook.shouldUseAuthorFallback(aid, false))
+        assertNull(PublishMetadataHook.ensureAuthorForOwner(Any(), LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL; PublishMetadataRow.markAuthorFallback(this)
+        }, config, 1700000000, null, aid))
+        assertSame(caption, desc.row.parent)
+        assertEquals(1, (0 until caption.childCount).count { caption.getChildAt(it).tag is PublishMetadataRow })
+        assertTrue(PublishMetadataHook.shouldUseAuthorFallback("verified-aweme-blank", false))
+        assertFalse(PublishMetadataHook.shouldUseAuthorFallback("verified-aweme-captioned", true))
+        PublishMetadataHook.disposeRows()
+    }
+
     @Test fun timestampsAndSchemaRejectInvalidInputs() {
         assertNull(PublishMetadataRow.format(null))
         assertNull(PublishMetadataRow.format(0))

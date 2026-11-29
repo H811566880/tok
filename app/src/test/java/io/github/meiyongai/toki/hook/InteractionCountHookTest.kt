@@ -74,6 +74,12 @@ class InteractionCountHookTest {
         assertEquals("1.2K", count.text.toString())
     }
 
+    @Test fun exactInteractionCounterContractsCoverFourVisibleRailControlsOnly() {
+        assertEquals(listOf("like", "comment", "favorite", "share"), InteractionCountContract.specs.map { it.name })
+        assertEquals(listOf("getDiggCount", "getCommentCount", "getCollectCount", "getShareCount"), InteractionCountContract.specs.map { it.counter })
+        assertFalse("play count has no visible side-rail anchor", InteractionCountContract.specs.any { it.name == "play" })
+    }
+
     @Test fun partiallyAvailableControlsRemainIndependentlyInstallable() {
         val installed = mutableListOf<String>()
         val failed = mutableListOf<String>()
