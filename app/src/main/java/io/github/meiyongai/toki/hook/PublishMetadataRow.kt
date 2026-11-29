@@ -92,7 +92,6 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         time.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
         regionText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
         val region = creatorRegion?.let { formatRegion(it, c.string("publish_metadata_locale", "system")) }
-        time.text = text; regionText.text = region.orEmpty()
         val color = Color.parseColor(c.string("publish_time_color", "#80DEEA"))
         time.setTextColor(color); regionText.setTextColor(color)
         fitLines()
@@ -112,8 +111,9 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         val max = if (single) 1 else Int.MAX_VALUE
         if (time.maxLines != max) time.maxLines = max
         time.ellipsize = null
-        time.text = if (combined) "$timeText  ·  $region" else timeText
-        regionText.text = region.orEmpty()
+        val content = if (combined) "$timeText  ·  $region" else timeText
+        if (time.text.toString() != content) time.text = content
+        if (regionText.text.toString() != region.orEmpty()) regionText.text = region.orEmpty()
         regionText.visibility = if (region.isNullOrBlank() || combined) View.GONE else View.VISIBLE
         applyRainbow()
     }
@@ -147,13 +147,23 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         return time.getLocalVisibleRect(visible) && visible.left <= 0 && visible.top <= 0 &&
             visible.right >= time.width && visible.bottom >= time.height
     }
+    private var timeStyle: Pair<String, Boolean>? = null
+    private var regionStyle: Pair<String, Boolean>? = null
     private fun applyRainbow() {
         val colors = intArrayOf(Color.RED,0xFFFF9800.toInt(),Color.YELLOW,Color.GREEN,Color.CYAN,Color.BLUE,0xFFE040FB.toInt())
         fun rainbow(text: CharSequence): CharSequence = android.text.SpannableString(text).apply { var start=0; var i=0
             while (start < length) { val end=start+Character.charCount(Character.codePointAt(this,start)); setSpan(android.text.style.ForegroundColorSpan(colors[i++%colors.size]),start,end,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); start=end } }
         val c=config; val color=Color.parseColor(c?.string("publish_time_color","#80DEEA") ?: "#80DEEA")
-        if (c?.boolean("publish_metadata_rainbow") == true) { time.text=rainbow(time.text); if (regionText.visibility==View.VISIBLE) regionText.text=rainbow(regionText.text) }
-        else { time.setTextColor(color); regionText.setTextColor(color) }
+        val enabled = c?.boolean("publish_metadata_rainbow") == true
+        fun style(label: TextView, previous: Pair<String, Boolean>?): Pair<String, Boolean> {
+            val key = label.text.toString() to enabled
+            if (previous != key || (enabled && label.text !is android.text.Spanned))
+                label.text = if (enabled) rainbow(key.first) else key.first
+            label.setTextColor(color)
+            return key
+        }
+        timeStyle = style(time, timeStyle)
+        regionStyle = style(regionText, regionStyle)
     }
     private fun position() { if (!closed && config?.boolean("publish_metadata_enabled") == true && format(seconds)!=null) anchorSpacer() }
     override fun close() { if (closed) return; closed=true; container.removeOnAttachStateChangeListener(attach); container.removeOnLayoutChangeListener(relayout)
