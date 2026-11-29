@@ -134,8 +134,8 @@ class PublishMetadataRowTest {
         assertEquals(2, row.row.childCount)
         assertTrue(row.row.getChildAt(0) is android.widget.TextView)
         assertEquals(android.widget.LinearLayout.VERTICAL, row.row.orientation)
-        assertEquals("菲律宾 (PH) 🇵🇭", PublishMetadataRow.formatRegion("PH", "zh-Hans"))
-        assertEquals("Brasil (BR) 🇧🇷", PublishMetadataRow.formatRegion("BR", "pt-BR"))
+        assertEquals("（PH）菲律宾🇵🇭", PublishMetadataRow.formatRegion("PH", "zh-Hans"))
+        assertEquals("(BR) Brasil 🇧🇷", PublishMetadataRow.formatRegion("BR", "pt-BR"))
         assertNull(PublishMetadataRow.formatRegion("", "zh-Hans"))
         assertNull(PublishMetadataRow.formatRegion("USA", "en"))
         block.alpha = 0.37f
