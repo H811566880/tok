@@ -207,6 +207,13 @@ object PublishMetadataHook {
         val authorUpdate = authorAssem.getDeclaredMethod("U1", Any::class.java)
         val authorCreate = authorAssem.getDeclaredMethod("onViewCreated", View::class.java)
         val authorRoot = authorAssem.getDeclaredMethod("bo").apply { check(View::class.java.isAssignableFrom(returnType)); isAccessible = true }
+        // bo() is getContainerView(), not the slot content (48.0.2 DEX).
+        val descContent = runCatching { desc.getMethod("getContentView") }.getOrNull()?.apply {
+            check(View::class.java.isAssignableFrom(returnType)); isAccessible = true
+        }
+        val authorContent = runCatching { authorAssem.getMethod("getContentView") }.getOrNull()?.apply {
+            check(View::class.java.isAssignableFrom(returnType)); isAccessible = true
+        }
         val params = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams")
         val aweme = loader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")
         val create = desc.getDeclaredMethod("onViewCreated", View::class.java)
@@ -225,7 +232,7 @@ object PublishMetadataHook {
         val ownerRoot = runCatching { desc.getDeclaredMethod("bo") }.getOrNull()?.takeIf { View::class.java.isAssignableFrom(it.returnType) }
         listOfNotNull(create, bind, rebind, destroy, hostDestroy, ownerRoot, cellBind, cellUnselect, authorBind, authorUpdate, authorCreate).forEach { it.isAccessible = true }
         val main = Handler(Looper.getMainLooper())
-        HookRuntime.event("PublishMetadataHook", "build=metadata-row-native-v11 mainThread=true retryBoundMs=8000")
+        HookRuntime.event("PublishMetadataHook", "build=metadata-row-native-v12 mainThread=true retryBoundMs=8000")
         val diagnosticSeen = WeakHashMap<Any, MutableSet<String>>()
         val videoIds = WeakHashMap<Any, String?>()
         val captions = WeakHashMap<Any, Boolean>()
@@ -242,7 +249,7 @@ object PublishMetadataHook {
             val seen = regionDiagnostics.getOrPut(owner) { mutableMapOf() }
             if (seen[source] != state) {
                 seen[source] = state
-                HookRuntime.event("PublishMetadataRegionDiag", "$state build=metadata-row-native-v11 sourceField=Aweme.author.region")
+                HookRuntime.event("PublishMetadataRegionDiag", "$state build=metadata-row-native-v12 sourceField=Aweme.author.region")
             }
         }
         val configVersions = AtomicLong()
@@ -276,9 +283,57 @@ object PublishMetadataHook {
             if (exact != null && root != null && PublishMetadataRow.sharesLocalTree(exact, root)) return exact
             return PublishMetadataRow.resolveNativeTime(root)
         }
-        fun ownerView(owner: Any, view: View?): View? = view ?: runCatching {
-            (if (authorAssem.isInstance(owner)) authorRoot else ownerRoot)?.invoke(owner) as? View
-        }.getOrNull() ?: views[owner]?.get()
+        val mountStates = WeakHashMap<Any, String>()
+        val mountDiagnostics = WeakHashMap<Any, MutableSet<String>>()
+        fun viewShape(view: View?): String {
+            if (view == null) return "none"
+            val lp = view.layoutParams
+            val orientation = (view as? LinearLayout)?.orientation ?: -1
+            return "${view.javaClass.simpleName}#${view.id}:v${view.visibility}:${view.width}x${view.height}:lp${lp?.width}x${lp?.height}:o$orientation"
+        }
+        var lastMountDiagnostic = -1000L
+        fun diagnoseMount(owner: Any, root: View?, source: String, placement: String) {
+            // Bounded structural state only: no IDs of videos/accounts, text, or region values.
+            val chain = generateSequence(root) { it.parent as? View }.take(5).joinToString(">", transform = ::viewShape)
+            val state = "${mountStates[owner]} placement=$placement chain=$chain"
+            val seen = mountDiagnostics.getOrPut(owner) { mutableSetOf() }
+            val now = android.os.SystemClock.uptimeMillis()
+            if (state in seen || seen.size >= 8 || now - lastMountDiagnostic < 1000L) return
+            seen += state; lastMountDiagnostic = now
+            HookRuntime.event("PublishMetadataMountDiag", "source=$source $state build=metadata-row-native-v12 nativePreservedUntilVisible=true")
+        }
+        fun contentGetter(owner: Any): java.lang.reflect.Method? = when {
+            authorAssem.isInstance(owner) -> authorContent
+            desc.isInstance(owner) -> descContent
+            else -> null
+        }
+        fun exactContent(owner: Any, view: View?): Boolean = when {
+            authorAssem.isInstance(owner) -> view is android.view.ViewGroup && view.id == 0x7f0a2d20
+            desc.isInstance(owner) -> view is LinearLayout && view.id == 2131368691 && view.orientation == LinearLayout.VERTICAL
+            else -> false
+        }
+        fun ownerView(owner: Any, view: View?): View? {
+            val getter = contentGetter(owner)
+            if (getter != null) {
+                val resolved = runCatching { getter.invoke(owner) as? View }
+                val content = resolved.getOrNull()
+                // Owner identity, not a first matching child in a shared container.
+                val exact = exactContent(owner, content)
+                val callback = content == null && exactContent(owner, view)
+                mountStates[owner] = "getter=present invoke=${if (resolved.isFailure) "failed" else if (content == null) "null" else "view"} selected=${if (exact) "content" else if (callback) "callback" else "rejected"} content=${viewShape(content)} input=${viewShape(view)}"
+                if (content != null) return content.takeIf { exact }
+                // onViewCreated may precede content publication; never reuse a stale cached root.
+                return view?.takeIf { callback }
+            }
+            // Compatibility for hosts without the inherited getter. Existing row resolvers
+            // still reject ambiguous/list/window trees and unknown author parents.
+            val container = runCatching {
+                (if (authorAssem.isInstance(owner)) authorRoot else ownerRoot)?.invoke(owner) as? View
+            }.getOrNull()
+            val selected = view ?: container ?: views[owner]?.get()
+            mountStates[owner] = "getter=absent selected=${if (view != null) "callback" else if (container != null) "container" else "cache"} container=${viewShape(container)}"
+            return selected
+        }
         fun ensureAuthorRow(owner: Any, view: View?, source: String): Boolean {
             val aid = videoIds[owner]?.takeIf { it.isNotBlank() } ?: return true
             if (captions[owner] != false) return true
@@ -288,9 +343,11 @@ object PublishMetadataHook {
             val host = PublishMetadataRow.resolveAuthorHost(root)
             if (host == null) {
                 val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
-                if (seen.add("author-host:$source")) HookRuntime.event(feature, "author metadata pending: no safe exact-root/direct-vertical-parent source=$source rootPresent=${root != null} build=metadata-row-native-v11 nativePreserved=true")
+                if (seen.add("author-host:$source")) HookRuntime.event(feature, "author metadata pending: no safe exact-root/direct-vertical-parent source=$source rootPresent=${root != null} build=metadata-row-native-v12 nativePreserved=true")
+                diagnoseMount(owner, root, source, "no-safe-author-host")
                 return false
             }
+            diagnoseMount(owner, root, source, "author-direct-vertical")
             releaseInline(aid)
             ensureAuthorForOwner(owner, host, config, times[owner], regions[owner], aid)
             return true
@@ -302,11 +359,14 @@ object PublishMetadataHook {
             val root = ownerView(owner, view)
             nativeTime(root, owner)?.let { bindNative(owner, it, aid) }
             val valid = PublishMetadataRow.resolveContainer(root)
-            if (valid != null && (captions[owner] != false || PublishMetadataRow.canHostDescription(valid)))
+            if (valid != null && (captions[owner] != false || PublishMetadataRow.canHostDescription(valid))) {
+                diagnoseMount(owner, root, source, "description-exact")
                 return renderPlacement(owner, valid, null, aid, captions[owner], config, times[owner], regions[owner])
+            }
             if (captions[owner] == false) return ensureAuthorRow(owner, root, source)
+            diagnoseMount(owner, root, source, "no-safe-description")
             val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
-            if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-row-native-v11 retryBoundMs=8000 nativePreserved=true")
+            if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-row-native-v12 retryBoundMs=8000 nativePreserved=true")
             return false
         }
         fun renderWithRetry(owner: Any, view: View?, source: String) {
@@ -323,7 +383,7 @@ object PublishMetadataHook {
                     try {
                         if (ensureRow(target, null, source)) { retries.remove(target); return }
                         if (android.os.SystemClock.uptimeMillis() - started < 8000L) main.postDelayed(this, 200L)
-                        else { retries.remove(target); HookRuntime.event(feature, "row root unavailable after bounded retry build=metadata-row-native-v11") }
+                        else { retries.remove(target); HookRuntime.event(feature, "row root unavailable after bounded retry build=metadata-row-native-v12") }
                     } catch (error: Throwable) { retries.remove(target); report("retry", error) }
                 }
             }
@@ -337,6 +397,7 @@ object PublishMetadataHook {
             val label = ownerAuthors.remove(owner)?.get()
             val native = ownerNativeTimes.remove(owner)?.get()
             times.remove(owner); regions.remove(owner); regionDiagnostics.remove(owner); captions.remove(owner)
+            mountStates.remove(owner); mountDiagnostics.remove(owner)
             // Explicit absence is not an unbound onViewCreated: retire only this
             // owner's placement, still on its old aid, unless a bound partner shares it.
             // Never clear by aid alone: a different owner may have recycled the view.
@@ -358,6 +419,7 @@ object PublishMetadataHook {
                 disposeRows()
                 retries.values.toList().forEach(main::removeCallbacks); retries.clear()
                 diagnosticSeen.clear(); times.clear(); regions.clear(); regionDiagnostics.clear(); views.clear(); videoIds.clear(); captions.clear()
+                mountStates.clear(); mountDiagnostics.clear()
                 synchronized(issueLock) { issued.clear() }
             }
         }
@@ -434,6 +496,7 @@ object PublishMetadataHook {
                 if (!isCurrent(owner, ticket)) return@post
                 cancelRetry(owner); releaseOwner(owner)
                 views.remove(owner); times.remove(owner); regions.remove(owner); regionDiagnostics.remove(owner); diagnosticSeen.remove(owner)
+                mountStates.remove(owner); mountDiagnostics.remove(owner)
                 videoIds.remove(owner); captions.remove(owner)
             }
             chain.proceed()
@@ -473,6 +536,7 @@ object PublishMetadataHook {
             post("destroy") {
                 if (!isCurrent(owner, ticket)) return@post
                 cancelRetry(owner); views.remove(owner); diagnosticSeen.remove(owner)
+                mountStates.remove(owner); mountDiagnostics.remove(owner)
                 releaseAuthorFallback(owner)
                 releaseOwner(owner); times.remove(owner); regions.remove(owner); regionDiagnostics.remove(owner)
                 videoIds.remove(owner); captions.remove(owner)
