@@ -36,7 +36,7 @@ object LayoutCleanupHook {
      * 登记控件的新语义；复用到其他栏目时解除旧规则，不影响原生选择和页面控制器。
      * @param view 原生完整控件。
      * @param element 当前语义；null 表示此控件不在净化目录中。
-     * @param group 实际布局区域；顶部工具栏入口保留顶部透明度归属。
+     * @param region 实际透明度区域；顶部工具栏入口保留 TOP 覆盖。
      * @return Unit。
      * Callers: init 中的原生控件绑定回调。
      */
@@ -65,8 +65,8 @@ object LayoutCleanupHook {
         }
         if (root.id == android.R.id.content || root.parent == null || root === root.rootView) return null
         if (root.javaClass.name.let { it.contains("RecyclerView") || it.contains("ViewPager") || it.contains("DecorView") }) return null
-        // A callback containing both known left slots is a feed aggregate, not a regional node.
-        if (root.findViewById<View>(2131368691) != null && root.findViewById<View>(2131397052) != null) return null
+        // Any known LEFT slot inside another component callback proves this is a shared aggregate.
+        if (root.findViewById<View>(2131368691) != null || root.findViewById<View>(2131397052) != null) return null
         return root
     }
 

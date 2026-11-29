@@ -39,7 +39,7 @@ import java.io.File
 
 /** Operates the REAL existing AlertDialog and actual Compose Slider semantics. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w400dp-h900dp-mdpi-en")
+@Config(sdk = [35], qualifiers = "en-w400dp-h900dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 class LayoutOpacityControlTest {
@@ -98,7 +98,7 @@ class LayoutOpacityControlTest {
             val snapshot = ConfigClient.requestedSnapshot()
             values.forEach { (region, percent) ->
                 assertEquals(percent, region.percent(snapshot))
-                assertEquals(percent / 100f * .5f, region.factor(snapshot), .001f)
+                assertEquals(percent / 100f * 0.5f, region.factor(snapshot), 0.001f)
             }
             assertEquals(50, LayoutOpacityRegion.globalPercent(snapshot))
             assertFalse(snapshot.boolean("publish_metadata_enabled"))
@@ -146,7 +146,7 @@ class LayoutOpacityControlTest {
         compose.onNodeWithText("Rainbow text").performClick()
         compose.runOnIdle {
             assertTrue(ConfigClient.requestedSnapshot().boolean("publish_metadata_rainbow"))
-            assertEquals(.4f, LayoutOpacityRegion.LEFT.factor(ConfigClient.requestedSnapshot()), .001f)
+            assertEquals(0.4f, LayoutOpacityRegion.LEFT.factor(ConfigClient.requestedSnapshot()), 0.001f)
         }
         compose.onNodeWithText("Timestamp and region color").performClick()
         compose.onNodeWithText("Choose color").assertIsDisplayed()

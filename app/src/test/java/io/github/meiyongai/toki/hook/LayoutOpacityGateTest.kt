@@ -97,21 +97,21 @@ class LayoutOpacityGateTest {
         val root = FrameLayout(context)
         val views = LayoutOpacityRegion.entries.associateWith { View(context).also(root::addView) }
         val gate = LayoutOpacityGate()
-        val factors = LayoutOpacityRegion.entries.zip(listOf(.21f, .43f, .65f, .87f)).toMap()
+        val factors = LayoutOpacityRegion.entries.zip(listOf(0.21f, 0.43f, 0.65f, 0.87f)).toMap()
         views.forEach { (region, view) -> gate.bindRegion(view, region) }
         gate.configureRegions(factors)
-        factors.forEach { (region, factor) -> assertEquals(factor, transition(views.getValue(region)), .001f) }
-        assertEquals(1f, transition(root), .001f)
+        factors.forEach { (region, factor) -> assertEquals(factor, transition(views.getValue(region)), 0.001f) }
+        assertEquals(1f, transition(root), 0.001f)
         for (changed in LayoutOpacityRegion.entries) {
             gate.configureRegions(factors + (changed to 0f))
             views.forEach { (region, view) ->
-                assertEquals(if (region == changed) 0f else factors.getValue(region), transition(view), .001f)
+                assertEquals(if (region == changed) 0f else factors.getValue(region), transition(view), 0.001f)
             }
             gate.configureRegions(factors + (changed to 1f))
-            assertEquals(1f, transition(views.getValue(changed)), .001f)
+            assertEquals(1f, transition(views.getValue(changed)), 0.001f)
         }
         gate.close()
-        views.values.forEach { assertEquals(1f, transition(it), .001f) }
+        views.values.forEach { assertEquals(1f, transition(it), 0.001f) }
     }
 
     @Test fun globalAndLeftComposeOnceWhileRightRemainsIndependent() {
@@ -127,15 +127,15 @@ class LayoutOpacityGateTest {
         gate.bindRegion(left, LayoutOpacityRegion.LEFT)
         gate.bindRegion(right, LayoutOpacityRegion.RIGHT)
         gate.configureRegions(LayoutOpacityRegion.entries.associateWith { it.factor(snapshot) })
-        assertEquals(.4f, transition(left), .001f)
-        assertEquals(1f, transition(row), .001f)
-        assertEquals(.5f, transition(right), .001f)
-        assertEquals(1f, transition(root), .001f)
+        assertEquals(0.4f, transition(left), 0.001f)
+        assertEquals(1f, transition(row), 0.001f)
+        assertEquals(0.5f, transition(right), 0.001f)
+        assertEquals(1f, transition(root), 0.001f)
         val zeroLeft = ConfigSnapshot(snapshot.configuration() + ("publish_metadata_opacity" to "0"))
         gate.configureRegions(LayoutOpacityRegion.entries.associateWith { it.factor(zeroLeft) })
-        assertEquals(0f, transition(left), .001f)
-        assertEquals(.5f, transition(right), .001f)
-        assertEquals(1f, transition(root), .001f)
+        assertEquals(0f, transition(left), 0.001f)
+        assertEquals(0.5f, transition(right), 0.001f)
+        assertEquals(1f, transition(root), 0.001f)
     }
 
     @Test fun mixedParentIsRestoredRegardlessOfRegistrationOrder() {
@@ -146,39 +146,39 @@ class LayoutOpacityGateTest {
             val right = View(context).also(root::addView)
             val gate = LayoutOpacityGate()
             gate.configureRegions(LayoutOpacityRegion.entries.associateWith {
-                if (it == LayoutOpacityRegion.LEFT) 0f else .87f
+                if (it == LayoutOpacityRegion.LEFT) 0f else 0.87f
             })
             if (parentFirst) gate.bindRegion(root, LayoutOpacityRegion.LEFT)
             gate.bindRegion(left, LayoutOpacityRegion.LEFT)
             gate.bindRegion(right, LayoutOpacityRegion.RIGHT)
             if (!parentFirst) gate.bindRegion(root, LayoutOpacityRegion.LEFT)
-            assertEquals(1f, transition(root), .001f)
-            assertEquals(0f, transition(left), .001f)
-            assertEquals(.87f, transition(right), .001f)
+            assertEquals(1f, transition(root), 0.001f)
+            assertEquals(0f, transition(left), 0.001f)
+            assertEquals(0.87f, transition(right), 0.001f)
             gate.bindRegion(root, LayoutOpacityRegion.RIGHT, Any())
-            assertEquals(1f, transition(root), .001f)
+            assertEquals(1f, transition(root), 0.001f)
             gate.close()
         }
     }
 
     @Test fun hundredUnbindAndNullRestoreLatestNativeTransitionNotOne() {
         val view = android.widget.TextView(RuntimeEnvironment.getApplication()).apply {
-            text = "host text"; alpha = .73f; visibility = View.INVISIBLE
+            text = "host text"; alpha = 0.73f; visibility = View.INVISIBLE
         }
         var clicks = 0
         view.setOnClickListener { clicks++ }
         val gate = LayoutOpacityGate()
-        gate.setter.invoke(view, .62f)
+        gate.setter.invoke(view, 0.62f)
         gate.bindRegion(view, LayoutOpacityRegion.LEFT)
-        gate.configureRegions(LayoutOpacityRegion.entries.associateWith { .21f })
-        assertEquals(.62f * .21f, transition(view), .001f)
-        gate.setter.invoke(view, gate.alpha(view, .38f))
+        gate.configureRegions(LayoutOpacityRegion.entries.associateWith { 0.21f })
+        assertEquals(0.62f * 0.21f, transition(view), 0.001f)
+        gate.setter.invoke(view, gate.alpha(view, 0.38f))
         gate.configureRegions(LayoutOpacityRegion.entries.associateWith { it.factor(null) })
-        assertEquals(.38f, transition(view), .001f)
+        assertEquals(0.38f, transition(view), 0.001f)
         gate.configureRegions(LayoutOpacityRegion.entries.associateWith { 0f })
         gate.bindRegion(view, null)
-        assertEquals(.38f, transition(view), .001f)
-        assertEquals(.73f, view.alpha, .001f)
+        assertEquals(0.38f, transition(view), 0.001f)
+        assertEquals(0.73f, view.alpha, 0.001f)
         assertEquals(View.INVISIBLE, view.visibility)
         assertEquals("host text", view.text.toString())
         view.performClick(); assertEquals(1, clicks)
@@ -192,38 +192,38 @@ class LayoutOpacityGateTest {
         val metadata = LayoutMetadataOpacityBindings()
         metadata.bind(row, true) // The row exists before LayoutCleanupHook.init.
         val gate = LayoutOpacityGate()
-        gate.configureRegions(LayoutOpacityRegion.entries.associateWith { .65f })
+        gate.configureRegions(LayoutOpacityRegion.entries.associateWith { 0.65f })
         gate.bindRegion(left, LayoutOpacityRegion.LEFT)
         gate.bindRegion(other, LayoutOpacityRegion.LEFT)
         metadata.attach(gate)
-        assertEquals(.65f, transition(left), .001f)
-        assertEquals(1f, transition(row), .001f)
+        assertEquals(0.65f, transition(left), 0.001f)
+        assertEquals(1f, transition(row), 0.001f)
         metadata.bind(row, false)
-        assertEquals(.65f, transition(left), .001f)
-        assertEquals(.65f, transition(other), .001f)
+        assertEquals(0.65f, transition(left), 0.001f)
+        assertEquals(0.65f, transition(other), 0.001f)
         metadata.bind(other, true)
         metadata.bind(other, false) // Same View also has an independent native LEFT claim.
-        assertEquals(.65f, transition(other), .001f)
+        assertEquals(0.65f, transition(other), 0.001f)
         metadata.close(); gate.close()
-        assertEquals(1f, transition(left), .001f)
-        assertEquals(1f, transition(other), .001f)
+        assertEquals(1f, transition(left), 0.001f)
+        assertEquals(1f, transition(other), 0.001f)
     }
 
     @Test fun metadataPendingCanBeCancelledAndDisposePreservesNativeIntent() {
         val view = View(RuntimeEnvironment.getApplication())
         val gate = LayoutOpacityGate()
-        gate.setter.invoke(view, .72f)
-        gate.configureRegions(LayoutOpacityRegion.entries.associateWith { .5f })
+        gate.setter.invoke(view, 0.72f)
+        gate.configureRegions(LayoutOpacityRegion.entries.associateWith { 0.5f })
         val metadata = LayoutMetadataOpacityBindings()
         metadata.bind(view, true); metadata.bind(view, false); metadata.attach(gate)
-        assertEquals(.72f, transition(view), .001f)
+        assertEquals(0.72f, transition(view), 0.001f)
         metadata.bind(view, true)
-        gate.setter.invoke(view, gate.alpha(view, .34f))
-        assertEquals(.17f, transition(view), .001f)
+        gate.setter.invoke(view, gate.alpha(view, 0.34f))
+        assertEquals(0.17f, transition(view), 0.001f)
         metadata.close()
-        assertEquals(.34f, transition(view), .001f)
+        assertEquals(0.34f, transition(view), 0.001f)
         gate.close()
-        assertEquals(.34f, transition(view), .001f)
+        assertEquals(0.34f, transition(view), 0.001f)
     }
 
     @Test fun hideFoldersAndExplicitRegionCompatibilityStayIndependent() {
@@ -240,5 +240,37 @@ class LayoutOpacityGateTest {
         }
         assertEquals(LayoutElement.REWARDS, LayoutElement.toolbar("coin"))
         assertEquals(LayoutOpacityRegion.RIGHT, LayoutElement.REWARDS.opacityRegion)
+    }
+
+    @Test fun productionTargetResolutionRejectsSharedFeedRootAndSelectsExactLeftSlots() {
+        val context = RuntimeEnvironment.getApplication()
+        val window = FrameLayout(context)
+        val feed = FrameLayout(context).also(window::addView)
+        val caption = android.widget.LinearLayout(context).apply { id = 2131368691; orientation = android.widget.LinearLayout.VERTICAL }.also(feed::addView)
+        val right = FrameLayout(context).also(feed::addView)
+        val resolver = LayoutCleanupHook::class.java.getDeclaredMethod("opacityTarget", View::class.java, LayoutElement::class.java).apply { isAccessible = true }
+        assertNull(resolver.invoke(LayoutCleanupHook, feed, LayoutElement.LIKE))
+        assertSame(caption, resolver.invoke(LayoutCleanupHook, feed, LayoutElement.DESCRIPTION))
+        assertSame(right, resolver.invoke(LayoutCleanupHook, right, LayoutElement.LIKE))
+        val author = android.widget.TextView(context).apply { id = 2131397052 }.also(feed::addView)
+        assertSame(author, resolver.invoke(LayoutCleanupHook, feed, LayoutElement.AUTHOR))
+        val gate = LayoutOpacityGate()
+        gate.bindRegion(caption, LayoutOpacityRegion.LEFT)
+        gate.bindRegion(right, LayoutOpacityRegion.RIGHT)
+        gate.configureRegions(LayoutOpacityRegion.entries.associateWith { if (it == LayoutOpacityRegion.LEFT) 0f else 0.87f })
+        assertEquals(1f, transition(feed), 0.001f)
+        assertEquals(0f, transition(caption), 0.001f)
+        assertEquals(0.87f, transition(right), 0.001f)
+    }
+
+    @Test fun fixedMetadataBridgeAcceptsPendingAndOnlyRunsOnMainThread() {
+        val view = View(RuntimeEnvironment.getApplication())
+        LayoutCleanupHook.bindMetadataOpacity(view)
+        assertEquals(1f, transition(view), 0.001f)
+        LayoutCleanupHook.bindMetadataOpacity(view, false)
+        var error: Throwable? = null
+        Thread { try { LayoutCleanupHook.bindMetadataOpacity(view) } catch (failure: Throwable) { error = failure } }.apply { start(); join() }
+        assertTrue(error is IllegalStateException)
+        LayoutCleanupHook.bindMetadataOpacity(view, false)
     }
 }

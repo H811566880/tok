@@ -46,7 +46,7 @@ class LayoutOpacitySettingsTest {
         val global = ConfigSnapshot(mapOf("layout_opacity_side" to "17", "layout_opacity_side_enabled" to true))
         assertEquals(100, LayoutOpacityRegion.LEFT.percent(global))
         assertEquals(100, LayoutOpacityRegion.RIGHT.percent(global))
-        assertEquals(.17f, LayoutOpacityRegion.LEFT.factor(global), .001f)
+        assertEquals(0.17f, LayoutOpacityRegion.LEFT.factor(global), 0.001f)
         assertFalse(global.configuration().containsKey("layout_opacity_right"))
         assertFalse(global.configuration().containsKey("publish_metadata_opacity"))
     }

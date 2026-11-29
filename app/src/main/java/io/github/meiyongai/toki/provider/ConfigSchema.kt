@@ -120,7 +120,7 @@ object ConfigSchema {
         // An explicit switch (including false or a deliberate 100%) always wins over legacy data.
         return values.toMutableMap().apply {
             if ("layout_opacity_left_enabled" !in this && "publish_metadata_opacity" in this)
-                put("layout_opacity_left_enabled", getValue("publish_metadata_opacity") != "100")
+                put("layout_opacity_left_enabled", (getValue("publish_metadata_opacity") as String).toInt() != 100)
         }.toMap()
     }
 
