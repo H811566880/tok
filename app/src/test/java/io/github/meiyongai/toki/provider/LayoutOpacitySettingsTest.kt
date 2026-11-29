@@ -48,7 +48,8 @@ class LayoutOpacitySettingsTest {
         val global = ConfigSnapshot(mapOf("layout_opacity_side" to "17", "layout_opacity_side_enabled" to true))
         assertEquals(100, LayoutOpacityRegion.LEFT.percent(global))
         assertEquals(100, LayoutOpacityRegion.RIGHT.percent(global))
-        assertEquals(0.17f, LayoutOpacityRegion.LEFT.factor(global), 0.001f)
+        assertEquals(1f, LayoutOpacityRegion.LEFT.factor(global), 0f)
+        assertEquals(0.17f, LayoutOpacityRegion.RIGHT.factor(global), 0.001f)
         assertFalse(global.configuration().containsKey("layout_opacity_right"))
         assertFalse(global.configuration().containsKey("publish_metadata_opacity"))
     }
@@ -108,6 +109,8 @@ class LayoutOpacitySettingsTest {
                     assertEquals(if (region == LayoutOpacityRegion.RIGHT) 100 else if (region == changed) value else old, region.percent(snapshot))
                 }
                 assertEquals(50, LayoutOpacityRegion.globalPercent(snapshot))
+                assertEquals(LayoutOpacityRegion.LEFT.percent(snapshot) / 100f, LayoutOpacityRegion.LEFT.factor(snapshot), 0.001f)
+                assertEquals(0.5f, LayoutOpacityRegion.RIGHT.factor(snapshot), 0.001f)
                 store.update(initial, replace = true)
             }
         }
@@ -167,6 +170,17 @@ class LayoutOpacitySettingsTest {
         assertTrue(HostFeaturePlan(retired).features.isEmpty())
     }
 
+    @Test fun metadataFactorNeverFollowsGlobalAcrossFullSliderEndpointsAndRetiredGates() {
+        for (global in listOf(0, 17, 50, 100)) for (enabled in listOf(false, true))
+            for (metadata in listOf(0, 38, 80, 100)) for (retired in listOf(false, true)) {
+                val snapshot = ConfigSnapshot(mapOf("layout_opacity_side" to global.toString(),
+                    "layout_opacity_side_enabled" to enabled, "publish_metadata_opacity" to metadata.toString(),
+                    "layout_opacity_left_enabled" to retired))
+                assertEquals(metadata / 100f, LayoutOpacityRegion.LEFT.factor(snapshot), 0.001f)
+                assertEquals(if (enabled) global / 100f else 1f, LayoutOpacityRegion.RIGHT.factor(snapshot), 0.001f)
+            }
+    }
+
     @Test fun originalTopAndBottomFactorsRemainOutsideVideoGlobalAndRetiredRight() {
         val snapshot = ConfigSnapshot(mapOf("layout_opacity_top" to "21", "layout_opacity_top_enabled" to true,
             "layout_opacity_bottom" to "43", "layout_opacity_bottom_enabled" to true,
@@ -175,7 +189,7 @@ class LayoutOpacitySettingsTest {
             "layout_opacity_right" to "0", "layout_opacity_right_enabled" to true))
         assertEquals(0.21f, LayoutOpacityRegion.TOP.factor(snapshot), 0.001f)
         assertEquals(0.43f, LayoutOpacityRegion.BOTTOM.factor(snapshot), 0.001f)
-        assertEquals(0.4f, LayoutOpacityRegion.LEFT.factor(snapshot), 0.001f)
+        assertEquals(0.8f, LayoutOpacityRegion.LEFT.factor(snapshot), 0.001f)
         assertEquals(0.5f, LayoutOpacityRegion.RIGHT.factor(snapshot), 0.001f)
         val absent = HostFeaturePlan(ConfigSnapshot(emptyMap()))
         assertFalse(HostFeaturePlan.enabled("LayoutCleanupHook", absent.apply(snapshot)))

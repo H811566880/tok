@@ -56,10 +56,10 @@ internal fun PublishMetadataCard() {
                 Slider(modifier = Modifier.testTag("opacity:publish_metadata_opacity"), value = opacity,
                     onValueChange = {
                         opacity = it
-                        previewOpacity = it / 100f * LayoutOpacityRegion.globalPercent(ConfigClient.snapshot()) / 100f
+                        previewOpacity = it / 100f
                     }, valueRange = 0f..100f,
                     onValueChangeFinished = { ConfigClient.putString(context, "publish_metadata_opacity", opacity.roundToInt().toString()) })
-                Text(if (zh) "仅作用于文案、时间与地区，不影响昵称、点赞、评论、收藏、分享等控件；视频页面总透明度仍生效。颜色仅影响时间与地区。" else "Affects description, timestamp and region only, not nickname, likes, comments, favorites or share. Video page global opacity still applies. Color affects only timestamp and region.")
+                Text(if (zh) "仅作用于文案、时间与地区，不影响昵称、点赞、评论、收藏、分享等控件；独立于“视频页面”总透明度，不与其相乘。颜色仅影响时间与地区。" else "Affects description, timestamp and region only, not nickname, likes, comments, favorites or share. Independent of Video page global opacity; the two are not multiplied. Color affects only timestamp and region.")
                 Text(if (zh) "预览（示例时间）" else "Preview (example time)")
                 Column(Modifier.testTag("publish-metadata-preview").semantics {
                     contentDescription = "Preview opacity: ${(previewOpacity * 100).roundToInt()}%"
