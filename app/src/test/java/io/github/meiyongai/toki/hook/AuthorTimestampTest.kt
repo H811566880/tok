@@ -693,63 +693,203 @@ class AuthorTimestampTest {
         assertEquals("new creator", fresh.text.toString())
     }
     @Test fun realPlacementBlankCaptionUsesAuthorEvenWhenCaptionRootExists() {
-        val author = label("[🇯🇵JP] creator")
-        val parent = mount(author); val caption = caption(""); parent.addView(caption)
+        val name = "[🇯🇵JP] creator"
+        val bold = StyleSpan(android.graphics.Typeface.BOLD)
+        val color = ForegroundColorSpan(Color.MAGENTA)
+        val size = RelativeSizeSpan(1.25f)
+        val author = label(SpannableString(name).apply {
+            setSpan(bold, 1, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+            setSpan(color, 0, length, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+            setSpan(size, 0, length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
+        })
+        author.setTextColor(Color.MAGENTA); author.alpha = 0.73f
+        author.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 27f)
+        author.setSingleLine(true); author.ellipsize = android.text.TextUtils.TruncateAt.END
+        val lp = LinearLayout.LayoutParams(217, 83).apply {
+            setMargins(3, 5, 7, 11); weight = 0.2f; gravity = android.view.Gravity.START
+        }
+        author.layoutParams = lp
+        val hostText = author.text
+        val typeface = author.typeface
+        val hostTag = Any(); author.tag = hostTag
+        var clicks = 0; author.setOnClickListener { clicks++ }
+        val parent = mount(author)
+        fun assertNativeAuthor() {
+            assertEquals(name, author.text.toString()); assertSame(hostText, author.text)
+            assertSpan(author.text, bold, 1, name.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+            assertSpan(author.text, color, 0, name.length, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+            assertSpan(author.text, size, 0, name.length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
+            assertEquals(3, (author.text as Spanned).getSpans(0, name.length, Any::class.java).size)
+            assertNoModuleStyles(author.text, color, size)
+            assertEquals(Color.MAGENTA, author.currentTextColor)
+            assertEquals(0.73f, author.alpha, 0f); assertEquals(27f, author.textSize, 0f)
+            assertSame(typeface, author.typeface); assertSame(hostTag, author.tag)
+            assertTrue(author.isSingleLine); assertEquals(1, author.maxLines)
+            assertEquals(android.text.TextUtils.TruncateAt.END, author.ellipsize)
+            assertSame(lp, author.layoutParams)
+            assertEquals(217, lp.width); assertEquals(83, lp.height)
+            assertEquals(listOf(3, 5, 7, 11), listOf(lp.leftMargin, lp.topMargin, lp.rightMargin, lp.bottomMargin))
+            assertEquals(0.2f, lp.weight, 0f); assertEquals(android.view.Gravity.START, lp.gravity)
+            assertSame(parent, author.parent); assertSame(author, parent.getChildAt(0))
+            val before = clicks; assertTrue(author.performClick()); assertEquals(before + 1, clicks)
+        }
+        val caption = caption(""); parent.addView(caption)
+        val description = caption.getChildAt(0) as TextView
+        val descriptionLp = description.layoutParams
         val owner = Any()
+        fun assertMetadata(row: LinearLayout, seconds: Long, region: String) {
+            assertSame(caption, row.parent); assertSame(row, caption.getChildAt(1))
+            assertEquals(2, caption.childCount); assertEquals(View.VISIBLE, row.visibility)
+            assertTrue(PublishMetadataHook.hasDescriptionRow("blank"))
+            val time = PublishMetadataRow.format(seconds)!!
+            val visibleText = (0 until row.childCount).mapNotNull {
+                (row.getChildAt(it) as? TextView)?.takeIf { label -> label.visibility == View.VISIBLE }
+            }.joinToString("  ·  ") { it.text.toString() }
+            assertEquals("$time  ·  $region", visibleText)
+            assertEquals(1, Regex(Regex.escape(time)).findAll(visibleText).count())
+            assertEquals(1, Regex(Regex.escape(region)).findAll(visibleText).count())
+            assertEquals("$time  ·  $region", row.contentDescription.toString())
+        }
+        var originalRow: LinearLayout? = null
+        // The exact description root owns metadata even when the caption is blank.
         repeat(8) {
             assertTrue(PublishMetadataHook.renderPlacement(owner, caption, author, "blank", false,
                 config(locale = "en"), first, "JP"))
-            assertInline(author, "[🇯🇵JP] creator", region = "🇯🇵 Japan")
-            assertEquals(1, caption.childCount)
-            assertEquals("", (caption.getChildAt(0) as TextView).text.toString())
-            assertFalse(PublishMetadataHook.hasDescriptionRow("blank"))
-            assertEquals(2, parent.childCount)
+            val row = caption.getChildAt(1) as LinearLayout
+            if (originalRow == null) originalRow = row
+            assertSame(originalRow, row); assertMetadata(row, first, "🇯🇵 Japan")
+            assertNativeAuthor()
+            assertSame(description, caption.getChildAt(0)); assertSame(descriptionLp, description.layoutParams)
+            assertEquals("", description.text.toString()); assertEquals(2, parent.childCount)
         }
+        val row = originalRow!!
+        for (disabled in listOf(config(false, locale = "en"), null)) {
+            assertTrue(PublishMetadataHook.renderPlacement(owner, caption, author, "blank", false,
+                disabled, second, "US"))
+            assertSame(row, caption.getChildAt(1)); assertSame(caption, row.parent)
+            assertEquals(View.GONE, row.visibility); assertNull(row.contentDescription)
+            assertEquals(0, row.layoutParams.height); assertEquals(2, caption.childCount)
+            assertNativeAuthor()
+            assertTrue(PublishMetadataHook.renderPlacement(owner, caption, author, "blank", false,
+                config(locale = "en"), second, "US"))
+            assertMetadata(row, second, "🇺🇸 United States"); assertNativeAuthor()
+            assertFalse(row.contentDescription.toString().contains(PublishMetadataRow.format(first)!!))
+        }
+        for (invalid in listOf<Long?>(null, 0L, -1L, Long.MIN_VALUE, 253402300800L, Long.MAX_VALUE)) {
+            assertTrue(PublishMetadataHook.renderPlacement(owner, caption, author, "blank", false,
+                config(locale = "en"), invalid, "JP"))
+            assertSame(row, caption.getChildAt(1)); assertEquals(View.GONE, row.visibility)
+            assertNull(row.contentDescription); assertEquals(0, row.layoutParams.height)
+            assertEquals(2, caption.childCount); assertNativeAuthor()
+        }
+        assertTrue(PublishMetadataHook.renderPlacement(owner, caption, author, "blank", false,
+            config(locale = "en"), first, "JP"))
+        assertMetadata(row, first, "🇯🇵 Japan")
+        PublishMetadataHook.disposeRows(); PublishMetadataHook.disposeRows()
+        assertNull(row.parent); assertFalse(PublishMetadataHook.hasDescriptionRow("blank"))
+        assertEquals(1, caption.childCount); assertSame(description, caption.getChildAt(0))
+        assertEquals("", description.text.toString()); assertEquals(2, parent.childCount)
+        assertNativeAuthor()
     }
     @Test fun realPlacementCaptionedBlankCaptionedPreservesNativeCaptionAndAuthor() {
-        val author = label("[🇯🇵JP] creator")
-        val parent = mount(author); val caption = caption(); parent.addView(caption)
+        val name = "[🇯🇵JP] creator"
+        val bold = StyleSpan(android.graphics.Typeface.BOLD)
+        val color = ForegroundColorSpan(Color.MAGENTA)
+        val size = RelativeSizeSpan(1.25f)
+        val author = label(SpannableString(name).apply {
+            setSpan(bold, 1, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+            setSpan(color, 0, length, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+            setSpan(size, 0, length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
+        })
+        author.setTextColor(Color.MAGENTA); author.alpha = 0.73f
+        author.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 27f)
+        author.setSingleLine(true); author.ellipsize = android.text.TextUtils.TruncateAt.END
+        val lp = LinearLayout.LayoutParams(217, 83).apply {
+            setMargins(3, 5, 7, 11); weight = 0.2f; gravity = android.view.Gravity.START
+        }
+        author.layoutParams = lp
+        val hostText = author.text
+        val typeface = author.typeface
+        val hostTag = Any(); author.tag = hostTag
+        var clicks = 0; author.setOnClickListener { clicks++ }
+        val parent = mount(author)
+        fun assertNativeAuthor() {
+            assertEquals(name, author.text.toString()); assertSame(hostText, author.text)
+            assertSpan(author.text, bold, 1, name.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+            assertSpan(author.text, color, 0, name.length, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+            assertSpan(author.text, size, 0, name.length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
+            assertEquals(3, (author.text as Spanned).getSpans(0, name.length, Any::class.java).size)
+            assertNoModuleStyles(author.text, color, size)
+            assertEquals(Color.MAGENTA, author.currentTextColor)
+            assertEquals(0.73f, author.alpha, 0f); assertEquals(27f, author.textSize, 0f)
+            assertSame(typeface, author.typeface); assertSame(hostTag, author.tag)
+            assertTrue(author.isSingleLine); assertEquals(1, author.maxLines)
+            assertEquals(android.text.TextUtils.TruncateAt.END, author.ellipsize)
+            assertSame(lp, author.layoutParams)
+            assertEquals(217, lp.width); assertEquals(83, lp.height)
+            assertEquals(listOf(3, 5, 7, 11), listOf(lp.leftMargin, lp.topMargin, lp.rightMargin, lp.bottomMargin))
+            assertEquals(0.2f, lp.weight, 0f); assertEquals(android.view.Gravity.START, lp.gravity)
+            assertSame(parent, author.parent); assertSame(author, parent.getChildAt(0))
+            val before = clicks; assertTrue(author.performClick()); assertEquals(before + 1, clicks)
+        }
+        val caption = caption(); parent.addView(caption)
         val description = caption.getChildAt(0) as TextView
         description.setTextColor(Color.MAGENTA)
         val hostSpan = StyleSpan(android.graphics.Typeface.ITALIC)
         description.text = SpannableString("native caption").apply {
             setSpan(hostSpan, 0, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
         }
+        val descriptionText = description.text
+        val descriptionLp = description.layoutParams
+        fun assertNativeCaption() {
+            assertSame(description, caption.getChildAt(0)); assertSame(descriptionText, description.text)
+            assertEquals("native caption", description.text.toString())
+            assertEquals(Color.MAGENTA, description.currentTextColor); assertEquals(1f, description.alpha, 0f)
+            assertSame(descriptionLp, description.layoutParams)
+            assertSpan(description.text, hostSpan, 0, "native caption".length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+        }
         val owner = Any()
+        fun assertMetadata(row: LinearLayout, seconds: Long, region: String) {
+            assertSame(caption, row.parent); assertSame(row, caption.getChildAt(1))
+            assertEquals(2, caption.childCount); assertEquals(View.VISIBLE, row.visibility)
+            assertTrue(PublishMetadataHook.hasDescriptionRow("aid"))
+            val time = PublishMetadataRow.format(seconds)!!
+            val visibleText = (0 until row.childCount).mapNotNull {
+                (row.getChildAt(it) as? TextView)?.takeIf { label -> label.visibility == View.VISIBLE }
+            }.joinToString("  ·  ") { it.text.toString() }
+            assertEquals("$time  ·  $region", visibleText)
+            assertEquals(1, Regex(Regex.escape(time)).findAll(visibleText).count())
+            assertEquals(1, Regex(Regex.escape(region)).findAll(visibleText).count())
+            assertEquals("$time  ·  $region", row.contentDescription.toString())
+        }
         assertTrue(PublishMetadataHook.renderPlacement(owner, caption, author, "aid", true,
             config(locale = "en"), first, "JP"))
-        val originalRow = caption.getChildAt(1)
-        assertEquals("[🇯🇵JP] creator", author.text.toString())
-        assertTrue(PublishMetadataHook.hasDescriptionRow("aid"))
+        val originalRow = caption.getChildAt(1) as LinearLayout
+        assertMetadata(originalRow, first, "🇯🇵 Japan"); assertNativeAuthor(); assertNativeCaption()
         repeat(5) {
             assertTrue(PublishMetadataHook.renderPlacement(owner, caption, author, "aid", true,
                 config(locale = "en"), first, "JP"))
-            assertSame(originalRow, caption.getChildAt(1))
-            assertEquals(2, caption.childCount)
-            assertEquals("[🇯🇵JP] creator", author.text.toString())
+            assertMetadata(originalRow, first, "🇯🇵 Japan"); assertNativeAuthor(); assertNativeCaption()
         }
+        // Callback emptiness must neither unmount the row nor write into host text.
         assertTrue(PublishMetadataHook.renderPlacement(owner, caption, author, "aid", false,
             config(locale = "en"), second, "JP"))
-        assertNull(originalRow.parent)
-        assertEquals(1, caption.childCount)
-        assertInline(author, "[🇯🇵JP] creator", second, "🇯🇵 Japan")
-        assertEquals("native caption", description.text.toString())
-        assertEquals(Color.MAGENTA, description.currentTextColor)
-        assertEquals(1f, description.alpha, 0f)
+        assertMetadata(originalRow, second, "🇯🇵 Japan"); assertNativeAuthor(); assertNativeCaption()
+        assertFalse(originalRow.contentDescription.toString().contains(PublishMetadataRow.format(first)!!))
         assertTrue(PublishMetadataHook.renderPlacement(owner, caption, author, "aid", true,
             config(locale = "en"), second, "JP"))
-        assertEquals("[🇯🇵JP] creator", author.text.toString())
-        assertEquals(2, caption.childCount)
-        assertSame(description, caption.getChildAt(0))
-        assertEquals("native caption", description.text.toString())
-        assertEquals(Color.MAGENTA, description.currentTextColor)
-        val preserved = description.text as Spanned
-        assertEquals(0, preserved.getSpanStart(hostSpan))
-        assertEquals("native caption".length, preserved.getSpanEnd(hostSpan))
-        assertEquals(Spanned.SPAN_INCLUSIVE_INCLUSIVE, preserved.getSpanFlags(hostSpan))
+        assertMetadata(originalRow, second, "🇯🇵 Japan"); assertNativeAuthor(); assertNativeCaption()
         author.text = "captioned rename"
         assertEquals("captioned rename", author.text.toString())
-        assertEquals(2, parent.childCount)
+        assertTrue(PublishMetadataHook.renderPlacement(owner, caption, author, "aid", false,
+            config(locale = "en"), second, "JP"))
+        assertEquals("captioned rename", author.text.toString()); assertSame(lp, author.layoutParams)
+        assertMetadata(originalRow, second, "🇯🇵 Japan"); assertNativeCaption()
+        PublishMetadataHook.disposeRows(); PublishMetadataHook.disposeRows()
+        assertNull(originalRow.parent); assertFalse(PublishMetadataHook.hasDescriptionRow("aid"))
+        assertEquals(1, caption.childCount); assertNativeCaption()
+        assertEquals("captioned rename", author.text.toString())
+        assertSame(lp, author.layoutParams); assertEquals(2, parent.childCount)
     }
     @Test fun unknownCaptionAndMissingAidNeverTakeOverExistingPlacement() {
         val author = label("creator")
@@ -777,11 +917,96 @@ class AuthorTimestampTest {
         assertEquals("creator", author.text.toString())
     }
     @Test fun missingAuthorRequestsRetryWithoutCreatingPhysicalFallback() {
-        val caption = caption("")
-        activity.setContentView(caption)
-        assertFalse(PublishMetadataHook.renderPlacement(Any(), caption, null, "blank", false,
-            config(), first, "JP"))
-        assertEquals(1, caption.childCount)
+        val name = "[🇯🇵JP] creator"
+        val bold = StyleSpan(android.graphics.Typeface.BOLD)
+        val color = ForegroundColorSpan(Color.MAGENTA)
+        val size = RelativeSizeSpan(1.25f)
+        val author = label(SpannableString(name).apply {
+            setSpan(bold, 1, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+            setSpan(color, 0, length, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+            setSpan(size, 0, length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
+        })
+        author.setTextColor(Color.MAGENTA); author.alpha = 0.73f
+        author.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 27f)
+        author.setSingleLine(true); author.ellipsize = android.text.TextUtils.TruncateAt.END
+        val lp = LinearLayout.LayoutParams(217, 83).apply {
+            setMargins(3, 5, 7, 11); weight = 0.2f; gravity = android.view.Gravity.START
+        }
+        author.layoutParams = lp
+        val hostText = author.text
+        val typeface = author.typeface
+        val hostTag = Any(); author.tag = hostTag
+        var clicks = 0; author.setOnClickListener { clicks++ }
+        val parent = mount(author)
+        fun assertNativeAuthor() {
+            assertEquals(name, author.text.toString()); assertSame(hostText, author.text)
+            assertSpan(author.text, bold, 1, name.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+            assertSpan(author.text, color, 0, name.length, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
+            assertSpan(author.text, size, 0, name.length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
+            assertEquals(3, (author.text as Spanned).getSpans(0, name.length, Any::class.java).size)
+            assertNoModuleStyles(author.text, color, size)
+            assertEquals(Color.MAGENTA, author.currentTextColor)
+            assertEquals(0.73f, author.alpha, 0f); assertEquals(27f, author.textSize, 0f)
+            assertSame(typeface, author.typeface); assertSame(hostTag, author.tag)
+            assertTrue(author.isSingleLine); assertEquals(1, author.maxLines)
+            assertEquals(android.text.TextUtils.TruncateAt.END, author.ellipsize)
+            assertSame(lp, author.layoutParams)
+            assertEquals(217, lp.width); assertEquals(83, lp.height)
+            assertEquals(listOf(3, 5, 7, 11), listOf(lp.leftMargin, lp.topMargin, lp.rightMargin, lp.bottomMargin))
+            assertEquals(0.2f, lp.weight, 0f); assertEquals(android.view.Gravity.START, lp.gravity)
+            assertSame(parent, author.parent); assertSame(author, parent.getChildAt(0))
+            val before = clicks; assertTrue(author.performClick()); assertEquals(before + 1, clicks)
+        }
+        val caption = caption(""); parent.addView(caption)
+        val description = caption.getChildAt(0) as TextView
+        val owner = Any()
+        fun assertMetadata(row: LinearLayout, seconds: Long, region: String) {
+            assertSame(caption, row.parent); assertSame(row, caption.getChildAt(1))
+            assertEquals(2, caption.childCount); assertEquals(View.VISIBLE, row.visibility)
+            assertTrue(PublishMetadataHook.hasDescriptionRow("blank"))
+            val time = PublishMetadataRow.format(seconds)!!
+            val visibleText = (0 until row.childCount).mapNotNull {
+                (row.getChildAt(it) as? TextView)?.takeIf { label -> label.visibility == View.VISIBLE }
+            }.joinToString("  ·  ") { it.text.toString() }
+            assertEquals("$time  ·  $region", visibleText)
+            assertEquals(1, Regex(Regex.escape(time)).findAll(visibleText).count())
+            assertEquals(1, Regex(Regex.escape(region)).findAll(visibleText).count())
+            assertEquals("$time  ·  $region", row.contentDescription.toString())
+        }
+        var originalRow: LinearLayout? = null
+        // Missing nickname is not missing placement: an exact caption still owns the row.
+        val regions = listOf(Triple("en", "JP", "🇯🇵 Japan"), Triple("en", "US", "🇺🇸 United States"),
+            Triple("zh-CN", "JP", "🇯🇵 日本"), Triple("zh-CN", "US", "🇺🇸 美国"))
+        for (hasCaption in listOf(false, true)) for ((locale, raw, expected) in regions) {
+            assertTrue(PublishMetadataHook.renderPlacement(owner, caption, null, "blank", hasCaption,
+                config(locale = locale), first, raw))
+            val row = caption.getChildAt(1) as LinearLayout
+            if (originalRow == null) originalRow = row
+            assertSame(originalRow, row); assertMetadata(row, first, expected); assertNativeAuthor()
+            assertSame(description, caption.getChildAt(0)); assertEquals("", description.text.toString())
+        }
+        PublishMetadataHook.disposeRows(); PublishMetadataHook.disposeRows()
+        assertNull(originalRow!!.parent); assertFalse(PublishMetadataHook.hasDescriptionRow("blank"))
+        assertEquals(1, caption.childCount); assertNativeAuthor()
+        val nativeTime = TextView(activity).apply { id = 2131400082; text = "2 days ago" }
+        parent.addView(nativeTime)
+        val nativeText = nativeTime.text; val nativeLp = nativeTime.layoutParams
+        // No exact caption means retry. Neither a nickname nor native time is a safe fallback.
+        for (candidate in listOf<TextView?>(null, author)) for (hasCaption in listOf(false, true)) {
+            repeat(3) {
+                assertFalse(PublishMetadataHook.renderPlacement(owner, null, candidate, "missing", hasCaption,
+                    config(locale = "en"), second, "US"))
+                assertFalse(PublishMetadataHook.hasDescriptionRow("missing")); assertNativeAuthor()
+                assertEquals(1, caption.childCount); assertSame(description, caption.getChildAt(0))
+                assertEquals(3, parent.childCount); assertSame(caption, parent.getChildAt(1))
+                assertSame(nativeTime, parent.getChildAt(2)); assertSame(nativeText, nativeTime.text)
+                assertSame(nativeLp, nativeTime.layoutParams); assertEquals(View.VISIBLE, nativeTime.visibility)
+                assertEquals("2 days ago", nativeTime.text.toString())
+            }
+        }
+        PublishMetadataHook.disposeRows(); PublishMetadataHook.disposeRows()
+        assertNativeAuthor(); assertEquals(1, caption.childCount); assertEquals(3, parent.childCount)
+        assertEquals("2 days ago", nativeTime.text.toString()); assertEquals(View.VISIBLE, nativeTime.visibility)
     }
     @Test fun localizedRegionsFollowTimestampWithoutChangingAuthorPrefix() {
         val name = "[🇺🇸US] pinkvibe"
