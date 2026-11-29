@@ -757,7 +757,7 @@ class AuthorTimestampTest {
                 config(locale = "en"), first, "JP"))
             val row = caption.getChildAt(1) as LinearLayout
             if (originalRow == null) originalRow = row
-            assertSame(originalRow, row); assertMetadata(row, first, "🇯🇵 Japan")
+            assertSame(originalRow, row); assertMetadata(row, first, "(JP) Japan 🇯🇵")
             assertNativeAuthor()
             assertSame(description, caption.getChildAt(0)); assertSame(descriptionLp, description.layoutParams)
             assertEquals("", description.text.toString()); assertEquals(2, parent.childCount)
@@ -772,7 +772,7 @@ class AuthorTimestampTest {
             assertNativeAuthor()
             assertTrue(PublishMetadataHook.renderPlacement(owner, caption, author, "blank", false,
                 config(locale = "en"), second, "US"))
-            assertMetadata(row, second, "🇺🇸 United States"); assertNativeAuthor()
+            assertMetadata(row, second, "(US) United States 🇺🇸"); assertNativeAuthor()
             assertFalse(row.contentDescription.toString().contains(PublishMetadataRow.format(first)!!))
         }
         for (invalid in listOf<Long?>(null, 0L, -1L, Long.MIN_VALUE, 253402300800L, Long.MAX_VALUE)) {
@@ -784,7 +784,7 @@ class AuthorTimestampTest {
         }
         assertTrue(PublishMetadataHook.renderPlacement(owner, caption, author, "blank", false,
             config(locale = "en"), first, "JP"))
-        assertMetadata(row, first, "🇯🇵 Japan")
+        assertMetadata(row, first, "(JP) Japan 🇯🇵")
         PublishMetadataHook.disposeRows(); PublishMetadataHook.disposeRows()
         assertNull(row.parent); assertFalse(PublishMetadataHook.hasDescriptionRow("blank"))
         assertEquals(1, caption.childCount); assertSame(description, caption.getChildAt(0))
@@ -865,26 +865,26 @@ class AuthorTimestampTest {
         assertTrue(PublishMetadataHook.renderPlacement(owner, caption, author, "aid", true,
             config(locale = "en"), first, "JP"))
         val originalRow = caption.getChildAt(1) as LinearLayout
-        assertMetadata(originalRow, first, "🇯🇵 Japan"); assertNativeAuthor(); assertNativeCaption()
+        assertMetadata(originalRow, first, "(JP) Japan 🇯🇵"); assertNativeAuthor(); assertNativeCaption()
         repeat(5) {
             assertTrue(PublishMetadataHook.renderPlacement(owner, caption, author, "aid", true,
                 config(locale = "en"), first, "JP"))
-            assertMetadata(originalRow, first, "🇯🇵 Japan"); assertNativeAuthor(); assertNativeCaption()
+            assertMetadata(originalRow, first, "(JP) Japan 🇯🇵"); assertNativeAuthor(); assertNativeCaption()
         }
         // Callback emptiness must neither unmount the row nor write into host text.
         assertTrue(PublishMetadataHook.renderPlacement(owner, caption, author, "aid", false,
             config(locale = "en"), second, "JP"))
-        assertMetadata(originalRow, second, "🇯🇵 Japan"); assertNativeAuthor(); assertNativeCaption()
+        assertMetadata(originalRow, second, "(JP) Japan 🇯🇵"); assertNativeAuthor(); assertNativeCaption()
         assertFalse(originalRow.contentDescription.toString().contains(PublishMetadataRow.format(first)!!))
         assertTrue(PublishMetadataHook.renderPlacement(owner, caption, author, "aid", true,
             config(locale = "en"), second, "JP"))
-        assertMetadata(originalRow, second, "🇯🇵 Japan"); assertNativeAuthor(); assertNativeCaption()
+        assertMetadata(originalRow, second, "(JP) Japan 🇯🇵"); assertNativeAuthor(); assertNativeCaption()
         author.text = "captioned rename"
         assertEquals("captioned rename", author.text.toString())
         assertTrue(PublishMetadataHook.renderPlacement(owner, caption, author, "aid", false,
             config(locale = "en"), second, "JP"))
         assertEquals("captioned rename", author.text.toString()); assertSame(lp, author.layoutParams)
-        assertMetadata(originalRow, second, "🇯🇵 Japan"); assertNativeCaption()
+        assertMetadata(originalRow, second, "(JP) Japan 🇯🇵"); assertNativeCaption()
         PublishMetadataHook.disposeRows(); PublishMetadataHook.disposeRows()
         assertNull(originalRow.parent); assertFalse(PublishMetadataHook.hasDescriptionRow("aid"))
         assertEquals(1, caption.childCount); assertNativeCaption()
@@ -975,7 +975,7 @@ class AuthorTimestampTest {
         }
         var originalRow: LinearLayout? = null
         // Missing nickname is not missing placement: an exact caption still owns the row.
-        val regions = listOf(Triple("en", "JP", "🇯🇵 Japan"), Triple("en", "US", "🇺🇸 United States"),
+        val regions = listOf(Triple("en", "JP", "(JP) Japan 🇯🇵"), Triple("en", "US", "(US) United States 🇺🇸"),
             Triple("zh-CN", "JP", "🇯🇵 日本"), Triple("zh-CN", "US", "🇺🇸 美国"))
         for (hasCaption in listOf(false, true)) for ((locale, raw, expected) in regions) {
             assertTrue(PublishMetadataHook.renderPlacement(owner, caption, null, "blank", hasCaption,
@@ -1012,8 +1012,8 @@ class AuthorTimestampTest {
         val name = "[🇺🇸US] pinkvibe"
         val label = label(name)
         val author = controller(label)
-        val cases = listOf(Triple("en", "JP", "🇯🇵 Japan"),
-            Triple("en", "us", "🇺🇸 United States"),
+        val cases = listOf(Triple("en", "JP", "(JP) Japan 🇯🇵"),
+            Triple("en", "us", "(US) United States 🇺🇸"),
             Triple("zh-CN", "JP", "🇯🇵 日本"), Triple("zh-CN", "us", "🇺🇸 美国"))
         for ((locale, raw, expected) in cases) {
             author.configure(config(locale = locale))
@@ -1028,16 +1028,16 @@ class AuthorTimestampTest {
         mount(label)
         val config = config(locale = "en")
         val bound = PublishMetadataHook.ensureInlineAuthor(label, "aid", config, first, "JP")
-        assertInline(label, "[🇺🇸US] creator", region = "🇯🇵 Japan")
+        assertInline(label, "[🇺🇸US] creator", region = "(JP) Japan 🇯🇵")
         for (raw in listOf(" us ", null, "", "  ", "USA", "12", "🇯🇵", "JP extra")) {
             bound.bind(first, "JP")
-            assertInline(label, "[🇺🇸US] creator", region = "🇯🇵 Japan")
+            assertInline(label, "[🇺🇸US] creator", region = "(JP) Japan 🇯🇵")
             assertSame(bound, PublishMetadataHook.ensureInlineAuthor(label, "aid", config, second, raw))
             assertInline(label, "[🇺🇸US] creator", second,
-                if (raw == " us ") "🇺🇸 United States" else null)
+                if (raw == " us ") "(US) United States 🇺🇸" else null)
         }
         bound.bind(first, "JP")
-        assertInline(label, "[🇺🇸US] creator", region = "🇯🇵 Japan")
+        assertInline(label, "[🇺🇸US] creator", region = "(JP) Japan 🇯🇵")
         bound.bind(second)
         assertInline(label, "[🇺🇸US] creator", second)
         bound.bind(second, "JP")
@@ -1048,11 +1048,11 @@ class AuthorTimestampTest {
         val label = label()
         val author = controller(label)
         author.configure(config(locale = "en")); author.bind(first, "us")
-        assertInline(label, "creator", region = "🇺🇸 United States")
+        assertInline(label, "creator", region = "(US) United States 🇺🇸")
         author.configure(config(locale = "zh-CN"))
         assertInline(label, "creator", region = "🇺🇸 美国")
         author.configure(config(locale = "en"))
-        assertInline(label, "creator", region = "🇺🇸 United States")
+        assertInline(label, "creator", region = "(US) United States 🇺🇸")
     }
     @Test fun validRegionNeverRendersWithoutValidTimestamp() {
         val label = label("[🇺🇸US] creator")
@@ -1060,13 +1060,13 @@ class AuthorTimestampTest {
         author.configure(config(locale = "en"))
         for (invalid in listOf<Long?>(null, 0L, -1L, Long.MIN_VALUE, 253402300800L, Long.MAX_VALUE)) {
             author.bind(first, "JP")
-            assertInline(label, "[🇺🇸US] creator", region = "🇯🇵 Japan")
+            assertInline(label, "[🇺🇸US] creator", region = "(JP) Japan 🇯🇵")
             author.bind(invalid, "JP")
             assertEquals("[🇺🇸US] creator", label.text.toString())
             assertNoModuleStyles(label.text)
         }
         author.bind(second, "us")
-        assertInline(label, "[🇺🇸US] creator", second, "🇺🇸 United States")
+        assertInline(label, "[🇺🇸US] creator", second, "(US) United States 🇺🇸")
     }
     @Test fun regionWatcherRewritesPreserveHostSpansAndSuffixStyling() {
         val name = "[🇺🇸US] creator"
@@ -1091,7 +1091,7 @@ class AuthorTimestampTest {
             label.text = label.text.toString()
             author.configure(config(rainbow = rainbow, locale = "en"))
             author.bind(second, "us")
-            assertInline(label, name, second, "🇺🇸 United States"); assertHost()
+            assertInline(label, name, second, "(US) United States 🇺🇸"); assertHost()
             assertEquals(Color.MAGENTA, label.currentTextColor)
             assertEquals(0.73f, label.alpha, 0f)
             val text = label.text as Spanned
@@ -1109,12 +1109,12 @@ class AuthorTimestampTest {
         author.configure(null)
         assertEquals(name, label.text.toString()); assertHost(); assertNoModuleStyles(label.text, color, size)
         author.configure(config(locale = "en"))
-        assertInline(label, name, second, "🇺🇸 United States"); assertHost()
+        assertInline(label, name, second, "(US) United States 🇺🇸"); assertHost()
         val renamed = "[🇺🇦UA] latest"
         label.text = SpannableString(renamed).apply {
             setSpan(color, 0, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
         }
-        assertInline(label, renamed, second, "🇺🇸 United States")
+        assertInline(label, renamed, second, "(US) United States 🇺🇸")
         author.close()
         assertEquals(renamed, label.text.toString()); assertNoModuleStyles(label.text, color)
         assertSpan(label.text, color, 0, renamed.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
@@ -1123,7 +1123,7 @@ class AuthorTimestampTest {
         val label = label("[🇺🇸US] creator")
         val parent = mount(label)
         val bound = PublishMetadataHook.ensureInlineAuthor(label, "aid", config(locale = "en"), first, "JP")
-        assertInline(label, "[🇺🇸US] creator", region = "🇯🇵 Japan")
+        assertInline(label, "[🇺🇸US] creator", region = "(JP) Japan 🇯🇵")
         repeat(3) { index ->
             parent.removeView(label)
             assertEquals(if (index == 0) "[🇺🇸US] creator" else "[🇺🇸US] detached${index - 1}", label.text.toString())
@@ -1141,10 +1141,10 @@ class AuthorTimestampTest {
             bound.configure(config(locale = "en"))
             assertEquals(name, label.text.toString()); assertNoModuleStyles(label.text)
             parent.addView(label)
-            assertInline(label, name, second, "🇺🇸 United States")
+            assertInline(label, name, second, "(US) United States 🇺🇸")
             bound.configure(null); assertEquals(name, label.text.toString()); assertNoModuleStyles(label.text)
             bound.configure(config(locale = "en"))
-            assertInline(label, name, second, "🇺🇸 United States")
+            assertInline(label, name, second, "(US) United States 🇺🇸")
             assertSpan(label.text, span, 0, name.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
             assertEquals(1, parent.childCount); assertSame(label, parent.getChildAt(0))
         }

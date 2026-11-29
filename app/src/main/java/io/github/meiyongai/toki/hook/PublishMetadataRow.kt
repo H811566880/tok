@@ -366,7 +366,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         internal fun formatRegion(rawRegion:String, languageTag:String?):String? { val code=rawRegion.trim().uppercase(Locale.ROOT); if(!code.matches(Regex("[A-Z]{2}"))) return null
             val locale=if(languageTag.isNullOrBlank()||languageTag=="system") Locale.getDefault() else runCatching{Locale.forLanguageTag(languageTag)}.getOrDefault(Locale.getDefault())
             val flag=String(Character.toChars(0x1F1E6+code[0].code-'A'.code))+String(Character.toChars(0x1F1E6+code[1].code-'A'.code))
-            val name=Locale("",code).getDisplayCountry(locale).takeIf{it.isNotBlank()}?:code; return "$name ($code) $flag" }
+            val name=Locale("",code).getDisplayCountry(locale).takeIf{it.isNotBlank()}?:code; return if(locale.language=="zh") "（$code）$name$flag" else "($code) $name $flag" }
         fun format(seconds:Long?):String? { if(seconds==null||seconds<=0||seconds>253402300799L)return null
             return SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.getDefault()).format(Date(seconds*1000)) }
     }
