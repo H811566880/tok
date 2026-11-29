@@ -123,7 +123,7 @@ class PublishMetadataRuntimeTest {
             setProperty("member.VIDEO_CELL.bind", "fixtureBind")
             setProperty("member.VIDEO_CELL.unselect", "fixtureUnselect")
         })
-        prefs = RuntimeEnvironment.getApplication<Application>().getSharedPreferences("metadata-runtime", Context.MODE_PRIVATE)
+        prefs = RuntimeEnvironment.getApplication().getSharedPreferences("metadata-runtime", Context.MODE_PRIVATE)
         assertTrue(prefs.edit().clear().putInt(ConfigStore.PROTOCOL, 1).putLong(ConfigStore.REVISION, revision)
             .putBoolean("publish_metadata_enabled", true).putBoolean("publish_metadata_rainbow", false)
             .putString("publish_time_color", "#448AFF").putString("publish_metadata_opacity", "38")
