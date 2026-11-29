@@ -82,7 +82,7 @@ internal object PublishMetadataRows {
                         return oldRow
                     }
                     // Capture values before close clears model state. Never retain the old view.
-                    if (oldRow != null && !update) previous = null
+                    if (oldRow != null && !update) previous = oldRow.snapshot()
                     remove(oldKey)
                 }
             }
