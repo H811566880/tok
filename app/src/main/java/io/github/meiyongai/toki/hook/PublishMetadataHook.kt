@@ -224,6 +224,8 @@ object PublishMetadataHook {
         }
         fun ensureRow(owner: Any, view: View?, source: String): Boolean {
             if (view != null) views[owner] = java.lang.ref.WeakReference(view)
+            if (captions[owner] == false) return ensureAuthorRow(owner, view, source)
+            if (captions[owner] == true) videoIds[owner]?.let(::releaseInline)
             val boView = runCatching { ownerRoot?.invoke(owner) as? View }.getOrNull()
             val valid = PublishMetadataRow.resolveContainer(view ?: views[owner]?.get()) ?: PublishMetadataRow.resolveContainer(boView)
             if (valid == null) {
