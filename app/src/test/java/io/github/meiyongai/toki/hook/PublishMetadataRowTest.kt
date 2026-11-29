@@ -424,7 +424,16 @@ class PublishMetadataRowTest {
         assertNull(PublishMetadataRow.resolveContainer(otherAuthor))
         val config = ConfigSnapshot(mapOf("publish_metadata_enabled" to true))
         val row = PublishMetadataHook.ensureForOwner(Any(), caption, config, 1700000000, "JP", videoAid = "first-video")
-        // ADJACENT_VIDEO_ASSERTIONS
+        val host = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        PublishMetadataRow.markAuthorFallback(host); second.addView(host)
+        val fallback = PublishMetadataHook.ensureAuthorForOwner(Any(), host, config, 1800000000, "UA", "second-video")!!
+        assertEquals(1700000000L to "JP", row.snapshot())
+        assertEquals(1800000000L to "UA", fallback.snapshot())
+        assertEquals(View.VISIBLE, row.row.visibility)
+        assertEquals(View.VISIBLE, fallback.row.visibility)
+        assertSame(caption, row.row.parent)
+        assertSame(host, fallback.row.parent)
+        PublishMetadataHook.disposeRows()
     }
 
     @Test fun timestampsAndSchemaRejectInvalidInputs() {
