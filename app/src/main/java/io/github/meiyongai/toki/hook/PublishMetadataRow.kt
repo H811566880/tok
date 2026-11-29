@@ -76,6 +76,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         anchorSpacer(); container.addOnLayoutChangeListener(relayout); container.addOnAttachStateChangeListener(attach)
         if (container.isAttachedToWindow) { container.viewTreeObserver.addOnPreDrawListener(draw); container.viewTreeObserver.addOnScrollChangedListener(scroll) }
     }
+    internal fun binding(): Pair<Long?, String?> = seconds to creatorRegion
     fun bind(value: Long?, authorRegion: String? = null) { seconds = value; creatorRegion = authorRegion?.trim()?.takeIf { it.isNotEmpty() }; render() }
     fun configure(value: ConfigSnapshot?) { config = value; render() }
     private fun render() {
@@ -129,6 +130,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         if (!authorFallback) description?.alpha=1f; row.tag=null; seconds=null; creatorRegion=null; config=null }
     companion object {
         private val authorFallbackTag = Any()
+        internal fun isAuthorFallback(container: LinearLayout) = container.getTag(0x7f0f7a11) === authorFallbackTag
         internal fun markAuthorFallback(container: LinearLayout) { container.setTag(0x7f0f7a11, authorFallbackTag) }
         internal fun createAuthorFallback(container: LinearLayout) = PublishMetadataRow(container, true)
         /** Exact resource from 48.0.2 b5t.xml; absence of caption text is not a gate. */

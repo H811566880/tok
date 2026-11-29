@@ -12,53 +12,17 @@ import java.util.concurrent.atomic.AtomicLong
 
 /** Direct named contract; host callbacks never inspect or mutate the view hierarchy. */
 object PublishMetadataHook {
-    // Main-thread only. Values MUST NOT strongly retain their weak container keys.
-    // The generated child owns its controller; the registry only observes it weakly.
-    private class RowEntry(val row: java.lang.ref.WeakReference<PublishMetadataRow>, val detach: View.OnAttachStateChangeListener)
-    private val containerRows = WeakHashMap<View, RowEntry>()
-    private val ownerContainers = WeakHashMap<Any, java.lang.ref.WeakReference<LinearLayout>>()
-
     internal fun ensureForOwner(owner: Any, container: LinearLayout, config: ConfigSnapshot?,
-                                seconds: Long?, region: String?, update: Boolean = true): PublishMetadataRow {
-        check(Looper.myLooper() == Looper.getMainLooper())
-        require(container.id == 2131368691 && container.orientation == LinearLayout.VERTICAL)
-        ownerContainers[owner] = java.lang.ref.WeakReference(container)
-        // Recover even if a registry entry was lost, without touching a host view tag.
-        val children = (0 until container.childCount).mapNotNull {
-            (container.getChildAt(it).tag as? PublishMetadataRow)?.takeIf { row -> row.owns(container) }
-        }
-        val entry = containerRows[container]
-        val current = entry?.row?.get()?.takeIf { it.owns(container) }
-        val row = current ?: children.firstOrNull() ?: PublishMetadataRow(container)
-        children.filter { it !== row }.forEach { it.close() }
-        if (current !== row) {
-            entry?.let { container.removeOnAttachStateChangeListener(it.detach) }
-            val detach = object : View.OnAttachStateChangeListener {
-                override fun onViewAttachedToWindow(v: View) = Unit
-                override fun onViewDetachedFromWindow(v: View) { disposeContainer(v) }
-            }
-            containerRows[container] = RowEntry(java.lang.ref.WeakReference(row), detach)
-            container.addOnAttachStateChangeListener(detach)
-        }
-        if (update) row.bind(seconds, region)
-        row.configure(config)
-        return row
-    }
-    internal fun releaseOwner(owner: Any) {
-        // A desc destroy / cell unselect is NOT a content-container destruction.
-        // Keep the in-flow row for the partner and for the next recycled bind.
-        ownerContainers.remove(owner)
-    }
-    private fun disposeContainer(container: View) {
-        val entry = containerRows.remove(container) ?: return
-        container.removeOnAttachStateChangeListener(entry.detach)
-        entry.row.get()?.close()
-        ownerContainers.entries.removeAll { it.value.get() == null || it.value.get() === container }
-    }
-    internal fun disposeRows() {
-        containerRows.keys.toList().forEach(::disposeContainer)
-        ownerContainers.clear()
-    }
+                                seconds: Long?, region: String?, update: Boolean = true): PublishMetadataRow =
+        PublishMetadataRows.ensure(owner, container, config, seconds, region, update, fallback = false)
+
+    internal fun ensureAuthorForOwner(owner: Any, container: LinearLayout, config: ConfigSnapshot?,
+                                      seconds: Long?, region: String?, update: Boolean = true): PublishMetadataRow =
+        PublishMetadataRows.ensure(owner, container, config, seconds, region, update, fallback = true)
+
+    // Owner lifecycle never destroys a partner's live row. Container detach owns cleanup.
+    internal fun releaseOwner(owner: Any) = PublishMetadataRows.release(owner)
+    internal fun disposeRows() = PublishMetadataRows.dispose()
 
     internal fun init(module: XposedModule, loader: ClassLoader, symbols: HostSymbols = HostSymbols) {
         val desc = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.desc.VideoDescAssem")
@@ -110,7 +74,7 @@ object PublishMetadataHook {
             val task = Runnable { try { action() } catch (error: Throwable) { report(operation, error) } }
             if (Looper.myLooper() == Looper.getMainLooper()) task.run() else main.post(task)
         }
-        val fallbackRows = WeakHashMap<Any, PublishMetadataRow>()
+        // Author and description use PublishMetadataRows, including config and disposal.
         fun authorContainer(root: View?, owner: Any? = null): LinearLayout? {
             // LLJLL is the verified author TextView field on VideoAuthorInfoRelationAssem.
             // Prefer that exact component anchor; ID lookup is only a safe fallback.
@@ -133,22 +97,25 @@ object PublishMetadataHook {
         }
         fun ensureAuthorRow(owner: Any, view: View?, source: String): Boolean {
             val root = view ?: runCatching { authorRoot.invoke(owner) as? View }.getOrNull()
+            val exact = PublishMetadataRows.caption(root)
+            if (exact != null) {
+                ensureForOwner(owner, exact, config, times[owner], regions[owner], times.containsKey(owner))
+                return true
+            }
             val host = authorContainer(root, owner) ?: return false
-            val row = fallbackRows[owner]?.takeIf { it.owns(host) } ?: PublishMetadataRow.createAuthorFallback(host).also { fallbackRows[owner] = it }
-            row.configure(config); row.bind(times[owner], regions[owner])
-            HookRuntime.event(feature, "author fallback active source=$source textId=2131400082 noDescRequired=true")
+            ensureAuthorForOwner(owner, host, config, times[owner], regions[owner], times.containsKey(owner))
+            HookRuntime.event(feature, "author fallback active source=$source textId=2131400082 captionContainerMissing=true")
             return true
         }
         fun ensureRow(owner: Any, view: View?, source: String): Boolean {
             if (view != null) views[owner] = java.lang.ref.WeakReference(view)
             val boView = runCatching { ownerRoot?.invoke(owner) as? View }.getOrNull()
-            val valid = PublishMetadataRow.resolveContainer(view ?: views[owner]?.get()) ?: PublishMetadataRow.resolveContainer(boView)
+            val valid = PublishMetadataRows.caption(view ?: views[owner]?.get()) ?: PublishMetadataRows.caption(boView)
             if (valid == null) {
                 val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
                 if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-shared-container-v4 retryBoundMs=8000")
                 return false
             }
-            fallbackRows.remove(owner)?.close()
             ensureForOwner(owner, valid, config, times[owner], regions[owner], times.containsKey(owner))
             return true
         }
@@ -174,7 +141,6 @@ object PublishMetadataHook {
         }
         HookRuntime.onDispose(feature) {
             post("dispose") {
-                fallbackRows.values.toList().forEach { it.close() }; fallbackRows.clear()
                 disposeRows()
                 retries.values.toList().forEach(main::removeCallbacks); retries.clear()
                 diagnosticSeen.clear(); times.clear(); regions.clear(); views.clear()
@@ -186,7 +152,7 @@ object PublishMetadataHook {
             post("config") {
                 if (configVersions.get() != ticket) return@post
                 config = snapshot
-                containerRows.values.toList().forEach { it.row.get()?.configure(snapshot) }
+                PublishMetadataRows.configure(snapshot)
             }
         }
         module.trackHook(feature, create).intercept { chain ->
@@ -276,8 +242,7 @@ object PublishMetadataHook {
             post("destroy") {
                 if (!isCurrent(owner, ticket)) return@post
                 cancelRetry(owner); views.remove(owner); diagnosticSeen.remove(owner)
-                fallbackRows.remove(owner)?.close()
-                releaseOwner(owner); times.remove(owner); regions.remove(owner)
+                    releaseOwner(owner); times.remove(owner); regions.remove(owner)
             }
             chain.proceed()
         }
