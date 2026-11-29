@@ -342,7 +342,10 @@ class PublishMetadataRowTest {
         PublishMetadataRow.markAuthorFallback(fallback); authorParent.addView(fallback)
         val first = PublishMetadataHook.ensureAuthorForOwner(authorOwner, fallback, config, 1700000000, "JP", aid)!!
         assertSame(fallback, first.row.parent)
-        val shared = PublishMetadataHook.ensureForOwner(descriptionOwner, caption, config, 1700000000, "JP", videoAid = aid)
+        val shared = PublishMetadataHook.ensureForOwner(descriptionOwner, caption, config, null, null, update = false, videoAid = aid)
+        assertEquals(1700000000L to "JP", shared.snapshot())
+        assertEquals(View.VISIBLE, shared.row.visibility)
+        assertTrue(shared.row.contentDescription.toString().contains("🇯🇵"))
         assertNotSame(first, shared)
         assertNull(first.row.parent)
         assertNull(fallback.parent)
