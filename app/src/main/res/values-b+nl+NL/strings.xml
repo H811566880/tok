@@ -319,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Vertaalt de hele chat automatisch, zoals reacties"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Alleen ontvangen berichten"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Aan: alleen ontvangen berichten worden vertaald. Uit: alle berichten worden vertaald, ook die van jou."</string>
+    <string name="layout_left">Left side</string>
+    <string name="layout_right">Right side</string>
 </resources>

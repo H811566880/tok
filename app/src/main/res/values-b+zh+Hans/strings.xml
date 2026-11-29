@@ -319,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"打开私信会话后整段自动翻译对方消息，和评论翻译一致"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"只翻译对方消息"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"勾选后只自动翻译对方发来的消息；不勾选则翻译会话内全部私信，包括自己发送的消息。"</string>
+    <string name="layout_left">左侧</string>
+    <string name="layout_right">右侧</string>
 </resources>

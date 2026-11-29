@@ -319,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"মন্তব্যের মতো পুরো চ্যাট স্বয়ংক্রিয়ভাবে অনুবাদ করে"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"শুধু প্রাপ্ত বার্তা"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"চালু: শুধু প্রাপ্ত বার্তা অনূদিত হবে। বন্ধ: আপনার নিজের বার্তাসহ সব বার্তা অনূদিত হবে।"</string>
+    <string name="layout_left">Left side</string>
+    <string name="layout_right">Right side</string>
 </resources>

@@ -319,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Menerjemahkan seluruh obrolan secara otomatis, seperti komentar"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Hanya pesan masuk"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Aktif: hanya pesan masuk yang diterjemahkan. Nonaktif: semua pesan diterjemahkan, termasuk pesanmu."</string>
+    <string name="layout_left">Left side</string>
+    <string name="layout_right">Right side</string>
 </resources>

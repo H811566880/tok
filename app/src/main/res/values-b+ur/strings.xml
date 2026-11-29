@@ -319,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"تبصروں کی طرح پوری چیٹ کا خودکار ترجمہ کرتا ہے"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"صرف موصول ہونے والے پیغامات"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"آن: صرف موصول ہونے والے پیغامات ترجمہ ہوں گے۔ آف: آپ کے پیغامات سمیت تمام پیغامات ترجمہ ہوں گے۔"</string>
+    <string name="layout_left">Left side</string>
+    <string name="layout_right">Right side</string>
 </resources>

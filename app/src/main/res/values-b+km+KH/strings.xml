@@ -319,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"បកប្រែការសន្ទនាទាំងមូលដោយស្វ័យប្រវត្តិ ដូចមតិយោបល់"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"តែសារដែលបានទទួល"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"បើក៖ បកប្រែតែសារដែលបានទទួល។ បិទ៖ បកប្រែគ្រប់សារ រួមទាំងសាររបស់អ្នក។"</string>
+    <string name="layout_left">Left side</string>
+    <string name="layout_right">Right side</string>
 </resources>

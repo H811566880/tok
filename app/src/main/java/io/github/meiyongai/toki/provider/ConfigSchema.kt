@@ -22,7 +22,8 @@ object ConfigSchema {
         "ProgressBarHook" to listOf("always_show_progress_bar", "clean_mode_show_progress_bar"),
         "AutoCleanModeHook" to listOf("clean_mode_on_play"),
         "LayoutCleanupHook" to io.github.meiyongai.toki.model.LayoutElement.entries.map { it.key } +
-            io.github.meiyongai.toki.model.LayoutGroup.entries.map { it.opacityEnabledKey },
+            io.github.meiyongai.toki.model.LayoutOpacityRegion.entries.map { it.opacityEnabledKey } +
+            listOf(io.github.meiyongai.toki.model.LayoutGroup.SIDE.opacityEnabledKey),
         "ImmersiveFullScreenHook" to listOf("immersive_full_screen"),
         "AutoScrollHook" to listOf("auto_scroll_unlock"),
         "DownloadHook" to listOf("download_force_no_watermark", "download_path_enabled"),
@@ -43,8 +44,13 @@ object ConfigSchema {
         "video_duration_alert_threshold", "feed_filter_keywords_json", "video_fit_mode",
         "publish_time_color", "publish_location_color", "publish_metadata_opacity", "publish_metadata_locale") +
         rangePrefixes.flatMap { listOf("${it}_min", "${it}_max") } +
-        io.github.meiyongai.toki.model.LayoutGroup.entries.map { it.opacityKey }
+        io.github.meiyongai.toki.model.LayoutOpacityRegion.entries.map { it.opacityKey } +
+        listOf(io.github.meiyongai.toki.model.LayoutGroup.SIDE.opacityKey)
     val keys: Set<String> = booleanDefaults.keys + stringKeys
+    val layoutOpacityKeys: Set<String> =
+        io.github.meiyongai.toki.model.LayoutOpacityRegion.entries.flatMap {
+            listOf(it.opacityKey, it.opacityEnabledKey)
+        }.toSet() + setOf("layout_opacity_side", "layout_opacity_side_enabled")
 
     /**
      * 返回唯一的布尔默认值，未知键立即报告以避免拼写错误被解释为关闭。
@@ -68,7 +74,7 @@ object ConfigSchema {
                 continue
             }
             require(value is String) { "$key 必须为字符串" }
-            if (io.github.meiyongai.toki.model.LayoutGroup.entries.any { it.opacityKey == key }) {
+            if (key in layoutOpacityKeys && key !in booleanDefaults) {
                 require(value.toIntOrNull() in 0..100) { "$key 必须为 0 至 100 的整数" }
             }
             require(value.length <= if (key == "feed_filter_keywords_json") 131072 else 4096) { "$key 内容过长" }
@@ -110,7 +116,12 @@ object ConfigSchema {
                 require(min <= Long.MAX_VALUE / 1000 && max <= Long.MAX_VALUE / 1000) { "视频时长超出支持范围" }
             }
         }
-        return values.toMap()
+        // Validate the ORIGINAL map above before adding compatibility fields. Never mutate input.
+        // An explicit switch (including false or a deliberate 100%) always wins over legacy data.
+        return values.toMutableMap().apply {
+            if ("layout_opacity_left_enabled" !in this && "publish_metadata_opacity" in this)
+                put("layout_opacity_left_enabled", getValue("publish_metadata_opacity") != "100")
+        }.toMap()
     }
 
     /**

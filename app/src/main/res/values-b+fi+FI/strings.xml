@@ -319,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Kääntää koko keskustelun automaattisesti, kuten kommentit"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Vain vastaanotetut viestit"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Päällä: käännetään vain vastaanotetut viestit. Pois: käännetään kaikki viestit, myös omasi."</string>
+    <string name="layout_left">Left side</string>
+    <string name="layout_right">Right side</string>
 </resources>

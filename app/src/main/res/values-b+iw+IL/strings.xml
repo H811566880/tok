@@ -319,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"מתרגם את כל הצ׳אט אוטומטית, כמו תגובות"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"הודעות נכנסות בלבד"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"פעיל: רק הודעות נכנסות יתורגמו. כבוי: כל ההודעות יתורגמו, כולל שלך."</string>
+    <string name="layout_left">Left side</string>
+    <string name="layout_right">Right side</string>
 </resources>

@@ -319,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Izohlar kabi butun suhbatni avtomatik tarjima qiladi"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Faqat qabul qilingan xabarlar"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Yoqilgan: faqat qabul qilingan xabarlar tarjima qilinadi. Oʻchirilgan: siznikini ham qoʻshib, barcha xabarlar tarjima qilinadi."</string>
+    <string name="layout_left">Left side</string>
+    <string name="layout_right">Right side</string>
 </resources>

@@ -2,7 +2,7 @@ package io.github.meiyongai.toki.model
 
 import io.github.meiyongai.toki.R
 
-/** 页面净化的三个独立配置区域；名称由资源系统本地化。 */
+/** 隐藏开关的原有三个目录；透明度区域与目录独立。 */
 enum class LayoutGroup(val title: Int) {
     TOP(R.string.layout_top), BOTTOM(R.string.layout_bottom), SIDE(R.string.layout_side);
 
@@ -64,6 +64,19 @@ enum class LayoutElement(val group: LayoutGroup, val title: Int, val tag: String
     BOTTOM_BANNERS(LayoutGroup.SIDE, R.string.layout_bottom_banners),
     ACTIVITIES(LayoutGroup.SIDE, R.string.layout_activities);
 
+    /** Explicit compatibility map: hide folders stay unchanged; toolbar callers override TOP. */
+    val opacityRegion: LayoutOpacityRegion get() = when (this) {
+        TOP_SEARCH, TOP_LIVE, TOP_FRIENDS, TOP_EXPLORE, TOP_FOLLOWING, TOP_SHOP,
+        TOP_FOR_YOU, TOP_NEARBY, TOP_STEM, TOP_SERIES -> LayoutOpacityRegion.TOP
+        BOTTOM_HOME, BOTTOM_FRIENDS, BOTTOM_SHOP, BOTTOM_CREATE, BOTTOM_INBOX,
+        BOTTOM_PROFILE, BOTTOM_DISCOVER, BOTTOM_EXPLORE -> LayoutOpacityRegion.BOTTOM
+        AUTHOR, DESCRIPTION, MUSIC_TITLE, TAGS, SEARCH_LABEL -> LayoutOpacityRegion.LEFT
+        AVATAR, FOLLOW, LIKE, COMMENT, FAVORITE, SHARE, MUSIC,
+        AUTO_SCROLL_STOP, TAKO, REWARDS, QUICK_COMMENT, PLAYLIST, CREATION_BUTTONS,
+        LIVE_NOTICE, LANDSCAPE, PHOTO_INDICATORS, QUICK_MESSAGE, USER_CARD, SURVEY,
+        AD_CARDS, BOTTOM_BANNERS, ACTIVITIES -> LayoutOpacityRegion.RIGHT
+    }
+
     val key: String = "layout_hide_" + name.lowercase(java.util.Locale.ROOT)
 
     companion object {
@@ -86,5 +99,33 @@ enum class LayoutElement(val group: LayoutGroup, val title: Int, val tag: String
         fun navigation(group: LayoutGroup, tag: String): LayoutElement? =
             entries.singleOrNull { it.group == group && it.tag == tag } ?:
                 if (group == LayoutGroup.TOP && tag == "Live") TOP_LIVE else null
+    }
+}
+
+/** 四个独立的透明度所有者；沿用已发布配置键，不拆隐藏目录。 */
+enum class LayoutOpacityRegion(val title: Int, val opacityKey: String, val opacityEnabledKey: String) {
+    TOP(R.string.layout_top, "layout_opacity_top", "layout_opacity_top_enabled"),
+    BOTTOM(R.string.layout_bottom, "layout_opacity_bottom", "layout_opacity_bottom_enabled"),
+    LEFT(R.string.layout_left, "publish_metadata_opacity", "layout_opacity_left_enabled"),
+    RIGHT(R.string.layout_right, "layout_opacity_right", "layout_opacity_right_enabled");
+
+    fun percent(snapshot: io.github.meiyongai.toki.provider.ConfigSnapshot?): Int =
+        if (snapshot?.boolean(opacityEnabledKey) == true)
+            checkNotNull(snapshot.string(opacityKey, "100")).toInt() else 100
+
+    /** Global stays on the released SIDE keys; no second multiplier on feed roots. */
+    fun factor(snapshot: io.github.meiyongai.toki.provider.ConfigSnapshot?): Float =
+        percent(snapshot) / 100f * globalPercent(snapshot) / 100f
+
+    companion object {
+        fun globalPercent(snapshot: io.github.meiyongai.toki.provider.ConfigSnapshot?): Int =
+            if (snapshot?.boolean(LayoutGroup.SIDE.opacityEnabledKey) == true)
+                checkNotNull(snapshot.string(LayoutGroup.SIDE.opacityKey, "100")).toInt() else 100
+
+        fun forGroup(group: LayoutGroup): LayoutOpacityRegion = when (group) {
+            LayoutGroup.TOP -> TOP
+            LayoutGroup.BOTTOM -> BOTTOM
+            LayoutGroup.SIDE -> RIGHT
+        }
     }
 }

@@ -319,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"کل گفتگو را مانند نظرات به‌صورت خودکار ترجمه می‌کند"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"فقط پیام‌های دریافتی"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"روشن: فقط پیام‌های دریافتی ترجمه می‌شوند. خاموش: همه پیام‌ها، از جمله پیام‌های شما، ترجمه می‌شوند."</string>
+    <string name="layout_left">Left side</string>
+    <string name="layout_right">Right side</string>
 </resources>

@@ -8,7 +8,11 @@ package io.github.meiyongai.toki.provider
  * Callers: ConfigStore、单元测试。
  */
 class ConfigSnapshot(values: Map<String, Any>, val revision: Long = 0, val importRevision: Long = 0) {
-    private val values: Map<String, Any> = values.toMap()
+    // Store/archive validate the whole input. Direct snapshots also validate opacity fields before
+    // legacy projection so installation plans see old metadata opacity, without rejecting diagnostic keys.
+    private val values: Map<String, Any> = values.toMap().let { copy ->
+        copy + ConfigSchema.validate(copy.filterKeys { it in ConfigSchema.layoutOpacityKeys })
+    }
 
     /**
      * 读取布尔配置。

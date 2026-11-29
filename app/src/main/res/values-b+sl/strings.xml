@@ -319,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Samodejno prevede celoten klepet, kot komentarje"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Samo prejeta sporočila"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Vklopljeno: prevajajo se samo prejeta sporočila. Izklopljeno: prevajajo se vsa sporočila, tudi vaša."</string>
+    <string name="layout_left">Left side</string>
+    <string name="layout_right">Right side</string>
 </resources>

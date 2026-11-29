@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.meiyongai.toki.provider.ConfigClient
+import io.github.meiyongai.toki.model.LayoutOpacityRegion
 import io.github.meiyongai.toki.ui.component.CompactPreferenceSwitch
 
 private val metadataPalette = listOf("#80DEEA", "#FFD180", "#FFFFFF", "#000000", "#FF5252", "#FF4081", "#E040FB", "#7C4DFF", "#536DFE", "#448AFF", "#40C4FF", "#18FFFF", "#64FFDA", "#69F0AE", "#B2FF59", "#EEFF41", "#FFFF00", "#FFD740", "#FFAB40", "#FF6E40")
@@ -27,7 +28,11 @@ internal fun PublishMetadataCard() {
     var enabled by remember { mutableStateOf(ConfigClient.getBoolean(context, "publish_metadata_enabled")) }
     var time by remember { mutableStateOf(ConfigClient.getString(context, "publish_time_color", "#80DEEA")!!) }
     var rainbow by remember { mutableStateOf(ConfigClient.getBoolean(context, "publish_metadata_rainbow")) }
-    var opacity by remember { mutableStateOf(ConfigClient.getString(context, "publish_metadata_opacity", "100")!!.toFloat()) }
+    var previewOpacity by remember { mutableFloatStateOf(LayoutOpacityRegion.LEFT.factor(ConfigClient.snapshot())) }
+    DisposableEffect(context) {
+        val subscription = ConfigClient.addStateListener { previewOpacity = LayoutOpacityRegion.LEFT.factor(it) }
+        onDispose { subscription.close() }
+    }
     var choosing by remember { mutableStateOf(false) }
     fun choose() { choosing = true }
     Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -35,17 +40,11 @@ internal fun PublishMetadataCard() {
             CompactPreferenceSwitch(title = if (zh) "显示发布信息" else "Publication metadata", checked = enabled,
                 onCheckedChange = { enabled = it; ConfigClient.putBoolean(context, "publish_metadata_enabled", it) })
             if (enabled) {
-                Text(if (zh) "首次开启需重启宿主。时间与地区合并显示，颜色可选炫彩字；独立透明度仅调整文案、时间与地区，不影响右侧控件。" else "Restart the host after first enabling. Timestamp and region share one style; the shared side-opacity slider adjusts timestamp, region and description together.")
+                Text(if (zh) "首次开启需重启宿主。时间与地区合并显示，颜色可选炫彩字。透明度随左侧文案，前往“视频页面”统一设置。" else "Restart the host after first enabling. Timestamp and region share one style. Their opacity follows the left-side text; configure it in Video page.")
                 SwatchChoice(if (zh) "时间与地区颜色" else "Timestamp and region color", time) { choose() }
                 CompactPreferenceSwitch(title = if (zh) "炫彩字" else "Rainbow text", checked = rainbow, onCheckedChange = { rainbow = it; ConfigClient.putBoolean(context, "publish_metadata_rainbow", it) })
-                Text(if (zh) "时间、地区与文案共用透明度：${opacity.toInt()}%" else "Timestamp, region and description opacity: ${opacity.toInt()}%")
-                Slider(value = opacity, onValueChange = {
-                    opacity = it
-                    ConfigClient.putString(context, "publish_metadata_opacity", it.toInt().toString())
-                }, valueRange = 0f..100f)
-                Text(if (zh) "独立透明度仅作用于文案、时间与地区，不影响点赞、评论、收藏、分享等右侧控件；颜色仅影响时间与地区。" else "Dedicated opacity affects description, timestamp and region only—not likes, comments, favorites or share controls. Color affects only timestamp and region.")
                 Text(if (zh) "预览（示例时间）" else "Preview (example time)")
-                Column(Modifier.alpha(opacity / 100f)) {
+                Column(Modifier.alpha(previewOpacity)) {
                     Text("2026-11-28 12:30  ·  " + if (zh) "🇵🇭 菲律宾" else "🇵🇭 Philippines", color = Color(android.graphics.Color.parseColor(time)))
                 }
             }

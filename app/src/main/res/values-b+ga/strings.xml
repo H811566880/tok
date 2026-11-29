@@ -319,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Aistríonn sé an comhrá ar fad go huathoibríoch, cosúil le tráchtanna"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Teachtaireachtaí faighte amháin"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Ar siúl: ní aistrítear ach teachtaireachtaí faighte. As: aistrítear gach teachtaireacht, cinn féin san áireamh."</string>
+    <string name="layout_left">Left side</string>
+    <string name="layout_right">Right side</string>
 </resources>

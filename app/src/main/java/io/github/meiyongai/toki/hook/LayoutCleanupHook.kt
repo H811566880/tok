@@ -1,10 +1,13 @@
 package io.github.meiyongai.toki.hook
 
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import io.github.libxposed.api.XposedModule
 import io.github.meiyongai.toki.model.LayoutElement
 import io.github.meiyongai.toki.model.LayoutGroup
+import io.github.meiyongai.toki.model.LayoutOpacityRegion
 import java.lang.reflect.Modifier
 import java.util.WeakHashMap
 
@@ -15,6 +18,19 @@ object LayoutCleanupHook {
     private val bindings = WeakHashMap<View, LayoutElement>()
     private val gate get() = HostViewVisibility.gate
     private var opacity: LayoutOpacityGate? = null
+    private val metadataOpacity = LayoutMetadataOpacityBindings()
+    private class ComponentOpacity(val target: java.lang.ref.WeakReference<View>, val token: Any)
+    private val componentOpacity = WeakHashMap<Any, ComponentOpacity>()
+    private val main = Handler(Looper.getMainLooper())
+    private fun onMain(action: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) action() else main.post(action)
+    }
+
+    /** Main-thread bridge. false releases ONLY this generated row's LEFT ownership. */
+    fun bindMetadataOpacity(view: View, enabled: Boolean = true) {
+        check(Looper.myLooper() == Looper.getMainLooper()) { "Metadata opacity requires the main thread" }
+        metadataOpacity.bind(view, enabled)
+    }
 
     /**
      * 登记控件的新语义；复用到其他栏目时解除旧规则，不影响原生选择和页面控制器。
@@ -24,15 +40,34 @@ object LayoutCleanupHook {
      * @return Unit。
      * Callers: init 中的原生控件绑定回调。
      */
-    private fun bind(view: View, element: LayoutElement?, group: LayoutGroup? = element?.group) = synchronized(gate) {
+    private fun bind(view: View, element: LayoutElement?, region: LayoutOpacityRegion? = element?.opacityRegion) = synchronized(gate) {
         val previous = bindings.remove(view)
-        checkNotNull(opacity).bind(view, group)
+        checkNotNull(opacity).bindRegion(view, region)
         if (previous != null && previous != element) gate.unbind(owners.getValue(previous), view)
         if (element != null) {
             bindings[view] = element
             gate.bind(owners.getValue(element), view)
             gate.refresh(view)
         }
+    }
+
+    private fun opacityTarget(root: View, element: LayoutElement): View? {
+        val exactId = when (element) {
+            LayoutElement.DESCRIPTION -> 2131368691 // verified vertical description container
+            LayoutElement.AUTHOR -> 2131397052 // verified native nickname (not postTimeView)
+            else -> null
+        }
+        if (exactId != null) {
+            val exact = root.findViewById<View>(exactId) ?: return null
+            if (element == LayoutElement.DESCRIPTION &&
+                (exact !is android.widget.LinearLayout || exact.orientation != android.widget.LinearLayout.VERTICAL)) return null
+            return exact
+        }
+        if (root.id == android.R.id.content || root.parent == null || root === root.rootView) return null
+        if (root.javaClass.name.let { it.contains("RecyclerView") || it.contains("ViewPager") || it.contains("DecorView") }) return null
+        // A callback containing both known left slots is a feed aggregate, not a regional node.
+        if (root.findViewById<View>(2131368691) != null && root.findViewById<View>(2131397052) != null) return null
+        return root
     }
 
     /**
@@ -188,19 +223,17 @@ object LayoutCleanupHook {
 
         val opacityGate = LayoutOpacityGate()
         opacity = opacityGate
+        onMain { if (opacity === opacityGate) metadataOpacity.attach(opacityGate) }
         HostViewVisibility.acquire(module, FEATURE)
         HookRuntime.onDispose(FEATURE) {
-            opacityGate.close()
             opacity = null
+            onMain { metadataOpacity.close(); opacityGate.close() }
             owners.values.forEach(gate::detach)
-            synchronized(gate) { bindings.clear() }
+            synchronized(gate) { bindings.clear(); componentOpacity.clear() }
             tags.clear()
         }
         HookRuntime.subscribe(FEATURE) { snapshot ->
-            opacityGate.configure(LayoutGroup.entries.associateWith { group ->
-                if (snapshot?.boolean(group.opacityEnabledKey) == true)
-                    checkNotNull(snapshot.string(group.opacityKey, "100")).toInt() / 100f else 1f
-            })
+            opacityGate.configureRegions(LayoutOpacityRegion.entries.associateWith { it.factor(snapshot) })
             owners.forEach { (element, owner) -> owner.clean = snapshot?.boolean(element.key) == true }
             gate.refresh()
             if (snapshot != null) HookRuntime.appliedConfiguration(FEATURE, snapshot)
@@ -225,7 +258,7 @@ object LayoutCleanupHook {
         module.trackHook(FEATURE, toolbar, requiresConfiguration = false).intercept { chain ->
             val result = chain.proceed()
             val element = LayoutElement.toolbar(chain.args[1] as String)
-            bind(chain.args[0] as View, element, if (element != null) LayoutGroup.TOP else null)
+            bind(chain.args[0] as View, element, if (element != null) LayoutOpacityRegion.TOP else null)
             result
         }
         module.trackHook(FEATURE, parentConstructor, requiresConfiguration = false).intercept { chain ->
@@ -243,7 +276,19 @@ object LayoutCleanupHook {
             module.trackHook(FEATURE, method, requiresConfiguration = false).intercept { chain ->
                 val result = chain.proceed()
                 LayoutComponentSelector.select(checkNotNull(chain.thisObject), componentTypes)?.let {
-                    bind(chain.args[0] as View, it)
+                    val root = chain.args[0] as View
+                    // Lifecycle callbacks can receive a shared feed root. Only semantic targets
+                    // may own regional opacity; hide ownership retains the original component root.
+                    bind(root, it, null)
+                    val target = opacityTarget(root, it)
+                    val owner = checkNotNull(chain.thisObject)
+                    val previous = componentOpacity.remove(owner)
+                    previous?.target?.get()?.let { old -> opacityGate.bindRegion(old, null, previous.token) }
+                    if (target != null) {
+                        val token = Any()
+                        componentOpacity[owner] = ComponentOpacity(java.lang.ref.WeakReference(target), token)
+                        opacityGate.bindRegion(target, it.opacityRegion, token)
+                    }
                 }
                 result
             }
