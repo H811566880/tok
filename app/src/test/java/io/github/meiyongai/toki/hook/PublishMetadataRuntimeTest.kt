@@ -301,7 +301,15 @@ class PublishMetadataRuntimeTest {
     private fun visibleTimes(screen: Screen, expected: String) {
         frame()
         nativeTimeUnchanged(screen)
-        assertTrue("replacement must really render after measure/layout/preDraw", completeReplacement(screen))
+        assertTrue("replacement must really render after measure/layout/preDraw: " + metadataRows(screen).joinToString { generated ->
+            val label = generated.getChildAt(0) as TextView
+            val layout = label.layout
+            "text=${label.text} bounds=${label.width}x${label.height} attached=${label.isAttachedToWindow} shown=${label.isShown} requested=${label.isLayoutRequested} " +
+                "layout=${layout?.javaClass?.simpleName} lines=${layout?.lineCount} ends=${layout?.let { if (it.lineCount > 0) it.getLineEnd(it.lineCount-1) else -1 }} " +
+                "ancestors=" + generateSequence<View>(label) { it.parent as? View }.joinToString { view ->
+                    "${view.javaClass.simpleName}:${view.width}x${view.height},v=${view.visibility},a=${view.alpha},ta=${transitionAlpha(view)},req=${view.isLayoutRequested}"
+                }
+        }, completeReplacement(screen))
         assertEquals("timestamp occurrences across the whole video subtree", 1, occurrences(screen.root, expected))
     }
     private fun row(screen: Screen): LinearLayout {
@@ -733,16 +741,27 @@ class PublishMetadataRuntimeTest {
         screen.nativeTime.id = 2131397052 // ID traversal alone now points at the wrong host slot.
         val decoy = TextView(activity).apply { id = 2131397052; text = "decoy nickname" }
         screen.root.addView(decoy)
+        // Independent row mounting does not append to the exact nickname field anymore.
+        // Malformed/ambiguous IDs must fail closed, never mount into an uncertain local tree.
         repeat(3) {
             invoke(owner, "U1", model())
             invoke(owner, "Rr", model(time = second))
-            info(screen.author, secondText); visibleTimes(screen, secondText)
+            assertEquals("[🇯🇵JP] creator", screen.author.text.toString())
             assertSame(screen.author, owner.LLJLILLLLZIIL)
             assertSame(screen.nativeTime, owner.LLJLL)
             assertEquals("decoy nickname", decoy.text.toString())
             assertEquals(View.VISIBLE, decoy.visibility)
-            assertEquals(2, screen.caption.childCount)
+            assertEquals(1, screen.caption.childCount)
+            assertTrue(metadataRows(screen).isEmpty())
+            nativeTimeUnchanged(screen, false)
         }
+        screen.author.id = 2131397052
+        screen.nativeTime.id = 2131400082
+        screen.root.removeView(decoy)
+        invoke(owner, "Rr", model(time = second))
+        info(screen.author, secondText); visibleTimes(screen, secondText)
+        assertEquals("exact native field remains untouched after valid row recovery", screen.nativeTimeText, screen.nativeTime.text.toString())
+        assertEquals(2, screen.caption.childCount)
     }
 
     @Test fun nullNicknameFieldFallsBackOnlyToUniqueNicknameIdAndRejectsAmbiguity() {
