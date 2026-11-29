@@ -217,7 +217,9 @@ object PublishMetadataHook {
             if (captions[owner] != false) return true
             ownerContainers[owner]?.get()?.let(::disposeContainer)
             videoContainer(aid)?.let(::disposeContainer)
-            val root = view ?: views[owner]?.get() ?: runCatching { authorRoot.invoke(owner) as? View }.getOrNull()
+            val root = view ?: views[owner]?.get() ?: runCatching {
+                (if (authorAssem.isInstance(owner)) authorRoot else ownerRoot)?.invoke(owner) as? View
+            }.getOrNull()
             val label = authorLabel(root, owner) ?: return false
             ensureInlineAuthor(label, aid, config, times[owner])
             return true
