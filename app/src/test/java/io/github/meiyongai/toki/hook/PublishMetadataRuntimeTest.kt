@@ -1347,6 +1347,148 @@ class PublishMetadataRuntimeTest {
         assertEquals(1, metadataRows(screen).size); assertEquals(2, screen.root.childCount)
     }
 
+    // Real on-device resource/shape contract. Reuse existing registered callbacks and
+    // measured rendering oracle so this compiles against the pre-fix production too.
+    private inner class RuntimeSlots(val screen: Screen) {
+        val outer = LinearLayout(activity).apply { id = 2131364361; orientation = LinearLayout.VERTICAL }
+        val slot = LinearLayout(activity).apply { id = 2131377535; orientation = LinearLayout.VERTICAL }
+        val authorWrapper = LinearLayout(activity).apply { id = 2131368686; orientation = LinearLayout.HORIZONTAL }
+        val descWrapper = FrameLayout(activity).apply { id = 2131368686 }
+        init {
+            screen.root.removeView(screen.authorBlock); screen.root.removeView(screen.caption)
+            authorWrapper.addView(screen.authorBlock, LinearLayout.LayoutParams(-2, -2))
+            descWrapper.addView(screen.caption, FrameLayout.LayoutParams(-1, -2))
+            slot.addView(authorWrapper, LinearLayout.LayoutParams(-1, -2))
+            slot.addView(descWrapper, LinearLayout.LayoutParams(-1, -2))
+            outer.addView(slot, LinearLayout.LayoutParams(-1, -2)); screen.root.addView(outer)
+            screen.text.text = ""
+        }
+        fun owner(kind: String): Any = when (kind) {
+            "author" -> Author().also { it.content = screen.authorBlock; invoke(it, "onViewCreated", authorWrapper) }
+            "desc" -> Desc().also { it.content = screen.caption; invoke(it, "onViewCreated", descWrapper) }
+            "cell" -> Cell().also { it.root = screen.root }
+            else -> error(kind)
+        }
+        fun fallback(): LinearLayout {
+            val generated = metadataRows(screen).single()
+            val host = generated.parent as LinearLayout
+            assertTrue(PublishMetadataRow.isAuthorFallback(host))
+            assertSame(slot, host.parent)
+            assertEquals(slot.indexOfChild(authorWrapper) + 1, slot.indexOfChild(host))
+            assertEquals(LinearLayout.VERTICAL, host.orientation)
+            assertEquals(1, screen.caption.childCount)
+            assertEquals(1, occurrences(screen.root, PublishMetadataRow.format((generated.tag as PublishMetadataRow).snapshot().first)!!))
+            return host
+        }
+    }
+    @Test fun registeredCallbacksMigrateLaterGoneDescriptionWrapperWithoutAnotherBind() {
+        for (kind in listOf("author", "desc", "cell")) {
+            val screen = Screen("native runtime", View.VISIBLE); val slots = RuntimeSlots(screen)
+            val owner = slots.owner(kind); val aid = "later-gone-$kind"
+            val hostParams = screen.authorBlock.layoutParams; val titleParams = screen.author.layoutParams
+            val wrapperParams = slots.descWrapper.layoutParams
+            bindRuntimeModel(owner, model(aid = aid, desc = "")); visibleTimes(screen, firstText)
+            val original = row(screen); assertSame(screen.caption, original.parent)
+            slots.descWrapper.visibility = View.GONE
+            visibleTimes(screen, firstText)
+            val fallback = slots.fallback()
+            assertEquals(View.GONE, slots.descWrapper.visibility)
+            assertNull(original.parent); assertNull(original.tag)
+            assertSame(hostParams, screen.authorBlock.layoutParams); assertSame(titleParams, screen.author.layoutParams)
+            assertSame(wrapperParams, slots.descWrapper.layoutParams)
+            assertEquals("[🇯🇵JP] creator", screen.author.text.toString())
+            assertEquals(1, occurrences(screen.root, "🇯🇵 Japan"))
+            slots.descWrapper.visibility = View.VISIBLE; visibleTimes(screen, firstText)
+            assertSame(screen.caption, metadataRows(screen).single().parent); assertNull(fallback.parent)
+            repeat(5) { frame(); assertSame(screen.caption, metadataRows(screen).single().parent) }
+            assertEquals(first to "jp", (metadataRows(screen).single().tag as PublishMetadataRow).snapshot())
+        }
+    }
+    @Test fun registeredHiddenWrapperStartsBelowAuthorAndMissingDescriptionReappearsWithUniqueData() {
+        for (kind in listOf("author", "desc", "cell")) {
+            val screen = Screen("native hidden runtime", View.VISIBLE); val slots = RuntimeSlots(screen)
+            slots.descWrapper.visibility = View.GONE
+            val owner = slots.owner(kind); val aid = "hidden-start-$kind"
+            bindRuntimeModel(owner, model(aid = aid, desc = " \n\t", region = "ua"))
+            visibleTimes(screen, firstText); val firstHost = slots.fallback()
+            assertEquals(View.GONE, slots.descWrapper.visibility)
+            assertEquals(1, occurrences(screen.root, "🇺🇦 Ukraine"))
+            slots.slot.removeView(slots.descWrapper); frame()
+            assertSame(firstHost, slots.fallback()); visibleTimes(screen, firstText)
+            slots.descWrapper.visibility = View.VISIBLE
+            slots.slot.addView(slots.descWrapper, LinearLayout.LayoutParams(-1, -2))
+            visibleTimes(screen, firstText); assertNull(firstHost.parent)
+            assertSame(screen.caption, metadataRows(screen).single().parent)
+            for (captioned in listOf(true, false)) {
+                slots.descWrapper.visibility = View.GONE; frame()
+                bindRuntimeModel(owner, model(aid = aid, desc = if (captioned) "caption" else "",
+                    time = second, region = "us"), method = "Rr")
+                slots.descWrapper.visibility = View.VISIBLE
+                visibleTimes(screen, secondText)
+                assertSame(screen.caption, metadataRows(screen).single().parent)
+                assertEquals(1, occurrences(screen.root, "🇺🇸 United States"))
+                assertEquals(0, occurrences(screen.root, "🇺🇦 Ukraine")); assertEquals(0, occurrences(screen.root, firstText))
+            }
+        }
+    }
+    @Test fun runtimeSlotDetachReattachRetainsLatestBindButClearAndDisposeCannotResurrectIt() {
+        for (kind in listOf("author", "desc", "cell")) {
+            val screen = Screen("native detach runtime", View.VISIBLE); val slots = RuntimeSlots(screen)
+            val owner = slots.owner(kind); val aid = "slot-detach-$kind"
+            bindRuntimeModel(owner, model(aid = aid)); visibleTimes(screen, firstText)
+            stage.removeView(screen.root); nativeTimeUnchanged(screen, false)
+            bindRuntimeModel(owner, model(aid = aid, time = second, region = "ua"), method = "Rr")
+            slots.descWrapper.visibility = View.GONE; configure(false); configure(true)
+            stage.addView(screen.root); visibleTimes(screen, secondText); slots.fallback()
+            assertEquals(second to "ua", (metadataRows(screen).single().tag as PublishMetadataRow).snapshot())
+            assertEquals(0, occurrences(screen.root, firstText))
+            bindRuntimeModel(owner, null); frame(); assertTrue(metadataRows(screen).isEmpty())
+            slots.descWrapper.visibility = View.VISIBLE; stage.removeView(screen.root); stage.addView(screen.root)
+            configure(false); configure(true); frame()
+            assertTrue(metadataRows(screen).isEmpty()); nativeTimeUnchanged(screen, false)
+            bindRuntimeModel(owner, model(aid = aid)); visibleTimes(screen, firstText)
+            PublishMetadataHook.disposeRows(); frame()
+            slots.descWrapper.visibility = View.GONE; stage.removeView(screen.root); stage.addView(screen.root); frame()
+            assertTrue(metadataRows(screen).isEmpty()); nativeTimeUnchanged(screen, false)
+        }
+    }
+    @Test fun runtimeSlotLatestRealBindSurvivesOldOwnerViewCallbacksAndRecycledAid() {
+        val screen = Screen("native latest runtime", View.VISIBLE); val slots = RuntimeSlots(screen)
+        val author = slots.owner("author"); val desc = slots.owner("desc"); val cell = slots.owner("cell")
+        bindRuntimeModel(author, model(aid = "old-slot", region = "jp"))
+        bindRuntimeModel(desc, model(aid = "old-slot", time = second, region = "ua"), method = "Rr")
+        slots.descWrapper.visibility = View.GONE; visibleTimes(screen, secondText); slots.fallback()
+        invoke(author, "onViewCreated", slots.authorWrapper)
+        visibleTimes(screen, secondText); assertEquals(0, occurrences(screen.root, firstText))
+        bindRuntimeModel(cell, model(aid = "new-slot", time = first, region = "us"))
+        invoke(desc, "onViewCreated", slots.descWrapper)
+        visibleTimes(screen, firstText); slots.fallback()
+        assertFalse(PublishMetadataHook.hasVisibleTime("old-slot"))
+        assertEquals(0, occurrences(screen.root, "🇯🇵 Japan")); assertEquals(0, occurrences(screen.root, "🇺🇦 Ukraine"))
+        assertEquals(1, occurrences(screen.root, "🇺🇸 United States"))
+        invoke(cell, "fixtureUnselect", true)
+        slots.descWrapper.visibility = View.VISIBLE; frame(); configure(false); configure(true)
+        assertTrue(metadataRows(screen).isEmpty()); nativeTimeUnchanged(screen, false)
+        assertFalse(PublishMetadataHook.hasVisibleTime("new-slot"))
+    }
+    @Test fun runtimeSlotsStayIndependentAndDestroyCancelsDetachedPlacement() {
+        val one = Screen("native one runtime", View.VISIBLE); val firstSlots = RuntimeSlots(one)
+        val two = Screen("native two runtime", View.VISIBLE); val secondSlots = RuntimeSlots(two)
+        val firstOwner = firstSlots.owner("desc"); val secondOwner = secondSlots.owner("author")
+        bindRuntimeModel(firstOwner, model(aid = "runtime-one"))
+        bindRuntimeModel(secondOwner, model(aid = "runtime-two", time = second, region = "ua"))
+        firstSlots.descWrapper.visibility = View.GONE
+        visibleTimes(one, firstText); firstSlots.fallback(); visibleTimes(two, secondText)
+        assertSame(two.caption, metadataRows(two).single().parent)
+        assertEquals(0, occurrences(one.root, secondText)); assertEquals(0, occurrences(two.root, firstText))
+        stage.removeView(one.root); invoke(firstOwner, "onDestroyView")
+        stage.addView(one.root); firstSlots.descWrapper.visibility = View.VISIBLE
+        configure(false); configure(true); frame()
+        assertTrue(metadataRows(one).isEmpty()); nativeTimeUnchanged(one, false)
+        visibleTimes(two, secondText); assertEquals(1, occurrences(two.root, "🇺🇦 Ukraine"))
+        secondSlots.descWrapper.visibility = View.GONE; visibleTimes(two, secondText); secondSlots.fallback()
+    }
+
     @After fun tearDown() {
         resetRuntime()
         field(HostSymbols::class.java, "resolved").set(null, originalSymbols)

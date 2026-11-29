@@ -542,6 +542,71 @@ class PublishMetadataRowTest {
         assertTrue(row.hasVisibleTime()); row.close(); activity.finish()
     }
 
+    private inner class RuntimeShape(val activity: Activity) {
+        val outer = LinearLayout(activity).apply { id = 2131364361; orientation = LinearLayout.VERTICAL }
+        val slot = LinearLayout(activity).apply { id = 2131377535; orientation = LinearLayout.VERTICAL }
+        val wrapper = LinearLayout(activity).apply { id = 2131368686; orientation = LinearLayout.HORIZONTAL }
+        val author = FrameLayout(activity).apply { id = 2131373344 }
+        val strip = LinearLayout(activity).apply { id = 0x7f0a70ad; orientation = LinearLayout.HORIZONTAL }
+        val title = TextView(activity).apply { id = 2131397052; text = "host creator" }
+        val native = TextView(activity).apply { id = 2131400082; text = "native relative time" }
+        val descWrapper = FrameLayout(activity).apply { id = 2131368686; visibility = View.GONE }
+        val caption = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
+        init {
+            strip.addView(title); strip.addView(native); author.addView(strip)
+            wrapper.addView(author, LinearLayout.LayoutParams(-2, -2)); slot.addView(wrapper)
+            descWrapper.addView(caption); slot.addView(descWrapper); outer.addView(slot)
+            activity.setContentView(outer)
+        }
+    }
+    @Test fun verifiedRuntimeWrapperPromotesOnlyToLkrAfterTheAuthorWrapper() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
+        val shape = RuntimeShape(activity)
+        val authorParams = shape.author.layoutParams; val wrapperParams = shape.wrapper.layoutParams
+        val host = PublishMetadataRow.resolveAuthorHost(shape.author)!!
+        assertSame(shape.slot, host.parent)
+        assertEquals(shape.slot.indexOfChild(shape.wrapper) + 1, shape.slot.indexOfChild(host))
+        assertSame(host, PublishMetadataRow.resolveAuthorHost(shape.author))
+        assertTrue(PublishMetadataRow.isAuthorFallback(host)); assertEquals(LinearLayout.VERTICAL, host.orientation)
+        assertSame(authorParams, shape.author.layoutParams); assertSame(wrapperParams, shape.wrapper.layoutParams)
+        assertEquals(View.GONE, shape.descWrapper.visibility); assertEquals("host creator", shape.title.text.toString())
+        shape.descWrapper.visibility = View.VISIBLE
+        assertNull(PublishMetadataRow.resolveAuthorHost(shape.author))
+        (host.parent as android.view.ViewGroup).removeView(host); activity.finish()
+    }
+    @Test fun runtimePromotionRejectsNearMissResourcesDirectionsBoundariesAndMultipleVideos() {
+        for (mutation in listOf("wrapper-id", "slot-id", "outer-id", "slot-horizontal", "outer-horizontal",
+                "frame-wrapper", "constraint-like-wrapper", "foreign-desc-wrapper", "second-author", "second-native", "second-caption", "list-boundary", "window-boundary", "hidden-author")) {
+            val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
+            val shape = RuntimeShape(activity)
+            when (mutation) {
+                "wrapper-id" -> shape.wrapper.id = View.NO_ID
+                "slot-id" -> shape.slot.id = View.NO_ID
+                "outer-id" -> shape.outer.id = View.NO_ID
+                "slot-horizontal" -> shape.slot.orientation = LinearLayout.HORIZONTAL
+                "outer-horizontal" -> shape.outer.orientation = LinearLayout.HORIZONTAL
+                "frame-wrapper", "constraint-like-wrapper" -> {
+                    shape.wrapper.removeView(shape.author); shape.slot.removeView(shape.wrapper)
+                    val unknown = if (mutation == "frame-wrapper") FrameLayout(activity)
+                        else android.widget.RelativeLayout(activity)
+                    unknown.id = 2131368686; unknown.addView(shape.author); shape.slot.addView(unknown, 0)
+                }
+                "foreign-desc-wrapper" -> shape.descWrapper.id = View.NO_ID
+                "second-author" -> shape.slot.addView(FrameLayout(activity).apply { id = 2131373344 })
+                "second-native" -> shape.strip.addView(TextView(activity).apply { id = 2131400082 })
+                "second-caption" -> shape.slot.addView(LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL })
+                "list-boundary" -> shape.slot.addView(android.widget.FrameLayout(activity).apply { id = android.R.id.content })
+                "window-boundary" -> shape.slot.id = android.R.id.content
+                "hidden-author" -> shape.wrapper.visibility = View.GONE
+            }
+            val before = shape.slot.childCount
+            assertNull("reject $mutation", PublishMetadataRow.resolveAuthorHost(shape.author))
+            assertEquals("no generated host for $mutation", before, shape.slot.childCount)
+            assertEquals("host creator", shape.title.text.toString())
+            assertEquals(View.GONE, shape.descWrapper.visibility); activity.finish()
+        }
+    }
+
     @Test fun timestampsAndSchemaRejectInvalidInputs() {
         assertNull(PublishMetadataRow.format(null))
         assertNull(PublishMetadataRow.format(0))
