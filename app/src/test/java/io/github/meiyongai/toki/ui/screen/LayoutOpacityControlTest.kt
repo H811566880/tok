@@ -79,7 +79,7 @@ class LayoutOpacityControlTest {
         compose.waitForIdle()
     }
 
-    @Test fun videoDialogGlobalSliderDoesNotMutateMetadataOrRetiredKeys() {
+    @Test fun fiveSlidersWriteFourDistinctKeysAndGlobalWithoutCrossRegionMutation() {
         openVideoDialog()
         setPercent(LayoutGroup.SIDE.opacityKey, 50)
         compose.runOnIdle {
@@ -129,7 +129,7 @@ class LayoutOpacityControlTest {
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).assertCountEquals(0)
     }
 
-    @Test fun publicationCardHasIndependentOpacitySliderAndKeepsColorRainbowAndPreview() {
+    @Test fun publicationCardHasNoOpacitySliderButKeepsColorRainbowAndPreview() {
         ConfigClient.replace(controller.get(), mapOf("publish_metadata_enabled" to true,
             "layout_opacity_side" to "50", "layout_opacity_side_enabled" to true,
             "publish_metadata_opacity" to "80", "layout_opacity_left_enabled" to true))

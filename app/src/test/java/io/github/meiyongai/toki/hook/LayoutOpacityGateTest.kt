@@ -114,7 +114,7 @@ class LayoutOpacityGateTest {
         views.values.forEach { assertEquals(1f, transition(it), 0.001f) }
     }
 
-    @Test fun metadataAndGlobalRemainIndependentWithoutDoubleFadingNestedRows() {
+    @Test fun globalAndLeftComposeOnceWhileRightRemainsIndependent() {
         val context = RuntimeEnvironment.getApplication()
         val root = FrameLayout(context)
         val left = FrameLayout(context).also(root::addView)
