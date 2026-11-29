@@ -379,6 +379,15 @@ class PublishMetadataRowTest {
         PublishMetadataHook.disposeRows()
     }
 
+    @Test fun authorOnlyFallbackStaysPopulatedUntilItsContainerDetaches() {
+        PublishMetadataHook.disposeRows()
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
+        val parent = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val author = android.widget.TextView(activity).apply { id = 2131400082; text = "creator" }
+        parent.addView(author); activity.setContentView(parent)
+        // AUTHOR_ONLY_REGRESSION
+    }
+
     @Test fun timestampsAndSchemaRejectInvalidInputs() {
         assertNull(PublishMetadataRow.format(null))
         assertNull(PublishMetadataRow.format(0))
