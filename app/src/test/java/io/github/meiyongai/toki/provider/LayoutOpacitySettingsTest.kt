@@ -16,7 +16,7 @@ import java.util.UUID
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [35])
 class LayoutOpacitySettingsTest {
-    private fun store(): ConfigStore = ConfigStore({}, { throw AssertionError(it) }).also {
+    private fun newStore(): ConfigStore = ConfigStore({}, { throw AssertionError(it) }).also {
         it.attachLocal(RuntimeEnvironment.getApplication().getSharedPreferences(UUID.randomUUID().toString(), Context.MODE_PRIVATE))
     }
 
@@ -89,7 +89,7 @@ class LayoutOpacitySettingsTest {
     }
 
     @Test fun realStoreChangesEachRegionWithoutTouchingTheOtherThreeOrGlobal() {
-        val store = store()
+        val store = newStore()
         val regions = LayoutOpacityRegion.entries
         val values = regions.zip(listOf(21, 43, 65, 87)).toMap()
         val initial = buildMap<String, Any> {
@@ -121,7 +121,7 @@ class LayoutOpacitySettingsTest {
         assertEquals(38, LayoutOpacityRegion.LEFT.percent(store.snapshot()))
         store.update(mapOf("publish_metadata_opacity" to "100", "layout_opacity_left_enabled" to false))
         val archive = ConfigArchive.encode(store.snapshot().configuration())
-        val replacement = store()
+        val replacement = newStore()
         replacement.update(ConfigArchive.decode(archive.toString(Charsets.UTF_8)), replace = true)
         assertEquals(100, LayoutOpacityRegion.LEFT.percent(replacement.snapshot()))
         assertFalse(replacement.snapshot().boolean("layout_opacity_left_enabled"))

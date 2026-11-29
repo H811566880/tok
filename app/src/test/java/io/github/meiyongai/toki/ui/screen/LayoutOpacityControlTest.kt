@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -127,7 +128,10 @@ class LayoutOpacityControlTest {
         openVideoDialog()
         val context = controller.get()
         val last = LayoutElement.entries.last { it.group == LayoutGroup.SIDE }
-        compose.onNodeWithText(context.getString(last.title)).performScrollTo().performClick()
+        val switches = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState))
+        val count = LayoutElement.entries.count { it.group == LayoutGroup.SIDE }
+        switches.assertCountEquals(count)
+        switches[count - 1].performScrollTo().performClick()
         compose.runOnIdle { assertTrue(ConfigClient.requestedSnapshot().boolean(last.key)) }
         val done = context.getString(R.string.common_done)
         compose.onNodeWithText(done).assertIsDisplayed()
@@ -143,7 +147,8 @@ class LayoutOpacityControlTest {
         scene { PublishMetadataCard() }
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).assertCountEquals(0)
         compose.onNodeWithText("Preview (example time)").assertIsDisplayed()
-        compose.onNodeWithText("Rainbow text").performClick()
+        compose.onNodeWithText("Rainbow text").assertIsDisplayed()
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState))[1].performClick()
         compose.runOnIdle {
             assertTrue(ConfigClient.requestedSnapshot().boolean("publish_metadata_rainbow"))
             assertEquals(0.4f, LayoutOpacityRegion.LEFT.factor(ConfigClient.requestedSnapshot()), 0.001f)
