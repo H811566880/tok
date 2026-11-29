@@ -312,6 +312,7 @@ object PublishMetadataHook {
             post("cell-bind") {
                 if (!isCurrent(owner, ticket)) return@post
                 videoIds[owner] = aid; times[owner] = seconds; regions[owner] = creatorRegion
+                captions[owner] = if (value != null) !(caption.invoke(value) as String?).isNullOrBlank() else true
                 val root = (runCatching { owner.javaClass.getMethod("getRootView").invoke(owner) as? View }.getOrNull()
                     ?: runCatching { owner.javaClass.getMethod("getItemView").invoke(owner) as? View }.getOrNull())
                 // Same verified f4q resolution and bounded retry as the description path;
@@ -353,6 +354,7 @@ object PublishMetadataHook {
             post("bind-render") {
                 if (!isCurrent(owner, ticket)) return@post
                 videoIds[owner] = aid; times[owner] = seconds; regions[owner] = creatorRegion
+                captions[owner] = if (value != null) !(caption.invoke(value) as String?).isNullOrBlank() else true
                 renderWithRetry(owner, null, method.name)
             }
             result
