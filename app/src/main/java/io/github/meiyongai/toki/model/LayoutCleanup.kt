@@ -117,9 +117,9 @@ enum class LayoutOpacityRegion(val title: Int, val opacityKey: String, val opaci
             checkNotNull(snapshot.string(opacityKey, "100")).toInt() else 100
     }
 
-    /** Global stays on the released SIDE keys; no second multiplier on feed roots. */
+    /** Metadata is independent; only native RIGHT controls follow the released SIDE global keys. */
     fun factor(snapshot: io.github.meiyongai.toki.provider.ConfigSnapshot?): Float =
-        percent(snapshot) / 100f * if (this == LEFT || this == RIGHT) globalPercent(snapshot) / 100f else 1f
+        percent(snapshot) / 100f * if (this == RIGHT) globalPercent(snapshot) / 100f else 1f
 
     companion object {
         fun globalPercent(snapshot: io.github.meiyongai.toki.provider.ConfigSnapshot?): Int =

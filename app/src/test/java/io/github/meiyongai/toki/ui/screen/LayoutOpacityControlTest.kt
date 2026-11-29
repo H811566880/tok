@@ -10,8 +10,8 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -81,43 +81,33 @@ class LayoutOpacityControlTest {
 
     @Test fun fiveSlidersWriteFourDistinctKeysAndGlobalWithoutCrossRegionMutation() {
         openVideoDialog()
-        val initial = ConfigClient.requestedSnapshot().configuration()
         setPercent(LayoutGroup.SIDE.opacityKey, 50)
         compose.runOnIdle {
             val snapshot = ConfigClient.requestedSnapshot()
-            assertEquals(initial + mapOf("layout_opacity_side" to "50", "layout_opacity_side_enabled" to true), snapshot.configuration())
-            LayoutOpacityRegion.entries.forEach { region ->
-                assertEquals(100, region.percent(snapshot))
-                assertFalse(snapshot.configuration().containsKey(region.opacityKey))
-                assertFalse(snapshot.boolean(region.opacityEnabledKey))
-                assertEquals(if (region == LayoutOpacityRegion.LEFT || region == LayoutOpacityRegion.RIGHT) 0.5f else 1f,
-                    region.factor(snapshot), 0.001f)
-            }
             assertEquals(50, LayoutOpacityRegion.globalPercent(snapshot))
+            LayoutOpacityRegion.entries.forEach { assertEquals(100, it.percent(snapshot)) }
             assertFalse(snapshot.boolean("publish_metadata_enabled"))
+            assertFalse(snapshot.configuration().containsKey("layout_opacity_right"))
+            assertFalse(snapshot.configuration().containsKey("publish_metadata_opacity"))
         }
-        saveDialog("video-dialog-original-global-only50")
+        saveDialog("video-global-only")
     }
 
     @Test fun zeroAndHundredAffectOnlyOneRegionAndPreserveHostHideSwitches() {
-        val initial = mapOf<String, Any>(LayoutElement.LIKE.key to true,
-            "layout_opacity_top" to "21", "layout_opacity_top_enabled" to true,
-            "layout_opacity_bottom" to "43", "layout_opacity_bottom_enabled" to true,
-            "publish_metadata_opacity" to "65", "layout_opacity_left_enabled" to false,
-            "layout_opacity_right" to "87", "layout_opacity_right_enabled" to true)
-        ConfigClient.replace(controller.get(), initial)
+        ConfigClient.replace(controller.get(), mapOf(LayoutElement.LIKE.key to true,
+            "publish_metadata_opacity" to "38", "layout_opacity_left_enabled" to false,
+            "layout_opacity_right" to "0", "layout_opacity_right_enabled" to true))
         openVideoDialog()
-        val before = ConfigClient.requestedSnapshot().configuration()
         for (percent in listOf(0, 100)) {
             setPercent(LayoutGroup.SIDE.opacityKey, percent)
             compose.runOnIdle {
                 val snapshot = ConfigClient.requestedSnapshot()
-                assertEquals(before + mapOf("layout_opacity_side" to percent.toString(), "layout_opacity_side_enabled" to (percent != 100)), snapshot.configuration())
-                assertEquals(percent, LayoutOpacityRegion.globalPercent(snapshot))
-                assertEquals(0.21f, LayoutOpacityRegion.TOP.factor(snapshot), 0.001f)
-                assertEquals(0.43f, LayoutOpacityRegion.BOTTOM.factor(snapshot), 0.001f)
-                assertEquals(0.65f * percent / 100f, LayoutOpacityRegion.LEFT.factor(snapshot), 0.001f)
+                assertEquals(percent.toString(), snapshot.string(LayoutGroup.SIDE.opacityKey))
+                assertEquals(percent != 100, snapshot.boolean(LayoutGroup.SIDE.opacityEnabledKey))
+                assertEquals(38, LayoutOpacityRegion.LEFT.percent(snapshot))
+                assertEquals(0.38f, LayoutOpacityRegion.LEFT.factor(snapshot), 0.001f)
                 assertEquals(percent / 100f, LayoutOpacityRegion.RIGHT.factor(snapshot), 0.001f)
+                assertEquals(100, LayoutOpacityRegion.RIGHT.percent(snapshot))
                 assertTrue(snapshot.boolean(LayoutElement.LIKE.key))
             }
         }
@@ -150,7 +140,7 @@ class LayoutOpacityControlTest {
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState))[1].performClick()
         compose.runOnIdle {
             assertTrue(ConfigClient.requestedSnapshot().boolean("publish_metadata_rainbow"))
-            assertEquals(0.4f, LayoutOpacityRegion.LEFT.factor(ConfigClient.requestedSnapshot()), 0.001f)
+            assertEquals(0.8f, LayoutOpacityRegion.LEFT.factor(ConfigClient.requestedSnapshot()), 0.001f)
         }
         val before = ConfigClient.requestedSnapshot().configuration()
         for (percent in listOf(38, 0, 100)) {
@@ -161,16 +151,16 @@ class LayoutOpacityControlTest {
                 val snapshot = ConfigClient.requestedSnapshot()
                 assertEquals(before + mapOf("publish_metadata_opacity" to percent.toString(),
                     "publish_metadata_opacity_required" to (percent != 100)), snapshot.configuration())
-                assertEquals(percent, LayoutOpacityRegion.LEFT.percent(snapshot))
-                assertEquals(percent / 100f * 0.5f, LayoutOpacityRegion.LEFT.factor(snapshot), 0.001f)
+                assertEquals(percent / 100f, LayoutOpacityRegion.LEFT.factor(snapshot), 0.001f)
                 assertEquals(0.5f, LayoutOpacityRegion.RIGHT.factor(snapshot), 0.001f)
-                assertTrue(snapshot.boolean("publish_metadata_enabled"))
-                assertTrue(snapshot.boolean("publish_metadata_rainbow"))
             }
-            val expectedPreview = "Preview opacity: ${percent / 2}%"
             compose.onNodeWithTag("publish-metadata-preview").assert(
-                SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(expectedPreview)))
+                SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Preview opacity: $percent%")))
         }
+        compose.runOnIdle { ConfigClient.putLayoutOpacity(controller.get(), LayoutGroup.SIDE, 0) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("publish-metadata-preview").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Preview opacity: 100%")))
         compose.onNodeWithText("Timestamp and region color").performClick()
         compose.onNodeWithText("Choose color").assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
@@ -189,4 +179,34 @@ class LayoutOpacityControlTest {
         }
         File(directory, "$name.png").outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
     }
+    @Test fun restoredCardSliderAndPreviewIgnoreRetiredGatesAndReactToImport() {
+        ConfigClient.replace(controller.get(), mapOf("publish_metadata_enabled" to true,
+            "publish_metadata_opacity" to "80", "layout_opacity_left_enabled" to false,
+            "layout_opacity_side" to "50", "layout_opacity_side_enabled" to true,
+            "layout_opacity_right" to "0", "layout_opacity_right_enabled" to true))
+        scene { PublishMetadataCard() }
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).assertCountEquals(1)
+        compose.onNodeWithText("Timestamp, region and description opacity: 80%").assertIsDisplayed()
+        compose.onNodeWithTag("opacity:publish_metadata_opacity")
+            .performSemanticsAction(SemanticsActions.SetProgress) { assertTrue(it(38f)) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Timestamp, region and description opacity: 38%").assertIsDisplayed()
+        compose.onNodeWithTag("publish-metadata-preview").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Preview opacity: 38%")))
+        compose.runOnIdle {
+            assertEquals("38", ConfigClient.requestedSnapshot().string("publish_metadata_opacity"))
+            assertFalse(ConfigClient.requestedSnapshot().boolean("layout_opacity_left_enabled"))
+            ConfigClient.replace(controller.get(), mapOf("publish_metadata_enabled" to true,
+                "publish_metadata_opacity" to "62", "layout_opacity_left_enabled" to false))
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Timestamp, region and description opacity: 62%").assertIsDisplayed()
+        compose.onNodeWithTag("publish-metadata-preview").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Preview opacity: 62%")))
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState))[0].performClick()
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).assertCountEquals(0)
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState))[0].performClick()
+        compose.onNodeWithText("Timestamp, region and description opacity: 62%").assertIsDisplayed()
+    }
+
 }

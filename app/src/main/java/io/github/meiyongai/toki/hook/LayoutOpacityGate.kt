@@ -51,7 +51,7 @@ internal class LayoutOpacityGate {
         }) })
     }
 
-    /** Values are already composed global * independent region. Never multiply a shared root. */
+    /** Values are final semantic factors: metadata alone for LEFT, video global for RIGHT. Never multiply a shared root. */
     @Synchronized fun configureRegions(values: Map<LayoutOpacityRegion, Float>) {
         require(values.keys == factors.keys && values.values.all { it.isFinite() && it in 0f..1f })
         factors.putAll(values)

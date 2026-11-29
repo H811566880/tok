@@ -127,7 +127,7 @@ class LayoutOpacityGateTest {
         gate.bindRegion(left, LayoutOpacityRegion.LEFT)
         gate.bindRegion(right, LayoutOpacityRegion.RIGHT)
         gate.configureRegions(LayoutOpacityRegion.entries.associateWith { it.factor(snapshot) })
-        assertEquals(0.4f, transition(left), 0.001f)
+        assertEquals(0.8f, transition(left), 0.001f)
         assertEquals(1f, transition(row), 0.001f)
         assertEquals(0.5f, transition(right), 0.001f)
         assertEquals(1f, transition(root), 0.001f)
@@ -232,9 +232,9 @@ class LayoutOpacityGateTest {
             assertEquals(LayoutGroup.SIDE, it.group)
             assertEquals(LayoutOpacityRegion.LEFT, it.opacityRegion)
         }
-        listOf(LayoutElement.AUTHOR, LayoutElement.MUSIC_TITLE, LayoutElement.TAGS, LayoutElement.SEARCH_LABEL,
-            LayoutElement.AVATAR, LayoutElement.FOLLOW, LayoutElement.LIKE, LayoutElement.COMMENT,
-            LayoutElement.FAVORITE, LayoutElement.SHARE, LayoutElement.MUSIC).forEach {
+        listOf(LayoutElement.AVATAR, LayoutElement.FOLLOW, LayoutElement.LIKE, LayoutElement.COMMENT,
+            LayoutElement.FAVORITE, LayoutElement.SHARE, LayoutElement.MUSIC, LayoutElement.AUTHOR,
+            LayoutElement.MUSIC_TITLE, LayoutElement.TAGS, LayoutElement.SEARCH_LABEL).forEach {
             assertEquals(LayoutGroup.SIDE, it.group)
             assertEquals(LayoutOpacityRegion.RIGHT, it.opacityRegion)
         }
