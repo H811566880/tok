@@ -55,6 +55,21 @@ object PublishMetadataHook {
         return controller
     }
 
+    internal fun renderPlacement(owner: Any, caption: LinearLayout?, author: android.widget.TextView?, aid: String?, hasCaption: Boolean?, config: ConfigSnapshot?, seconds: Long?, region: String?): Boolean {
+        if (aid.isNullOrBlank() || hasCaption == null) return true
+        if (!hasCaption) {
+            ownerContainers[owner]?.get()?.let(::disposeContainer)
+            videoContainer(aid)?.let(::disposeContainer)
+            if (author == null) return false
+            ensureInlineAuthor(author, aid, config, seconds)
+        } else {
+            author?.let(::removeInline); releaseInline(aid)
+            if (caption == null) return false
+            ensureForOwner(owner, caption, config, seconds, region, videoAid = aid)
+        }
+        return true
+    }
+
     private fun videoContainer(aid: String): LinearLayout? {
         val container = videoContainers[aid]?.get()
         val entry = container?.let { containerRows[it] }
