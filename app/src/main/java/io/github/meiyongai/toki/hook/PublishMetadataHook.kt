@@ -293,7 +293,6 @@ object PublishMetadataHook {
             val seconds = if (value != null) timestamp.invoke(value) as Long else null
             val creator = if (value != null) author.invoke(value) else null
             val creatorRegion = if (creator != null) region.invoke(creator) as String? else null
-            val ticket = issue(owner)
             post("author-bind") { if (isCurrent(owner, ticket)) {
                 videoIds[owner]=aid; captions[owner]=hasCaption; times[owner]=seconds; regions[owner]=creatorRegion
                 if (hasCaption || value == null) authorLabel(null, owner)?.let(::removeInline)
