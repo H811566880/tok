@@ -142,6 +142,7 @@ object PublishMetadataHook {
     internal fun disposeRows() {
         containerRows.keys.toList().forEach(::disposeContainer)
         ownerContainers.clear(); videoContainers.clear()
+        inlineAuthors.keys.toList().forEach(::removeInline); videoAuthors.clear()
     }
 
     internal fun init(module: XposedModule, loader: ClassLoader, symbols: HostSymbols = HostSymbols) {
