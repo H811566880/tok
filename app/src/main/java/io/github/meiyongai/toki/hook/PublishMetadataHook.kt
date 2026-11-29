@@ -312,27 +312,44 @@ object PublishMetadataHook {
             desc.isInstance(owner) -> view is LinearLayout && view.id == 2131368691 && view.orientation == LinearLayout.VERTICAL
             else -> false
         }
+        fun insideOwner(content: View, anchor: View?): Boolean {
+            if (anchor == null) return false
+            for (candidate in generateSequence(content) { it.parent as? View }.take(5)) {
+                val name = candidate.javaClass.name
+                if (candidate.id == android.R.id.content || name.contains("RecyclerView") || name.contains("ViewPager") || name.contains("DecorView")) return false
+                if (candidate === anchor) return true
+            }
+            return false
+        }
         fun ownerView(owner: Any, view: View?): View? {
+            val container = runCatching {
+                (if (authorAssem.isInstance(owner)) authorRoot else ownerRoot)?.invoke(owner) as? View
+            }.getOrNull()
+            val cached = views[owner]?.get()
+            val anchor = view ?: container ?: cached
             val getter = contentGetter(owner)
             if (getter != null) {
                 val resolved = runCatching { getter.invoke(owner) as? View }
                 val content = resolved.getOrNull()
-                // Owner identity, not a first matching child in a shared container.
-                val exact = exactContent(owner, content)
-                val callback = content == null && exactContent(owner, view)
-                mountStates[owner] = "getter=present invoke=${if (resolved.isFailure) "failed" else if (content == null) "null" else "view"} selected=${if (exact) "content" else if (callback) "callback" else "rejected"} content=${viewShape(content)} input=${viewShape(view)}"
+                val native = if (authorAssem.isInstance(owner)) runCatching { nativeTimeField.get(owner) as? View }.getOrNull() else null
+                val fieldMatches = content != null && (native == null || insideOwner(native, content))
+                val ownerMatches = content != null && (if (anchor != null) insideOwner(content, anchor) else native != null && insideOwner(native, content))
+                val exact = exactContent(owner, content) && ownerMatches && fieldMatches
+                val safeRoot = if (content == null && resolved.isSuccess)
+                    listOfNotNull(view, container, cached).firstOrNull { candidate ->
+                        exactContent(owner, candidate) && (anchor == null || insideOwner(candidate, anchor)) &&
+                            (native == null || insideOwner(native, candidate))
+                    } else null
+                mountStates[owner] = "getter=present invoke=${if (resolved.isFailure) "failed" else if (content == null) "null" else "view"} selected=${if (exact) "content" else if (safeRoot != null) "safe-root" else "rejected"} ownerMatch=$ownerMatches fieldMatch=$fieldMatches content=${viewShape(content)} anchor=${viewShape(anchor)}"
                 if (content != null) return content.takeIf { exact }
-                // onViewCreated may precede content publication; never reuse a stale cached root.
-                return view?.takeIf { callback }
+                // An empty getter may precede slot publication; only exact owner roots
+                // can bridge it, never a shared ancestor or a stale foreign cache.
+                return safeRoot
             }
             // Compatibility for hosts without the inherited getter. Existing row resolvers
             // still reject ambiguous/list/window trees and unknown author parents.
-            val container = runCatching {
-                (if (authorAssem.isInstance(owner)) authorRoot else ownerRoot)?.invoke(owner) as? View
-            }.getOrNull()
-            val selected = view ?: container ?: views[owner]?.get()
             mountStates[owner] = "getter=absent selected=${if (view != null) "callback" else if (container != null) "container" else "cache"} container=${viewShape(container)}"
-            return selected
+            return anchor
         }
         fun ensureAuthorRow(owner: Any, view: View?, source: String): Boolean {
             val aid = videoIds[owner]?.takeIf { it.isNotBlank() } ?: return true
