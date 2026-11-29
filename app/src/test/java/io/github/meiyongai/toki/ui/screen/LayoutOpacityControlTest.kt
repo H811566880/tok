@@ -161,10 +161,38 @@ class LayoutOpacityControlTest {
         compose.waitForIdle()
         compose.onNodeWithTag("publish-metadata-preview").assert(
             SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Preview opacity: 100%")))
-        compose.onNodeWithText("Timestamp and region color").performClick()
+        compose.onNodeWithText("Module timestamp and region color").performClick()
         compose.onNodeWithText("Choose color").assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).assertCountEquals(1)
+    }
+
+    @Test fun englishCardExplainsNicknameAndExcludesNativeGrayTime() {
+        ConfigClient.replace(controller.get(), mapOf("publish_metadata_enabled" to true,
+            "publish_metadata_opacity" to "38", "layout_opacity_side_enabled" to true,
+            "layout_opacity_side" to "0"))
+        scene { PublishMetadataCard() }
+        compose.onNodeWithText("Nickname, description and module timestamp/region opacity: 38%").assertExists()
+        compose.onNodeWithText("Module timestamp and region color").assertExists()
+        compose.onNodeWithText("Native gray time, likes, comments, favorites and share still follow Video page global opacity.", substring = true).assertExists()
+        compose.onNodeWithText("Color and rainbow styling affect only module timestamp and region.", substring = true).assertExists()
+        compose.onNodeWithTag("publish-metadata-preview").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Preview opacity: 38%")))
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w400dp-h900dp-mdpi")
+    fun chineseCardExplainsNicknameAndExcludesNativeGrayTime() {
+        ConfigClient.replace(controller.get(), mapOf("publish_metadata_enabled" to true,
+            "publish_metadata_opacity" to "38", "layout_opacity_side_enabled" to true,
+            "layout_opacity_side" to "0"))
+        scene { PublishMetadataCard() }
+        compose.onNodeWithText("昵称、文案与模块时间、地区共用透明度：38%").assertExists()
+        compose.onNodeWithText("模块时间与地区颜色").assertExists()
+        compose.onNodeWithText("原生灰色时间及点赞、评论、收藏、分享等控件仍跟随视频页面总透明度。", substring = true).assertExists()
+        compose.onNodeWithText("颜色与炫彩字仅影响模块时间与地区。", substring = true).assertExists()
+        compose.onNodeWithTag("publish-metadata-preview").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Preview opacity: 38%")))
     }
 
     private fun saveDialog(name: String) {
@@ -186,11 +214,11 @@ class LayoutOpacityControlTest {
             "layout_opacity_right" to "0", "layout_opacity_right_enabled" to true))
         scene { PublishMetadataCard() }
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).assertCountEquals(1)
-        compose.onNodeWithText("Timestamp, region and description opacity: 80%").assertIsDisplayed()
+        compose.onNodeWithText("Nickname, description and module timestamp/region opacity: 80%").assertIsDisplayed()
         compose.onNodeWithTag("opacity:publish_metadata_opacity")
             .performSemanticsAction(SemanticsActions.SetProgress) { assertTrue(it(38f)) }
         compose.waitForIdle()
-        compose.onNodeWithText("Timestamp, region and description opacity: 38%").assertIsDisplayed()
+        compose.onNodeWithText("Nickname, description and module timestamp/region opacity: 38%").assertIsDisplayed()
         compose.onNodeWithTag("publish-metadata-preview").assert(
             SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Preview opacity: 38%")))
         compose.runOnIdle {
@@ -200,13 +228,13 @@ class LayoutOpacityControlTest {
                 "publish_metadata_opacity" to "62", "layout_opacity_left_enabled" to false))
         }
         compose.waitForIdle()
-        compose.onNodeWithText("Timestamp, region and description opacity: 62%").assertIsDisplayed()
+        compose.onNodeWithText("Nickname, description and module timestamp/region opacity: 62%").assertIsDisplayed()
         compose.onNodeWithTag("publish-metadata-preview").assert(
             SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Preview opacity: 62%")))
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState))[0].performClick()
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).assertCountEquals(0)
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState))[0].performClick()
-        compose.onNodeWithText("Timestamp, region and description opacity: 62%").assertIsDisplayed()
+        compose.onNodeWithText("Nickname, description and module timestamp/region opacity: 62%").assertIsDisplayed()
     }
 
 }

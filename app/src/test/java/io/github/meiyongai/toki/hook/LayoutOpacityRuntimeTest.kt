@@ -340,7 +340,7 @@ class LayoutOpacityRuntimeTest {
         row.addView(TextView(activity).apply { text = "generated region" })
         LayoutCleanupHook.bindMetadataOpacity(row)
         assertEquals(0.65f, transition(two.caption), 0.001f)
-        assertEquals(0.5f, transition(two.nickname), 0.001f)
+        assertEquals(0.65f, transition(two.nickname), 0.001f)
         assertEquals(0.5f, transition(two.time), 0.001f)
         assertEquals(1f, transition(row), 0f) // metadata and caption share LEFT exactly once
         assertEquals(1f, transition(one.caption), 0f)
@@ -370,7 +370,7 @@ class LayoutOpacityRuntimeTest {
         configure("layout_opacity_side" to "50")
         configure("publish_metadata_opacity" to "0")
         assertEquals(0f, transition(standaloneMetadata), 0f)
-        assertEquals(0f, transition(two.caption), 0f); assertEquals(0.5f, transition(two.nickname), 0f)
+        assertEquals(0f, transition(two.caption), 0f); assertEquals(0f, transition(two.nickname), 0f)
         assertEquals(0.5f, transition(two.time), 0f); assertEquals(1f, transition(row), 0f)
         assertEquals(0.5f, transition(two.right), 0.001f)
         assertEquals(0.21f, transition(top), 0.001f); assertEquals(0.43f, transition(bottom), 0.001f)
@@ -385,6 +385,122 @@ class LayoutOpacityRuntimeTest {
         assertTrue(diagnostics.any { it.contains("source=config") && it.contains("global=50") })
         assertTrue(diagnostics.any { it.contains("root=getContentView") && it.contains("targets=1") })
     }
+    private fun effectiveOpacity(view: View): Float {
+        var result = 1f
+        var current: View? = view
+        while (current != null) {
+            result *= current.alpha * transition(current)
+            current = current.parent as? View
+        }
+        return result
+    }
+
+    @Test fun registeredNicknameAndMetadataRemainVisibleAtGlobalZeroAndRestoreNativeState() {
+        val video = Video(activity).also(stage::addView)
+        val span = android.text.style.StyleSpan(android.graphics.Typeface.BOLD)
+        video.nickname.setText(android.text.SpannableString("native nickname").apply {
+            setSpan(span, 0, 6, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }, TextView.BufferType.SPANNABLE)
+        val originalText = video.nickname.text
+        val layout = video.nickname.layoutParams
+        var clicks = 0
+        video.nickname.setOnClickListener { clicks++ }
+        val author = Author().apply {
+            content = video.authorRoot; container = stage
+            LLJLILLLLZIIL = video.nickname; LLJLL = video.time
+        }
+        val desc = Desc().apply { content = video.caption; container = stage }
+        val right = Like().apply { content = video.right; container = stage }
+        callback(author, "onViewCreated", stage)
+        callback(desc, "onViewCreated", stage)
+        callback(right, "onViewCreated", stage)
+        val nested = LinearLayout(activity).also(video.caption::addView)
+        val standalone = LinearLayout(activity).also(video::addView)
+        val generated = listOf(nested, standalone).flatMap { row ->
+            listOf("module time", "module region").map { text ->
+                TextView(activity).apply { this.text = text }.also(row::addView)
+            }
+        }
+        LayoutCleanupHook.bindMetadataOpacity(nested)
+        LayoutCleanupHook.bindMetadataOpacity(standalone)
+        val top = TabView(activity).also(stage::addView)
+        invoke(Top::class.java.getMethod("bind", View::class.java, Tag::class.java), Top(), top, Tag("For You"))
+        val icon = IconData(activity, "HOME")
+        val bottom = Bottom(icon).also(stage::addView)
+        invokeConstructor(IconBase::class.java.getDeclaredConstructor(Context::class.java, String::class.java, String::class.java),
+            icon, activity, "HOME", "HOME")
+        invokeConstructor(Bottom::class.java.getConstructor(IconData::class.java), bottom, icon)
+        configure("layout_opacity_side" to "0", "publish_metadata_opacity" to "38")
+        callback(author, "U1", Params()) // Rebind must release old claims before assigning regions.
+        callback(desc, "Rr", Params())
+        for (view in listOf(video.nickname, video.captionText, nested, standalone) + generated) {
+            assertEquals("effective ancestor product for ${view.javaClass.simpleName}", 0.38f, effectiveOpacity(view), 0.001f)
+        }
+        assertEquals(1f, transition(nested), 0f)
+        assertEquals(0f, effectiveOpacity(video.time), 0f)
+        assertEquals(0f, effectiveOpacity(video.right), 0f)
+        assertEquals(0.21f, effectiveOpacity(top), 0.001f)
+        assertEquals(0.43f, effectiveOpacity(bottom), 0.001f)
+        for (root in listOf(stage, video, video.authorRoot, video.authorStrip)) assertEquals(1f, transition(root), 0f)
+        assertSame(originalText, video.nickname.text)
+        val spans = video.nickname.text as android.text.Spanned
+        assertSame(span, spans.getSpans(0, spans.length, android.text.style.StyleSpan::class.java).single())
+        assertEquals(0, spans.getSpanStart(span)); assertEquals(6, spans.getSpanEnd(span))
+        assertEquals(android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE, spans.getSpanFlags(span))
+        assertSame(layout, video.nickname.layoutParams)
+        assertEquals(View.VISIBLE, video.nickname.visibility)
+        video.nickname.performClick(); assertEquals(1, clicks)
+        video.nickname.alpha = 0.73f
+        nativeTransition(video.nickname, 0.62f)
+        nativeTransition(video.time, 0.81f)
+        callback(author, "Rr", Params())
+        assertEquals(0.62f * 0.38f, transition(video.nickname), 0.001f)
+        assertEquals(0f, transition(video.time), 0f)
+        callback(author, "onDestroyView")
+        assertEquals(0.62f, transition(video.nickname), 0.001f)
+        assertEquals(0.81f, transition(video.time), 0.001f)
+        assertEquals(0.73f, video.nickname.alpha, 0f)
+        assertSame(originalText, video.nickname.text); assertSame(layout, video.nickname.layoutParams)
+        video.nickname.performClick(); assertEquals(2, clicks)
+        callback(author, "onViewCreated", stage)
+        HookRuntime.install("LayoutCleanupHook") { throw IllegalStateException("test author disposal") }
+        assertEquals(0.62f, transition(video.nickname), 0.001f)
+        assertEquals(0.81f, transition(video.time), 0.001f)
+        assertEquals(1f, transition(video.caption), 0f)
+        assertEquals(1f, transition(standalone), 0f)
+        assertEquals(1f, transition(video.right), 0f)
+        assertTrue(hooks.isEmpty())
+    }
+
+    @Test fun registeredAuthorFieldsValidateExactIdsAndFallbackRejectsNonTextViews() {
+        val video = Video(activity).also(stage::addView)
+        val unrelated = TextView(activity).apply { id = 42 }.also(video.authorStrip::addView)
+        val author = Author().apply {
+            content = video.authorRoot; container = stage
+            LLJLILLLLZIIL = video.time; LLJLL = video.nickname // Wrong IDs cannot exchange regions.
+        }
+        configure("layout_opacity_side" to "0", "publish_metadata_opacity" to "38")
+        callback(author, "onViewCreated", stage)
+        assertEquals(0.38f, transition(video.nickname), 0.001f)
+        assertEquals(0f, transition(video.time), 0f)
+        author.LLJLILLLLZIIL = unrelated; author.LLJLL = unrelated
+        callback(author, "U1", Params())
+        assertEquals(1f, transition(unrelated), 0f)
+        assertEquals(0.38f, transition(video.nickname), 0.001f)
+        assertEquals(0f, transition(video.time), 0f)
+        video.authorStrip.removeView(video.nickname); video.authorStrip.removeView(video.time)
+        val wrongNickname = FrameLayout(activity).apply { id = 2131397052 }.also(video.authorStrip::addView)
+        val wrongTime = FrameLayout(activity).apply { id = 2131400082 }.also(video.authorStrip::addView)
+        callback(author, "Rr", Params())
+        assertEquals(1f, transition(video.nickname), 0f)
+        assertEquals(1f, transition(video.time), 0f)
+        assertEquals(1f, transition(wrongNickname), 0f)
+        assertEquals(1f, transition(wrongTime), 0f)
+        assertEquals(1f, transition(unrelated), 0f)
+        assertEquals(1f, transition(video.authorRoot), 0f)
+        assertEquals(1f, transition(video.authorStrip), 0f)
+    }
+
     private fun invokeConstructor(point: java.lang.reflect.Constructor<*>, owner: Any, vararg values: Any?) {
         var proceeded = 0
         val chain = proxy(XposedInterface.Chain::class.java) { access, _ -> when (access.name) {
@@ -463,7 +579,7 @@ class LayoutOpacityRuntimeTest {
         assertEquals(1f, transition(two.time), 0f)
         author.content = two.authorRoot
         callback(author, "Rr", Params())
-        assertEquals(0.5f, transition(two.nickname), 0.001f)
+        assertEquals(0.65f, transition(two.nickname), 0.001f)
         assertEquals(0.5f, transition(two.time), 0.001f)
         assertEquals(1f, transition(one.nickname), 0f); assertEquals(1f, transition(one.time), 0f)
         stage.removeView(two)
@@ -471,7 +587,7 @@ class LayoutOpacityRuntimeTest {
         assertEquals("normal single-video fallback is not rejected", 0.65f, transition(one.caption), 0.001f)
         val singleAuthor = Author().apply { content = one.authorRoot; container = stage }
         callback(singleAuthor, "onViewCreated", stage)
-        assertEquals(0.5f, transition(one.nickname), 0.001f)
+        assertEquals(0.65f, transition(one.nickname), 0.001f)
         assertEquals(0.5f, transition(one.time), 0.001f)
         assertEquals(1f, transition(stage), 0f)
     }
@@ -559,7 +675,7 @@ class LayoutOpacityRuntimeTest {
         assertEquals(0.62f * 0.38f, transition(video.caption), 0.001f)
         assertEquals(1f, transition(row), 0f)
         assertEquals(0.5f, transition(video.right), 0.001f)
-        assertEquals(0.5f, transition(video.nickname), 0.001f)
+        assertEquals(0.38f, transition(video.nickname), 0.001f)
         configure("layout_opacity_left_enabled" to true, "layout_opacity_right_enabled" to false)
         assertEquals(0.62f * 0.38f, transition(video.caption), 0.001f)
         assertEquals(0.5f, transition(video.right), 0.001f)

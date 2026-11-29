@@ -127,6 +127,7 @@ object LayoutCleanupHook {
             val exact = uniqueOpacityId(root, exactId) ?: return null
             if (element == LayoutElement.DESCRIPTION &&
                 (exact !is android.widget.LinearLayout || exact.orientation != android.widget.LinearLayout.VERTICAL)) return null
+            if (element == LayoutElement.AUTHOR && exact !is android.widget.TextView) return null
             return exact
         }
         if (root.id == android.R.id.content || root.parent == null || root === root.rootView) return null
@@ -262,10 +263,14 @@ object LayoutCleanupHook {
             }
         }
         val authorType = componentTypes.single { it.second == LayoutElement.AUTHOR }.first
-        val authorFields = listOf("LLJLILLLLZIIL", "LLJLL").mapNotNull { name ->
-            try { authorType.getDeclaredField(name).takeIf {
+        val authorFields = listOf(
+            Triple("LLJLILLLLZIIL", 2131397052, LayoutOpacityRegion.LEFT),
+            Triple("LLJLL", 2131400082, LayoutOpacityRegion.RIGHT)
+        ).mapNotNull { (name, id, region) ->
+            val field = try { authorType.getDeclaredField(name).takeIf {
                 !Modifier.isStatic(it.modifiers) && android.widget.TextView::class.java.isAssignableFrom(it.type)
             }?.apply { isAccessible = true } } catch (_: NoSuchFieldException) { null }
+            field?.let { Triple(it, id, region) }
         }
         val params = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams")
         val componentBinds = componentTypes.flatMap { (type, _) -> listOfNotNull(
@@ -334,19 +339,27 @@ object LayoutCleanupHook {
             val root = supplied?.second ?: lifecycle
             val targets = if (root == null || opacityBoundary(root)) emptyList() else {
                 val authorHost = if (element == LayoutElement.AUTHOR) uniqueOpacityId(root, 0x7f0a2d20) else null
-                val exactAuthor = if (authorHost != null) authorFields.mapNotNull { field ->
-                    (field.get(owner) as? View)?.takeIf { withinOpacityRoot(it, authorHost) }
-                } else emptyList()
-                if (exactAuthor.isNotEmpty()) (exactAuthor + listOfNotNull(uniqueOpacityId(authorHost!!, 2131400082))).distinct() else {
-                    val target = opacityTarget(root, element)
-                    if (target == null) emptyList() else listOfNotNull(target,
-                        if (element == LayoutElement.AUTHOR) uniqueOpacityId(root, 2131400082) else null)
+                if (element == LayoutElement.AUTHOR) {
+                    // DEX-proven fields have different semantics: never claim the author root/strip.
+                    val exactAuthor = if (authorHost != null) authorFields.mapNotNull { (field, id, region) ->
+                        (field.get(owner) as? android.widget.TextView)?.takeIf {
+                            it.id == id && withinOpacityRoot(it, authorHost) && uniqueOpacityId(authorHost, id) === it
+                        }?.let { it to region }
+                    } else emptyList()
+                    val nickname = exactAuthor.singleOrNull { it.second == LayoutOpacityRegion.LEFT }
+                        ?: opacityTarget(root, element)?.let { it to LayoutOpacityRegion.LEFT }
+                    val nativeTime = exactAuthor.singleOrNull { it.second == LayoutOpacityRegion.RIGHT }
+                        ?: (uniqueOpacityId(root, 2131400082) as? android.widget.TextView)
+                            ?.let { it to LayoutOpacityRegion.RIGHT }
+                    listOfNotNull(nickname, nativeTime)
+                } else {
+                    listOfNotNull(opacityTarget(root, element)?.let { it to element.opacityRegion })
                 }
             }.distinct()
             releaseTargets(state)
-            targets.forEach { target ->
+            targets.forEach { (target, region) ->
                 state.targets += java.lang.ref.WeakReference(target)
-                opacityGate.bindRegion(target, element.opacityRegion, state.token)
+                opacityGate.bindRegion(target, region, state.token)
             }
             state.listener?.let { listener -> state.watched.mapNotNull { it.get() }
                 .forEach { it.removeOnAttachStateChangeListener(listener) } }
@@ -367,8 +380,8 @@ object LayoutCleanupHook {
                 it.addOnAttachStateChangeListener(listener)
                 state.watched += java.lang.ref.WeakReference(it)
             }
-            val actual = targets.joinToString(",") {
-                (View::class.java.getMethod("getTransitionAlpha").invoke(it) as Float).toString()
+            val actual = targets.joinToString(",") { (target, region) ->
+                "$region:" + (View::class.java.getMethod("getTransitionAlpha").invoke(target) as Float)
             }.ifEmpty { "none" }
             val status = "element=${element.name} region=${element.opacityRegion} root=${supplied?.first ?: "callback"} " +
                 "rootPresent=${root != null} attached=${root?.isAttachedToWindow == true} targets=${targets.size} transition=$actual"

@@ -64,14 +64,14 @@ enum class LayoutElement(val group: LayoutGroup, val title: Int, val tag: String
     BOTTOM_BANNERS(LayoutGroup.SIDE, R.string.layout_bottom_banners),
     ACTIVITIES(LayoutGroup.SIDE, R.string.layout_activities);
 
-    /** Hide folders stay unchanged; only description shares metadata opacity, not nickname. */
+    /** Hide folders stay unchanged; nickname and description share independent metadata opacity. */
     val opacityRegion: LayoutOpacityRegion get() = when (this) {
         TOP_SEARCH, TOP_LIVE, TOP_FRIENDS, TOP_EXPLORE, TOP_FOLLOWING, TOP_SHOP,
         TOP_FOR_YOU, TOP_NEARBY, TOP_STEM, TOP_SERIES -> LayoutOpacityRegion.TOP
         BOTTOM_HOME, BOTTOM_FRIENDS, BOTTOM_SHOP, BOTTOM_CREATE, BOTTOM_INBOX,
         BOTTOM_PROFILE, BOTTOM_DISCOVER, BOTTOM_EXPLORE -> LayoutOpacityRegion.BOTTOM
-        DESCRIPTION -> LayoutOpacityRegion.LEFT
-        AUTHOR, MUSIC_TITLE, TAGS, SEARCH_LABEL,
+        AUTHOR, DESCRIPTION -> LayoutOpacityRegion.LEFT
+        MUSIC_TITLE, TAGS, SEARCH_LABEL,
         AVATAR, FOLLOW, LIKE, COMMENT, FAVORITE, SHARE, MUSIC,
         AUTO_SCROLL_STOP, TAKO, REWARDS, QUICK_COMMENT, PLAYLIST, CREATION_BUTTONS,
         LIVE_NOTICE, LANDSCAPE, PHOTO_INDICATORS, QUICK_MESSAGE, USER_CARD, SURVEY,

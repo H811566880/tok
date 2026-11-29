@@ -227,13 +227,13 @@ class LayoutOpacityGateTest {
     }
 
     @Test fun hideFoldersAndExplicitRegionCompatibilityStayIndependent() {
-        val left = setOf(LayoutElement.DESCRIPTION)
+        val left = setOf(LayoutElement.AUTHOR, LayoutElement.DESCRIPTION)
         left.forEach {
             assertEquals(LayoutGroup.SIDE, it.group)
             assertEquals(LayoutOpacityRegion.LEFT, it.opacityRegion)
         }
         listOf(LayoutElement.AVATAR, LayoutElement.FOLLOW, LayoutElement.LIKE, LayoutElement.COMMENT,
-            LayoutElement.FAVORITE, LayoutElement.SHARE, LayoutElement.MUSIC, LayoutElement.AUTHOR,
+            LayoutElement.FAVORITE, LayoutElement.SHARE, LayoutElement.MUSIC,
             LayoutElement.MUSIC_TITLE, LayoutElement.TAGS, LayoutElement.SEARCH_LABEL).forEach {
             assertEquals(LayoutGroup.SIDE, it.group)
             assertEquals(LayoutOpacityRegion.RIGHT, it.opacityRegion)
@@ -254,6 +254,10 @@ class LayoutOpacityGateTest {
         assertSame(right, resolver.invoke(LayoutCleanupHook, right, LayoutElement.LIKE))
         val author = android.widget.TextView(context).apply { id = 2131397052 }.also(feed::addView)
         assertSame(author, resolver.invoke(LayoutCleanupHook, feed, LayoutElement.AUTHOR))
+        feed.removeView(author)
+        val wrongType = FrameLayout(context).apply { id = 2131397052 }.also(feed::addView)
+        assertNull("nickname ID must resolve to TextView", resolver.invoke(LayoutCleanupHook, feed, LayoutElement.AUTHOR))
+        feed.removeView(wrongType); feed.addView(author)
         val gate = LayoutOpacityGate()
         gate.bindRegion(caption, LayoutOpacityRegion.LEFT)
         gate.bindRegion(right, LayoutOpacityRegion.RIGHT)
@@ -261,6 +265,35 @@ class LayoutOpacityGateTest {
         assertEquals(1f, transition(feed), 0.001f)
         assertEquals(0f, transition(caption), 0.001f)
         assertEquals(0.87f, transition(right), 0.001f)
+    }
+
+    @Test fun nicknameCaptionAndGeneratedRowsUseMetadataFactorAtGlobalZero() {
+        val context = RuntimeEnvironment.getApplication()
+        val root = FrameLayout(context)
+        val nickname = android.widget.TextView(context).also(root::addView)
+        val caption = FrameLayout(context).also(root::addView)
+        val nested = View(context).also(caption::addView)
+        val standalone = View(context).also(root::addView)
+        val nativeTime = android.widget.TextView(context).also(root::addView)
+        val right = View(context).also(root::addView)
+        val gate = LayoutOpacityGate()
+        gate.bindRegion(nickname, LayoutElement.AUTHOR.opacityRegion)
+        gate.bindRegion(caption, LayoutElement.DESCRIPTION.opacityRegion)
+        gate.bindRegion(nested, LayoutOpacityRegion.LEFT)
+        gate.bindRegion(standalone, LayoutOpacityRegion.LEFT)
+        gate.bindRegion(nativeTime, LayoutOpacityRegion.RIGHT)
+        gate.bindRegion(right, LayoutOpacityRegion.RIGHT)
+        val snapshot = ConfigSnapshot(mapOf("layout_opacity_side_enabled" to true,
+            "layout_opacity_side" to "0", "publish_metadata_opacity" to "38"))
+        gate.configureRegions(LayoutOpacityRegion.entries.associateWith { it.factor(snapshot) })
+        assertEquals(0.38f, transition(nickname), 0.001f)
+        assertEquals(0.38f, transition(caption) * transition(nested), 0.001f)
+        assertEquals(0.38f, transition(standalone), 0.001f)
+        assertEquals(0f, transition(nativeTime), 0f)
+        assertEquals(0f, transition(right), 0f)
+        assertEquals(1f, transition(root), 0f)
+        gate.close()
+        for (view in listOf(nickname, caption, nested, standalone, nativeTime, right)) assertEquals(1f, transition(view), 0f)
     }
 
     @Test fun fixedMetadataBridgeAcceptsPendingAndOnlyRunsOnMainThread() {
