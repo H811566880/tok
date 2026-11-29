@@ -33,11 +33,16 @@ class PublishMetadataRowTest {
     private fun withLeftGate(percent: Float, action: (LayoutOpacityGate) -> Unit) {
         val field = LayoutCleanupHook::class.java.getDeclaredField("opacity").apply { isAccessible = true }
         val saved = field.get(null); val gate = LayoutOpacityGate()
-        field.set(null, gate)
+        val bridgeField = LayoutCleanupHook::class.java.getDeclaredField("metadataOpacity").apply { isAccessible = true }
+        val bridge = bridgeField.get(null) as LayoutMetadataOpacityBindings
+        val bridgeGate = LayoutMetadataOpacityBindings::class.java.getDeclaredField("gate").apply { isAccessible = true }
+        val savedBridgeGate = bridgeGate.get(bridge) as? LayoutOpacityGate
+        assertNull("metadata bridge must not retain an active runtime between tests", savedBridgeGate)
+        field.set(null, gate); bridge.attach(gate)
         try {
             gate.configureRegions(LayoutOpacityRegion.entries.associateWith { if (it == LayoutOpacityRegion.LEFT) percent else 1f })
             action(gate)
-        } finally { gate.close(); field.set(null, saved) }
+        } finally { bridge.close(); gate.close(); field.set(null, saved) }
     }
 
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
