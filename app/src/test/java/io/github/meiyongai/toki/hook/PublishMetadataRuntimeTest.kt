@@ -191,9 +191,18 @@ class PublishMetadataRuntimeTest {
     }
     private fun model(aid: String = "a", desc: String? = "", time: Long = first, region: String? = " jp ") =
         Params(Aweme(aid, desc, time, Creator(region)))
-    private fun inline(label: TextView, time: String = firstText, name: String = "[🇯🇵JP] creator") {
-        assertEquals("$name · $time", label.text.toString())
-        assertEquals(1, Regex(" · ").findAll(label.text).count())
+    private fun inline(label: TextView, time: String = firstText, name: String = "[🇯🇵JP] creator",
+                       expectedRegion: String? = "jp") {
+        // The model region is explicit, never inferred from the host location prefix.
+        val region = expectedRegion?.let {
+            PublishMetadataRow.formatRegion(it, prefs.getString("publish_metadata_locale", "en"))
+        }
+        val suffix = " · $time" + (region?.let { "  ·  $it" } ?: "")
+        assertEquals(name + suffix, label.text.toString())
+        assertEquals("one owned timestamp", 1, Regex(Regex.escape(time)).findAll(label.text).count())
+        region?.let {
+            assertEquals("one owned formatted region", 1, Regex(Regex.escape(it)).findAll(label.text).count())
+        }
     }
     private fun nativeTimeUnchanged(screen: Screen) {
         assertEquals("native postTimeView text must be untouched", screen.nativeTimeText, screen.nativeTime.text.toString())
@@ -222,6 +231,44 @@ class PublishMetadataRuntimeTest {
             .putBoolean("publish_metadata_enabled", enabled).putBoolean("publish_metadata_rainbow", rainbow).commit())
         shadowOf(Looper.getMainLooper()).idle()
     }
+    private fun configureLocale(locale: String) {
+        assertTrue(prefs.edit().putLong(ConfigStore.REVISION, ++revision)
+            .putString("publish_metadata_locale", locale).commit())
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+    private fun visibleOccurrences(screen: Screen, text: String): Int {
+        var count = 0
+        fun walk(view: View) {
+            if (view.visibility != View.VISIBLE) return
+            if (view is TextView) count += Regex(Regex.escape(text)).findAll(view.text).count()
+            if (view is android.view.ViewGroup) for (i in 0 until view.childCount) walk(view.getChildAt(i))
+        }
+        walk(screen.root)
+        return count
+    }
+    private fun visibleRegion(screen: Screen, expected: String?, vararg absent: String) {
+        expected?.let { assertEquals("one visible model region: $it", 1, visibleOccurrences(screen, it)) }
+        for (region in absent) assertEquals("no stale model region: $region", 0, visibleOccurrences(screen, region))
+        nativeTimeUnchanged(screen)
+    }
+    private fun captionMetadata(screen: Screen, time: String, region: String): LinearLayout {
+        val generated = row(screen)
+        val timeLabel = generated.getChildAt(0) as TextView
+        val regionLabel = generated.getChildAt(1) as TextView
+        assertEquals(View.VISIBLE, generated.visibility)
+        assertEquals(View.VISIBLE, timeLabel.visibility)
+        assertEquals(region, regionLabel.text.toString())
+        // Keep the caption row's existing two-line/fit-on-one-line contract unchanged.
+        if (regionLabel.visibility == View.VISIBLE) assertEquals(time, timeLabel.text.toString())
+        else {
+            assertEquals(View.GONE, regionLabel.visibility)
+            assertEquals("$time  ·  $region", timeLabel.text.toString())
+        }
+        assertEquals("$time  ·  $region", generated.contentDescription.toString())
+        assertEquals(0.38f, generated.alpha, 0f)
+        return generated
+    }
+
     private fun worker(action: () -> Unit) {
         var failure: Throwable? = null
         val thread = Thread { try { action() } catch (error: Throwable) { failure = error } }
@@ -295,7 +342,7 @@ class PublishMetadataRuntimeTest {
                 bindRuntimeModel(owner, model(aid = aid, desc = if (captioned) "" else native,
                     time = second, region = "ua"), method = "Rr")
                 if (captioned) {
-                    inline(screen.author, secondText, name)
+                    inline(screen.author, secondText, name, expectedRegion = "ua")
                     assertEquals(1, screen.caption.childCount)
                 } else {
                     assertEquals(name, screen.author.text.toString())
@@ -387,7 +434,7 @@ class PublishMetadataRuntimeTest {
             shadowOf(Looper.getMainLooper()).idle()
             bindRuntimeModel(old, Params(null)) // Repeated null after the old owner's state is gone.
             generated?.let { assertSame(it, row(screen)); assertEquals(second to "ua", (it.tag as PublishMetadataRow).snapshot()) }
-            if (!captioned) inline(screen.author, secondText)
+            if (!captioned) inline(screen.author, secondText, expectedRegion = "ua")
             visibleTimes(screen, secondText); visibleTimes(adjacent, firstText)
             bindRuntimeModel(newer, null)
             clearedMetadata(screen)
@@ -680,6 +727,191 @@ class PublishMetadataRuntimeTest {
         stage.addView(screen.root)
         shadowOf(Looper.getMainLooper()).idle()
         inline(screen.author, name = name); preservedPrefix(); visibleTimes(screen, firstText)
+    }
+
+    @Test fun sameAidRegionsFollowRegisteredAuthorDescAndCellCallbacksAndClearInvalidValues() {
+        val formattedRegions = listOf("🇯🇵 Japan", "🇺🇦 Ukraine", "🇺🇸 United States")
+        val steps = listOf(" jp " to "🇯🇵 Japan", "uA" to "🇺🇦 Ukraine", null to null,
+            " \n\t" to null, "USA" to null, "J1" to null, " us " to "🇺🇸 United States")
+        for (kind in listOf("author", "desc", "cell")) {
+            val screen = Screen(); val owner = runtimeOwner(screen, kind)
+            val name = "[🇺🇸US] pinkvibe"
+            screen.author.text = name
+            val aid = "region-$kind"
+            for ((index, step) in steps.withIndex()) {
+                val (raw, expected) = step
+                bindRuntimeModel(owner, model(aid = aid, region = raw),
+                    method = if (index % 2 == 0) "U1" else "Rr")
+                inline(screen.author, name = name, expectedRegion = raw)
+                assertEquals(1, screen.caption.childCount)
+                visibleTimes(screen, firstText)
+                visibleRegion(screen, expected, *formattedRegions.filter { it != expected }.toTypedArray())
+            }
+            // Absence of the author itself must not fall back to the visible US prefix.
+            bindRuntimeModel(owner, Params(Aweme(aid, "", first, null)), method = "Rr")
+            inline(screen.author, name = name, expectedRegion = null)
+            visibleRegion(screen, null, *formattedRegions.toTypedArray())
+            for (invalidTime in listOf(0L, -1L, 253402300800L, Long.MAX_VALUE)) {
+                bindRuntimeModel(owner, model(aid = aid, time = invalidTime, region = "ua"))
+                clearedMetadata(screen, name)
+                assertEquals(0, visibleOccurrences(screen, firstText))
+                assertEquals(0, visibleOccurrences(screen, secondText))
+                visibleRegion(screen, null, *formattedRegions.toTypedArray())
+            }
+            bindRuntimeModel(owner, model(aid = aid, time = second, region = "ua"), method = "Rr")
+            inline(screen.author, secondText, name, expectedRegion = "ua")
+            visibleTimes(screen, secondText)
+            visibleRegion(screen, "🇺🇦 Ukraine", "🇯🇵 Japan", "🇺🇸 United States")
+        }
+    }
+
+    @Test fun detachedConfigUpdatesKeepLatestRegionAndHostSpansThroughAuthorCallbacks() {
+        val screen = Screen("", View.GONE); stage.removeView(screen.root)
+        val owner = Author(); val aid = "detached-region"
+        val name = "[🇺🇸US] pinkvibe"
+        val hostStyle = StyleSpan(android.graphics.Typeface.BOLD)
+        val hostColor = android.text.style.ForegroundColorSpan(Color.MAGENTA)
+        fun hostText() = SpannableString(name).apply {
+            setSpan(hostStyle, 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(hostColor, 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        fun preservedHost() {
+            val text = screen.author.text as Spanned
+            for (span in listOf(hostStyle, hostColor)) {
+                assertEquals(0, text.getSpanStart(span))
+                assertEquals(name.length, text.getSpanEnd(span))
+                assertEquals(Spanned.SPAN_EXCLUSIVE_EXCLUSIVE, text.getSpanFlags(span))
+            }
+            assertEquals(Color.MAGENTA, hostColor.foregroundColor)
+        }
+        screen.author.text = hostText()
+        invoke(owner, "U1", model(aid = aid, region = "jp"))
+        invoke(owner, "onViewCreated", screen.root)
+        assertEquals(name, screen.author.text.toString())
+        configure(false)
+        invoke(owner, "Rr", model(aid = aid, time = second, region = "ua"))
+        screen.author.text = hostText() // Host may rewrite its styled prefix while detached.
+        configure(true, rainbow = true)
+        assertEquals(name, screen.author.text.toString()); preservedHost()
+        stage.addView(screen.root); shadowOf(Looper.getMainLooper()).idle()
+        inline(screen.author, secondText, name, expectedRegion = "ua")
+        preservedHost(); visibleTimes(screen, secondText)
+        visibleRegion(screen, "🇺🇦 Ukraine", "🇯🇵 Japan", "🇺🇸 United States")
+        val styled = screen.author.text as Spanned
+        val suffixColors = styled.getSpans(0, styled.length, android.text.style.ForegroundColorSpan::class.java)
+            .filter { it !== hostColor }
+        assertTrue(suffixColors.map { it.foregroundColor }.distinct().size > 1)
+        assertTrue(suffixColors.all { styled.getSpanStart(it) >= name.length })
+        for (index in name.length until styled.length) {
+            assertTrue("time, separator and region must all be styled", styled.getSpans(index, index + 1,
+                android.text.style.ForegroundColorSpan::class.java).any { it !== hostColor })
+        }
+        val sizes = styled.getSpans(0, styled.length, android.text.style.RelativeSizeSpan::class.java)
+        assertEquals(1, sizes.size)
+        assertEquals(name.length, styled.getSpanStart(sizes.single()))
+        assertEquals(styled.length, styled.getSpanEnd(sizes.single()))
+        configure(false); clearedMetadata(screen, name); preservedHost()
+        stage.removeView(screen.root)
+        invoke(owner, "U1", model(aid = aid, time = first, region = null))
+        configure(true)
+        stage.addView(screen.root); shadowOf(Looper.getMainLooper()).idle()
+        inline(screen.author, name = name, expectedRegion = null)
+        preservedHost(); visibleTimes(screen, firstText)
+        visibleRegion(screen, null, "🇯🇵 Japan", "🇺🇦 Ukraine", "🇺🇸 United States")
+    }
+
+    @Test fun localePreferenceRevisionRerendersBothPlacementsWithoutAnotherModelBind() {
+        val blank = Screen(); val captioned = Screen()
+        val author = blank.authorOwner(); val desc = captioned.descOwner()
+        invoke(author, "U1", model(aid = "locale-inline", region = "ua"))
+        invoke(desc, "Rr", model(aid = "locale-caption", desc = "caption", region = "ua"))
+        val generated = captionMetadata(captioned, firstText, "🇺🇦 Ukraine")
+        inline(blank.author, expectedRegion = "ua")
+        assertEquals("[🇯🇵JP] creator · $firstText  ·  🇺🇦 Ukraine", blank.author.text.toString())
+        configureLocale("zh") // Real preference listener -> ConfigClient -> installed subscription.
+        inline(blank.author, expectedRegion = "ua")
+        assertEquals("[🇯🇵JP] creator · $firstText  ·  🇺🇦 乌克兰", blank.author.text.toString())
+        assertSame(generated, captionMetadata(captioned, firstText, "🇺🇦 乌克兰"))
+        for (screen in listOf(blank, captioned)) {
+            visibleTimes(screen, firstText)
+            visibleRegion(screen, "🇺🇦 乌克兰", "🇺🇦 Ukraine", "🇯🇵 Japan")
+        }
+        assertEquals("[🇯🇵JP] creator", captioned.author.text.toString())
+        configureLocale("en")
+        inline(blank.author, expectedRegion = "ua")
+        assertEquals("[🇯🇵JP] creator · $firstText  ·  🇺🇦 Ukraine", blank.author.text.toString())
+        assertSame(generated, captionMetadata(captioned, firstText, "🇺🇦 Ukraine"))
+        for (screen in listOf(blank, captioned)) {
+            visibleTimes(screen, firstText)
+            visibleRegion(screen, "🇺🇦 Ukraine", "🇺🇦 乌克兰", "🇯🇵 Japan")
+        }
+    }
+
+    @Test fun sameAidBlankCaptionTransitionsMoveTimeAndRegionTogetherAcrossRegisteredOwners() {
+        val screen = Screen("native relative time", View.VISIBLE)
+        val name = "[🇺🇸US] pinkvibe"
+        screen.author.text = name
+        val author = Author(); val desc = Desc()
+        val cell = Cell().also { it.root = screen.root }
+        val aid = "same-placement"
+        invoke(author, "U1", model(aid = aid, region = "jp"))
+        invoke(author, "onViewCreated", screen.root)
+        invoke(desc, "onViewCreated", screen.root) // Unbound view must not retire verified inline metadata.
+        inline(screen.author, name = name, expectedRegion = "jp")
+        visibleTimes(screen, firstText); visibleRegion(screen, "🇯🇵 Japan", "🇺🇦 Ukraine", "🇺🇸 United States")
+        repeat(3) {
+            for (callback in listOf("U1", "Rr")) {
+                invoke(desc, callback, model(aid = aid, desc = "caption", time = second, region = "ua"))
+                val generated = captionMetadata(screen, secondText, "🇺🇦 Ukraine")
+                assertEquals(second to "ua", (generated.tag as PublishMetadataRow).snapshot())
+                assertEquals(name, screen.author.text.toString())
+                assertEquals(0, visibleOccurrences(screen, firstText))
+                visibleTimes(screen, secondText)
+                visibleRegion(screen, "🇺🇦 Ukraine", "🇯🇵 Japan", "🇺🇸 United States")
+                invoke(cell, "fixtureBind", model(aid = aid, desc = " \n\t", region = "us").aweme)
+                inline(screen.author, name = name, expectedRegion = "us")
+                assertEquals(1, screen.caption.childCount)
+                assertNull(generated.parent); assertNull(generated.tag)
+                assertEquals(1f, screen.text.alpha, 0f)
+                assertEquals(0, visibleOccurrences(screen, secondText))
+                visibleTimes(screen, firstText)
+                visibleRegion(screen, "🇺🇸 United States", "🇯🇵 Japan", "🇺🇦 Ukraine")
+            }
+            invoke(author, "Rr", model(aid = aid, time = second, region = null))
+            inline(screen.author, secondText, name, expectedRegion = null)
+            assertEquals(1, screen.caption.childCount)
+            visibleTimes(screen, secondText)
+            visibleRegion(screen, null, "🇯🇵 Japan", "🇺🇦 Ukraine", "🇺🇸 United States")
+            invoke(author, "onViewCreated", screen.root)
+            inline(screen.author, secondText, name, expectedRegion = null)
+        }
+    }
+
+    @Test fun queuedAndNestedSameAidRegionBindsCannotRestoreOlderModelRegion() {
+        for (kind in listOf("author", "desc", "cell")) {
+            val screen = Screen(); val owner = runtimeOwner(screen, kind)
+            val aid = "region-generation-$kind"
+            bindRuntimeModel(owner, model(aid = aid, region = "jp"))
+            worker { bindRuntimeModel(owner, model(aid = aid, region = "ua"), method = "Rr") }
+            bindRuntimeModel(owner, model(aid = aid, region = "us"))
+            shadowOf(Looper.getMainLooper()).idle()
+            inline(screen.author, expectedRegion = "us")
+            visibleTimes(screen, firstText)
+            visibleRegion(screen, "🇺🇸 United States", "🇯🇵 Japan", "🇺🇦 Ukraine")
+            bindRuntimeModel(owner, model(aid = aid, region = "jp"), method = "Rr", duringProceed = {
+                bindRuntimeModel(owner, model(aid = aid, region = "ua"))
+            })
+            inline(screen.author, expectedRegion = "ua")
+            visibleTimes(screen, firstText)
+            visibleRegion(screen, "🇺🇦 Ukraine", "🇯🇵 Japan", "🇺🇸 United States")
+            worker { bindRuntimeModel(owner, model(aid = aid, region = "us")) }
+            bindRuntimeModel(owner, model(aid = aid, region = "bad"), method = "Rr")
+            shadowOf(Looper.getMainLooper()).idle()
+            inline(screen.author, expectedRegion = "bad")
+            visibleTimes(screen, firstText)
+            visibleRegion(screen, null, "🇯🇵 Japan", "🇺🇦 Ukraine", "🇺🇸 United States")
+            assertEquals(1, screen.caption.childCount)
+        }
     }
 
     @After fun tearDown() {
