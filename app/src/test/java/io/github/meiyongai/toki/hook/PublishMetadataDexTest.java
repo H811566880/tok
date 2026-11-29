@@ -61,33 +61,88 @@ public class PublishMetadataDexTest {
   return bindings;
  }
 
- // Link each semantic log label to the field actually used as the getText receiver.
+ // Link the first field after each label to its actual getText receiver, not mere proximity.
+ // Follow only a bounded forward path; a tracked receiver's null guard selects its non-null arm.
  private static Set<String> loggedTextFields(org.jf.dexlib2.iface.Method method,String label) {
   var code=new ArrayList<org.jf.dexlib2.iface.instruction.Instruction>();
   var fields=new HashSet<String>();
   Assert.assertNotNull(method.toString(),method.getImplementation());
   method.getImplementation().getInstructions().forEach(code::add);
+  int[] addresses=new int[code.size()];
+  var indices=new HashMap<Integer,Integer>();
+  for(int n=0,address=0;n<code.size();n++) {
+   addresses[n]=address; indices.put(address,n); address+=code.get(n).getCodeUnits();
+  }
   for(int at=0;at<code.size();at++) {
    var marker=code.get(at);
    if(!(marker instanceof ReferenceInstruction r)
     || !(r.getReference() instanceof org.jf.dexlib2.iface.reference.StringReference text)
     || !label.equals(text.getString()))continue;
-   for(int n=at+1;n<Math.min(code.size()-1,at+9);n++) {
-    var load=code.get(n);
-    if(load instanceof ReferenceInstruction next && next.getReference() instanceof org.jf.dexlib2.iface.reference.StringReference)break;
-    if(load.getOpcode().name().equals("IGET_OBJECT") && load instanceof ReferenceInstruction field
-     && load instanceof org.jf.dexlib2.iface.instruction.TwoRegisterInstruction reg) {
-     for(int read=n+1;read<Math.min(code.size(),n+5);read++) {
-      var call=code.get(read); String op=call.getOpcode().name();
+   // Include non-reference ops: the old dump hid moves, null arms, and branch targets.
+   System.out.println("AUTHOR_TEXT_TRACE "+method+" label="+label+" marker="+at);
+   for(int n=Math.max(0,at-2);n<Math.min(code.size(),at+33);n++) {
+    var i=code.get(n); String detail="";
+    if(i instanceof org.jf.dexlib2.iface.instruction.OneRegisterInstruction reg)detail+=" A=v"+reg.getRegisterA();
+    if(i instanceof org.jf.dexlib2.iface.instruction.TwoRegisterInstruction reg)detail+=" B=v"+reg.getRegisterB();
+    if(i instanceof org.jf.dexlib2.iface.instruction.ThreeRegisterInstruction reg)detail+=" C=v"+reg.getRegisterC();
+    if(i instanceof org.jf.dexlib2.iface.instruction.FiveRegisterInstruction reg)
+     detail+=" count="+reg.getRegisterCount()+" C..G="+List.of(reg.getRegisterC(),reg.getRegisterD(),reg.getRegisterE(),reg.getRegisterF(),reg.getRegisterG());
+    if(i instanceof org.jf.dexlib2.iface.instruction.RegisterRangeInstruction reg)detail+=" start=v"+reg.getStartRegister()+" count="+reg.getRegisterCount();
+    if(i instanceof org.jf.dexlib2.iface.instruction.OffsetInstruction jump)detail+=" targetAddress="+(addresses[n]+jump.getCodeOffset())+" targetIndex="+indices.get(addresses[n]+jump.getCodeOffset());
+    if(i instanceof WideLiteralInstruction literal)detail+=" literal="+literal.getWideLiteral();
+    if(i instanceof ReferenceInstruction ref)detail+=" ref="+ref.getReference();
+    System.out.println("AUTHOR_TEXT_INSN index="+n+" address="+addresses[n]+" "+i.getOpcode()+detail);
+   }
+   int end=Math.min(code.size(),at+25);
+   for(int n=at+1;n<end;n++) {
+    if(code.get(n) instanceof ReferenceInstruction ref
+     && ref.getReference() instanceof org.jf.dexlib2.iface.reference.StringReference) { end=n; break; }
+   }
+   for(int n=at+1;n<end;n++) {
+    var load=code.get(n); String loadOp=load.getOpcode().name();
+    if(loadOp.startsWith("IF_") || loadOp.startsWith("GOTO") || loadOp.endsWith("SWITCH")
+     || loadOp.startsWith("RETURN") || loadOp.equals("THROW"))break;
+    if(!loadOp.equals("IGET_OBJECT") || !(load instanceof ReferenceInstruction field)
+     || !(load instanceof org.jf.dexlib2.iface.instruction.TwoRegisterInstruction reg))continue;
+    var receivers=new HashSet<Integer>(); receivers.add(reg.getRegisterA());
+    for(int read=n+1,steps=0;read<end && steps<16;steps++) {
+     var call=code.get(read); String op=call.getOpcode().name();
+     if(op.startsWith("INVOKE")) {
       if(op.startsWith("INVOKE_VIRTUAL") && call instanceof ReferenceInstruction target
        && target.getReference().toString().endsWith(";->getText()Ljava/lang/CharSequence;")
-       && invokeRegister(call,0)==reg.getRegisterA())fields.add(field.getReference().toString());
-      else if(op.equals("NOP") || ((op.equals("IF_EQZ") || op.equals("IF_NEZ"))
-       && call instanceof org.jf.dexlib2.iface.instruction.OneRegisterInstruction guard
-       && guard.getRegisterA()==reg.getRegisterA()))continue;
+       && receivers.contains(invokeRegister(call,0)))fields.add(field.getReference().toString());
       break;
      }
+     if((op.equals("IF_EQZ") || op.equals("IF_NEZ"))
+      && call instanceof org.jf.dexlib2.iface.instruction.OneRegisterInstruction guard
+      && receivers.contains(guard.getRegisterA())
+      && call instanceof org.jf.dexlib2.iface.instruction.OffsetInstruction jump) {
+      if(op.equals("IF_EQZ")) { read++; continue; }
+      Integer target=indices.get(addresses[read]+jump.getCodeOffset());
+      if(target==null || target<=read || target>=end)break;
+      read=target; continue;
+     }
+     if(op.startsWith("GOTO") && call instanceof org.jf.dexlib2.iface.instruction.OffsetInstruction jump) {
+      Integer target=indices.get(addresses[read]+jump.getCodeOffset());
+      if(target==null || target<=read || target>=end)break;
+      read=target; continue;
+     }
+     if(op.startsWith("MOVE_OBJECT") && call instanceof org.jf.dexlib2.iface.instruction.TwoRegisterInstruction move) {
+      boolean copy=receivers.contains(move.getRegisterB());
+      receivers.remove(move.getRegisterA());
+      if(copy)receivers.add(move.getRegisterA());
+     } else if(op.equals("CHECK_CAST") && call instanceof org.jf.dexlib2.iface.instruction.OneRegisterInstruction cast
+      && receivers.contains(cast.getRegisterA())) {
+      // CHECK_CAST preserves the object identity.
+     } else if(call instanceof ReferenceInstruction)break;
+     else if(call.getOpcode().setsRegister() && call instanceof org.jf.dexlib2.iface.instruction.OneRegisterInstruction out) {
+      receivers.remove(out.getRegisterA());
+      if(call.getOpcode().setsWideRegister())receivers.remove(out.getRegisterA()+1);
+     } else if(!op.equals("NOP"))break;
+     if(receivers.isEmpty())break;
+     read++;
     }
+    break; // Do not bypass a failed receiver chain to find a different field.
    }
   }
   return fields;
