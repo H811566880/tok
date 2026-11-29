@@ -131,26 +131,26 @@ class InteractionCountRuntimeTest {
             assertTrue(type.name, hooks.containsKey(type.getDeclaredMethod("onViewCreated", View::class.java)))
         }
         for ((index, owner) in listOf(Like(), Comment(), Favorite(), Share()).withIndex()) {
-        val stats = Stats(154321L + index)
-        val params = Params(Aweme(stats))
-        invoke(owner, "U1", params) // Bind arrives before native text field is initialized.
-        val text = TextView(RuntimeEnvironment.getApplication()).apply { this.text = "15.4万" }
-        invoke(owner, "onViewCreated", text)
-        assertEquals(stats.value.toString(), text.text.toString())
-        stats.value++
-        text.text = "15.5万" // Late state observer must not win over the exact count.
-        assertEquals(stats.value.toString(), text.text.toString())
-        prefs.edit().putLong(ConfigStore.REVISION,index * 3L + 2).putBoolean("interaction_counts_enabled",false).commit()
-        shadowOf(Looper.getMainLooper()).idle()
-        assertEquals("15.5万", text.text.toString())
-        text.text = "15.6万"
-        prefs.edit().putLong(ConfigStore.REVISION,index * 3L + 3).putBoolean("interaction_counts_enabled",true).commit()
-        shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(stats.value.toString(), text.text.toString())
-        invoke(owner, "U1", Params(Aweme(Stats(13321L + index))))
-        assertEquals((13321L + index).toString(), text.text.toString())
-        InteractionCountLabels.clear()
-        assertEquals("15.4万", text.text.toString())
+            val stats = Stats(154321L + index)
+            val params = Params(Aweme(stats))
+            invoke(owner, "U1", params) // Bind arrives before native text field is initialized.
+            val text = TextView(RuntimeEnvironment.getApplication()).apply { this.text = "15.4万" }
+            invoke(owner, "onViewCreated", text)
+            assertEquals(stats.value.toString(), text.text.toString())
+            stats.value++
+            text.text = "15.5万" // Late state observer must not win over the exact count.
+            assertEquals(stats.value.toString(), text.text.toString())
+            prefs.edit().putLong(ConfigStore.REVISION,index * 3L + 2).putBoolean("interaction_counts_enabled",false).commit()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals("15.5万", text.text.toString())
+            text.text = "15.6万"
+            prefs.edit().putLong(ConfigStore.REVISION,index * 3L + 3).putBoolean("interaction_counts_enabled",true).commit()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(stats.value.toString(), text.text.toString())
+            invoke(owner, "U1", Params(Aweme(Stats(13321L + index))))
+            assertEquals((13321L + index).toString(), text.text.toString())
+            InteractionCountLabels.clear()
+            assertEquals("15.4万", text.text.toString())
         }
     }
     @Test fun countsStartupGateRemainsExplicitAndDoesNotPiggybackOnMetadata() {
