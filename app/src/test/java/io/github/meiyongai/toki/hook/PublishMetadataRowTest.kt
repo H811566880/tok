@@ -396,7 +396,14 @@ class PublishMetadataRowTest {
             assertEquals(View.VISIBLE, row.row.visibility)
             assertEquals(1700000000L to "JP", row.snapshot())
         }
-        // AUTHOR_ONLY_CLEANUP
+        assertNull(PublishMetadataRow.resolveContainer(author))
+        assertTrue(row.row.contentDescription.toString().contains(PublishMetadataRow.format(1700000000)!!))
+        assertTrue(row.row.contentDescription.toString().contains("🇯🇵"))
+        assertEquals(2, parent.childCount)
+        PublishMetadataHook.disposeRows()
+        assertEquals(1, parent.childCount)
+        assertSame(author, parent.getChildAt(0))
+        assertNull(host.parent)
     }
 
     @Test fun timestampsAndSchemaRejectInvalidInputs() {
