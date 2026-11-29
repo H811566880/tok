@@ -14,7 +14,16 @@ import java.util.Locale
 /** In-flow metadata anchored to the verified description subtree, independent of side controls. */
 internal class PublishMetadataRow internal constructor(private val container: LinearLayout, private val authorFallback: Boolean = false) : AutoCloseable {
     internal fun owns(candidate: LinearLayout) = !closed && container === candidate
-    internal val row = LinearLayout(container.context).apply { orientation = LinearLayout.VERTICAL }
+    internal val row = object : LinearLayout(container.context) {
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            // Resolve wrapping/content BEFORE child measurement. Doing this in an
+            // onLayout listener invalidates TextView.layout after layout already ran.
+            val width = if (View.MeasureSpec.getMode(widthMeasureSpec) == View.MeasureSpec.UNSPECIFIED) 0
+                else View.MeasureSpec.getSize(widthMeasureSpec)
+            fitLines(width)
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        }
+    }.apply { orientation = LinearLayout.VERTICAL }
     private val spacer: View = row
     private val time = TextView(container.context).apply { setSingleLine(true); maxLines = 1; ellipsize = null }
     private val regionText = TextView(container.context).apply { maxLines = Int.MAX_VALUE; isSingleLine = false; ellipsize = null }
@@ -70,7 +79,6 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         require(container.orientation == LinearLayout.VERTICAL && (if (authorFallback) container.getTag(0x7f0f7a11) === authorFallbackTag else container.id == 2131368691))
         row.tag = this // Only our generated child is tagged; no host tag/resource key collision.
         row.addView(time, LinearLayout.LayoutParams(-1, -2)); row.addView(regionText, LinearLayout.LayoutParams(-1, -2))
-        row.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitLines() }
         row.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         anchorSpacer()
         // Register only after insertion: an existing LEFT ancestor already owns the multiplier.
@@ -100,13 +108,13 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         fitLines()
         spacer.contentDescription = listOfNotNull(text, region).joinToString("  ·  "); position()
     }
-    private fun fitLines() {
+    private fun fitLines(rowWidth: Int = row.width) {
         val timeText = format(seconds) ?: return
         val region = creatorRegion?.let { formatRegion(it, config?.string("publish_metadata_locale", "system")) }
         val sizePx = (description as? TextView)?.textSize ?: time.textSize
         time.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
         regionText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
-        val available = (row.width - row.paddingLeft - row.paddingRight - time.compoundPaddingLeft - time.compoundPaddingRight).coerceAtLeast(0)
+        val available = (rowWidth - row.paddingLeft - row.paddingRight - time.compoundPaddingLeft - time.compoundPaddingRight).coerceAtLeast(0)
         val combined = !region.isNullOrBlank() && available > 0 && time.paint.measureText("$timeText  ·  $region") <= available
         val single = available > 0 && time.paint.measureText(timeText) <= available
         // Only our own labels wrap. The host nickname and its constraints are never changed.
