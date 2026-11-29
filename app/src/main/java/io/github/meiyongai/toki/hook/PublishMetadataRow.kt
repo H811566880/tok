@@ -76,7 +76,8 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         anchorSpacer(); container.addOnLayoutChangeListener(relayout); container.addOnAttachStateChangeListener(attach)
         if (container.isAttachedToWindow) { container.viewTreeObserver.addOnPreDrawListener(draw); container.viewTreeObserver.addOnScrollChangedListener(scroll) }
     }
-    fun bind(value: Long?, authorRegion: String? = null) { seconds = value; creatorRegion = authorRegion?.trim()?.takeIf { it.isNotEmpty() }; render() }
+    internal fun snapshot(): Pair<Long?, String?> = seconds to creatorRegion
+    fun bind(value: Long?, authorRegion: String? = null { seconds = value; creatorRegion = authorRegion?.trim()?.takeIf { it.isNotEmpty() }; render() }
     fun configure(value: ConfigSnapshot?) { config = value; render() }
     private fun render() {
         if (closed) return
