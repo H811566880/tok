@@ -22,13 +22,13 @@ object PublishMetadataHook {
     // Aweme.getAid(), never author text, timestamps, or diagnostic IDs. All access is on main.
     private val videoContainers = mutableMapOf<String, java.lang.ref.WeakReference<LinearLayout>>()
 
-    private class InlineEntry(val controller: java.lang.ref.WeakReference<AuthorTimestamp>,
-                              val detach: View.OnAttachStateChangeListener, val aid: String)
+    // The label owns its attachment listener/controller, including during temporary detach.
+    // Registry values must never retain that listener (and, through it, their weak view key).
+    private class InlineEntry(val controller: java.lang.ref.WeakReference<AuthorTimestamp>, val aid: String)
     private val inlineAuthors = WeakHashMap<android.widget.TextView, InlineEntry>()
     private val videoAuthors = mutableMapOf<String, java.lang.ref.WeakReference<android.widget.TextView>>()
     private fun removeInline(label: android.widget.TextView) {
         val entry = inlineAuthors.remove(label) ?: return
-        label.removeOnAttachStateChangeListener(entry.detach)
         entry.controller.get()?.close()
         if (videoAuthors[entry.aid]?.get() === label) videoAuthors.remove(entry.aid)
     }
@@ -42,13 +42,8 @@ object PublishMetadataHook {
         if (entry != null && entry.aid != aid) removeInline(label)
         var controller = inlineAuthors[label]?.controller?.get()
         if (controller == null) {
-            controller = AuthorTimestamp(label)
-            val detach = object : View.OnAttachStateChangeListener {
-                override fun onViewAttachedToWindow(v: View) = Unit
-                override fun onViewDetachedFromWindow(v: View) { (v as? android.widget.TextView)?.let(::removeInline) }
-            }
-            inlineAuthors[label] = InlineEntry(java.lang.ref.WeakReference(controller), detach, aid)
-            label.addOnAttachStateChangeListener(detach)
+            controller = AuthorTimestamp(label, observeAttachment = true)
+            inlineAuthors[label] = InlineEntry(java.lang.ref.WeakReference(controller), aid)
         }
         videoAuthors[aid] = java.lang.ref.WeakReference(label)
         controller.bind(seconds); controller.configure(config)
@@ -106,6 +101,8 @@ object PublishMetadataHook {
         val aid = videoAid?.takeIf { it.isNotBlank() } ?: containerRows[container]?.videoAid.takeUnless { update }
         var previous: Pair<Long?, String?>? = null
         if (aid != null) {
+            // Placement is exclusive even when a direct/late description callback bypasses renderPlacement.
+            if (!authorFallback) releaseInline(aid)
             // A description arriving after author bind retires that fallback, even though
             // the callbacks have different owners and use different parent containers.
             videoContainer(aid)?.takeIf { it !== container }?.let { old ->
@@ -168,6 +165,8 @@ object PublishMetadataHook {
             check(android.widget.TextView::class.java.isAssignableFrom(type)); isAccessible = true
         }
         val authorBind = authorAssem.getDeclaredMethod("Rr", loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams"))
+        val authorUpdate = authorAssem.getDeclaredMethod("U1", Any::class.java)
+        val authorCreate = authorAssem.getDeclaredMethod("onViewCreated", View::class.java)
         val authorRoot = authorAssem.getDeclaredMethod("bo").apply { check(View::class.java.isAssignableFrom(returnType)); isAccessible = true }
         val params = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams")
         val aweme = loader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")
@@ -185,9 +184,9 @@ object PublishMetadataHook {
         val author = aweme.getMethod("getAuthor").apply { check(returnType != Void.TYPE) }
         val region = author.returnType.getMethod("getRegion").apply { check(returnType == String::class.java) }
         val ownerRoot = runCatching { desc.getDeclaredMethod("bo") }.getOrNull()?.takeIf { View::class.java.isAssignableFrom(it.returnType) }
-        listOfNotNull(create, bind, rebind, destroy, hostDestroy, ownerRoot, cellBind, cellUnselect, authorBind).forEach { it.isAccessible = true }
+        listOfNotNull(create, bind, rebind, destroy, hostDestroy, ownerRoot, cellBind, cellUnselect, authorBind, authorUpdate, authorCreate).forEach { it.isAccessible = true }
         val main = Handler(Looper.getMainLooper())
-        HookRuntime.event("PublishMetadataHook", "build=metadata-author-inline-v6 mainThread=true retryBoundMs=8000")
+        HookRuntime.event("PublishMetadataHook", "build=metadata-author-inline-v7 mainThread=true retryBoundMs=8000")
         val diagnosticSeen = WeakHashMap<Any, MutableSet<String>>()
         val videoIds = WeakHashMap<Any, String?>()
         val captions = WeakHashMap<Any, Boolean>()
@@ -249,7 +248,7 @@ object PublishMetadataHook {
             val valid = PublishMetadataRow.resolveContainer(view ?: views[owner]?.get()) ?: PublishMetadataRow.resolveContainer(boView)
             if (valid == null) {
                 val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
-                if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-author-inline-v6 retryBoundMs=8000")
+                if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-author-inline-v7 retryBoundMs=8000")
                 return false
             }
             // An unbound description owner has no verified video identity yet.
@@ -271,7 +270,7 @@ object PublishMetadataHook {
                     try {
                         if (ensureRow(target, null, source)) { retries.remove(target); return }
                         if (android.os.SystemClock.uptimeMillis() - started < 8000L) main.postDelayed(this, 200L)
-                        else { retries.remove(target); HookRuntime.event(feature, "row root unavailable after bounded retry build=metadata-author-inline-v6") }
+                        else { retries.remove(target); HookRuntime.event(feature, "row root unavailable after bounded retry build=metadata-author-inline-v7") }
                     } catch (error: Throwable) { retries.remove(target); report("retry", error) }
                 }
             }
@@ -304,7 +303,14 @@ object PublishMetadataHook {
             }
             result
         }
-        module.trackHook(feature, authorBind).intercept { chain ->
+        module.trackHook(feature, authorCreate).intercept { chain ->
+            val owner = chain.thisObject!!
+            val view = chain.args[0] as? View
+            val result = chain.proceed()
+            post("author-onViewCreated") { renderWithRetry(owner, view, "author-onViewCreated") }
+            result
+        }
+        for (method in listOf(authorBind, authorUpdate)) module.trackHook(feature, method).intercept { chain ->
             val owner = chain.thisObject!!; val ticket = issue(owner); val result = chain.proceed()
             val item = chain.args[0]; val value = if (item != null && params.isInstance(item)) model.invoke(item) else null
             val aid = value?.let { videoId.invoke(it) as String? }
