@@ -234,7 +234,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         /** b65 root cannot host a free child: require its runtime-verified DIRECT vertical parent. */
         internal fun canHostDescription(container: LinearLayout): Boolean {
             for (view in generateSequence<View>(container) { it.parent as? View }) {
-                if (view.visibility != View.VISIBLE) return false
+                if (view.visibility != View.VISIBLE || (view.isLaidOut && view.width <= 0)) return false
                 val lp = view.layoutParams
                 val weighted = (lp as? LinearLayout.LayoutParams)?.weight?.let { it > 0f } == true
                 if (lp != null && (lp.width == 0 || lp.height == 0) && !weighted) return false

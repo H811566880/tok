@@ -383,7 +383,7 @@ object PublishMetadataHook {
             val creatorRegion = if (creator != null) region.invoke(creator) as String? else null
             post("author-bind") {
                 if (!isCurrent(owner, ticket)) return@post
-                if (value == null) { clearBinding(owner); return@post }
+                if (value == null || aid.isNullOrBlank()) { clearBinding(owner); return@post }
                 videoIds[owner]=aid; captions[owner]=hasCaption; times[owner]=seconds; regions[owner]=creatorRegion
                 renderWithRetry(owner, null, "author-bind")
             }
@@ -400,7 +400,7 @@ object PublishMetadataHook {
             val creatorRegion = if (creator != null) region.invoke(creator) as String? else null
             post("cell-bind") {
                 if (!isCurrent(owner, ticket)) return@post
-                if (value == null) { clearBinding(owner); return@post }
+                if (value == null || aid.isNullOrBlank()) { clearBinding(owner); return@post }
                 videoIds[owner] = aid; times[owner] = seconds; regions[owner] = creatorRegion
                 captions[owner] = if (value != null) !(caption.invoke(value) as String?).isNullOrBlank() else true
                 val root = (runCatching { owner.javaClass.getMethod("getRootView").invoke(owner) as? View }.getOrNull()
@@ -443,7 +443,7 @@ object PublishMetadataHook {
             if (now - previous >= 5000L && lastTimeDiagnostic.compareAndSet(previous, now)) HookRuntime.event("PublishMetadataTimeDiag", "source=${method.name} createTime=$timeStatus timezone=${java.util.TimeZone.getDefault().id} localeCategory=$localeCategory localeTag=$localeTag rainbow=$rainbow regionPresent=${!creatorRegion.isNullOrBlank()} regionIso2Valid=${creatorRegion?.trim()?.matches(Regex("(?i)^[a-z]{2}$")) == true}")
             post("bind-render") {
                 if (!isCurrent(owner, ticket)) return@post
-                if (value == null) { clearBinding(owner); return@post }
+                if (value == null || aid.isNullOrBlank()) { clearBinding(owner); return@post }
                 videoIds[owner] = aid; times[owner] = seconds; regions[owner] = creatorRegion
                 captions[owner] = if (value != null) !(caption.invoke(value) as String?).isNullOrBlank() else true
                 renderWithRetry(owner, null, method.name)
