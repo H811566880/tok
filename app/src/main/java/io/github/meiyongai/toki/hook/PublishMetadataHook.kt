@@ -161,7 +161,7 @@ object PublishMetadataHook {
             entry?.let { container.removeOnAttachStateChangeListener(it.detach) }
             val detach = object : View.OnAttachStateChangeListener {
                 override fun onViewAttachedToWindow(v: View) = Unit
-                override fun onViewDetachedFromWindow(v: View) { disposeContainer(v) }
+                override fun onViewDetachedFromWindow(v: View) { disposeContainer(v, deferRemoval = true) }
             }
             containerRows[container] = RowEntry(java.lang.ref.WeakReference(row), detach, aid, authorFallback)
             container.addOnAttachStateChangeListener(detach)
@@ -179,12 +179,13 @@ object PublishMetadataHook {
         // An owner disappearing must not destroy the row shared by its partner.
         ownerContainers.remove(owner); ownerAuthors.remove(owner); ownerNativeTimes.remove(owner)
     }
-    private fun disposeContainer(container: View) {
+    private fun disposeContainer(container: View) = disposeContainer(container, false)
+    private fun disposeContainer(container: View, deferRemoval: Boolean) {
         val entry = containerRows.remove(container) ?: return
         val aid = entry.videoAid
         if (aid != null && videoContainers[aid]?.get() === container) videoContainers.remove(aid)
         container.removeOnAttachStateChangeListener(entry.detach)
-        entry.row.get()?.close()
+        entry.row.get()?.let { if (deferRemoval) it.closeAfterDetach() else it.close() }
         refreshNative(aid)
         ownerContainers.entries.removeAll { it.value.get() == null || it.value.get() === container }
     }

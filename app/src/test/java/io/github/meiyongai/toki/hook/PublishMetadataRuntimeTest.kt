@@ -1631,6 +1631,52 @@ class PublishMetadataRuntimeTest {
         }
     }
 
+    @Test fun runtimeFallbackDetachCleanupCannotRemoveReboundHostBeforeQueueDrains() {
+        val screen = Screen("native rapid detach", View.VISIBLE); val slots = RuntimeSlots(screen)
+        slots.descWrapper.visibility = View.GONE
+        val owner = slots.owner("desc")
+        bindRuntimeModel(owner, model(aid = "rapid-detach")); visibleTimes(screen, firstText)
+        val host = slots.fallback(); val retired = metadataRows(screen).single()
+        stage.removeView(screen.root)
+        nativeTimeUnchanged(screen, false)
+        assertNull(retired.tag); assertFalse(PublishMetadataHook.hasVisibleTime("rapid-detach"))
+        assertTrue(metadataRows(screen).isEmpty())
+        // Do not drain the old cleanup before a new row adopts the same host.
+        stage.addView(screen.root)
+        bindRuntimeModel(owner, model(aid = "rapid-detach", time = second, region = "ua"))
+        val replacement = metadataRows(screen).single()
+        assertNotSame(retired, replacement); assertSame(host, replacement.parent)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertNull(retired.parent); assertSame(host, replacement.parent); assertSame(slots.slot, host.parent)
+        visibleTimes(screen, secondText); assertSame(replacement, metadataRows(screen).single())
+        assertEquals(0, occurrences(screen.root, firstText)); assertEquals(1, host.childCount)
+        // Repeat with an outstanding cleanup, then retire the binding entirely.
+        stage.removeView(screen.root); nativeTimeUnchanged(screen, false)
+        invoke(owner, "onDestroyView")
+        stage.addView(screen.root); shadowOf(Looper.getMainLooper()).idle()
+        configure(false); configure(true); frame()
+        assertTrue(metadataRows(screen).isEmpty()); assertNull(host.parent)
+        nativeTimeUnchanged(screen, false)
+    }
+
+    @Test fun runtimeDetachedFallbackClearAndDisposeCannotResurrectBeforeCleanup() {
+        for (dispose in listOf(false, true)) {
+            val screen = Screen("native retired detach", View.VISIBLE); val slots = RuntimeSlots(screen)
+            slots.descWrapper.visibility = View.GONE
+            val owner = slots.owner("author")
+            bindRuntimeModel(owner, model(aid = "retired-detach-$dispose")); visibleTimes(screen, firstText)
+            val host = slots.fallback(); val retired = metadataRows(screen).single()
+            stage.removeView(screen.root); nativeTimeUnchanged(screen, false)
+            if (dispose) PublishMetadataHook.disposeRows() else bindRuntimeModel(owner, null)
+            stage.addView(screen.root); configure(false); configure(true); frame()
+            assertTrue(metadataRows(screen).isEmpty()); nativeTimeUnchanged(screen, false)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertNull(retired.parent); assertNull(retired.tag); assertNull(host.parent)
+            stage.removeView(screen.root); stage.addView(screen.root); frame()
+            assertTrue(metadataRows(screen).isEmpty()); nativeTimeUnchanged(screen, false)
+        }
+    }
+
     @After fun tearDown() {
         resetRuntime()
         field(HostSymbols::class.java, "resolved").set(null, originalSymbols)
