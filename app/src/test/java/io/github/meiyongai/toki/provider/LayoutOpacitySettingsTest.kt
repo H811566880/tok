@@ -25,7 +25,8 @@ class LayoutOpacitySettingsTest {
         val before = input.toMap()
         val normalized = ConfigSchema.validate(input)
         assertEquals(before, input)
-        assertEquals(true, normalized["layout_opacity_left_enabled"])
+        assertEquals(true, normalized["publish_metadata_opacity_required"])
+        assertFalse(normalized.containsKey("layout_opacity_left_enabled"))
         val snapshot = ConfigSnapshot(input)
         assertEquals(38, LayoutOpacityRegion.LEFT.percent(snapshot))
         assertEquals(100, LayoutOpacityRegion.RIGHT.percent(snapshot))
@@ -39,13 +40,19 @@ class LayoutOpacitySettingsTest {
     @Test fun explicitLeftOffAndHundredBeatLegacyAndNeverFollowGlobal() {
         val off = ConfigSchema.validate(mapOf("publish_metadata_opacity" to "38", "layout_opacity_left_enabled" to false))
         assertEquals(false, off["layout_opacity_left_enabled"])
-        assertEquals(100, LayoutOpacityRegion.LEFT.percent(ConfigSnapshot(off)))
+        assertEquals(38, LayoutOpacityRegion.LEFT.percent(ConfigSnapshot(off)))
+        assertEquals(true, off["publish_metadata_opacity_required"])
+        assertTrue(ConfigSnapshot(off).hasEnabledFeatures())
         val hundred = ConfigSchema.validate(mapOf("publish_metadata_opacity" to "100"))
-        assertEquals(false, hundred["layout_opacity_left_enabled"])
+        assertEquals(false, hundred["publish_metadata_opacity_required"])
+        assertFalse(hundred.containsKey("layout_opacity_left_enabled"))
         assertFalse(ConfigSnapshot(hundred).hasEnabledFeatures())
         val global = ConfigSnapshot(mapOf("layout_opacity_side" to "17", "layout_opacity_side_enabled" to true))
         assertEquals(100, LayoutOpacityRegion.LEFT.percent(global))
         assertEquals(100, LayoutOpacityRegion.RIGHT.percent(global))
+        assertEquals(0.17f, LayoutOpacityRegion.RIGHT.factor(global), 0.001f)
+        assertEquals(1f, LayoutOpacityRegion.TOP.factor(global), 0f)
+        assertEquals(1f, LayoutOpacityRegion.BOTTOM.factor(global), 0f)
         assertEquals(0.17f, LayoutOpacityRegion.LEFT.factor(global), 0.001f)
         assertFalse(global.configuration().containsKey("layout_opacity_right"))
         assertFalse(global.configuration().containsKey("publish_metadata_opacity"))
@@ -86,6 +93,14 @@ class LayoutOpacitySettingsTest {
         assertEquals(independent, ConfigArchive.decode(ConfigArchive.encode(independent).toString(Charsets.UTF_8)))
         val explicitHundred = independent + mapOf("publish_metadata_opacity" to "100", "layout_opacity_left_enabled" to false)
         assertEquals(explicitHundred, ConfigArchive.decode(ConfigArchive.encode(explicitHundred).toString(Charsets.UTF_8)))
+        val snapshot = ConfigSnapshot(independent)
+        assertEquals(100, LayoutOpacityRegion.RIGHT.percent(snapshot))
+        assertEquals(0.47f, LayoutOpacityRegion.RIGHT.factor(snapshot), 0.001f)
+        assertEquals(0.38f * 0.47f, LayoutOpacityRegion.LEFT.factor(snapshot), 0.001f)
+        val retiredOnly = ConfigSnapshot(mapOf("layout_opacity_right" to "0", "layout_opacity_right_enabled" to true))
+        assertFalse(retiredOnly.hasEnabledFeatures())
+        assertFalse("LayoutCleanupHook" in HostFeaturePlan(retiredOnly).features)
+        assertEquals(1f, LayoutOpacityRegion.RIGHT.factor(retiredOnly), 0f)
     }
 
     @Test fun realStoreChangesEachRegionWithoutTouchingTheOtherThreeOrGlobal() {
@@ -102,7 +117,13 @@ class LayoutOpacitySettingsTest {
                 store.update(mapOf(changed.opacityKey to value.toString(), changed.opacityEnabledKey to (value != 100)))
                 val snapshot = store.snapshot()
                 values.forEach { (region, old) ->
-                    assertEquals(if (region == changed) value else old, region.percent(snapshot))
+                    val requested = if (region == changed) value else old
+                    assertEquals(requested.toString(), snapshot.string(region.opacityKey))
+                    assertEquals(if (region == changed) value != 100 else true, snapshot.boolean(region.opacityEnabledKey))
+                    val effective = if (region == LayoutOpacityRegion.RIGHT) 100 else requested
+                    assertEquals(effective, region.percent(snapshot))
+                    val global = if (region == LayoutOpacityRegion.LEFT || region == LayoutOpacityRegion.RIGHT) 0.5f else 1f
+                    assertEquals(effective / 100f * global, region.factor(snapshot), 0.001f)
                 }
                 assertEquals(50, LayoutOpacityRegion.globalPercent(snapshot))
                 store.update(initial, replace = true)
@@ -135,10 +156,16 @@ class LayoutOpacitySettingsTest {
         val plan = HostFeaturePlan(config)
         plan.reject("LayoutCleanupHook")
         assertTrue(plan.apply(config).boolean("publish_metadata_enabled"))
-        assertEquals(100, LayoutOpacityRegion.LEFT.percent(plan.apply(config)))
+        val rejected = plan.apply(config)
+        assertFalse(rejected.boolean("publish_metadata_opacity_required"))
+        assertFalse(HostFeaturePlan.enabled("LayoutCleanupHook", rejected))
+        assertEquals(65, LayoutOpacityRegion.LEFT.percent(rejected)) // preference is retained, installation is denied
+        assertEquals("65", rejected.string("publish_metadata_opacity"))
         val metadataRejected = HostFeaturePlan(config)
         metadataRejected.reject("PublishMetadataHook")
         assertFalse(metadataRejected.apply(config).boolean("publish_metadata_enabled"))
         assertEquals(65, LayoutOpacityRegion.LEFT.percent(metadataRejected.apply(config)))
+        assertTrue(metadataRejected.apply(config).boolean("publish_metadata_opacity_required"))
+        assertTrue(HostFeaturePlan.enabled("LayoutCleanupHook", metadataRejected.apply(config)))
     }
 }
