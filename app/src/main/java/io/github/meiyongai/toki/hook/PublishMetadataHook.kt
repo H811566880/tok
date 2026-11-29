@@ -214,15 +214,12 @@ object PublishMetadataHook {
         }
         fun ensureAuthorRow(owner: Any, view: View?, source: String): Boolean {
             val aid = videoIds[owner]?.takeIf { it.isNotBlank() } ?: return false
-            // Author callbacks run for captioned items too. Never create a competing row.
-            if (!shouldUseAuthorFallback(aid, captions[owner] == true)) {
-                releaseAuthorFallback(owner)
-                return true
-            }
-            val root = view ?: runCatching { authorRoot.invoke(owner) as? View }.getOrNull()
-            val host = authorContainer(root, owner) ?: return false
-            ensureAuthorForOwner(owner, host, config, times[owner], regions[owner], aid)
-            HookRuntime.event(feature, "author fallback active source=$source textId=2131400082 captionBlank=true")
+            if (captions[owner] != false) return true
+            ownerContainers[owner]?.get()?.let(::disposeContainer)
+            videoContainer(aid)?.let(::disposeContainer)
+            val root = view ?: views[owner]?.get() ?: runCatching { authorRoot.invoke(owner) as? View }.getOrNull()
+            val label = authorLabel(root, owner) ?: return false
+            ensureInlineAuthor(label, aid, config, times[owner])
             return true
         }
         fun ensureRow(owner: Any, view: View?, source: String): Boolean {
