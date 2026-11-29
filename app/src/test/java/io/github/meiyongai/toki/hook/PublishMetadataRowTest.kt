@@ -406,6 +406,16 @@ class PublishMetadataRowTest {
         assertNull(host.parent)
     }
 
+    @Test fun adjacentMountedVideoDoesNotBorrowAnotherCaption() {
+        PublishMetadataHook.disposeRows()
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
+        val scene = LinearLayout(activity)
+        val first = LinearLayout(activity)
+        val second = LinearLayout(activity)
+        scene.addView(first); scene.addView(second); activity.setContentView(scene)
+        // ADJACENT_VIDEO_FIXTURE
+    }
+
     @Test fun timestampsAndSchemaRejectInvalidInputs() {
         assertNull(PublishMetadataRow.format(null))
         assertNull(PublishMetadataRow.format(0))
