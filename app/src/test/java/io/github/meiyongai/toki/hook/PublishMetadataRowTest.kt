@@ -607,6 +607,19 @@ class PublishMetadataRowTest {
         }
     }
 
+    @Test fun runtimeSlotIdentitySurvivesMissingDescriptionButRejectsWrongAuthorStrip() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
+        val shape = RuntimeShape(activity)
+        shape.slot.removeView(shape.descWrapper)
+        assertSame(shape.slot, PublishMetadataRow.runtimeSlot(shape.author))
+        val host = PublishMetadataRow.resolveAuthorHost(shape.author)!!
+        assertSame(shape.slot, host.parent)
+        shape.strip.orientation = LinearLayout.VERTICAL
+        assertNull(PublishMetadataRow.runtimeSlot(shape.author))
+        assertNull(PublishMetadataRow.resolveAuthorHost(shape.author))
+        activity.finish()
+    }
+
     @Test fun timestampsAndSchemaRejectInvalidInputs() {
         assertNull(PublishMetadataRow.format(null))
         assertNull(PublishMetadataRow.format(0))

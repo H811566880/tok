@@ -1489,6 +1489,29 @@ class PublishMetadataRuntimeTest {
         secondSlots.descWrapper.visibility = View.GONE; visibleTimes(two, secondText); secondSlots.fallback()
     }
 
+    @Test fun runtimeSlotWinnerClearSelectsLatestLivePartnerAndDestroyRetiresIt() {
+        val screen = Screen("native partner runtime", View.VISIBLE); val slots = RuntimeSlots(screen)
+        val author = slots.owner("author"); val desc = slots.owner("desc"); val cell = slots.owner("cell")
+        bindRuntimeModel(author, model(aid = "partners", region = "jp"))
+        bindRuntimeModel(desc, model(aid = "partners", time = second, region = "ua"))
+        bindRuntimeModel(cell, model(aid = "partners", region = "us"))
+        slots.descWrapper.visibility = View.GONE; visibleTimes(screen, firstText); slots.fallback()
+        bindRuntimeModel(cell, null)
+        visibleTimes(screen, secondText); slots.fallback()
+        assertEquals(1, occurrences(screen.root, "🇺🇦 Ukraine"))
+        invoke(author, "onViewCreated", slots.authorWrapper)
+        visibleTimes(screen, secondText)
+        stage.removeView(screen.root); invoke(desc, "onDestroyView")
+        stage.addView(screen.root); visibleTimes(screen, firstText); slots.fallback()
+        assertEquals(1, occurrences(screen.root, "🇯🇵 Japan"))
+        assertEquals(0, occurrences(screen.root, "🇺🇦 Ukraine"))
+        bindRuntimeModel(author, null); frame()
+        assertTrue(metadataRows(screen).isEmpty()); nativeTimeUnchanged(screen, false)
+        slots.descWrapper.visibility = View.VISIBLE
+        stage.removeView(screen.root); stage.addView(screen.root); configure(false); configure(true); frame()
+        assertTrue(metadataRows(screen).isEmpty()); nativeTimeUnchanged(screen, false)
+    }
+
     @After fun tearDown() {
         resetRuntime()
         field(HostSymbols::class.java, "resolved").set(null, originalSymbols)

@@ -188,7 +188,9 @@ object PublishMetadataHook {
         refreshNative(aid)
         ownerContainers.entries.removeAll { it.value.get() == null || it.value.get() === container }
     }
+    private var runtimeCleanup: (() -> Unit)? = null
     internal fun disposeRows() {
+        runtimeCleanup?.invoke()
         containerRows.keys.toList().forEach(::disposeContainer)
         ownerContainers.clear(); videoContainers.clear()
         inlineAuthors.keys.toList().forEach(::removeInline); videoAuthors.clear(); ownerAuthors.clear()
@@ -256,10 +258,12 @@ object PublishMetadataHook {
         val views = WeakHashMap<Any, java.lang.ref.WeakReference<View>>()
         val retries = WeakHashMap<Any, Runnable>()
         fun cancelRetry(owner: Any) { retries.remove(owner)?.let(main::removeCallbacks) }
+        val bindingGenerations = WeakHashMap<Any, Long>()
+        var generation = 0L
         val issued = WeakHashMap<Any, Long>() // synchronized generation tickets, no view state
         val issueLock = Any()
         fun issue(owner: Any): Long = synchronized(issueLock) {
-            val next = (issued[owner] ?: 0L) + 1
+            val next = ++generation
             issued[owner] = next
             next
         }
@@ -355,25 +359,126 @@ object PublishMetadataHook {
             val aid = videoIds[owner]?.takeIf { it.isNotBlank() } ?: return true
             if (captions[owner] != false) return true
             val root = ownerView(owner, view)
-            // b65's root is a WRAP/WRAP ConstraintLayout with a HORIZONTAL title/time
-            // block. Only its independently verified direct VERTICAL parent is eligible.
+            // Prefer the measured runtime slot; keep the verified direct-parent compatibility path.
             val host = PublishMetadataRow.resolveAuthorHost(root)
             if (host == null) {
                 val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
-                if (seen.add("author-host:$source")) HookRuntime.event(feature, "author metadata pending: no safe exact-root/direct-vertical-parent source=$source rootPresent=${root != null} build=metadata-row-native-v12 nativePreserved=true")
+                if (seen.add("author-host:$source")) HookRuntime.event(feature, "author metadata pending: no safe exact-root/runtime-slot-or-direct-parent source=$source rootPresent=${root != null} build=metadata-row-native-v12 nativePreserved=true")
                 diagnoseMount(owner, root, source, "no-safe-author-host")
                 return false
             }
-            diagnoseMount(owner, root, source, "author-direct-vertical")
+            diagnoseMount(owner, root, source, "author-verified-host")
             releaseInline(aid)
             ensureAuthorForOwner(owner, host, config, times[owner], regions[owner], aid)
             return true
         }
+        class SlotBinding(val aid: String, val generation: Long, val seconds: Long?, val region: String?, val caption: Boolean)
+        class SlotState(slot: LinearLayout) {
+            val view = java.lang.ref.WeakReference(slot)
+            val owners = WeakHashMap<Any, SlotBinding>()
+            var closed = false
+            var busy = false
+            var rendered = -1L
+            var placement = java.lang.ref.WeakReference<LinearLayout>(null)
+            var observer = java.lang.ref.WeakReference<android.view.ViewTreeObserver>(null)
+            lateinit var draw: android.view.ViewTreeObserver.OnPreDrawListener
+            lateinit var layout: View.OnLayoutChangeListener
+            lateinit var attach: View.OnAttachStateChangeListener
+        }
+        val slots = WeakHashMap<LinearLayout, SlotState>()
+        val ownerSlots = WeakHashMap<Any, java.lang.ref.WeakReference<SlotState>>()
+        fun renderSlot(state: SlotState) {
+            if (state.closed || state.busy || !scope.active) return
+            val slot = state.view.get() ?: return
+            state.busy = true
+            try {
+                val winner = state.owners.entries.maxByOrNull { it.value.generation }
+                if (winner == null || PublishMetadataRow.runtimeSlot(slot) !== slot) {
+                    state.placement.get()?.let(::disposeContainer); state.placement.clear(); state.rendered = -1L
+                    return
+                }
+                val data = winner.value
+                val caption = PublishMetadataRow.resolveContainer(slot)?.takeIf(PublishMetadataRow::canHostDescription)
+                val target = caption ?: if (!data.caption) PublishMetadataRow.resolveAuthorHost(slot) else null
+                if (target == null) {
+                    state.placement.get()?.let(::disposeContainer); state.placement.clear(); state.rendered = -1L
+                    refreshNative(data.aid); return
+                }
+                if (state.placement.get() !== target || state.rendered != data.generation || videoContainer(data.aid) !== target) {
+                    state.placement.get()?.takeIf { it !== target }?.let(::disposeContainer)
+                    if (PublishMetadataRow.isAuthorFallback(target))
+                        ensureAuthorForOwner(winner.key, target, config, data.seconds, data.region, data.aid)
+                    else ensureForOwner(winner.key, target, config, data.seconds, data.region, videoAid = data.aid)
+                    state.placement = java.lang.ref.WeakReference(target); state.rendered = data.generation
+                }
+                PublishMetadataRow.resolveNativeTime(slot)?.let { bindNative(winner.key, it, data.aid) }
+                refreshNative(data.aid)
+            } finally { state.busy = false }
+        }
+        fun closeSlot(state: SlotState) {
+            if (state.closed) return
+            state.closed = true
+            state.observer.get()?.takeIf { it.isAlive }?.removeOnPreDrawListener(state.draw)
+            state.observer.clear()
+            state.view.get()?.let { it.removeOnLayoutChangeListener(state.layout); it.removeOnAttachStateChangeListener(state.attach) }
+            state.placement.get()?.let(::disposeContainer); state.placement.clear(); state.owners.clear()
+        }
+        fun forgetSlotOwner(owner: Any) {
+            val state = ownerSlots.remove(owner)?.get() ?: return
+            state.owners.remove(owner)
+            if (state.owners.isEmpty()) { closeSlot(state); state.view.get()?.let { slots.remove(it) } }
+            else renderSlot(state)
+        }
+        runtimeCleanup = {
+            slots.values.toList().forEach(::closeSlot); slots.clear(); ownerSlots.clear()
+            bindingGenerations.clear()
+            retries.values.toList().forEach(main::removeCallbacks); retries.clear()
+            synchronized(issueLock) { issued.clear() }
+        }
+        fun observeSlot(owner: Any, root: View?): Boolean {
+            val slot = PublishMetadataRow.runtimeSlot(root) ?: ownerSlots[owner]?.get()?.view?.get() ?: return false
+            val ticket = bindingGenerations[owner] ?: return true
+            val aid = videoIds[owner] ?: return true
+            var state = slots[slot]
+            if (state == null || state.closed) {
+                state = SlotState(slot)
+                val owned = state
+                owned.draw = android.view.ViewTreeObserver.OnPreDrawListener { renderSlot(owned); true }
+                owned.layout = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> renderSlot(owned) }
+                fun attachObserver() {
+                    owned.observer.get()?.takeIf { it.isAlive }?.removeOnPreDrawListener(owned.draw)
+                    owned.observer = java.lang.ref.WeakReference(owned.view.get()?.viewTreeObserver)
+                    owned.observer.get()?.addOnPreDrawListener(owned.draw)
+                }
+                owned.attach = object : View.OnAttachStateChangeListener {
+                    override fun onViewAttachedToWindow(v: View) { attachObserver(); renderSlot(owned) }
+                    override fun onViewDetachedFromWindow(v: View) {
+                        owned.observer.get()?.takeIf { it.isAlive }?.removeOnPreDrawListener(owned.draw); owned.observer.clear()
+                    }
+                }
+                slots[slot] = owned
+                slot.addOnLayoutChangeListener(owned.layout); slot.addOnAttachStateChangeListener(owned.attach)
+                if (slot.isAttachedToWindow) attachObserver()
+            }
+            val latest = state.owners.values.maxByOrNull { it.generation }
+            if (latest != null && latest.aid != aid && latest.generation > ticket) return true
+            if (latest != null && latest.aid != aid) {
+                state.owners.keys.toList().filter { it !== owner }.forEach { bindingGenerations.remove(it); ownerSlots.remove(it) }
+                state.owners.clear()
+            }
+            ownerSlots[owner]?.get()?.takeIf { it !== state }?.let { forgetSlotOwner(owner) }
+            ownerSlots[owner] = java.lang.ref.WeakReference(state)
+            state.owners[owner] = SlotBinding(aid, ticket, times[owner], regions[owner], captions[owner] == true)
+            renderSlot(state)
+            return true
+        }
         fun ensureRow(owner: Any, view: View?, source: String): Boolean {
             if (view != null) views[owner] = java.lang.ref.WeakReference(view)
+            if (bindingGenerations[owner] == null) return true
             // Explicit null binding and unbound onViewCreated must not repopulate a row.
             val aid = videoIds[owner]?.takeIf { it.isNotBlank() } ?: return true
             val root = ownerView(owner, view)
+            if (observeSlot(owner, root)) return true
             nativeTime(root, owner)?.let { bindNative(owner, it, aid) }
             val valid = PublishMetadataRow.resolveContainer(root)
             if (valid != null && (captions[owner] != false || PublishMetadataRow.canHostDescription(valid))) {
@@ -409,6 +514,8 @@ object PublishMetadataHook {
         }
         fun clearBinding(owner: Any) {
             cancelRetry(owner)
+            bindingGenerations.remove(owner)
+            forgetSlotOwner(owner)
             val aid = videoIds.remove(owner)
             val container = ownerContainers.remove(owner)?.get()
             val label = ownerAuthors.remove(owner)?.get()
@@ -447,6 +554,7 @@ object PublishMetadataHook {
                 config = snapshot
                 containerRows.values.toList().forEach { it.row.get()?.configure(snapshot) }
                 inlineAuthors.values.toList().forEach { it.controller.get()?.configure(snapshot) }
+                slots.values.toList().forEach(::renderSlot)
                 nativeTimes.values.toList().forEach { it.controller.get()?.setSuppressed(true) }
             }
         }
@@ -477,6 +585,7 @@ object PublishMetadataHook {
             post("author-bind") {
                 if (!isCurrent(owner, ticket)) return@post
                 if (value == null || aid.isNullOrBlank()) { clearBinding(owner); return@post }
+                bindingGenerations[owner] = ticket
                 diagnoseRegion(owner, "author-${method.name}", aid, creator != null, creatorRegion)
                 videoIds[owner]=aid; captions[owner]=hasCaption; times[owner]=seconds; regions[owner]=creatorRegion
                 renderWithRetry(owner, null, "author-bind")
@@ -495,6 +604,7 @@ object PublishMetadataHook {
             post("cell-bind") {
                 if (!isCurrent(owner, ticket)) return@post
                 if (value == null || aid.isNullOrBlank()) { clearBinding(owner); return@post }
+                bindingGenerations[owner] = ticket
                 diagnoseRegion(owner, "cell-bind", aid, creator != null, creatorRegion)
                 videoIds[owner] = aid; times[owner] = seconds; regions[owner] = creatorRegion
                 captions[owner] = if (value != null) !(caption.invoke(value) as String?).isNullOrBlank() else true
@@ -511,7 +621,7 @@ object PublishMetadataHook {
             val ticket = issue(owner)
             post("cell-unselect") {
                 if (!isCurrent(owner, ticket)) return@post
-                cancelRetry(owner); releaseOwner(owner)
+                clearBinding(owner); releaseOwner(owner)
                 views.remove(owner); times.remove(owner); regions.remove(owner); regionDiagnostics.remove(owner); diagnosticSeen.remove(owner)
                 mountStates.remove(owner); mountDiagnostics.remove(owner)
                 videoIds.remove(owner); captions.remove(owner)
@@ -540,6 +650,7 @@ object PublishMetadataHook {
             post("bind-render") {
                 if (!isCurrent(owner, ticket)) return@post
                 if (value == null || aid.isNullOrBlank()) { clearBinding(owner); return@post }
+                bindingGenerations[owner] = ticket
                 diagnoseRegion(owner, "desc-${method.name}", aid, creator != null, creatorRegion)
                 videoIds[owner] = aid; times[owner] = seconds; regions[owner] = creatorRegion
                 captions[owner] = if (value != null) !(caption.invoke(value) as String?).isNullOrBlank() else true
@@ -552,9 +663,8 @@ object PublishMetadataHook {
             val ticket = issue(owner)
             post("destroy") {
                 if (!isCurrent(owner, ticket)) return@post
-                cancelRetry(owner); views.remove(owner); diagnosticSeen.remove(owner)
+                clearBinding(owner); views.remove(owner); diagnosticSeen.remove(owner)
                 mountStates.remove(owner); mountDiagnostics.remove(owner)
-                releaseAuthorFallback(owner)
                 releaseOwner(owner); times.remove(owner); regions.remove(owner); regionDiagnostics.remove(owner)
                 videoIds.remove(owner); captions.remove(owner)
             }
