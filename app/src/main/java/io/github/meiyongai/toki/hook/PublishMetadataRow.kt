@@ -178,7 +178,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
     }
     private fun position() { if (!closed && config?.boolean("publish_metadata_enabled") == true && format(seconds)!=null) anchorSpacer() }
     override fun close() = close(false)
-    internal fun closeAfterDetach() = close(true)
+    internal fun closeAfterDetach() = close(authorFallback)
     private fun close(deferRemoval: Boolean) {
         if (closed) return
         closed = true
