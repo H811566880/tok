@@ -69,11 +69,14 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         check(android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) { "Metadata views require main thread" }
         require(container.orientation == LinearLayout.VERTICAL && (if (authorFallback) container.getTag(0x7f0f7a11) === authorFallbackTag else container.id == 2131368691))
         row.tag = this // Only our generated child is tagged; no host tag/resource key collision.
-        LayoutCleanupHook.bindMetadataOpacity(row)
         row.addView(time, LinearLayout.LayoutParams(-1, -2)); row.addView(regionText, LinearLayout.LayoutParams(-1, -2))
         row.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitLines() }
         row.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        anchorSpacer(); container.addOnLayoutChangeListener(relayout); container.addOnAttachStateChangeListener(attach)
+        anchorSpacer()
+        // Register only after insertion: an existing LEFT ancestor already owns the multiplier.
+        // Registering this detached row first would temporarily multiply LEFT twice.
+        LayoutCleanupHook.bindMetadataOpacity(row)
+        container.addOnLayoutChangeListener(relayout); container.addOnAttachStateChangeListener(attach)
         if (container.isAttachedToWindow) { container.viewTreeObserver.addOnPreDrawListener(draw); container.viewTreeObserver.addOnScrollChangedListener(scroll) }
     }
     internal fun snapshot(): Pair<Long?, String?> = seconds to creatorRegion
