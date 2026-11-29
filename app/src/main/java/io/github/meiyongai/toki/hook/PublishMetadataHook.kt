@@ -192,6 +192,7 @@ object PublishMetadataHook {
         fun isCurrent(owner: Any, ticket: Long): Boolean = synchronized(issueLock) { issued[owner] == ticket }
         var config: ConfigSnapshot? = null
         val feature = "PublishMetadataHook"
+        val scope = HookRuntime.scope(feature)
         val lastTimeDiagnostic = AtomicLong(-5000L)
         fun report(operation: String, error: Throwable) {
             HookRuntime.failure(feature, error, "主线程视图操作失败: $operation")
