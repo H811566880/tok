@@ -252,6 +252,7 @@ object PublishMetadataHook {
             val weak = java.lang.ref.WeakReference(owner)
             val task = object : Runnable {
                 override fun run() {
+                    if (!scope.active) return
                     val target = weak.get() ?: return
                     if (synchronized(issueLock) { issued[target] } != ticket) { retries.remove(target); return }
                     try {
