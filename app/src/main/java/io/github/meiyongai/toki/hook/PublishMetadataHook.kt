@@ -149,6 +149,9 @@ object PublishMetadataHook {
         val desc = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.desc.VideoDescAssem")
         val videoCell = symbols.resolve(loader, HostSymbol.VIDEO_CELL)
         val authorAssem = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.videoauthorinfo.VideoAuthorInfoRelationAssem")
+        val authorLabelField = authorAssem.getDeclaredField("LLJLL").apply {
+            check(android.widget.TextView::class.java.isAssignableFrom(type)); isAccessible = true
+        }
         val authorBind = authorAssem.getDeclaredMethod("Rr", loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams"))
         val authorRoot = authorAssem.getDeclaredMethod("bo").apply { check(View::class.java.isAssignableFrom(returnType)); isAccessible = true }
         val params = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams")
