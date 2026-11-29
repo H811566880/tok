@@ -198,25 +198,16 @@ object PublishMetadataHook {
             val task = Runnable { try { action() } catch (error: Throwable) { report(operation, error) } }
             if (Looper.myLooper() == Looper.getMainLooper()) task.run() else main.post(task)
         }
-        fun authorContainer(root: View?, owner: Any? = null): LinearLayout? {
-            // LLJLL is the verified author TextView field on VideoAuthorInfoRelationAssem.
-            // Prefer that exact component anchor; ID lookup is only a safe fallback.
-            val text = (owner?.let { runCatching {
-                it.javaClass.getDeclaredField("LLJLL").apply { isAccessible = true }.get(it) as? View
-            }.getOrNull() } ?: root?.findViewById<View>(2131400082)) as? android.widget.TextView ?: return null
-            val parent = text.parent as? android.view.ViewGroup ?: return null
-            val existing = (0 until parent.childCount).mapNotNull { parent.getChildAt(it) as? LinearLayout }
-                .firstOrNull { PublishMetadataRow.isAuthorFallback(it) }
-            if (existing != null) return existing
-            val index = parent.indexOfChild(text)
-            val rowHost = LinearLayout(text.context).apply {
-                orientation = LinearLayout.VERTICAL
-                id = View.generateViewId()
-                layoutParams = text.layoutParams?.let { android.view.ViewGroup.LayoutParams(it) }
+        fun authorLabel(root: View?, owner: Any): android.widget.TextView? {
+            val exact = runCatching { authorLabelField.get(owner) as? android.widget.TextView }.getOrNull()
+            if (exact != null) return exact
+            var result: android.widget.TextView? = null; var count = 0
+            fun walk(v: View) {
+                if (v.id == 2131400082 && v is android.widget.TextView) { result = v; count++ }
+                if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
             }
-            PublishMetadataRow.markAuthorFallback(rowHost)
-            parent.addView(rowHost, index + 1)
-            return rowHost
+            if (root != null) walk(root)
+            return result?.takeIf { count == 1 }
         }
         fun ensureAuthorRow(owner: Any, view: View?, source: String): Boolean {
             val aid = videoIds[owner]?.takeIf { it.isNotBlank() } ?: return false
