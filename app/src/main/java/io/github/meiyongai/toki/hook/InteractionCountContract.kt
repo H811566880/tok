@@ -17,10 +17,10 @@ internal object InteractionCountContract {
         Spec("favorite", "com.ss.android.ugc.aweme.feed.favorite.VideoFavoriteAssem", "getCollectCount", textAccessor = "Yr", textField = "LJI"),
         Spec("share", "com.ss.android.ugc.aweme.feed.assem.share.VideoShareAssem", "getShareCount", textAccessor = "js", textField = "LJI")
     )
-    data class Resolved(val bind: Method, val root: Method, val text: Method, val field: Field?) {
-        fun label(owner: Any): View? {
+    data class Resolved(val bind: Method, val root: Method, val text: Method, val field: Field?, val viewCreated: Method) {
+        fun label(owner: Any): TextView? {
             val value = text.invoke(owner) ?: return null
-            return (if (field == null) value else field.get(value)) as? View
+            return (if (field == null) value else field.get(value)) as? TextView
         }
     }
     fun method(type: Class<*>, name: String, vararg parameters: Class<*>): Method {
@@ -45,12 +45,14 @@ internal object InteractionCountContract {
         val text = method(type, spec.textAccessor)
         val field = spec.textField?.let { name ->
             text.returnType.getDeclaredField(name).apply {
-                require(!Modifier.isStatic(modifiers) && TextView::class.java.isAssignableFrom(type)) { "Invalid count field" }
+                require(!Modifier.isStatic(modifiers) && TextView::class.java.isAssignableFrom(this.type)) { "Invalid count field" }
                 isAccessible = true
             }
         }
-        require(field != null || View::class.java.isAssignableFrom(text.returnType)) { "Invalid count accessor" }
-        return Resolved(bind, root, text, field)
+        require(field != null || TextView::class.java.isAssignableFrom(text.returnType)) { "Invalid count accessor" }
+        val created = method(type, "onViewCreated", View::class.java)
+        require(created.returnType == Void.TYPE && !Modifier.isAbstract(created.modifiers)) { "Invalid view lifecycle contract" }
+        return Resolved(bind, root, text, field, created)
     }
 
     /** One missing component must not roll back already installed independent controls. */
