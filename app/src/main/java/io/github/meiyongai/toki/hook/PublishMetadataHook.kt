@@ -172,7 +172,7 @@ object PublishMetadataHook {
         val ownerRoot = runCatching { desc.getDeclaredMethod("bo") }.getOrNull()?.takeIf { View::class.java.isAssignableFrom(it.returnType) }
         listOfNotNull(create, bind, rebind, destroy, hostDestroy, ownerRoot, cellBind, cellUnselect, authorBind).forEach { it.isAccessible = true }
         val main = Handler(Looper.getMainLooper())
-        HookRuntime.event("PublishMetadataHook", "build=metadata-single-video-v5 mainThread=true retryBoundMs=8000")
+        HookRuntime.event("PublishMetadataHook", "build=metadata-author-inline-v6 mainThread=true retryBoundMs=8000")
         val diagnosticSeen = WeakHashMap<Any, MutableSet<String>>()
         val videoIds = WeakHashMap<Any, String?>()
         val captions = WeakHashMap<Any, Boolean>()
@@ -232,7 +232,7 @@ object PublishMetadataHook {
             val valid = PublishMetadataRow.resolveContainer(view ?: views[owner]?.get()) ?: PublishMetadataRow.resolveContainer(boView)
             if (valid == null) {
                 val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
-                if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-single-video-v5 retryBoundMs=8000")
+                if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-author-inline-v6 retryBoundMs=8000")
                 return false
             }
             // An unbound description owner has no verified video identity yet.
@@ -254,7 +254,7 @@ object PublishMetadataHook {
                     try {
                         if (ensureRow(target, null, source)) { retries.remove(target); return }
                         if (android.os.SystemClock.uptimeMillis() - started < 8000L) main.postDelayed(this, 200L)
-                        else { retries.remove(target); HookRuntime.event(feature, "row root unavailable after bounded retry build=metadata-single-video-v5") }
+                        else { retries.remove(target); HookRuntime.event(feature, "row root unavailable after bounded retry build=metadata-author-inline-v6") }
                     } catch (error: Throwable) { retries.remove(target); report("retry", error) }
                 }
             }
