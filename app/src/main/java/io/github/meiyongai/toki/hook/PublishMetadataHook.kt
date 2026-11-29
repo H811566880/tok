@@ -300,7 +300,7 @@ object PublishMetadataHook {
         fun diagnoseMount(owner: Any, root: View?, source: String, placement: String) {
             // Bounded structural state only: no IDs of videos/accounts, text, or region values.
             val chain = generateSequence(root) { it.parent as? View }.take(5).joinToString(">", transform = ::viewShape)
-            val state = "${mountStates[owner]} placement=$placement chain=$chain"
+            val state = "${mountStates[owner]} placement=$placement chain=$chain scan=${PublishMetadataRow.rejectionSummary(root)}"
             val seen = mountDiagnostics.getOrPut(owner) { mutableSetOf() }
             val now = android.os.SystemClock.uptimeMillis()
             if (state in seen || seen.size >= 8 || now - lastMountDiagnostic < 1000L) return

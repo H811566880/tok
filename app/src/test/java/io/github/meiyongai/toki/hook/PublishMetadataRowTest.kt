@@ -620,6 +620,54 @@ class PublishMetadataRowTest {
         activity.finish()
     }
 
+
+    @Test fun realSlotSiblingsAndReusedCaptionTitleKeepBothPlacements() {
+        for (textTitle in listOf(false, true)) {
+            val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
+            val shape = RuntimeShape(activity)
+            repeat(8) { shape.slot.addView(FrameLayout(activity).apply {
+                id = 2131368686; visibility = View.GONE
+            }, 0) }
+            shape.slot.addView(FrameLayout(activity).apply { id = 2131368686 })
+            val content = FrameLayout(activity)
+            content.addView((if (textTitle) TextView(activity) else FrameLayout(activity)).apply { id = 2131397052; visibility = View.GONE })
+            content.addView(TextView(activity).apply { id = 2131370170; text = "caption" })
+            shape.caption.addView(content)
+            assertSame(shape.caption, PublishMetadataRow.resolveContainer(shape.caption))
+            assertSame(shape.slot, PublishMetadataRow.runtimeSlot(shape.author))
+            assertSame(shape.slot, PublishMetadataRow.runtimeSlot(shape.caption))
+            val host = PublishMetadataRow.resolveAuthorHost(shape.author)!!
+            assertSame(shape.slot, host.parent)
+            assertEquals(shape.slot.indexOfChild(shape.wrapper) + 1, shape.slot.indexOfChild(host))
+            assertSame(shape.native, PublishMetadataRow.resolveNativeTime(shape.slot))
+            shape.descWrapper.visibility = View.VISIBLE
+            assertSame(shape.caption, PublishMetadataRow.resolveContainer(shape.slot))
+            assertNull(PublishMetadataRow.resolveAuthorHost(shape.author))
+            // Outer siblings are outside the verified slot and must not poison it.
+            shape.outer.addView(FrameLayout(activity).apply { id = android.R.id.content })
+            assertSame(shape.slot, PublishMetadataRow.runtimeSlot(shape.author))
+            activity.finish()
+        }
+    }
+
+    @Test fun scopedCaptionTitleDoesNotRelaxWrongAuthorTypeOrSiblingAmbiguity() {
+        for (bad in listOf("title", "native", "caption", "author", "boundary", "budget")) {
+            val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
+            val shape = RuntimeShape(activity)
+            when (bad) {
+                "title" -> { shape.strip.removeView(shape.title); shape.strip.addView(FrameLayout(activity).apply { id = 2131397052 }) }
+                "native" -> shape.slot.addView(TextView(activity).apply { id = 2131400082 })
+                "caption" -> shape.slot.addView(LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL })
+                "author" -> shape.slot.addView(FrameLayout(activity).apply { id = 2131373344 })
+                "boundary" -> shape.slot.addView(FrameLayout(activity).apply { id = android.R.id.content })
+                "budget" -> repeat(257) { shape.slot.addView(View(activity)) }
+            }
+            assertNull(bad, PublishMetadataRow.runtimeSlot(shape.author))
+            assertNull(bad, PublishMetadataRow.resolveAuthorHost(shape.author))
+            activity.finish()
+        }
+    }
+
     @Test fun timestampsAndSchemaRejectInvalidInputs() {
         assertNull(PublishMetadataRow.format(null))
         assertNull(PublishMetadataRow.format(0))

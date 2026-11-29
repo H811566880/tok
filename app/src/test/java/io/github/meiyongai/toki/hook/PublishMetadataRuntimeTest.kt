@@ -1381,6 +1381,42 @@ class PublishMetadataRuntimeTest {
             return host
         }
     }
+
+    @Test fun registeredRealSlotWithExtraSiblingsAndCaptionTitleMigratesWithoutRebind() {
+        for (kind in listOf("author", "desc", "cell")) for (textTitle in listOf(false, true)) {
+            val screen = Screen("native real slot", View.VISIBLE); val slots = RuntimeSlots(screen)
+            repeat(8) { slots.slot.addView(FrameLayout(activity).apply {
+                id = 2131368686; visibility = View.GONE
+            }, 0) }
+            slots.slot.addView(FrameLayout(activity).apply { id = 2131368686 })
+            val descriptionFrame = FrameLayout(activity).apply { id = 0x7f0a20d4 }
+            val line = LinearLayout(activity).apply { id = 0x7f0a212e }
+            val content = FrameLayout(activity).apply { id = 0x7f0a2108 }
+            (screen.text.parent as android.view.ViewGroup).removeView(screen.text)
+            content.addView((if (textTitle) TextView(activity) else FrameLayout(activity)).apply {
+                id = 2131397052; visibility = View.GONE
+            })
+            content.addView(screen.text); line.addView(content); descriptionFrame.addView(line); screen.caption.addView(descriptionFrame)
+            val owner = slots.owner(kind)
+            bindRuntimeModel(owner, model(aid = "real-slot-$kind-$textTitle", desc = "caption", region = "ua"))
+            visibleTimes(screen, firstText)
+            assertSame(screen.caption, metadataRows(screen).single().parent)
+            bindRuntimeModel(owner, model(aid = "real-slot-$kind-$textTitle", desc = "", region = "ua"), method = "Rr")
+            slots.descWrapper.visibility = View.GONE
+            visibleTimes(screen, firstText)
+            val host = metadataRows(screen).single().parent as LinearLayout
+            assertTrue(PublishMetadataRow.isAuthorFallback(host)); assertSame(slots.slot, host.parent)
+            assertEquals(slots.slot.indexOfChild(slots.authorWrapper) + 1, slots.slot.indexOfChild(host))
+            assertEquals(View.GONE, slots.descWrapper.visibility)
+            slots.descWrapper.visibility = View.VISIBLE
+            visibleTimes(screen, firstText); assertNull(host.parent)
+            assertSame(screen.caption, metadataRows(screen).single().parent)
+            assertEquals(1, occurrences(screen.root, "🇺🇦 Ukraine"))
+            bindRuntimeModel(owner, null); frame(); assertTrue(metadataRows(screen).isEmpty())
+            stage.removeView(screen.root)
+        }
+    }
+
     @Test fun registeredCallbacksMigrateLaterGoneDescriptionWrapperWithoutAnotherBind() {
         for (kind in listOf("author", "desc", "cell")) {
             val screen = Screen("native runtime", View.VISIBLE); val slots = RuntimeSlots(screen)

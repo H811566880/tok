@@ -218,6 +218,9 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         }
         private class LocalTree {
             var blocked = false
+            var reason = "ok"
+            var visited = 0
+            fun reject(value: String) { blocked = true; if (reason == "ok") reason = value }
             val captions = mutableListOf<LinearLayout>()
             val native = mutableListOf<TextView>()
             val titles = mutableListOf<TextView>()
@@ -226,16 +229,19 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         // Do not even descend into list/window boundaries. Exact IDs never justify a global search.
         private fun inspect(view: View): LocalTree = LocalTree().also { result ->
             var visited = 0
-            fun walk(v: View, depth: Int = 0) {
-                if (++visited > 256 || depth > 16) { result.blocked = true; return }
-                if (boundary(v)) { result.blocked = true; return }
+            fun walk(v: View, depth: Int = 0, inCaption: Boolean = false) {
+                if (result.blocked) return
+                result.visited = ++visited
+                if (visited > 256 || depth > 16) { result.reject(if (visited > 256) "node-budget" else "depth-budget"); return }
+                if (boundary(v)) { result.reject("boundary"); return }
                 when (v.id) {
-                    2131368691 -> if (v is LinearLayout && v.orientation == LinearLayout.VERTICAL) result.captions += v else result.blocked = true
-                    2131400082 -> if (v is TextView) result.native += v else result.blocked = true
-                    2131397052 -> if (v is TextView) result.titles += v else result.blocked = true
+                    2131368691 -> if (v is LinearLayout && v.orientation == LinearLayout.VERTICAL) result.captions += v else result.reject("wrong-type-${v.id}")
+                    2131400082 -> if (v is TextView) result.native += v else result.reject("wrong-type-${v.id}")
+                    // The description has its own recycled title ID (08lI), not the author nickname.
+                    2131397052 -> if (!inCaption) { if (v is TextView) result.titles += v else result.reject("wrong-type-${v.id}") }
                     0x7f0a2d20 -> result.authors += v
                 }
-                if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i), depth + 1)
+                if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i), depth + 1, inCaption || v.id == 2131368691)
             }
             walk(view)
         }
@@ -243,6 +249,11 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         private fun contains(ancestor: View, descendant: View) = generateSequence(descendant) { it.parent as? View }.any { it === ancestor }
         private fun ambiguous(tree: LocalTree) = tree.blocked || tree.native.size > 1 || tree.captions.size > 1 || tree.authors.size > 1 ||
             tree.titles.count { title -> tree.captions.none { contains(it, title) } } > 1
+        /** Bounded structural diagnostics only; never include content, aid or account data. */
+        internal fun rejectionSummary(view: View?): String = localAncestors(view).joinToString(";") { root ->
+            val tree = inspect(root)
+            "${root.id}:${if (tree.blocked) tree.reason else if (ambiguous(tree)) "ambiguous" else "ok"}:n${tree.visited}:c${tree.captions.size}:a${tree.authors.size}:t${tree.titles.size}:r${tree.native.size}"
+        }
         /** Exact b5t.xml VERTICAL content root; blank/GONE caption text is not a mount gate. */
         internal fun resolveContainer(view: View?): LinearLayout? {
             for (candidate in localAncestors(view)) {
@@ -288,7 +299,8 @@ internal class PublishMetadataRow internal constructor(private val container: Li
                 if (slot.orientation != LinearLayout.VERTICAL) return null
                 val outer = slot.parent as? LinearLayout ?: return null
                 if (outer.id != 2131364361 || outer.orientation != LinearLayout.VERTICAL) return null
-                val tree = inspect(outer)
+                // Validate only this slot; outer is a shape witness, not a search root.
+                val tree = inspect(slot)
                 if (ambiguous(tree)) return null
                 val author = tree.authors.singleOrNull() ?: return null
                 val wrapper = author.parent as? LinearLayout ?: return null
@@ -297,12 +309,13 @@ internal class PublishMetadataRow internal constructor(private val container: Li
                 val native = tree.native.singleOrNull() ?: return null
                 val strip = (author as? ViewGroup)?.findViewById<View>(0x7f0a70ad) as? LinearLayout ?: return null
                 if (strip.orientation != LinearLayout.HORIZONTAL || !contains(strip, title) || !contains(strip, native)) return null
-                for (i in 0 until slot.childCount) {
-                    val child = slot.getChildAt(i)
-                    if (child === wrapper || child is LinearLayout && isAuthorFallback(child)) continue
-                    if (child !is ViewGroup || child.id != 2131368686 || tree.captions.singleOrNull()?.let { contains(child, it) } != true) return null
-                }
-                if (tree.captions.any { it.parent?.parent !== slot }) return null
+                // Real lkr contains other ordinary f4l components, including GONE ones.
+                // inspect(slot) still rejects boundaries, duplicate semantic roots and wrong
+                // exact types in those siblings; only the actual caption needs this wrapper.
+                if (tree.captions.any {
+                    val parent = it.parent as? ViewGroup
+                    parent == null || parent.id != 2131368686 || parent.parent !== slot
+                }) return null
                 return slot
             }
             return null
