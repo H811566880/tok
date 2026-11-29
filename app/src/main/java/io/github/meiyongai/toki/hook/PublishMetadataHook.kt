@@ -206,7 +206,9 @@ object PublishMetadataHook {
                 if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-single-video-v5 retryBoundMs=8000")
                 return false
             }
-            releaseAuthorFallback(owner)
+            // An unbound description owner has no verified video identity yet.
+            // Keep the populated author fallback until a real model bind can promote it.
+            if (!times.containsKey(owner) && videoIds[owner].isNullOrBlank()) return true
             ensureForOwner(owner, valid, config, times[owner], regions[owner], times.containsKey(owner), videoIds[owner])
             return true
         }
