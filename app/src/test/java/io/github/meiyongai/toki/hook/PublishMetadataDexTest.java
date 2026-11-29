@@ -11,13 +11,22 @@ public class PublishMetadataDexTest {
   org.junit.Assume.assumeTrue(Files.isRegularFile(apk));
   var methods=new HashSet<String>();
   var secondsCallers=new ArrayList<String>();
+  String a="Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;";
+  var authorFields=new HashSet<String>();
+  var authorCreateWrites=new HashSet<String>();
+  var authorCreateIds=new HashSet<Integer>();
   HostDexIndex.visit(List.of(apk.toString()),c->{
+   if(c.getType().equals(a)) for(var f:c.getFields()) authorFields.add(f.toString());
    for(var m:c.getMethods()) {
     String sig=m.toString();
     if(c.getType().endsWith("/VideoDescAssem;") || c.getType().endsWith("/VideoItemParams;") || c.getType().endsWith("/Aweme;") || c.getType().equals("Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;")) methods.add(sig);
     if(m.getImplementation()==null)continue;
     boolean time=false, thousand=false, multiply=false;
     for(var i:m.getImplementation().getInstructions()) {
+     if(c.getType().equals(a) && m.getName().equals("onViewCreated")) {
+      if(i instanceof ReferenceInstruction r && i.getOpcode().name().startsWith("IPUT")) authorCreateWrites.add(r.getReference().toString());
+      if(i instanceof org.jf.dexlib2.iface.instruction.NarrowLiteralInstruction l) authorCreateIds.add(l.getNarrowLiteral());
+     }
      if(i instanceof ReferenceInstruction r && r.getReference().toString().equals("Lcom/ss/android/ugc/aweme/feed/model/Aweme;->getCreateTime()J"))time=true;
      if(i instanceof WideLiteralInstruction l && l.getWideLiteral()==1000)thousand=true;
      if(i.getOpcode().name().startsWith("MUL_LONG"))multiply=true;
@@ -31,6 +40,11 @@ public class PublishMetadataDexTest {
   Assert.assertTrue(methods.contains("Lcom/ss/android/ugc/aweme/feed/model/Aweme;->getCreateTime()J"));
   Assert.assertTrue(methods.contains("Lcom/ss/android/ugc/aweme/feed/model/Aweme;->getAid()Ljava/lang/String;"));
   Assert.assertTrue(methods.contains("Lcom/ss/android/ugc/aweme/feed/model/Aweme;->getDesc()Ljava/lang/String;"));
+  for(String signature:List.of("Rr(Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;)V","bo()Landroid/view/View;","onViewCreated(Landroid/view/View;)V")) Assert.assertTrue(signature,methods.contains(a+"->"+signature));
+  String authorLabel=a+"->LLJLL:Lcom/bytedance/tux/input/TuxTextView;";
+  Assert.assertTrue("author label has exact TextView-compatible type",authorFields.contains(authorLabel));
+  Assert.assertTrue("onViewCreated writes the production author label",authorCreateWrites.contains(authorLabel));
+  Assert.assertTrue("verified native author resource anchor",authorCreateIds.contains(2131400082));
   Assert.assertFalse("Expected real host seconds-to-milliseconds callers",secondsCallers.isEmpty());
   System.out.println("SECONDS_TO_MILLIS_CALLERS "+secondsCallers);
  }
