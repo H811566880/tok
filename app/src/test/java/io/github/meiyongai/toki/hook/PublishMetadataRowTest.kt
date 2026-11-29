@@ -5,7 +5,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.FrameLayout
 import android.widget.TextView
-import io.github.meiyongai.toki.model.LayoutGroup
+import io.github.meiyongai.toki.model.LayoutOpacityRegion
 import io.github.meiyongai.toki.provider.ConfigSchema
 import io.github.meiyongai.toki.provider.ConfigSnapshot
 import org.junit.Assert.*
@@ -35,7 +35,7 @@ class PublishMetadataRowTest {
         val saved = field.get(null); val gate = LayoutOpacityGate()
         field.set(null, gate)
         try {
-            gate.configure(LayoutGroup.entries.associateWith { if (it == LayoutGroup.LEFT) percent else 1f })
+            gate.configureRegions(LayoutOpacityRegion.entries.associateWith { if (it == LayoutOpacityRegion.LEFT) percent else 1f })
             action(gate)
         } finally { gate.close(); field.set(null, saved) }
     }
@@ -72,7 +72,7 @@ class PublishMetadataRowTest {
             assertEquals("host description", description.text.toString())
             controller.configure(config(false))
             assertEquals(android.graphics.Color.parseColor("#448AFF"), metadata.currentTextColor)
-            gate.configure(LayoutGroup.entries.associateWith { if (it == LayoutGroup.LEFT) 0.81f else 1f })
+            gate.configureRegions(LayoutOpacityRegion.entries.associateWith { if (it == LayoutOpacityRegion.LEFT) 0.81f else 1f })
             assertEquals(0.81f, transition(root), 0.001f); assertEquals(1f, transition(controller.row), 0.001f)
             assertEquals(0.72f, description.alpha, 0f); assertEquals(0.83f, controller.row.alpha, 0f)
             controller.configure(config(false, enabled = false))
