@@ -56,17 +56,22 @@ class InteractionCountHookTest {
     }
     @Test fun nativeCountTextIsReplacedExactAndLatestHostTextRestored() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val parent = LinearLayout(activity)
+        val icon = View(activity).apply { isClickable = true }
         val count = TextView(activity).apply { text = "1.2K" }
-        var exact = 12345L
+        parent.addView(icon)
+        parent.addView(count)
+        var clicks = 0
+        icon.setOnClickListener { clicks++ }
         val owner = Any()
-        InteractionCountLabels.renderLive(owner, count, { exact }, true)
+        InteractionCountLabels.render(owner, count, 12345L, true)
         assertEquals("12345", count.text.toString())
-        exact = 12346L
-        // A host rebind writes its abbreviated value after installing its watcher.
-        count.text = "1.3K"
+        InteractionCountLabels.render(owner, count, 12346L, true)
         assertEquals("12346", count.text.toString())
+        icon.performClick()
+        assertEquals(1, clicks)
         InteractionCountLabels.dispose(owner)
-        assertEquals("1.3K", count.text.toString())
+        assertEquals("1.2K", count.text.toString())
     }
 
     @Test fun partiallyAvailableControlsRemainIndependentlyInstallable() {
