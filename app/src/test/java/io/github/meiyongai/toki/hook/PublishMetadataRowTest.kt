@@ -563,7 +563,7 @@ class PublishMetadataRowTest {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
         val shape = RuntimeShape(activity)
         val authorParams = shape.author.layoutParams; val wrapperParams = shape.wrapper.layoutParams
-        val host = PublishMetadataRow.resolveAuthorHost(shape.author)!!
+        val host = PublishMetadataRow.resolveAuthorHost(shape.author) ?: fail("expected a verified runtime author host")
         assertSame(shape.slot, host.parent)
         assertEquals(shape.slot.indexOfChild(shape.wrapper) + 1, shape.slot.indexOfChild(host))
         assertSame(host, PublishMetadataRow.resolveAuthorHost(shape.author))
