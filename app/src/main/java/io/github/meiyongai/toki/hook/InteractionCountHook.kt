@@ -2,9 +2,6 @@ package io.github.meiyongai.toki.hook
 
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
-import android.view.View
-import android.widget.TextView
 import io.github.libxposed.api.XposedModule
 import io.github.meiyongai.toki.provider.ConfigClient
 import java.lang.ref.WeakReference
@@ -15,9 +12,11 @@ internal object InteractionCountHook {
     private data class Binding(val name: String, val bind: java.lang.reflect.Method,
         val counter: java.lang.reflect.Method, val contract: InteractionCountContract.Resolved)
     private val main = Handler(Looper.getMainLooper())
-    private val labels = WeakHashMap<Any, WeakReference<View>>()
+    private data class State(val binding: Binding, val model: WeakReference<Any>)
+    private val bound = WeakHashMap<Any, State>()
 
     fun init(module: XposedModule, loader: ClassLoader) {
+        val scope = HookRuntime.scope("InteractionCountHook")
         val params = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams")
         val aweme = loader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")
         val stats = loader.loadClass("com.ss.android.ugc.aweme.feed.model.AwemeStatistics")
@@ -44,42 +43,55 @@ internal object InteractionCountHook {
         }
         check(bindings.isNotEmpty()) { "No interaction count component contract resolved" }
         HookRuntime.event("InteractionCountHook", "计数契约已解析：${bindings.joinToString { it.name }}; skipped=${failures.joinToString()}")
-        HookRuntime.onDispose("InteractionCountHook") {
-            val clean = Runnable { labels.keys.toList().forEach(InteractionCountLabels::dispose); labels.clear() }
-            if (Looper.myLooper() == Looper.getMainLooper()) clean.run() else main.post(clean)
-        }
-        HookRuntime.subscribe("InteractionCountHook") { snapshot ->
-            val enabled = snapshot?.boolean("interaction_counts_enabled") == true
-            val task = Runnable {
-                labels.entries.toList().forEach { (owner, weak) ->
-                    val label = weak.get()
-                    if (!enabled) { InteractionCountLabels.dispose(owner); labels.remove(owner) }
-                    else if (label == null) labels.remove(owner)
+        fun enabled() = scope.active && ConfigClient.isReady && ConfigClient.snapshot().boolean("interaction_counts_enabled")
+        fun update(owner: Any) {
+            val state = bound[owner] ?: return
+            val target = try { state.binding.contract.label(owner) } catch (error: Exception) {
+                HookRuntime.count("InteractionCountHook", "label-error:${state.binding.name}"); null
+            }
+            HookRuntime.count("InteractionCountHook", (if (target == null) "label-missing:" else "label-resolved:") + state.binding.name)
+            InteractionCountLabels.observe(owner, target, enabled(), ::enabled) {
+                val model = state.model.get()
+                try {
+                    model?.let { getStats.invoke(it) }?.let { state.binding.counter.invoke(it) as? Long }
+                } catch (_: Exception) {
+                    HookRuntime.count("InteractionCountHook", "counter-error:${state.binding.name}"); null
                 }
             }
-            if (Looper.myLooper() == Looper.getMainLooper()) task.run() else main.post(task)
+        }
+        fun dispatch(action: () -> Unit) {
+            if (Looper.myLooper() == Looper.getMainLooper()) action() else main.post { action() }
+        }
+        HookRuntime.onDispose("InteractionCountHook") {
+            dispatch { bound.keys.toList().forEach(InteractionCountLabels::dispose); bound.clear() }
+        }
+        HookRuntime.subscribe("InteractionCountHook") { _ ->
+            // Read effective configuration when executed, never a stale queued boolean.
+            dispatch { bound.keys.toList().forEach { owner -> update(owner) } }
         }
         var installed = 0
         InteractionCountContract.independently(bindings, { binding ->
-            module.trackHook("InteractionCountHook", binding.bind, requiresConfiguration = false).intercept { chain ->
+            module.trackHook("InteractionCountHook", binding.contract.viewCreated, requiresConfiguration = false).intercept { chain ->
                 val result = chain.proceed()
-                val owner = chain.thisObject ?: return@intercept result
+                val owner = chain.thisObject
+                if (owner != null) dispatch { if (scope.active) update(owner) }
+                result
+            }
+            module.trackHook("InteractionCountHook", binding.bind, requiresConfiguration = false).intercept { chain ->
+                val owner = chain.thisObject
+                // Detach before the host rebind so old counts cannot contaminate the new host text.
+                if (owner != null && Looper.myLooper() == Looper.getMainLooper()) InteractionCountLabels.dispose(owner)
+                val result = chain.proceed()
+                if (owner == null) return@intercept result
                 val model = chain.args.firstOrNull()?.let { runCatching { getAweme.invoke(it) }.getOrNull() }
-                val statistics = model?.let { runCatching { getStats.invoke(it) }.getOrNull() }
-                val value = statistics?.let { runCatching { binding.counter.invoke(it) as Long }.getOrNull() }
-                // The DEX-verified component owns the exact native counter TextView.
-                val target = runCatching { binding.contract.label(owner) }.getOrNull()
-                val current = ConfigClient.snapshot()?.boolean("interaction_counts_enabled") == true
-                val update = Runnable {
-                    try {
-                        InteractionCountLabels.render(owner, target, value, current)
-                        if (current && target != null) labels[owner] = WeakReference(target) else labels.remove(owner)
-                    } catch (error: Throwable) {
-                        HookRuntime.failure("InteractionCountHook", error, "interaction count ${binding.name} bind")
-                        Log.e("InteractionCountHook", "count label bind ${binding.name} failed", error)
+                dispatch {
+                    if (scope.active) {
+                        InteractionCountLabels.dispose(owner)
+                        if (model == null) bound.remove(owner)
+                        else bound[owner] = State(binding, WeakReference(model))
+                        update(owner)
                     }
                 }
-                if (Looper.myLooper() == Looper.getMainLooper()) update.run() else main.post(update)
                 result
             }
             installed++
