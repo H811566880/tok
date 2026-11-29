@@ -45,7 +45,7 @@ object PublishMetadataHook {
             controller = AuthorTimestamp(label)
             val detach = object : View.OnAttachStateChangeListener {
                 override fun onViewAttachedToWindow(v: View) = Unit
-                override fun onViewDetachedFromWindow(v: View) { removeInline(label) }
+                override fun onViewDetachedFromWindow(v: View) { (v as? android.widget.TextView)?.let(::removeInline) }
             }
             inlineAuthors[label] = InlineEntry(java.lang.ref.WeakReference(controller), detach, aid)
             label.addOnAttachStateChangeListener(detach)
