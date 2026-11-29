@@ -26,11 +26,13 @@ object PublishMetadataHook {
     // Registry values must never retain that listener (and, through it, their weak view key).
     private class InlineEntry(val controller: java.lang.ref.WeakReference<AuthorTimestamp>, val aid: String)
     private val inlineAuthors = WeakHashMap<android.widget.TextView, InlineEntry>()
+    private val ownerAuthors = WeakHashMap<Any, java.lang.ref.WeakReference<android.widget.TextView>>()
     private val videoAuthors = mutableMapOf<String, java.lang.ref.WeakReference<android.widget.TextView>>()
     private fun removeInline(label: android.widget.TextView) {
         val entry = inlineAuthors.remove(label) ?: return
         entry.controller.get()?.close()
         if (videoAuthors[entry.aid]?.get() === label) videoAuthors.remove(entry.aid)
+        ownerAuthors.entries.removeAll { it.value.get() == null || it.value.get() === label }
     }
     internal fun releaseInline(aid: String) { videoAuthors[aid]?.get()?.let(::removeInline) }
 
@@ -57,6 +59,7 @@ object PublishMetadataHook {
             videoContainer(aid)?.let(::disposeContainer)
             if (author == null) return false
             ensureInlineAuthor(author, aid, config, seconds)
+            ownerAuthors[owner] = java.lang.ref.WeakReference(author)
         } else {
             author?.let(::removeInline); releaseInline(aid)
             if (caption == null) return false
@@ -141,7 +144,7 @@ object PublishMetadataHook {
     }
     internal fun releaseOwner(owner: Any) {
         // An owner disappearing must not destroy the row shared by its partner.
-        ownerContainers.remove(owner)
+        ownerContainers.remove(owner); ownerAuthors.remove(owner)
     }
     private fun disposeContainer(container: View) {
         val entry = containerRows.remove(container) ?: return
@@ -154,7 +157,7 @@ object PublishMetadataHook {
     internal fun disposeRows() {
         containerRows.keys.toList().forEach(::disposeContainer)
         ownerContainers.clear(); videoContainers.clear()
-        inlineAuthors.keys.toList().forEach(::removeInline); videoAuthors.clear()
+        inlineAuthors.keys.toList().forEach(::removeInline); videoAuthors.clear(); ownerAuthors.clear()
     }
 
     internal fun init(module: XposedModule, loader: ClassLoader, symbols: HostSymbols = HostSymbols) {
@@ -277,6 +280,25 @@ object PublishMetadataHook {
             retries[owner] = task
             main.postDelayed(task, 200L)
         }
+        fun clearBinding(owner: Any) {
+            cancelRetry(owner)
+            val aid = videoIds.remove(owner)
+            val container = ownerContainers.remove(owner)?.get()
+            val label = ownerAuthors.remove(owner)?.get()
+            times.remove(owner); regions.remove(owner); captions.remove(owner)
+            // Explicit absence is not an unbound onViewCreated: retire only this
+            // owner's placement, still on its old aid, unless a bound partner shares it.
+            // Never clear by aid alone: a different owner may have recycled the view.
+            if (!aid.isNullOrBlank()) {
+                if (container != null && containerRows[container]?.videoAid == aid &&
+                    ownerContainers.none { (other, ref) -> ref.get() === container && videoIds[other] == aid })
+                    disposeContainer(container)
+                if (label != null && inlineAuthors[label]?.aid == aid &&
+                    ownerAuthors.none { (other, ref) -> ref.get() === label && videoIds[other] == aid })
+                    removeInline(label)
+            }
+            // Keep the cached view for reuse and the generation ticket to reject stale posts.
+        }
         HookRuntime.onDispose(feature) {
             post("dispose") {
                 disposeRows()
@@ -318,11 +340,13 @@ object PublishMetadataHook {
             val seconds = if (value != null) timestamp.invoke(value) as Long else null
             val creator = if (value != null) author.invoke(value) else null
             val creatorRegion = if (creator != null) region.invoke(creator) as String? else null
-            post("author-bind") { if (isCurrent(owner, ticket)) {
+            post("author-bind") {
+                if (!isCurrent(owner, ticket)) return@post
+                if (value == null) { clearBinding(owner); return@post }
                 videoIds[owner]=aid; captions[owner]=hasCaption; times[owner]=seconds; regions[owner]=creatorRegion
-                if (hasCaption || value == null) authorLabel(null, owner)?.let(::removeInline)
+                if (hasCaption) authorLabel(null, owner)?.let(::removeInline)
                 renderWithRetry(owner, null, "author-bind")
-            } }
+            }
             result
         }
         module.trackHook(feature, cellBind).intercept { chain ->
@@ -336,6 +360,7 @@ object PublishMetadataHook {
             val creatorRegion = if (creator != null) region.invoke(creator) as String? else null
             post("cell-bind") {
                 if (!isCurrent(owner, ticket)) return@post
+                if (value == null) { clearBinding(owner); return@post }
                 videoIds[owner] = aid; times[owner] = seconds; regions[owner] = creatorRegion
                 captions[owner] = if (value != null) !(caption.invoke(value) as String?).isNullOrBlank() else true
                 val root = (runCatching { owner.javaClass.getMethod("getRootView").invoke(owner) as? View }.getOrNull()
@@ -378,6 +403,7 @@ object PublishMetadataHook {
             if (now - previous >= 5000L && lastTimeDiagnostic.compareAndSet(previous, now)) HookRuntime.event("PublishMetadataTimeDiag", "source=${method.name} createTime=$timeStatus timezone=${java.util.TimeZone.getDefault().id} localeCategory=$localeCategory localeTag=$localeTag rainbow=$rainbow regionPresent=${!creatorRegion.isNullOrBlank()} regionIso2Valid=${creatorRegion?.trim()?.matches(Regex("(?i)^[a-z]{2}$")) == true}")
             post("bind-render") {
                 if (!isCurrent(owner, ticket)) return@post
+                if (value == null) { clearBinding(owner); return@post }
                 videoIds[owner] = aid; times[owner] = seconds; regions[owner] = creatorRegion
                 captions[owner] = if (value != null) !(caption.invoke(value) as String?).isNullOrBlank() else true
                 renderWithRetry(owner, null, method.name)
