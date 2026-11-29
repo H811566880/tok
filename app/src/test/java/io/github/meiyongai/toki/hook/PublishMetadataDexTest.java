@@ -6,6 +6,93 @@ import java.util.*;
 import org.jf.dexlib2.iface.instruction.ReferenceInstruction;
 import org.jf.dexlib2.iface.instruction.WideLiteralInstruction;
 public class PublishMetadataDexTest {
+ private static int invokeRegister(org.jf.dexlib2.iface.instruction.Instruction i,int index) {
+  if(i instanceof org.jf.dexlib2.iface.instruction.FiveRegisterInstruction r && r.getRegisterCount()>index)
+   return index==0?r.getRegisterC():index==1?r.getRegisterD():-1;
+  if(i instanceof org.jf.dexlib2.iface.instruction.RegisterRangeInstruction r && r.getRegisterCount()>index)
+   return r.getStartRegister()+index;
+  return -1;
+ }
+
+ // Follow only a bounded straight-line const/find/result/cast/store chain, including register moves.
+ private static Map<Integer,Set<String>> viewBindings(org.jf.dexlib2.iface.Method method,Set<Integer> ids) {
+  var bindings=new HashMap<Integer,Set<String>>();
+  var code=new ArrayList<org.jf.dexlib2.iface.instruction.Instruction>();
+  Assert.assertNotNull(method.toString(),method.getImplementation());
+  method.getImplementation().getInstructions().forEach(code::add);
+  for(int start=0;start<code.size();start++) {
+   var first=code.get(start);
+   if(!(first instanceof org.jf.dexlib2.iface.instruction.NarrowLiteralInstruction literal)
+    || !(first instanceof org.jf.dexlib2.iface.instruction.OneRegisterInstruction reg)
+    || !first.getOpcode().name().startsWith("CONST") || !ids.contains(literal.getNarrowLiteral()))continue;
+   var values=new HashMap<Integer,Integer>();
+   values.put(reg.getRegisterA(),1); // 1=id, 2=findViewById result, 3=TuxTextView cast
+   int pending=0;
+   for(int at=start+1;at<Math.min(code.size(),start+17);at++) {
+    var i=code.get(at); String op=i.getOpcode().name();
+    if(op.startsWith("IF_") || op.startsWith("GOTO") || op.endsWith("SWITCH")
+     || op.startsWith("RETURN") || op.equals("THROW"))break;
+    if(op.startsWith("INVOKE")) {
+     pending=i instanceof ReferenceInstruction r
+      && r.getReference().toString().equals("Landroid/view/View;->findViewById(I)Landroid/view/View;")
+      && Objects.equals(values.get(invokeRegister(i,1)),1)?2:0;
+     continue;
+    }
+    Integer value=null;
+    if(op.equals("MOVE_RESULT_OBJECT") && pending==2)value=2;
+    else if(op.startsWith("MOVE") && !op.startsWith("MOVE_RESULT")
+     && i instanceof org.jf.dexlib2.iface.instruction.TwoRegisterInstruction r)value=values.get(r.getRegisterB());
+    else if(op.equals("CHECK_CAST") && i instanceof ReferenceInstruction r
+     && i instanceof org.jf.dexlib2.iface.instruction.OneRegisterInstruction cast
+     && Objects.equals(values.get(cast.getRegisterA()),2)
+     && r.getReference().toString().equals("Lcom/bytedance/tux/input/TuxTextView;"))value=3;
+    pending=0;
+    if(op.equals("IPUT_OBJECT") && i instanceof ReferenceInstruction r
+     && i instanceof org.jf.dexlib2.iface.instruction.TwoRegisterInstruction put
+     && Objects.equals(values.get(put.getRegisterA()),3))
+     bindings.computeIfAbsent(literal.getNarrowLiteral(),key->new HashSet<>()).add(r.getReference().toString());
+    if(i.getOpcode().setsRegister() && i instanceof org.jf.dexlib2.iface.instruction.OneRegisterInstruction out) {
+     values.remove(out.getRegisterA());
+     if(i.getOpcode().setsWideRegister())values.remove(out.getRegisterA()+1);
+     if(value!=null)values.put(out.getRegisterA(),value);
+    }
+   }
+  }
+  return bindings;
+ }
+
+ // Link each semantic log label to the field actually used as the getText receiver.
+ private static Set<String> loggedTextFields(org.jf.dexlib2.iface.Method method,String label) {
+  var code=new ArrayList<org.jf.dexlib2.iface.instruction.Instruction>();
+  var fields=new HashSet<String>();
+  Assert.assertNotNull(method.toString(),method.getImplementation());
+  method.getImplementation().getInstructions().forEach(code::add);
+  for(int at=0;at<code.size();at++) {
+   var marker=code.get(at);
+   if(!(marker instanceof ReferenceInstruction r)
+    || !(r.getReference() instanceof org.jf.dexlib2.iface.reference.StringReference text)
+    || !label.equals(text.getString()))continue;
+   for(int n=at+1;n<Math.min(code.size()-1,at+9);n++) {
+    var load=code.get(n);
+    if(load instanceof ReferenceInstruction next && next.getReference() instanceof org.jf.dexlib2.iface.reference.StringReference)break;
+    if(load.getOpcode().name().equals("IGET_OBJECT") && load instanceof ReferenceInstruction field
+     && load instanceof org.jf.dexlib2.iface.instruction.TwoRegisterInstruction reg) {
+     for(int read=n+1;read<Math.min(code.size(),n+5);read++) {
+      var call=code.get(read); String op=call.getOpcode().name();
+      if(op.startsWith("INVOKE_VIRTUAL") && call instanceof ReferenceInstruction target
+       && target.getReference().toString().endsWith(";->getText()Ljava/lang/CharSequence;")
+       && invokeRegister(call,0)==reg.getRegisterA())fields.add(field.getReference().toString());
+      else if(op.equals("NOP") || ((op.equals("IF_EQZ") || op.equals("IF_NEZ"))
+       && call instanceof org.jf.dexlib2.iface.instruction.OneRegisterInstruction guard
+       && guard.getRegisterA()==reg.getRegisterA()))continue;
+      break;
+     }
+    }
+   }
+  }
+  return fields;
+ }
+
  @Test public void requiredHostContract() throws Exception {
   Path apk=Path.of("../validation/feed/tiktok-global-48.0.2.apk");
   org.junit.Assume.assumeTrue(Files.isRegularFile(apk));
@@ -13,20 +100,26 @@ public class PublishMetadataDexTest {
   var secondsCallers=new ArrayList<String>();
   String a="Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;";
   var authorFields=new HashSet<String>();
-  var authorCreateWrites=new HashSet<String>();
-  var authorCreateIds=new HashSet<Integer>();
+  String authorLabel=a+"->LLJLILLLLZIIL:Lcom/bytedance/tux/input/TuxTextView;";
+  String nativeTime=a+"->LLJLL:Lcom/bytedance/tux/input/TuxTextView;";
+  int nicknameId=2131397052, nativeTimeId=2131400082;
+  var authorBindings=new HashMap<Integer,Set<String>>();
+  var titleTextFields=new HashSet<String>();
+  var timeTextFields=new HashSet<String>();
   HostDexIndex.visit(List.of(apk.toString()),c->{
    if(c.getType().equals(a)) for(var f:c.getFields()) authorFields.add(f.toString());
    for(var m:c.getMethods()) {
     String sig=m.toString();
     if(c.getType().endsWith("/VideoDescAssem;") || c.getType().endsWith("/VideoItemParams;") || c.getType().endsWith("/Aweme;") || c.getType().equals("Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;")) methods.add(sig);
     if(m.getImplementation()==null)continue;
+    if(c.getType().equals(a) && sig.equals(a+"->onViewCreated(Landroid/view/View;)V"))
+     viewBindings(m,Set.of(nicknameId,nativeTimeId)).forEach((id,fields)->authorBindings.computeIfAbsent(id,key->new HashSet<>()).addAll(fields));
+    if(c.getType().equals(a) && sig.equals(a+"->hs()V")) {
+     titleTextFields.addAll(loggedTextFields(m,"[ensureTitleViewWidth] title = "));
+     timeTextFields.addAll(loggedTextFields(m,"[ensureTitleViewWidth] time = "));
+    }
     boolean time=false, thousand=false, multiply=false;
     for(var i:m.getImplementation().getInstructions()) {
-     if(c.getType().equals(a) && m.getName().equals("onViewCreated")) {
-      if(i instanceof ReferenceInstruction r && i.getOpcode().name().startsWith("IPUT")) authorCreateWrites.add(r.getReference().toString());
-      if(i instanceof org.jf.dexlib2.iface.instruction.NarrowLiteralInstruction l) authorCreateIds.add(l.getNarrowLiteral());
-     }
      if(i instanceof ReferenceInstruction r && r.getReference().toString().equals("Lcom/ss/android/ugc/aweme/feed/model/Aweme;->getCreateTime()J"))time=true;
      if(i instanceof WideLiteralInstruction l && l.getWideLiteral()==1000)thousand=true;
      if(i.getOpcode().name().startsWith("MUL_LONG"))multiply=true;
@@ -41,10 +134,18 @@ public class PublishMetadataDexTest {
   Assert.assertTrue(methods.contains("Lcom/ss/android/ugc/aweme/feed/model/Aweme;->getAid()Ljava/lang/String;"));
   Assert.assertTrue(methods.contains("Lcom/ss/android/ugc/aweme/feed/model/Aweme;->getDesc()Ljava/lang/String;"));
   for(String signature:List.of("Rr(Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;)V","U1(Ljava/lang/Object;)V","bo()Landroid/view/View;","onViewCreated(Landroid/view/View;)V")) Assert.assertTrue(signature,methods.contains(a+"->"+signature));
-  String authorLabel=a+"->LLJLL:Lcom/bytedance/tux/input/TuxTextView;";
-  Assert.assertTrue("author label has exact TextView-compatible type",authorFields.contains(authorLabel));
-  Assert.assertTrue("onViewCreated writes the production author label",authorCreateWrites.contains(authorLabel));
-  Assert.assertTrue("verified native author resource anchor",authorCreateIds.contains(2131400082));
+  Assert.assertTrue("nickname label has exact TextView-compatible type",authorFields.contains(authorLabel));
+  Assert.assertTrue("native postTimeView has exact TextView-compatible type",authorFields.contains(nativeTime));
+  System.out.println("AUTHOR_VIEW_BINDINGS nicknameId="+nicknameId+" fields="+authorBindings.getOrDefault(nicknameId,Set.of())
+   +" nativeTimeId="+nativeTimeId+" fields="+authorBindings.getOrDefault(nativeTimeId,Set.of()));
+  System.out.println("AUTHOR_VIEW_SEMANTICS hs.title.getText="+titleTextFields+" hs.time.getText="+timeTextFields);
+  Assert.assertEquals("nickname const -> findViewById argument -> result -> cast -> field",Set.of(authorLabel),authorBindings.getOrDefault(nicknameId,Set.of()));
+  Assert.assertEquals("native-time const -> findViewById argument -> result -> cast -> field",Set.of(nativeTime),authorBindings.getOrDefault(nativeTimeId,Set.of()));
+  Assert.assertNotEquals("nickname must not alias native postTimeView",authorLabel,nativeTime);
+  Assert.assertFalse("native time must not resolve from nickname id",authorBindings.getOrDefault(nicknameId,Set.of()).contains(nativeTime));
+  Assert.assertFalse("nickname must not resolve from native-time id",authorBindings.getOrDefault(nativeTimeId,Set.of()).contains(authorLabel));
+  Assert.assertEquals("title log getText receiver is nickname, not native time",Set.of(authorLabel),titleTextFields);
+  Assert.assertEquals("time log getText receiver is native time, not nickname",Set.of(nativeTime),timeTextFields);
   Assert.assertFalse("Expected real host seconds-to-milliseconds callers",secondsCallers.isEmpty());
   System.out.println("SECONDS_TO_MILLIS_CALLERS "+secondsCallers);
  }
