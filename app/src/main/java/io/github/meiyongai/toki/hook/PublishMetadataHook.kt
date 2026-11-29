@@ -199,7 +199,9 @@ object PublishMetadataHook {
             Log.e(feature, "主线程视图操作失败: $operation", error)
         }
         fun post(operation: String, action: () -> Unit) {
-            val task = Runnable { try { action() } catch (error: Throwable) { report(operation, error) } }
+            val task = Runnable { if (operation == "dispose" || scope.active) {
+                try { action() } catch (error: Throwable) { report(operation, error) }
+            } }
             if (Looper.myLooper() == Looper.getMainLooper()) task.run() else main.post(task)
         }
         fun authorLabel(root: View?, owner: Any): android.widget.TextView? {
