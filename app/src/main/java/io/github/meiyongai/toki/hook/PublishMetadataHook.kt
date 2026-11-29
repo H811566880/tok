@@ -296,7 +296,7 @@ object PublishMetadataHook {
             val ticket = issue(owner)
             post("author-bind") { if (isCurrent(owner, ticket)) {
                 videoIds[owner]=aid; captions[owner]=hasCaption; times[owner]=seconds; regions[owner]=creatorRegion
-                if (!ensureRow(owner, null, "author-bind") && !ensureAuthorRow(owner, null, "author-bind")) HookRuntime.event(feature, "author fallback anchor absent textId=2131400082; skipped")
+                renderWithRetry(owner, null, "author-bind")
             } }
             result
         }
