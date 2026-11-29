@@ -319,6 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Oversætter hele chatten automatisk, ligesom kommentarer"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Kun modtagne beskeder"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Til: kun modtagne beskeder oversættes. Fra: alle beskeder oversættes, også dine egne."</string>
-    <string name="layout_left">Left side</string>
-    <string name="layout_right">Right side</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

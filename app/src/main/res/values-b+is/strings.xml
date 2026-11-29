@@ -319,6 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Þýðir allt spjallið sjálfkrafa, líkt og athugasemdir"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Aðeins móttekin skilaboð"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Kveikt: aðeins móttekin skilaboð eru þýdd. Slökkt: öll skilaboð eru þýdd, líka þín eigin."</string>
-    <string name="layout_left">Left side</string>
-    <string name="layout_right">Right side</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

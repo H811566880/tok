@@ -319,6 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Automaticky preloží celý chat, podobne ako komentáre"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Iba prijaté správy"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Zapnuté: prekladajú sa iba prijaté správy. Vypnuté: prekladajú sa všetky správy vrátane vašich."</string>
-    <string name="layout_left">Left side</string>
-    <string name="layout_right">Right side</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

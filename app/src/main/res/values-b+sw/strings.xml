@@ -319,6 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Hutafsiri mazungumzo yote kiotomatiki, kama maoni"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Ujumbe uliopokelewa pekee"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Washa: hutafsiriwa ujumbe uliopokelewa pekee. Zima: hutafsiriwa ujumbe wote, pamoja na wako."</string>
-    <string name="layout_left">Left side</string>
-    <string name="layout_right">Right side</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

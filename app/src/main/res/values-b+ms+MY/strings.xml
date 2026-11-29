@@ -319,6 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Menterjemah seluruh sembang secara automatik, seperti komen"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Mesej diterima sahaja"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Hidup: hanya mesej diterima diterjemah. Mati: semua mesej diterjemah, termasuk mesej anda."</string>
-    <string name="layout_left">Left side</string>
-    <string name="layout_right">Right side</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

@@ -319,6 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"댓글처럼 채팅 전체를 자동으로 번역합니다"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"받은 메시지만"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"켜기: 받은 메시지만 번역합니다. 끄기: 내가 보낸 메시지를 포함해 모두 번역합니다."</string>
-    <string name="layout_left">Left side</string>
-    <string name="layout_right">Right side</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

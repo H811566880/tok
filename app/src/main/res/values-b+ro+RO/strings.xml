@@ -319,6 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Traduce automat tot chatul, ca și comentariile"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Doar mesajele primite"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Activat: se traduc doar mesajele primite. Dezactivat: se traduc toate mesajele, inclusiv ale tale."</string>
-    <string name="layout_left">Left side</string>
-    <string name="layout_right">Right side</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

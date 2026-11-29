@@ -319,6 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Automatiškai verčia visą pokalbį, kaip komentarus"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Tik gauti pranešimai"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Įjungta: verčiami tik gauti pranešimai. Išjungta: verčiami visi pranešimai, įskaitant jūsų."</string>
-    <string name="layout_left">Left side</string>
-    <string name="layout_right">Right side</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

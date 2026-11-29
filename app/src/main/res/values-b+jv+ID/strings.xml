@@ -319,6 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Terjemahake kabeh obrolan kanthi otomatis, kaya komentar"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Mung pesen sing ditampa"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Urip: mung pesen sing ditampa sing diterjemahake. Pati: kabeh pesen, kalebu pesenmu dhewe."</string>
-    <string name="layout_left">Left side</string>
-    <string name="layout_right">Right side</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

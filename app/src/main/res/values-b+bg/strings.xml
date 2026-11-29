@@ -319,6 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Превежда целия чат автоматично, както коментарите"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Само получените съобщения"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Включено: превеждат се само получените съобщения. Изключено: превеждат се всички съобщения, включително вашите."</string>
-    <string name="layout_left">Left side</string>
-    <string name="layout_right">Right side</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

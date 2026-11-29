@@ -319,6 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"မှတ်ချက်များကဲ့သို့ စကားပြောခန်းတစ်ခုလုံးကို အလိုအလျောက် ဘာသာပြန်သည်"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"လက်ခံရရှိသော မက်ဆေ့ချ်များသာ"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"ဖွင့် − လက်ခံရရှိသော မက်ဆေ့ချ်များကိုသာ ဘာသာပြန်သည်။ ပိတ် − သင့်မက်ဆေ့ချ်များအပါအဝင် အားလုံး ဘာသာပြန်သည်။"</string>
-    <string name="layout_left">Left side</string>
-    <string name="layout_right">Right side</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

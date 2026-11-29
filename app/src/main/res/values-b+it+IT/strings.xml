@@ -319,6 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Traduce automaticamente tutta la chat, come i commenti"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Solo messaggi ricevuti"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Attivo: vengono tradotti solo i messaggi ricevuti. Disattivo: vengono tradotti tutti i messaggi, compresi i tuoi."</string>
-    <string name="layout_left">Left side</string>
-    <string name="layout_right">Right side</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>
