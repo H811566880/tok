@@ -95,12 +95,15 @@ internal class AuthorTimestamp(private val label: TextView, observeAttachment: B
         val colors = intArrayOf(Color.RED, 0xFFFF9800.toInt(), Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, 0xFFE040FB.toInt())
         var index = start; var i = 0
         while (index < text.length) {
-            val end = index + Character.charCount(Character.codePointAt(text,index))
+            val cp = Character.codePointAt(text,index)
+            val end = index + Character.charCount(cp)
+            val spanEnd = if (cp in 0x1F1E6..0x1F1FF && end < text.length && Character.codePointAt(text,end) in 0x1F1E6..0x1F1FF)
+                end + Character.charCount(Character.codePointAt(text,end)) else end
             val color = if (c.boolean("publish_metadata_rainbow")) colors[i++ % colors.size] else base
             val span = ForegroundColorSpan((color and 0xFFFFFF) or (alpha shl 24))
             suffix.styles += span
-            text.setSpan(span, index, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            index = end
+            text.setSpan(span, index, spanEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            index = spanEnd
         }
     }
     override fun close() {

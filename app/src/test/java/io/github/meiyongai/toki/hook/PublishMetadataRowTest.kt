@@ -46,6 +46,17 @@ class PublishMetadataRowTest {
         } finally { bridge.close(); gate.close(); field.set(null, saved) }
     }
 
+    private fun assertJapaneseFlagUsesOneUnbrokenRainbowSpan(text: CharSequence) {
+        val flag = "\uD83C\uDDEF\uD83C\uDDF5"
+        val start = text.toString().indexOf(flag)
+        assertTrue("JP flag must remain adjacent in generated metadata", start >= 0)
+        val spanned = text as android.text.Spanned
+        val spans = spanned.getSpans(start, start + flag.length, android.text.style.ForegroundColorSpan::class.java).filter {
+            spanned.getSpanStart(it) <= start && spanned.getSpanEnd(it) >= start + flag.length
+        }
+        assertEquals("both regional indicators must share one color span", 1, spans.size)
+    }
+
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test fun combinedStyleDoesNotChangeHostDescription() {
         withLeftGate(0.38f) { gate ->
@@ -70,6 +81,7 @@ class PublishMetadataRowTest {
             assertEquals(View.GONE, controller.row.getChildAt(1).visibility)
             assertTrue((metadata.text as android.text.Spanned).getSpans(0, metadata.length(),
                 android.text.style.ForegroundColorSpan::class.java).isNotEmpty())
+            assertJapaneseFlagUsesOneUnbrokenRainbowSpan(metadata.text)
             assertEquals("host alpha is never an opacity implementation detail", 0.72f, description.alpha, 0f)
             assertEquals(0.83f, controller.row.alpha, 0f)
             assertEquals("one LEFT factor at the common ancestor", 0.38f, transition(root), 0.001f)

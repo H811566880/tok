@@ -163,7 +163,13 @@ internal class PublishMetadataRow internal constructor(private val container: Li
     private fun applyRainbow() {
         val colors = intArrayOf(Color.RED,0xFFFF9800.toInt(),Color.YELLOW,Color.GREEN,Color.CYAN,Color.BLUE,0xFFE040FB.toInt())
         fun rainbow(text: CharSequence): CharSequence = android.text.SpannableString(text).apply { var start=0; var i=0
-            while (start < length) { val end=start+Character.charCount(Character.codePointAt(this,start)); setSpan(android.text.style.ForegroundColorSpan(colors[i++%colors.size]),start,end,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); start=end } }
+            while (start < length) {
+                val cp = Character.codePointAt(this,start)
+                val end = start + Character.charCount(cp)
+                val spanEnd = if (cp in 0x1F1E6..0x1F1FF && end < length && Character.codePointAt(this,end) in 0x1F1E6..0x1F1FF)
+                    end + Character.charCount(Character.codePointAt(this,end)) else end
+                setSpan(android.text.style.ForegroundColorSpan(colors[i++%colors.size]),start,spanEnd,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); start=spanEnd
+            } }
         val c=config; val color=Color.parseColor(c?.string("publish_time_color","#80DEEA") ?: "#80DEEA")
         val enabled = c?.boolean("publish_metadata_rainbow") == true
         fun style(label: TextView, previous: Pair<String, Boolean>?): Pair<String, Boolean> {

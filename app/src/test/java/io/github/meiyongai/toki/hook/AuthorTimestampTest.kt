@@ -1100,6 +1100,11 @@ class AuthorTimestampTest {
             assertSpan(text, suffixSize, name.length, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             val colors = text.getSpans(0, text.length, ForegroundColorSpan::class.java).filter { it !== color }
             assertEquals(text.length - name.length, colors.sumOf { text.getSpanEnd(it) - text.getSpanStart(it) })
+            val flag = "\uD83C\uDDEF\uD83C\uDDF5"
+            val flagStart = text.toString().indexOf(flag)
+            assertTrue("JP flag suffix must remain adjacent", flagStart >= name.length)
+            val flagSpans = colors.filter { text.getSpanStart(it) <= flagStart && text.getSpanEnd(it) >= flagStart + flag.length }
+            assertEquals("inline flag indicators share one color span", 1, flagSpans.size)
             colors.forEach {
                 assertTrue(text.getSpanStart(it) >= name.length)
                 assertEquals(38 * 255 / 100, Color.alpha(it.foregroundColor))
