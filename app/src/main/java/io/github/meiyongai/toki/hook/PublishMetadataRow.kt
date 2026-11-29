@@ -139,6 +139,17 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         /** Exact resource from 48.0.2 b5t.xml; absence of caption text is not a gate. */
         internal fun resolveContainer(view: View?): LinearLayout? {
             for (candidate in generateSequence(view) { it.parent as? View }.take(5)) {
+                if (candidate.id == android.R.id.content || candidate.javaClass.name.let {
+                    it.contains("RecyclerView") || it.contains("ViewPager") || it.contains("DecorView")
+                }) return null
+                var authors = 0; var captions = 0
+                fun count(v: View) {
+                    if (v.id == 2131400082) authors++
+                    if (v.id == 2131368691) captions++
+                    if (v is ViewGroup) for (i in 0 until v.childCount) count(v.getChildAt(i))
+                }
+                count(candidate)
+                if (authors > 1 || captions > 1) return null
                 val exact = candidate.findViewById<View>(2131368691) as? LinearLayout
                 if (exact?.orientation == LinearLayout.VERTICAL) return exact
             }
