@@ -1,57 +1,58 @@
 package io.github.meiyongai.toki.hook
 
-import android.graphics.Color
-import android.view.Gravity
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
-import android.view.ViewGroup
 import android.widget.TextView
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap
 
-/** Writes exact counts to verified native TextViews; generic icon views get a non-clickable sibling. */
+/** Local observers on DEX-verified count views only; no global text hooks or icon overlays. */
 internal object InteractionCountLabels {
-    private const val TAG = 0x7f0f0a42
-    private data class Entry(val view: WeakReference<View>, val original: CharSequence?, val overlay: Boolean)
     private val labels = WeakHashMap<Any, Entry>()
     internal fun format(count: Long): String = count.coerceAtLeast(0).toString()
-
-    internal fun render(owner: Any, anchor: View?, count: Long?, enabled: Boolean) {
+    private class Entry(view: TextView, var count: () -> Long?, val alive: () -> Boolean) : TextWatcher {
+        val view = WeakReference(view)
+        var host: CharSequence = android.text.SpannedString(view.text)
+        var writing = false
+        var active = true
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+            if (!writing && active) host = android.text.SpannedString(s ?: "")
+        }
+        override fun afterTextChanged(s: Editable?) {
+            if (!writing && active) apply()
+        }
+        fun apply() {
+            val target = view.get() ?: return
+            val value = if (alive()) count() else null
+            val text = if (value != null && value >= 0) format(value) else host
+            if (target.text.toString() == text.toString()) return
+            writing = true
+            try { target.text = text } finally { writing = false }
+        }
+        fun close() {
+            active = false
+            val target = view.get() ?: return
+            target.removeTextChangedListener(this)
+            target.text = host
+        }
+    }
+    internal fun observe(owner: Any, anchor: View?, enabled: Boolean, alive: () -> Boolean, count: () -> Long?) {
+        if (!enabled || anchor !is TextView) { dispose(owner); return }
         val old = labels[owner]
-        if (!enabled || count == null || count < 0 || anchor == null) { dispose(owner); return }
-        if (old?.view?.get() === anchor) {
-            if (anchor is TextView) anchor.text = format(count)
-            else if (old.overlay) (anchor.parent as? ViewGroup)?.findViewWithTag<TextView>(owner)?.text = format(count)
-            return
-        }
+        if (old?.view?.get() === anchor) { old.count = count; old.apply(); return }
         dispose(owner)
-        if (anchor is TextView) {
-            labels[owner] = Entry(WeakReference(anchor), anchor.text.toString(), false)
-            anchor.text = format(count)
-            return
-        }
-        val parent = anchor.parent as? ViewGroup ?: return
-        val label = TextView(anchor.context).apply {
-            tag = owner
-            id = TAG
-            text = format(count)
-            textSize = 11f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            isClickable = false
-            isFocusable = false
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            setPadding(0, 0, 0, 0)
-        }
-        parent.addView(label, parent.indexOfChild(anchor) + 1)
-        labels[owner] = Entry(WeakReference(anchor), null, true)
+        // Recycled controls may change component owner; there must only be one writer per view.
+        labels.keys.toList().filter { labels[it]?.view?.get() === anchor }.forEach(::dispose)
+        val entry = Entry(anchor, count, alive)
+        labels[owner] = entry
+        anchor.addTextChangedListener(entry)
+        entry.apply()
     }
-
-    internal fun dispose(owner: Any) {
-        labels.remove(owner)?.let { entry ->
-            val view = entry.view.get() ?: return
-            if (entry.overlay) (view.parent as? ViewGroup)?.findViewWithTag<TextView>(owner)?.let { (it.parent as? ViewGroup)?.removeView(it) }
-            else (view as? TextView)?.text = entry.original ?: ""
-        }
+    internal fun render(owner: Any, anchor: View?, count: Long?, enabled: Boolean) {
+        observe(owner, anchor, enabled && count != null && count >= 0, { true }) { count }
     }
+    internal fun dispose(owner: Any) { labels.remove(owner)?.close() }
     internal fun clear() { labels.keys.toList().forEach(::dispose) }
 }
