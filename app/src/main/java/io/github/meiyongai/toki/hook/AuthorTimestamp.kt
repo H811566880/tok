@@ -46,6 +46,8 @@ internal class AuthorTimestamp(private val label: TextView) : AutoCloseable {
             output.setSpan(RelativeSizeSpan(0.8f), start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             style(output, start, c)
         }
+        if (label.text.toString() == output.toString() && label.text is Spanned &&
+            (label.text as Spanned).getSpans(0,label.length(),Suffix::class.java).isNotEmpty()) return
         writing = true
         try { rendered = output.toString(); label.text = output } finally { writing = false }
     }
