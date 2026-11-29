@@ -16,7 +16,7 @@ class InteractionCountHookTest {
     @Test fun exactCountsUpdateOnRebindWithoutReplacingOrInterceptingIcon() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val parent = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        val icon = TextView(activity).apply { text = "♥"; isClickable = true }
+        val icon = View(activity).apply { isClickable = true }
         var clicks = 0
         icon.setOnClickListener { clicks++ }
         parent.addView(icon)

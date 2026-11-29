@@ -18,9 +18,9 @@ internal object InteractionCountContract {
         Spec("share", "com.ss.android.ugc.aweme.feed.assem.share.VideoShareAssem", "getShareCount", textAccessor = "js", textField = "LJI")
     )
     data class Resolved(val bind: Method, val root: Method, val text: Method, val field: Field?) {
-        fun label(owner: Any): TextView? {
+        fun label(owner: Any): View? {
             val value = text.invoke(owner) ?: return null
-            return (if (field == null) value else field.get(value)) as? TextView
+            return (if (field == null) value else field.get(value)) as? View
         }
     }
     fun method(type: Class<*>, name: String, vararg parameters: Class<*>): Method {
@@ -49,7 +49,7 @@ internal object InteractionCountContract {
                 isAccessible = true
             }
         }
-        require(field != null || TextView::class.java.isAssignableFrom(text.returnType)) { "Invalid count accessor" }
+        require(field != null || View::class.java.isAssignableFrom(text.returnType)) { "Invalid count accessor" }
         return Resolved(bind, root, text, field)
     }
 

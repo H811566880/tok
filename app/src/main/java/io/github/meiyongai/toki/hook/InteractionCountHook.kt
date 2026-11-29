@@ -4,7 +4,6 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.View
-import android.view.ViewGroup
 import android.widget.TextView
 import io.github.libxposed.api.XposedModule
 import io.github.meiyongai.toki.provider.ConfigClient
@@ -16,7 +15,7 @@ internal object InteractionCountHook {
     private data class Binding(val name: String, val bind: java.lang.reflect.Method,
         val counter: java.lang.reflect.Method, val contract: InteractionCountContract.Resolved)
     private val main = Handler(Looper.getMainLooper())
-    private val labels = WeakHashMap<Any, WeakReference<TextView>>()
+    private val labels = WeakHashMap<Any, WeakReference<View>>()
 
     fun init(module: XposedModule, loader: ClassLoader) {
         val params = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams")
