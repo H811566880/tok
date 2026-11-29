@@ -19,21 +19,20 @@ internal class PublishMetadataRow internal constructor(private val container: Li
     private val time = TextView(container.context).apply { setSingleLine(true); maxLines = 1; ellipsize = null }
     private val regionText = TextView(container.context).apply { maxLines = Int.MAX_VALUE; isSingleLine = false; ellipsize = null }
     private val description: View? get() = if (authorFallback) null else container.findViewById(2131370170)
-    private val nativeTimes = linkedMapOf<View, Int>()
+    // Compatibility for explicitly verified targets; production binds the exact host field in Hook.
+    private val nativeTimes = java.util.WeakHashMap<View, java.lang.ref.WeakReference<NativeTimestampVisibility>>()
     internal fun setNativeRelativeTimes(views: List<View>) {
         restoreNativeTimes()
-        if (config?.boolean("publish_metadata_enabled") != true) return
-        for (view in views) if (view !== description && view !is ViewGroup && view is TextView && view.parent === container) {
-            nativeTimes[view] = view.visibility; view.visibility = View.GONE
+        val replacement = java.lang.ref.WeakReference(this)
+        for (view in views) if (view is TextView && view.id == 2131400082 && view !== description && view.parent === container) {
+            val controller = NativeTimestampVisibility(view) { replacement.get()?.hasVisibleTime() == true }
+            nativeTimes[view] = java.lang.ref.WeakReference(controller)
+            controller.setSuppressed(true)
         }
     }
-    private fun findNativeRelativeTimes(): List<View> {
-        val result = mutableListOf<View>()
-        fun walk(v: View) { if (v !== description && v.id in NATIVE_RELATIVE_TIME_IDS && v is TextView) result += v
-            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i)) }
-        walk(container); return result
+    private fun restoreNativeTimes() {
+        nativeTimes.values.toList().forEach { it.get()?.close() }; nativeTimes.clear()
     }
-    private fun restoreNativeTimes() { nativeTimes.forEach { (v, visibility) -> if (v.visibility == View.GONE) v.visibility = visibility }; nativeTimes.clear() }
     private var seconds: Long? = null
     private var creatorRegion: String? = null
     private var config: ConfigSnapshot? = null
@@ -70,6 +69,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         check(android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) { "Metadata views require main thread" }
         require(container.orientation == LinearLayout.VERTICAL && (if (authorFallback) container.getTag(0x7f0f7a11) === authorFallbackTag else container.id == 2131368691))
         row.tag = this // Only our generated child is tagged; no host tag/resource key collision.
+        LayoutCleanupHook.bindMetadataOpacity(row)
         row.addView(time, LinearLayout.LayoutParams(-1, -2)); row.addView(regionText, LinearLayout.LayoutParams(-1, -2))
         row.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitLines() }
         row.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
@@ -84,9 +84,8 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         val c = config; val text = format(seconds)
         if (c == null || !c.boolean("publish_metadata_enabled") || text == null) {
             restoreNativeTimes(); spacer.visibility = View.GONE; spacer.layoutParams = LinearLayout.LayoutParams(-1, 0)
-            spacer.contentDescription = null; if (!authorFallback) description?.alpha = 1f; return
+            spacer.contentDescription = null; return
         }
-        setNativeRelativeTimes(findNativeRelativeTimes())
         spacer.visibility = View.VISIBLE; spacer.layoutParams = LinearLayout.LayoutParams(-1, -2)
         // Match the actual caption TextView pixel size (already includes device fontScale).
         val sizePx = (description as? TextView)?.textSize ?: time.textSize
@@ -97,24 +96,55 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         val color = Color.parseColor(c.string("publish_time_color", "#80DEEA"))
         time.setTextColor(color); regionText.setTextColor(color)
         fitLines()
-        val opacity = c.string("publish_metadata_opacity", "100")!!.toInt().coerceIn(0,100) / 100f
-        row.alpha = opacity; if (!authorFallback) description?.alpha = opacity
         spacer.contentDescription = listOfNotNull(text, region).joinToString("  ·  "); position()
     }
     private fun fitLines() {
         val timeText = format(seconds) ?: return
-        time.text = timeText
         val region = creatorRegion?.let { formatRegion(it, config?.string("publish_metadata_locale", "system")) }
         val sizePx = (description as? TextView)?.textSize ?: time.textSize
-        time.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx); regionText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
-        if (region.isNullOrBlank()) { regionText.visibility = View.GONE; applyRainbow(); return }
-        regionText.visibility = View.VISIBLE
-        val available = row.width - row.paddingLeft - row.paddingRight
-        if (available > 0 && time.paint.measureText("$timeText  ·  $region") <= available) {
-            time.text = "$timeText  ·  $region"; regionText.visibility = View.GONE
-        } else { time.maxLines = 1; time.isSingleLine = true; time.ellipsize = null
-            regionText.text = region; regionText.maxLines = Int.MAX_VALUE; regionText.isSingleLine = false; regionText.ellipsize = null }
+        time.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
+        regionText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
+        val available = (row.width - row.paddingLeft - row.paddingRight - time.compoundPaddingLeft - time.compoundPaddingRight).coerceAtLeast(0)
+        val combined = !region.isNullOrBlank() && available > 0 && time.paint.measureText("$timeText  ·  $region") <= available
+        val single = available > 0 && time.paint.measureText(timeText) <= available
+        // Only our own labels wrap. The host nickname and its constraints are never changed.
+        if (time.isSingleLine != single) time.isSingleLine = single
+        time.maxLines = if (single) 1 else Int.MAX_VALUE
+        time.ellipsize = null
+        time.text = if (combined) "$timeText  ·  $region" else timeText
+        regionText.text = region.orEmpty()
+        regionText.visibility = if (region.isNullOrBlank() || combined) View.GONE else View.VISIBLE
         applyRainbow()
+    }
+    /** Conservative rendering proof for OUR time, never a guess based on native date text. */
+    internal fun hasVisibleTime(): Boolean {
+        if (closed || config?.boolean("publish_metadata_enabled") != true) return false
+        val expected = format(seconds) ?: return false
+        if (!time.text.toString().startsWith(expected) || !time.isAttachedToWindow || !time.isShown) return false
+        val transition = transitionAlphaGetter ?: return false
+        for (view in generateSequence<View>(time) { it.parent as? View }) {
+            if (view.visibility != View.VISIBLE || view.width <= 0 || view.height <= 0 ||
+                !view.alpha.isFinite() || view.alpha <= 0f || view.scaleX != 1f || view.scaleY != 1f || view.rotation != 0f) return false
+            val alpha = runCatching { (transition.invoke(view) as Number).toFloat() }.getOrNull() ?: return false
+            if (!alpha.isFinite() || alpha <= 0f) return false
+            view.clipBounds?.let { clip ->
+                val bounds = android.graphics.Rect(0, 0, time.width, time.height)
+                if (view is ViewGroup) view.offsetDescendantRectToMyCoords(time, bounds)
+                if (!clip.contains(bounds)) return false
+            }
+        }
+        if (time.isLayoutRequested || time.scrollX != 0 || time.scrollY != 0) return false
+        val layout = time.layout ?: return false
+        if (layout.text.toString() != time.text.toString() || layout.lineCount <= 0) return false
+        val width = time.width - time.compoundPaddingLeft - time.compoundPaddingRight
+        val height = time.height - time.compoundPaddingTop - time.compoundPaddingBottom
+        if (width <= 0 || height <= 0 || layout.getLineEnd(layout.lineCount - 1) < time.length() ||
+            layout.getLineBottom(layout.lineCount - 1) > height) return false
+        for (line in 0 until layout.lineCount) if (layout.getEllipsisCount(line) != 0 ||
+            layout.getLineLeft(line) < -0.5f || layout.getLineRight(line) > width + 0.5f) return false
+        val visible = android.graphics.Rect()
+        return time.getLocalVisibleRect(visible) && visible.left <= 0 && visible.top <= 0 &&
+            visible.right >= time.width && visible.bottom >= time.height
     }
     private fun applyRainbow() {
         val colors = intArrayOf(Color.RED,0xFFFF9800.toInt(),Color.YELLOW,Color.GREEN,Color.CYAN,Color.BLUE,0xFFE040FB.toInt())
@@ -127,31 +157,98 @@ internal class PublishMetadataRow internal constructor(private val container: Li
     private fun position() { if (!closed && config?.boolean("publish_metadata_enabled") == true && format(seconds)!=null) anchorSpacer() }
     override fun close() { if (closed) return; closed=true; container.removeOnAttachStateChangeListener(attach); container.removeOnLayoutChangeListener(relayout)
         container.viewTreeObserver.removeOnScrollChangedListener(scroll); container.viewTreeObserver.removeOnPreDrawListener(draw); restoreNativeTimes(); container.removeView(spacer)
-        if (!authorFallback) description?.alpha=1f; row.tag=null; seconds=null; creatorRegion=null; config=null
+        LayoutCleanupHook.bindMetadataOpacity(row, false); row.tag=null; seconds=null; creatorRegion=null; config=null
         // This host was generated by us. Retiring the fallback must leave no empty row.
         if (authorFallback) (container.parent as? ViewGroup)?.removeView(container)
     }
     companion object {
         private val authorFallbackTag = Any()
+        private val transitionAlphaGetter = runCatching { View::class.java.getMethod("getTransitionAlpha") }.getOrNull()
         internal fun isAuthorFallback(container: LinearLayout) = container.getTag(0x7f0f7a11) === authorFallbackTag
         internal fun markAuthorFallback(container: LinearLayout) { container.setTag(0x7f0f7a11, authorFallbackTag) }
         internal fun createAuthorFallback(container: LinearLayout) = PublishMetadataRow(container, true)
-        /** Exact resource from 48.0.2 b5t.xml; absence of caption text is not a gate. */
-        internal fun resolveContainer(view: View?): LinearLayout? {
-            for (candidate in generateSequence(view) { it.parent as? View }.take(5)) {
-                if (candidate.id == android.R.id.content || candidate.javaClass.name.let {
-                    it.contains("RecyclerView") || it.contains("ViewPager") || it.contains("DecorView")
-                }) return null
-                var authors = 0; var captions = 0
-                fun count(v: View) {
-                    if (v.id == 2131400082) authors++
-                    if (v.id == 2131368691) captions++
-                    if (v is ViewGroup) for (i in 0 until v.childCount) count(v.getChildAt(i))
+        private fun boundary(view: View) = view.id == android.R.id.content || view.javaClass.name.let {
+            it.contains("RecyclerView") || it.contains("ViewPager") || it.contains("DecorView")
+        }
+        private class LocalTree {
+            var blocked = false
+            val captions = mutableListOf<LinearLayout>()
+            val native = mutableListOf<TextView>()
+            val titles = mutableListOf<TextView>()
+            val authors = mutableListOf<View>()
+        }
+        // Do not even descend into list/window boundaries. Exact IDs never justify a global search.
+        private fun inspect(view: View): LocalTree = LocalTree().also { result ->
+            fun walk(v: View) {
+                if (boundary(v)) { result.blocked = true; return }
+                when (v.id) {
+                    2131368691 -> if (v is LinearLayout && v.orientation == LinearLayout.VERTICAL) result.captions += v else result.blocked = true
+                    2131400082 -> if (v is TextView) result.native += v else result.blocked = true
+                    2131397052 -> if (v is TextView) result.titles += v
+                    0x7f0a2d20 -> result.authors += v
                 }
-                count(candidate)
-                if (authors > 1 || captions > 1) return null
-                val exact = candidate.findViewById<View>(2131368691) as? LinearLayout
-                if (exact?.orientation == LinearLayout.VERTICAL) return exact
+                if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+            }
+            walk(view)
+        }
+        private fun localAncestors(view: View?) = generateSequence(view) { it.parent as? View }.take(5).takeWhile { !boundary(it) }
+        private fun contains(ancestor: View, descendant: View) = generateSequence(descendant) { it.parent as? View }.any { it === ancestor }
+        /** Exact b5t.xml VERTICAL content root; blank/GONE caption text is not a mount gate. */
+        internal fun resolveContainer(view: View?): LinearLayout? {
+            for (candidate in localAncestors(view)) {
+                val tree = inspect(candidate)
+                if (tree.blocked || tree.native.size > 1 || tree.captions.size > 1 || tree.authors.size > 1) return null
+                tree.captions.singleOrNull()?.let { return it }
+            }
+            return null
+        }
+        internal fun resolveNativeTime(view: View?): TextView? {
+            for (candidate in localAncestors(view)) {
+                val tree = inspect(candidate)
+                if (tree.blocked || tree.native.size > 1 || tree.captions.size > 1 || tree.authors.size > 1) return null
+                tree.native.singleOrNull()?.let { return it }
+            }
+            return null
+        }
+        internal fun sharesLocalTree(one: View, other: View): Boolean {
+            for (candidate in localAncestors(one)) {
+                val tree = inspect(candidate)
+                if (tree.blocked || tree.native.size > 1 || tree.captions.size > 1 || tree.authors.size > 1) return false
+                if (contains(candidate, other)) return true
+            }
+            return false
+        }
+        /** b65 root cannot host a free child: require its runtime-verified DIRECT vertical parent. */
+        internal fun canHostDescription(container: LinearLayout): Boolean {
+            for (view in generateSequence<View>(container) { it.parent as? View }) {
+                if (view.visibility != View.VISIBLE) return false
+                val lp = view.layoutParams
+                val weighted = (lp as? LinearLayout.LayoutParams)?.weight?.let { it > 0f } == true
+                if (lp != null && (lp.width == 0 || lp.height == 0) && !weighted) return false
+            }
+            return true
+        }
+        internal fun resolveAuthorHost(view: View?): LinearLayout? {
+            for (candidate in localAncestors(view)) {
+                val tree = inspect(candidate)
+                if (tree.blocked || tree.native.size > 1 || tree.authors.size > 1 || tree.captions.size > 1 || tree.captions.any(::canHostDescription)) return null
+                val author = tree.authors.singleOrNull() ?: continue
+                val parent = (author.parent as? LinearLayout)?.takeIf { it.orientation == LinearLayout.VERTICAL && !boundary(it) } ?: return null
+                val local = inspect(parent)
+                if (local.blocked || local.authors.singleOrNull() !== author || local.titles.size != 1 || local.native.size != 1 || local.captions.size > 1 || local.captions.any(::canHostDescription)) return null
+                // Respect host hide/clear-screen policy; a sibling fallback must not bypass it.
+                if (generateSequence(author) { it.parent as? View }.any { it.visibility != View.VISIBLE }) return null
+                val block = (author as? ViewGroup)?.findViewById<View>(0x7f0a70ad) as? LinearLayout ?: return null
+                if (block.orientation != LinearLayout.HORIZONTAL || !contains(block, local.titles.single()) || !contains(block, local.native.single())) return null
+                val hosts = (0 until parent.childCount).mapNotNull { parent.getChildAt(it) as? LinearLayout }.filter(::isAuthorFallback)
+                if (hosts.size > 1) return null
+                val host = hosts.singleOrNull() ?: LinearLayout(parent.context).apply {
+                    orientation = LinearLayout.VERTICAL; markAuthorFallback(this)
+                }
+                val afterAuthor = parent.indexOfChild(author) + 1
+                if (host.parent == null) parent.addView(host, afterAuthor, LinearLayout.LayoutParams(-1, -2))
+                else if (parent.indexOfChild(host) != afterAuthor) return null
+                return host
             }
             return null
         }
