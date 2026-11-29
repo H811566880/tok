@@ -274,6 +274,7 @@ object PublishMetadataHook {
                 if (configVersions.get() != ticket) return@post
                 config = snapshot
                 containerRows.values.toList().forEach { it.row.get()?.configure(snapshot) }
+                inlineAuthors.values.toList().forEach { it.controller.get()?.configure(snapshot) }
             }
         }
         module.trackHook(feature, create).intercept { chain ->
