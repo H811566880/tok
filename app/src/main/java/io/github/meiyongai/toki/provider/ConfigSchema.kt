@@ -36,7 +36,7 @@ object ConfigSchema {
             "feed_remove_topic_recommendations", "feed_remove_creator_recommendations")
     )
     val booleanDefaults: Map<String, Boolean> = featureSwitches.values.flatten().associateWith { false } +
-        listOf("language_follow_region", "timezone_follow_region", "gps_follow_region").associateWith { true } + mapOf("publish_metadata_rainbow" to true,
+        listOf("language_follow_region", "timezone_follow_region", "gps_follow_region").associateWith { true } + mapOf("publish_metadata_rainbow" to false,
             "layout_opacity_left_enabled" to false, "layout_opacity_right_enabled" to false)
     private val rangePrefixes = listOf("feed_filter_views", "feed_filter_likes", "feed_filter_duration")
     private val stringKeys = setOf("target_region", "sim_operator_code", "sim_operator_name",
