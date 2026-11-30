@@ -71,7 +71,7 @@ class StoryTopSafeAreaTest {
             .setInsetsIgnoringVisibility(WindowInsets.Type.statusBars(), Insets.of(0, top, 0, 0))
             .setVisible(WindowInsets.Type.statusBars(), visible)
             .setInsets(WindowInsets.Type.displayCutout(), Insets.of(0, cutout, 0, 0)).build()
-        else WindowInsets(Rect(0, if (visible) top else 0, 0, 0))
+        else WindowInsets(root.rootWindowInsets!!).replaceSystemWindowInsets(0, if (visible) top else 0, 0, 0)
         // WindowManager delivery seam only: actual WindowInsets, normal View dispatch and location APIs.
         val vr = ReflectionHelpers.callInstanceMethod<Any>(activity.window.decorView, "getViewRootImpl")
         ReflectionHelpers.setField(vr, "mLastWindowInsets", insets)
