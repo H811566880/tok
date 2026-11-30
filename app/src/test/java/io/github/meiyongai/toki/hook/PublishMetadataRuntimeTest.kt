@@ -43,7 +43,7 @@ import org.robolectric.annotation.LooperMode
 @RunWith(RobolectricTestRunner::class)
 // Match the actual attached window/display to the measured multi-video fixture.
 // A 1080px label in Robolectric's default 320px display is genuinely clipped.
-@Config(packageName = "io.github.meiyongai.toki", application = Application::class, sdk = [35], qualifiers = "w1080dp-h16384dp-mdpi")
+@Config(application = Application::class, sdk = [35], qualifiers = "w1080dp-h16384dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 class PublishMetadataRuntimeTest {

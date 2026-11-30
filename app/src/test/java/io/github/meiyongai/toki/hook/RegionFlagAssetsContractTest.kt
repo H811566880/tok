@@ -19,7 +19,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], packageName = "io.github.meiyongai.toki")
+@Config(sdk = [35])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class RegionFlagAssetsContractTest {
     private val own: Context get() = RuntimeEnvironment.getApplication()
