@@ -145,6 +145,18 @@ class StoryTopSafeAreaTest {
         val top = y() + 60; dispatch(200, visible = false, cutout = top)
         assertFalse(frame()); assertEquals(92, margin()); layout(); assertEquals(top + 12, y())
     }
+    @Test @Config(sdk = [28]) fun legacyCutoutWithHiddenStatusBarUsesActualSafeTop() {
+        val top = y() + 60
+        val cutout = android.view.DisplayCutout(Rect(0, top, 0, 0), listOf(Rect(0, 0, 80, top)))
+        val constructor = WindowInsets::class.java.getDeclaredConstructor(Rect::class.java, Rect::class.java,
+            Rect::class.java, Boolean::class.javaPrimitiveType, Boolean::class.javaPrimitiveType, android.view.DisplayCutout::class.java)
+        constructor.isAccessible = true
+        val insets = constructor.newInstance(Rect(), null, Rect(), false, false, cutout)
+        val vr = ReflectionHelpers.callInstanceMethod<Any>(activity.window.decorView, "getViewRootImpl")
+        ReflectionHelpers.setField(vr, "mLastWindowInsets", insets)
+        stage.dispatchApplyWindowInsets(insets)
+        assertFalse(frame()); assertEquals(92, margin()); layout(); assertEquals(top + 12, y())
+    }
     @Test @Config(qualifiers = "xhdpi") fun nativeGapScalesWithDensityNotHardcodedPixels() {
         val top = overlap(); val original = y(); val density = root.resources.displayMetrics.density
         assertEquals(2f, density, 0f); assertFalse(frame())
