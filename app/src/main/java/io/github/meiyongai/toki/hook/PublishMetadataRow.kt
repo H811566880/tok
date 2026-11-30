@@ -115,7 +115,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         time.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
         regionText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
         val available = (rowWidth - row.paddingLeft - row.paddingRight - time.compoundPaddingLeft - time.compoundPaddingRight).coerceAtLeast(0)
-        val decorated = region?.let { RegionIconSpan.decorate(it) }
+        val decorated = region?.let { RegionIconSpan.decorate(container.context, it) }
         val joined = android.text.SpannableStringBuilder(timeText).apply {
             if (decorated != null) append("  ·  ").append(decorated)
         }
@@ -187,13 +187,15 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         regionStyle = style(regionText, regionContent, regionStyle)
     }
     private fun hasRegionIcon(actual: CharSequence, expected: CharSequence): Boolean {
-        fun bounds(value: CharSequence): List<Pair<Int, Int>> {
-            val text = value as? android.text.Spanned ?: return emptyList()
-            return text.getSpans(0, text.length, RegionIconSpan::class.java).map {
-                text.getSpanStart(it) to text.getSpanEnd(it)
-            }
+        fun icons(value: CharSequence): List<RegionIconSpan> = (value as? android.text.Spanned)
+            ?.getSpans(0, value.length, RegionIconSpan::class.java)?.toList() ?: emptyList()
+        val one = icons(actual); val two = icons(expected)
+        if (one.size != two.size) return false
+        return one.indices.all { i ->
+            val a = actual as android.text.Spanned; val b = expected as android.text.Spanned
+            a.getSpanStart(one[i]) == b.getSpanStart(two[i]) && a.getSpanEnd(one[i]) == b.getSpanEnd(two[i]) &&
+                one[i].sameArtwork(two[i])
         }
-        return bounds(actual) == bounds(expected)
     }
     private fun position() { if (!closed && config?.boolean("publish_metadata_enabled") == true && format(seconds)!=null) anchorSpacer() }
     override fun close() = close(false)
@@ -382,7 +384,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         }
 
         internal val NATIVE_RELATIVE_TIME_IDS: Set<Int> = emptySet()
-        internal fun formatRegion(rawRegion:String, languageTag:String?):String? { val code=rawRegion.trim().uppercase(Locale.ROOT); if(!code.matches(Regex("[A-Z]{2}"))) return null
+        internal fun formatRegion(rawRegion:String, languageTag:String?):String? { val raw=rawRegion.trim(); if(!raw.matches(Regex("[A-Za-z]{2}"))) return null; val code=raw.uppercase(Locale.ROOT)
             val locale=if(languageTag.isNullOrBlank()||languageTag=="system") Locale.getDefault() else runCatching{Locale.forLanguageTag(languageTag)}.getOrDefault(Locale.getDefault())
             val name=Locale("",code).getDisplayCountry(locale).takeIf{it.isNotBlank()}?:code; return if(locale.language=="zh") "（$code）$name" else "($code) $name" }
         fun format(seconds:Long?):String? { if(seconds==null||seconds<=0||seconds>253402300799L)return null

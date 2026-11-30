@@ -51,7 +51,7 @@ class PublishMetadataRowTest {
         val start = text.toString().indexOf(flag)
         assertTrue("JP region must end in the Canvas icon placeholder", start >= 0)
         val spanned = text as android.text.Spanned
-        assertEquals(1, spanned.getSpans(start, start + flag.length, RegionIconSpan::class.java).size)
+        assertEquals("JP", spanned.getSpans(start, start + flag.length, RegionIconSpan::class.java).single().countryCode)
         val spans = spanned.getSpans(start, start + flag.length, android.text.style.ForegroundColorSpan::class.java).filter {
             spanned.getSpanStart(it) <= start && spanned.getSpanEnd(it) >= start + flag.length
         }
@@ -184,7 +184,7 @@ class PublishMetadataRowTest {
         controller.row.measure(View.MeasureSpec.makeMeasureSpec(80, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
         controller.row.layout(0, 0, 80, controller.row.measuredHeight)
         val regionLine = controller.row.getChildAt(1) as android.widget.TextView
-        val completeRegion = RegionIconSpan.decorate(PublishMetadataRow.formatRegion("UA", "zh-Hans")!!)
+        val completeRegion = RegionIconSpan.decorate(activity, PublishMetadataRow.formatRegion("UA", "zh-Hans")!!)
         val regionTextWidth = android.text.Layout.getDesiredWidth(completeRegion, regionLine.paint)
         val availableTextWidth = 80 - regionLine.compoundPaddingLeft - regionLine.compoundPaddingRight
         // Allow the entire country name/flag to wrap only when the complete string
@@ -702,5 +702,75 @@ class PublishMetadataRowTest {
         assertTrue("PublishMetadataHook" in HostFeaturePlan(requested).adaptedFeatures)
         assertTrue(HostSymbol.VIDEO_CELL in HostFeaturePlan(requested).symbols)
     }
-}
 
+    @Test fun sameTextAndBoundsWithWrongCountryOrBitmapIdentityAreRepaired() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
+        val root = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
+        root.addView(TextView(activity).apply { id = 2131370170; text = "caption 🇭🇰" })
+        activity.setContentView(root)
+        val controller = PublishMetadataRow(root)
+        try {
+            controller.configure(ConfigSnapshot(mapOf("publish_metadata_enabled" to true, "publish_metadata_locale" to "en")))
+            controller.bind(1700000000, "CN"); frame(activity)
+            val labels = (0 until controller.row.childCount).map { controller.row.getChildAt(it) as TextView }
+            val label = labels.single { it.visibility == View.VISIBLE && (it.text as? android.text.Spanned)?.getSpans(0, it.length(), RegionIconSpan::class.java)?.isNotEmpty() == true }
+            val original = (label.text as android.text.Spanned).getSpans(0, label.length(), RegionIconSpan::class.java).single()
+            for (wrongCode in listOf("JP", "CN")) {
+                val text = android.text.SpannableString(label.text)
+                val old = text.getSpans(0, text.length, RegionIconSpan::class.java).single()
+                val start = text.getSpanStart(old); val end = text.getSpanEnd(old)
+                text.removeSpan(old)
+                val impostor = RegionIconSpan(wrongCode, RegionFlagAssets().bitmap(activity, "JP")!!)
+                text.setSpan(impostor, start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                label.text = text
+                controller.bind(1700000000, "CN"); frame(activity)
+                val repaired = (label.text as android.text.Spanned).getSpans(0, label.length(), RegionIconSpan::class.java).single()
+                assertEquals("CN", repaired.countryCode); assertNotSame(impostor, repaired)
+                assertSame(original.bitmap, repaired.bitmap)
+            }
+            assertEquals("caption 🇭🇰", (root.getChildAt(0) as TextView).text.toString())
+        } finally { controller.close(); activity.finish() }
+    }
+    @Test fun cnToHkWithSameIconRangeCannotReuseThePreviousCountryPixels() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
+        val root = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
+        root.addView(TextView(activity).apply { id = 2131370170; text = "caption 🇨🇳 🇭🇰" })
+        activity.setContentView(root)
+        val controller = PublishMetadataRow(root)
+        fun label() = (0 until controller.row.childCount).map { controller.row.getChildAt(it) as TextView }
+            .single { it.visibility == View.VISIBLE && (it.text as? android.text.Spanned)
+                ?.getSpans(0, it.length(), RegionIconSpan::class.java)?.isNotEmpty() == true }
+        try {
+            controller.configure(ConfigSnapshot(mapOf("publish_metadata_enabled" to true, "publish_metadata_locale" to "en")))
+            controller.bind(1700000000, "CN"); frame(activity)
+            val cnText = label().text as android.text.Spanned
+            val cn = cnText.getSpans(0, cnText.length, RegionIconSpan::class.java).single()
+            controller.bind(1700000000, "HK"); frame(activity)
+            val hkLabel = label()
+            val hkText = hkLabel.text as android.text.Spanned
+            val hk = hkText.getSpans(0, hkText.length, RegionIconSpan::class.java).single()
+            assertFalse(cn.bitmap.sameAs(hk.bitmap))
+            // Host copy has current HK characters/range but a stale CN artwork span.
+            val stale = android.text.SpannableString(hkText)
+            val start = stale.getSpanStart(hk); val end = stale.getSpanEnd(hk)
+            stale.removeSpan(hk)
+            stale.setSpan(cn, start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            hkLabel.text = stale
+            controller.bind(1700000000, "HK"); frame(activity)
+            val repairedText = label().text as android.text.Spanned
+            val repaired = repairedText.getSpans(0, repairedText.length, RegionIconSpan::class.java).single()
+            assertEquals(stale.toString(), repairedText.toString())
+            assertEquals(start, repairedText.getSpanStart(repaired)); assertEquals(end, repairedText.getSpanEnd(repaired))
+            assertEquals("HK", repaired.countryCode); assertSame(hk.bitmap, repaired.bitmap)
+            assertNotSame(cn.bitmap, repaired.bitmap)
+        } finally { controller.close(); activity.finish() }
+    }
+    @Test fun regionFormattingRejectsUnicodeCaseExpansionBeforeAsciiNormalization() {
+        for (raw in listOf("ß", "uſ", "ıo", "ｃｎ", "１２", "Sß", "🇨🇳")) {
+            assertNull(raw, PublishMetadataRow.formatRegion(raw, "en"))
+            assertNull(raw, PublishMetadataRow.formatRegion(raw, "zh-CN"))
+        }
+        assertTrue(PublishMetadataRow.formatRegion(" cn ", "en")!!.startsWith("(CN)"))
+        assertTrue(PublishMetadataRow.formatRegion("ZZ", "en")!!.startsWith("(ZZ)"))
+    }
+}

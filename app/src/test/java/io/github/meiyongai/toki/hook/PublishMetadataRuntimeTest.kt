@@ -43,7 +43,7 @@ import org.robolectric.annotation.LooperMode
 @RunWith(RobolectricTestRunner::class)
 // Match the actual attached window/display to the measured multi-video fixture.
 // A 1080px label in Robolectric's default 320px display is genuinely clipped.
-@Config(manifest = Config.NONE, application = Application::class, sdk = [35], qualifiers = "w1080dp-h16384dp-mdpi")
+@Config(packageName = "io.github.meiyongai.toki", application = Application::class, sdk = [35], qualifiers = "w1080dp-h16384dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 class PublishMetadataRuntimeTest {
@@ -1719,7 +1719,7 @@ class PublishMetadataRuntimeTest {
         val owner = slots.owner("desc")
         for (rainbow in listOf(false, true, false)) {
             configure(true, rainbow)
-            for (code in listOf("PH", "BY", "JP")) for (fallback in listOf(false, true)) {
+            for (code in listOf("CN", "HK", "MO", "AT", "BE", "BD", "BB", "BA", "AZ", "AX", "AU", "PH", "BY", "JP")) for (fallback in listOf(false, true)) {
                 slots.descWrapper.visibility = if (fallback) View.GONE else View.VISIBLE
                 bindRuntimeModel(owner, model(aid = "generic-icons", region = code))
                 visibleTimes(screen, firstText)
@@ -1729,9 +1729,11 @@ class PublishMetadataRuntimeTest {
                     (it.text as? Spanned)?.getSpans(0, it.length(), RegionIconSpan::class.java)?.isNotEmpty() == true }
                 val text = label.text as Spanned
                 val icon = text.getSpans(0, text.length, RegionIconSpan::class.java).single()
+                assertEquals(code, icon.countryCode)
+                assertTrue(icon.bitmap.sameAs(RegionFlagAssets().bitmap(activity, code)!!))
                 assertEquals(text.length - 1, text.getSpanStart(icon))
                 assertEquals(text.length, text.getSpanEnd(icon))
-                assertTrue(text.toString().endsWith(RegionIconSpan.decorate(PublishMetadataRow.formatRegion(code, "en")!!).toString()))
+                assertTrue(text.toString().endsWith(RegionIconSpan.decorate(activity, PublishMetadataRow.formatRegion(code, "en")!!).toString()))
                 assertEquals("[🇯🇵JP] creator", screen.author.text.toString())
                 if (fallback) assertTrue(PublishMetadataRow.isAuthorFallback(generated.parent as LinearLayout))
                 else assertSame(screen.caption, generated.parent)
@@ -1775,5 +1777,39 @@ class PublishMetadataRuntimeTest {
         for (name in listOf("current", "syncError", "local", "remote")) field(ConfigStore::class.java, name).set(store, null)
         for (name in listOf("isReady", "host")) field(ConfigStore::class.java, name).set(store, false)
         hooks.clear(); loaded.clear()
+    }
+    @Test fun unknownRegionAtRuntimeRetainsCountryTextAndTimeWithoutBarePlaceholderOrGenericFlag() {
+        val screen = Screen("native caption", View.VISIBLE)
+        val slots = RuntimeSlots(screen)
+        val owner = slots.owner("desc")
+        configure(true, true)
+        for (fallback in listOf(false, true)) {
+            slots.descWrapper.visibility = if (fallback) View.GONE else View.VISIBLE
+            bindRuntimeModel(owner, model(aid = "unknown-country", region = "ZZ"))
+            visibleTimes(screen, firstText)
+            val generated = metadataRows(screen).single()
+            val labels = (0 until generated.childCount).map { generated.getChildAt(it) as TextView }
+                .filter { it.visibility == View.VISIBLE }
+            assertTrue(labels.joinToString("  ·  ") { it.text }.contains("(ZZ)"))
+            assertTrue(labels.none { it.text.contains(RegionIconSpan.PLACEHOLDER) })
+            assertTrue(labels.all { (it.text as? Spanned)?.getSpans(0, it.length(), RegionIconSpan::class.java)?.isEmpty() != false })
+            assertEquals("[🇯🇵JP] creator", screen.author.text.toString())
+        }
+    }
+    @Test fun runtimeRejectsUnicodeFoldedRegionsWithoutManufacturingValidCountryFlags() {
+        val screen = Screen("native caption", View.VISIBLE)
+        val slots = RuntimeSlots(screen)
+        val owner = slots.owner("desc")
+        for (raw in listOf("ß", "uſ", "ıo", "ｃｎ")) for (fallback in listOf(false, true)) {
+            slots.descWrapper.visibility = if (fallback) View.GONE else View.VISIBLE
+            bindRuntimeModel(owner, model(aid = "invalid-unicode-region", region = raw))
+            visibleTimes(screen, firstText)
+            val generated = metadataRows(screen).single()
+            assertEquals(firstText, generated.contentDescription.toString())
+            val labels = (0 until generated.childCount).map { generated.getChildAt(it) as TextView }
+            assertTrue(labels.none { it.text.contains(RegionIconSpan.PLACEHOLDER) })
+            assertTrue(labels.all { (it.text as? Spanned)?.getSpans(0, it.length(), RegionIconSpan::class.java)?.isEmpty() != false })
+            assertEquals("[🇯🇵JP] creator", screen.author.text.toString())
+        }
     }
 }

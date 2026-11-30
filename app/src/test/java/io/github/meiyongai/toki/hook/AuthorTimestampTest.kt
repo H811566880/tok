@@ -1194,7 +1194,7 @@ class AuthorTimestampTest {
     @Test fun expandedModuleIconNeverConsumesNicknameOrHostReplacementOnRebindDisableAndClose() {
         val name = "creator \uFFFC 🇵🇭"
         for (action in listOf("rebind", "disable", "close")) {
-            val hostIcon = RegionIconSpan()
+            val hostIcon = RegionIconSpan("PH", checkNotNull(RegionFlagAssets().bitmap(activity, "PH")))
             val hostText = SpannableString(name).apply {
                 setSpan(hostIcon, 8, 9, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
             }
@@ -1231,5 +1231,30 @@ class AuthorTimestampTest {
             else assertEquals(name, text.toString())
             author.close(); assertEquals(name, label.text.toString()); assertHost()
         }
+    }
+
+    @Test fun actualCountryBitmapSuffixOwnsNoNicknameSpansAcrossCountryChangesAndCleanup() {
+        val name = "creator 🇨🇳 🇭🇰 🇲🇴"
+        val label = label(name)
+        val author = controller(label)
+        author.configure(config(rainbow = true, locale = "en"))
+        for (code in listOf("CN", "HK", "MO", "AT", "BE", "BD", "BB", "BA", "AZ", "AX", "AU")) {
+            author.bind(first, code)
+            val text = label.text as Spanned
+            val icon = text.getSpans(0, text.length, RegionIconSpan::class.java).single()
+            assertEquals(code, icon.countryCode)
+            assertTrue(icon.bitmap.sameAs(RegionFlagAssets().bitmap(activity, code)!!))
+            assertTrue(text.getSpanStart(icon) >= name.length)
+            assertEquals(text.length, text.getSpanEnd(icon))
+            assertEquals(0, text.getSpans(0, name.length, RegionIconSpan::class.java).size)
+            assertTrue(text.toString().startsWith(name + " · "))
+            val color = text.getSpans(text.length - 1, text.length, ForegroundColorSpan::class.java).single()
+            assertEquals(38 * 255 / 100, Color.alpha(color.foregroundColor))
+        }
+        author.configure(config(false))
+        assertEquals(name, label.text.toString()); assertNoModuleStyles(label.text)
+        author.configure(config(locale = "zh-CN")); author.bind(second, "MO")
+        assertEquals("MO", (label.text as Spanned).getSpans(0, label.length(), RegionIconSpan::class.java).single().countryCode)
+        author.close(); assertEquals(name, label.text.toString()); assertNoModuleStyles(label.text)
     }
 }

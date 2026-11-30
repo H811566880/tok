@@ -74,7 +74,7 @@ internal class AuthorTimestamp(private val label: TextView, observeAttachment: B
             output.append(" · ").append(time)
             val regionStart = output.length
             creatorRegion?.let { PublishMetadataRow.formatRegion(it, c.string("publish_metadata_locale", "system")) }
-                ?.let { output.append("  ·  ").append(RegionIconSpan.decorate(it)) }
+                ?.let { output.append("  ·  ").append(RegionIconSpan.decorate(label.context, it)) }
             if (host is Spanned) {
                 val base = host as Spanned
                 for (span in base.getSpans(0, base.length, Any::class.java))

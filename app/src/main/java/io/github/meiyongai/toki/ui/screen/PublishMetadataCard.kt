@@ -52,7 +52,7 @@ internal fun PublishMetadataCard() {
             CompactPreferenceSwitch(title = if (zh) "显示发布信息" else "Publication metadata", checked = enabled,
                 onCheckedChange = { enabled = it; ConfigClient.putBoolean(context, "publish_metadata_enabled", it) })
             if (enabled) {
-                Text(if (zh) "首次开启需重启宿主。模块生成的时间与地区合并显示，可选颜色与炫彩字；下方透明度共用于昵称、文案和模块时间与地区，不影响原生灰色时间或右侧控件。" else "Restart the host after first enabling. Module-generated timestamp and region share color and rainbow styling. The slider adjusts nickname, description and module timestamp/region, excluding native gray time and right-side controls.")
+                Text(if (zh) "首次开启需重启宿主。模块生成的时间与地区合并显示，时间与国名可选颜色与炫彩字，真实国旗始终保留原色；下方透明度共用于昵称、文案和模块时间与地区，不影响原生灰色时间或右侧控件。" else "Restart the host after first enabling. Module-generated timestamp and country names share color and rainbow styling; real flags always retain their original colors. The slider adjusts nickname, description and module timestamp/region, excluding native gray time and right-side controls.")
                 SwatchChoice(if (zh) "模块时间与地区颜色" else "Module timestamp and region color", time) { choose() }
                 CompactPreferenceSwitch(title = if (zh) "炫彩字" else "Rainbow text", checked = rainbow, onCheckedChange = { rainbow = it; ConfigClient.putBoolean(context, "publish_metadata_rainbow", it) })
                 Text(if (zh) "昵称、文案与模块时间、地区共用透明度：${opacity.roundToInt()}%" else "Nickname, description and module timestamp/region opacity: ${opacity.roundToInt()}%")
@@ -62,7 +62,7 @@ internal fun PublishMetadataCard() {
                         previewOpacity = it / 100f
                     }, valueRange = 0f..100f,
                     onValueChangeFinished = { ConfigClient.putString(context, "publish_metadata_opacity", opacity.roundToInt().toString()) })
-                Text(if (zh) "昵称、文案与模块生成的时间、地区共用透明度；独立于“视频页面”总透明度，不与其相乘。原生灰色时间及点赞、评论、收藏、分享等控件仍跟随视频页面总透明度。颜色与炫彩字仅影响模块时间与地区。" else "Nickname, description and module-generated timestamp/region share opacity, independently of Video page global opacity; the two are not multiplied. Native gray time, likes, comments, favorites and share still follow Video page global opacity. Color and rainbow styling affect only module timestamp and region.")
+                Text(if (zh) "昵称、文案与模块生成的时间、地区共用透明度；独立于“视频页面”总透明度，不与其相乘。原生灰色时间及点赞、评论、收藏、分享等控件仍跟随视频页面总透明度。颜色与炫彩字仅影响模块时间与国名；国旗保持原色并跟随透明度。" else "Nickname, description and module-generated timestamp/region share opacity, independently of Video page global opacity; the two are not multiplied. Native gray time, likes, comments, favorites and share still follow Video page global opacity. Color and rainbow styling affect only module timestamp and country names; flags keep their original colors and follow opacity.")
                 Text(if (zh) "预览（示例时间）" else "Preview (example time)")
                 Column(Modifier.testTag("publish-metadata-preview").semantics {
                     contentDescription = "Preview opacity: ${(previewOpacity * 100).roundToInt()}%"
@@ -70,7 +70,16 @@ internal fun PublishMetadataCard() {
                     AndroidView(factory = { TextView(it).apply { textSize = 16f } }, update = { label ->
                         label.setTextColor(android.graphics.Color.parseColor(time))
                         label.text = android.text.SpannableStringBuilder("2026-11-28 12:30  ·  ")
-                            .append(RegionIconSpan.decorate(if (zh) "（PH）菲律宾" else "(PH) Philippines"))
+                            .append(RegionIconSpan.decorate(label.context, if (zh) "（PH）菲律宾" else "(PH) Philippines"))
+                            .let { text ->
+                                if (rainbow) {
+                                    val colors = intArrayOf(0xFFFF0000.toInt(), 0xFFFF9800.toInt(), 0xFFFFFF00.toInt(),
+                                        0xFF00FF00.toInt(), 0xFF00FFFF.toInt(), 0xFF0000FF.toInt(), 0xFFE040FB.toInt())
+                                    for (i in 0 until text.length) text.setSpan(android.text.style.ForegroundColorSpan(colors[i % colors.size]),
+                                        i, i + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                                }
+                                text
+                            }
                     })
                 }
             }
