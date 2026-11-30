@@ -1105,7 +1105,7 @@ class AuthorTimestampTest {
             val flag = "\uD83C\uDDFA\uD83C\uDDF8" + String(Character.toChars(0xFE0F))
             val flagStart = text.toString().indexOf(flag, name.length)
             assertTrue("US flag suffix must request emoji presentation", flagStart >= name.length)
-            assertEquals("US flag pair and selector must occupy six UTF-16 code units", 6, flag.length)
+            assertEquals("US flag pair and selector must occupy five UTF-16 code units", 5, flag.length)
             val flagSpans = colors.filter { text.getSpanStart(it) == flagStart && text.getSpanEnd(it) == flagStart + flag.length }
             assertEquals("one ForegroundColorSpan must cover the exact US flag pair and selector", 1, flagSpans.size)
             colors.forEach {
