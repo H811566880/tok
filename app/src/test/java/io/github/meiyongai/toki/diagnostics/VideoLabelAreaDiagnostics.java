@@ -5,7 +5,7 @@ import org.jf.dexlib2.iface.*;
 import org.jf.dexlib2.iface.instruction.*;
 import org.jf.dexlib2.iface.reference.*;
 import org.jf.dexlib2.iface.value.IntEncodedValue;
-import org.json.*;
+
 import java.nio.file.*;
 import java.nio.charset.StandardCharsets;
 import java.io.*;
@@ -34,6 +34,33 @@ public final class VideoLabelAreaDiagnostics {
         if (lines < MAX_LINES && bytes + size <= MAX_BYTES) {
             out.println(encoded); lines++; bytes += size;
         } else omitted++;
+    }
+    // No Android org.json stubs: this main executes outside Robolectric.
+    private static final class JSONObject extends LinkedHashMap<String,Object> {
+        @Override public JSONObject put(String key, Object value) { super.put(key, value); return this; }
+        @Override public String toString() { return json(this); }
+    }
+    private static String json(Object value) {
+        if (value == null) return "null";
+        if (value instanceof Boolean || value instanceof Number) return value.toString();
+        if (value instanceof Map<?,?> map) {
+            StringJoiner j = new StringJoiner(",", "{", "}");
+            map.forEach((k,v) -> j.add(json(String.valueOf(k)) + ":" + json(v)));
+            return j.toString();
+        }
+        if (value instanceof Iterable<?> list) {
+            StringJoiner j = new StringJoiner(",", "[", "]");
+            list.forEach(v -> j.add(json(v))); return j.toString();
+        }
+        String s = String.valueOf(value);
+        StringBuilder b = new StringBuilder("\"");
+        for (int k=0; k<s.length(); k++) {
+            char ch=s.charAt(k);
+            if (ch=='"' || ch=='\\') b.append('\\').append(ch);
+            else if (ch<32) b.append(String.format(Locale.ROOT,"\\u%04x",(int)ch));
+            else b.append(ch);
+        }
+        return b.append('"').toString();
     }
     private static JSONObject row(String kind) { return new JSONObject().put("kind", kind); }
     private static String clip(String s) {
@@ -264,8 +291,8 @@ public final class VideoLabelAreaDiagnostics {
         if (i instanceof OneRegisterInstruction x) r.put("a", x.getRegisterA());
         if (i instanceof TwoRegisterInstruction x) r.put("b", x.getRegisterB());
         if (i instanceof ThreeRegisterInstruction x) r.put("c", x.getRegisterC());
-        if (i instanceof FiveRegisterInstruction x) r.put("invokeRegisters", new JSONArray(List.of(
-            x.getRegisterC(), x.getRegisterD(), x.getRegisterE(), x.getRegisterF(), x.getRegisterG()).subList(0, x.getRegisterCount())));
+        if (i instanceof FiveRegisterInstruction x) r.put("invokeRegisters", List.of(
+            x.getRegisterC(), x.getRegisterD(), x.getRegisterE(), x.getRegisterF(), x.getRegisterG()).subList(0, x.getRegisterCount()));
         if (i instanceof RegisterRangeInstruction x) r.put("invokeStart", x.getStartRegister()).put("invokeCount", x.getRegisterCount());
         if (i instanceof OffsetInstruction x) r.put("branchTarget", address + x.getCodeOffset());
         if (i instanceof WideLiteralInstruction x) {
