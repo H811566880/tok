@@ -19,6 +19,7 @@ internal class PublishMetadataSpectrum(
     private var closed = false
     private var observer: ViewTreeObserver? = null
     private var gradient: LinearGradient? = null
+    private var preparing = false
     private var lastLayout: Layout? = null
     private var lastText: CharSequence? = null
     private var period = 1f
@@ -113,24 +114,29 @@ internal class PublishMetadataSpectrum(
     }
 
     private fun prepare() {
-        val text = label.text as? Spanned ?: return
-        val current = label.layout
-        if (gradient == null || lastLayout !== current || lastText !== text) {
-            val spans = owned().filter { it.textInk }
-            if (spans.isEmpty()) return
-            val start = spans.minOf { text.getSpanStart(it) }.coerceAtLeast(0)
-            val end = spans.maxOf { text.getSpanEnd(it) }.coerceAtMost(text.length)
-            origin = current?.takeIf { it.text.toString() == text.toString() }?.getPrimaryHorizontal(start) ?: 0f
-            period = Layout.getDesiredWidth(text, start, end, label.paint).coerceAtLeast(label.textSize * 6f).coerceAtLeast(1f)
-            gradient = LinearGradient(origin, 0f, origin + period, 0f, COLORS, null, Shader.TileMode.REPEAT)
-            lastLayout = current; lastText = text
-        }
-        matrix.setTranslate(-phase(clock()) * period, 0f)
-        gradient?.setLocalMatrix(matrix)
+        // TextLine measurement can re-enter updateDrawState on this very Ink.
+        if (preparing) return
+        preparing = true
+        try {
+            val text = label.text as? Spanned ?: return
+            val current = label.layout
+            if (gradient == null || lastLayout !== current || lastText !== text) {
+                val spans = owned().filter { it.textInk }
+                if (spans.isEmpty()) return
+                val start = spans.minOf { text.getSpanStart(it) }.coerceAtLeast(0)
+                val end = spans.maxOf { text.getSpanEnd(it) }.coerceAtMost(text.length)
+                origin = current?.takeIf { it.text.toString() == text.toString() }?.getPrimaryHorizontal(start) ?: 0f
+                period = Layout.getDesiredWidth(text, start, end, label.paint).coerceAtLeast(label.textSize * 6f).coerceAtLeast(1f)
+                gradient = LinearGradient(origin, 0f, origin + period, 0f, COLORS, null, Shader.TileMode.REPEAT)
+                lastLayout = current; lastText = text
+            }
+            matrix.setTranslate(-phase(clock()) * period, 0f)
+            gradient?.setLocalMatrix(matrix)
+        } finally { preparing = false }
     }
     private fun shader(): Shader? {
         if (closed || !enabled || !label.isAttachedToWindow) return null
-        prepare()
+        if (!preparing) prepare()
         return gradient
     }
     override fun close() {

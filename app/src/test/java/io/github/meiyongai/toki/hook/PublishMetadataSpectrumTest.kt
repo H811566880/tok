@@ -270,4 +270,33 @@ class PublishMetadataSpectrumTest {
             assertNull(label.paint.shader); assertFalse(controller.framePosted)
         } finally { controller.close(); activity.finish() }
     }
+
+    @Test fun firstAttachedMeasureLayoutDrawAndTextLayoutRebuildCannotReenterShaderPreparation() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
+        val label = TextView(activity).apply { textSize = 24f }
+        activity.setContentView(label)
+        val controller = PublishMetadataSpectrum(label) { 1500L }
+        try {
+            assertTrue(label.isAttachedToWindow)
+            frame(activity)
+            repeat(3) { index ->
+                val source = SpannableStringBuilder("2026-11-28 12:3$index  ·  ")
+                    .append(RegionIconSpan.decorate(activity, if (index % 2 == 0) "(CN) China" else "(JP) Japan"))
+                label.text = controller.decorate(source, true)
+                val width = if (index % 2 == 0) 1080 else 320
+                label.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                label.layout(0, 0, width, label.measuredHeight)
+                label.viewTreeObserver.dispatchOnPreDraw()
+                val image = Bitmap.createBitmap(width, label.height, Bitmap.Config.ARGB_8888)
+                label.draw(Canvas(image))
+                assertTrue(controller.framePosted)
+                assertTrue(label.layout.lineCount > 0)
+                assertEquals(source.toString(), label.text.toString())
+                assertEquals(width, label.width)
+            }
+            label.text = "host after close"; controller.close(); label.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); label.layout(0, 0, 1080, label.measuredHeight)
+            val image = Bitmap.createBitmap(1080, label.height, Bitmap.Config.ARGB_8888); label.draw(Canvas(image))
+            assertFalse(controller.framePosted); assertNull(label.paint.shader)
+        } finally { controller.close(); activity.finish() }
+    }
 }
