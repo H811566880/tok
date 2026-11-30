@@ -206,6 +206,12 @@ object PublishMetadataHook {
         val nativeTimeField = authorAssem.getDeclaredField("LLJLL").apply {
             check(android.widget.TextView::class.java.isAssignableFrom(type)); isAccessible = true
         }
+        val nicknameField = authorAssem.getDeclaredField("LLJLILLLLZIIL").apply {
+            check(android.widget.TextView::class.java.isAssignableFrom(type)); isAccessible = true
+        }
+        val authorStripField = authorAssem.getDeclaredField("LLJZIJLIL").apply {
+            check(View::class.java.isAssignableFrom(type)); isAccessible = true
+        }
         val authorBind = authorAssem.getDeclaredMethod("Rr", loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams"))
         val authorUpdate = authorAssem.getDeclaredMethod("U1", Any::class.java)
         val authorCreate = authorAssem.getDeclaredMethod("onViewCreated", View::class.java)
@@ -337,8 +343,15 @@ object PublishMetadataHook {
                 val resolved = runCatching { getter.invoke(owner) as? View }
                 val content = resolved.getOrNull()
                 val native = if (authorAssem.isInstance(owner)) runCatching { nativeTimeField.get(owner) as? View }.getOrNull() else null
-                val fieldMatches = content != null && (native == null || insideOwner(native, content))
-                val ownerMatches = content != null && (if (anchor != null) insideOwner(content, anchor) else native != null && insideOwner(native, content))
+                // 48.0.2 posts 0EDq to move this exact owner's native time from
+                // LLJZIJLIL into bo().parent=f4o. Do not relax foreign-field checks.
+                val migrated = if (authorAssem.isInstance(owner) && content != null)
+                    PublishMetadataRow.reparentedAuthorSlot(content, container,
+                        runCatching { nicknameField.get(owner) as? android.widget.TextView }.getOrNull(),
+                        native as? android.widget.TextView,
+                        runCatching { authorStripField.get(owner) as? View }.getOrNull()) != null else false
+                val fieldMatches = content != null && (native == null || insideOwner(native, content) || migrated)
+                val ownerMatches = content != null && (if (anchor != null) insideOwner(content, anchor) else native != null && (insideOwner(native, content) || migrated))
                 val exact = exactContent(owner, content) && ownerMatches && fieldMatches
                 val safeRoot = if (content == null && resolved.isSuccess)
                     listOfNotNull(view, container, cached).firstOrNull { candidate ->

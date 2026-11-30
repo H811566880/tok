@@ -59,6 +59,7 @@ class PublishMetadataRuntimeTest {
     class Author : ContentSlot() {
         @JvmField var LLJLILLLLZIIL: TextView? = null // Nickname title.
         @JvmField var LLJLL: TextView? = null // Native postTimeView, never our suffix target.
+        @JvmField var LLJZIJLIL: View? = null // Exact v5x strip selected by onViewCreated.
         var root: View? = null
         fun bo(): View? = root
         fun Rr(item: Params?) = Unit
@@ -67,6 +68,7 @@ class PublishMetadataRuntimeTest {
             root = view
             LLJLILLLLZIIL = (content ?: view).findViewById(2131397052)
             LLJLL = (content ?: view).findViewById(2131400082)
+            LLJZIJLIL = (content ?: view).findViewById(0x7f0a70ad)
         }
     }
     class Desc : ContentSlot() {
@@ -1812,4 +1814,88 @@ class PublishMetadataRuntimeTest {
             assertEquals("[🇯🇵JP] creator", screen.author.text.toString())
         }
     }
+
+    /** Exact photo author carrier observed in 48.0.2: lkr > f4o > f4l > iih. */
+    private inner class ReparentedPhoto(val screen: Screen) {
+        val slots = RuntimeSlots(screen)
+        val carrier = LinearLayout(activity).apply { id = 2131368689; orientation = LinearLayout.HORIZONTAL }
+        val owner = slots.owner("author") as Author
+        init {
+            slots.slot.removeView(slots.authorWrapper)
+            carrier.addView(slots.authorWrapper, LinearLayout.LayoutParams(-2, -2))
+            carrier.addView(FrameLayout(activity).apply { id = 0x7f0a1b08; visibility = View.GONE })
+            slots.slot.addView(carrier, 0, LinearLayout.LayoutParams(-1, -2))
+        }
+        fun moveNative() {
+            (screen.nativeTime.parent as android.view.ViewGroup).removeView(screen.nativeTime)
+            carrier.addView(screen.nativeTime, LinearLayout.LayoutParams(-2, -2))
+        }
+        fun fallback() {
+            val generated = metadataRows(screen).single()
+            val host = generated.parent as LinearLayout
+            assertTrue(PublishMetadataRow.isAuthorFallback(host)); assertSame(slots.slot, host.parent)
+            assertEquals(slots.slot.indexOfChild(carrier) + 1, slots.slot.indexOfChild(host))
+            assertEquals(3, carrier.childCount)
+            assertEquals(1, slots.authorWrapper.childCount)
+            assertEquals("[🇯🇵JP] creator", screen.author.text.toString())
+            assertEquals(1, occurrences(screen.root, firstText))
+        }
+    }
+    @Test fun registeredPhotoReparentedNativeUsesSameOwnerSlotAndOnlyVisibleReplacementSuppresses() {
+        val screen = Screen("photo native", View.VISIBLE); val photo = ReparentedPhoto(screen)
+        photo.moveNative(); photo.slots.descWrapper.visibility = View.GONE
+        val nativeParams = screen.nativeTime.layoutParams; val titleParams = screen.author.layoutParams
+        repeat(3) { bindRuntimeModel(photo.owner, model(aid = "photo-exact", desc = ""), method = if (it % 2 == 0) "Rr" else "U1") }
+        visibleTimes(screen, firstText); photo.fallback()
+        assertSame(nativeParams, screen.nativeTime.layoutParams); assertSame(titleParams, screen.author.layoutParams)
+        val generated = metadataRows(screen).single(); generated.alpha = 0f
+        activity.window.decorView.viewTreeObserver.dispatchOnPreDraw(); nativeTimeUnchanged(screen, false)
+        generated.alpha = 1f; visibleTimes(screen, firstText); photo.fallback()
+        configure(false); nativeTimeUnchanged(screen, false)
+        configure(true); visibleTimes(screen, firstText)
+        bindRuntimeModel(photo.owner, null); frame(); assertTrue(metadataRows(screen).isEmpty())
+        nativeTimeUnchanged(screen, false)
+    }
+    @Test fun registeredPhotoNativeMovesAfterBindAndCaptionReturnsWithoutDuplicate() {
+        val screen = Screen("late photo native", View.VISIBLE); val photo = ReparentedPhoto(screen)
+        bindRuntimeModel(photo.owner, model(aid = "photo-late", desc = ""))
+        visibleTimes(screen, firstText); assertSame(screen.caption, metadataRows(screen).single().parent)
+        photo.moveNative(); photo.slots.descWrapper.visibility = View.GONE
+        visibleTimes(screen, firstText); photo.fallback()
+        photo.slots.descWrapper.visibility = View.VISIBLE
+        visibleTimes(screen, firstText); assertSame(screen.caption, metadataRows(screen).single().parent)
+        bindRuntimeModel(photo.owner, model(aid = "photo-new", desc = "caption", time = second, region = null), method = "Rr")
+        visibleTimes(screen, secondText); assertEquals(0, occurrences(screen.root, firstText))
+        assertEquals(second to null, (metadataRows(screen).single().tag as PublishMetadataRow).snapshot())
+        assertEquals(1, metadataRows(screen).size)
+    }
+    @Test fun registeredPhotoReparentDoesNotAcceptForeignFieldsOrUnexpectedWrapper() {
+        for (fault in listOf("nickname", "strip", "native", "carrierId", "carrierOrientation", "container")) {
+            val screen = Screen("reject photo native", View.VISIBLE); val photo = ReparentedPhoto(screen)
+            photo.moveNative(); photo.slots.descWrapper.visibility = View.GONE
+            when (fault) {
+                "nickname" -> photo.owner.LLJLILLLLZIIL = TextView(activity).apply { id = 2131397052 }
+                "strip" -> photo.owner.LLJZIJLIL = LinearLayout(activity).apply { id = 0x7f0a70ad }
+                "native" -> photo.owner.LLJLL = TextView(activity).apply { id = 2131400082 }
+                "carrierId" -> photo.carrier.id = 2131368686
+                "carrierOrientation" -> photo.carrier.orientation = LinearLayout.VERTICAL
+                "container" -> photo.owner.root = FrameLayout(activity).apply { id = 2131368686 }
+            }
+            bindRuntimeModel(photo.owner, model(aid = "photo-reject-$fault", desc = ""))
+            frame(); assertTrue("reject $fault", metadataRows(screen).isEmpty()); nativeTimeUnchanged(screen, false)
+            stage.removeView(screen.root)
+        }
+    }
+    @Test fun registeredPhotoDuplicateNativeOrAuthorStillFailsClosed() {
+        for (kind in listOf("native", "author")) {
+            val screen = Screen("duplicate photo", View.VISIBLE); val photo = ReparentedPhoto(screen)
+            photo.moveNative(); photo.slots.descWrapper.visibility = View.GONE
+            photo.carrier.addView(if (kind == "native") TextView(activity).apply { id = 2131400082 }
+                else FrameLayout(activity).apply { id = 0x7f0a2d20 })
+            bindRuntimeModel(photo.owner, model(aid = "photo-duplicate-$kind", desc = ""))
+            frame(); assertTrue(metadataRows(screen).isEmpty()); nativeTimeUnchanged(screen, false)
+            stage.removeView(screen.root)
+        }
+    }
+
 }
