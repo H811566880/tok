@@ -29,6 +29,8 @@ import org.robolectric.util.ReflectionHelpers
 class StoryTopSafeAreaTest {
     class Owner(var root: View?) { fun getContainerView(): View? = root }
     private val controller = Robolectric.buildActivity(Activity::class.java)
+    private val windowVisibilityProperty = "robolectric.areWindowsMarkedVisible"
+    private var previousWindowVisibility: String? = null
     private lateinit var activity: Activity
     private lateinit var stage: FrameLayout
     private lateinit var root: FrameLayout
@@ -52,6 +54,8 @@ class StoryTopSafeAreaTest {
         decor.layout(0, 0, 800, 1200)
     }
     @Before fun setUp() {
+        previousWindowVisibility = System.getProperty(windowVisibilityProperty)
+        System.setProperty(windowVisibilityProperty, "true")
         activity = controller.setup().visible().get()
         activity.window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
         stage = FrameLayout(activity)
@@ -61,8 +65,16 @@ class StoryTopSafeAreaTest {
         repair.bind(owner, root)
         layout()
         assertTrue(root.isAttachedToWindow); assertTrue(root.isShown)
+        assertEquals(View.VISIBLE, root.windowVisibility)
     }
-    @After fun tearDown() { repair.close(); controller.pause().stop().destroy() }
+    @After fun tearDown() {
+        try { repair.close() } finally {
+            try { controller.pause().stop().destroy() } finally {
+                if (previousWindowVisibility == null) System.clearProperty(windowVisibilityProperty)
+                else System.setProperty(windowVisibilityProperty, previousWindowVisibility!!)
+            }
+        }
+    }
     private fun frame(): Boolean = !root.viewTreeObserver.dispatchOnPreDraw()
     @Suppress("DEPRECATION")
     private fun dispatch(top: Int, visible: Boolean = true, cutout: Int = 0): WindowInsets {
@@ -95,12 +107,13 @@ class StoryTopSafeAreaTest {
         val authorPresent = root.findViewById<View>(0x7f0a1553) != null
         assertTrue(
             "attached=${root.isAttachedToWindow}, isShown=${root.isShown}, visibility=${root.visibility}, " +
+                "windowVisibility=${root.windowVisibility}, " +
                 "laidOut=${root.isLaidOut}, layoutRequested=${root.isLayoutRequested}, " +
                 "insets present=${insets != null}, actual top=$actualTop, current Y=$currentY, " +
                 "root.id=${root.id}, progress/author descendant presence=$progressPresent/$authorPresent, " +
                 "margin=${margin()}",
             root.isAttachedToWindow && root.isLaidOut && !root.isLayoutRequested &&
-                insets != null && actualTop > currentY
+                root.windowVisibility == View.VISIBLE && insets != null && actualTop > currentY
         )
     }
     private fun overlap(): Int {
@@ -261,6 +274,77 @@ class StoryTopSafeAreaTest {
         val stranger = Owner(root); repair.bind(stranger, stage)
         root.removeView(root.findViewById<View>(0x7f0a1553)); repair.bind(owner, root)
         layout(); overlap(); assertTrue(frame()); assertEquals(20, margin())
+    }
+    @Test fun hiddenWindowWithAttachedShownRootFailsClosed() {
+        val visibleWindowProperty = System.getProperty(windowVisibilityProperty)
+        assertEquals("true", visibleWindowProperty)
+        val hiddenController = Robolectric.buildActivity(Activity::class.java)
+        var hiddenRepair: StoryTopSafeArea? = null
+        try {
+            System.setProperty(windowVisibilityProperty, "false")
+            val hiddenActivity = hiddenController.setup().visible().get()
+            val hiddenStage = FrameLayout(hiddenActivity)
+            hiddenActivity.setContentView(hiddenStage)
+            val hiddenRoot = FrameLayout(hiddenActivity).apply {
+                id = 0x7f0a3d87
+                addView(View(hiddenActivity).apply { id = 0x7f0a2f35 }, FrameLayout.LayoutParams(100, 4))
+                addView(View(hiddenActivity).apply { id = 0x7f0a1553 }, FrameLayout.LayoutParams(100, 30))
+            }
+            hiddenStage.addView(hiddenRoot, FrameLayout.LayoutParams(300, 80).apply { topMargin = 20 })
+            val hiddenDecor = hiddenActivity.window.decorView
+            hiddenDecor.measure(View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1200, View.MeasureSpec.EXACTLY))
+            hiddenDecor.layout(0, 0, 800, 1200)
+            assertTrue(hiddenRoot.isAttachedToWindow)
+            assertTrue(hiddenRoot.isShown)
+            assertEquals(View.GONE, hiddenRoot.windowVisibility)
+
+            val hiddenOwner = Owner(hiddenRoot)
+            hiddenRepair = StoryTopSafeArea(Owner::class.java) { enabled }
+            hiddenRepair.bind(hiddenOwner, hiddenRoot)
+            val location = IntArray(2)
+            hiddenRoot.getLocationInWindow(location)
+            val top = location[1] + 40
+            @Suppress("DEPRECATION")
+            val insets = if (Build.VERSION.SDK_INT >= 30) WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.statusBars(), Insets.of(0, top, 0, 0))
+                .setInsetsIgnoringVisibility(WindowInsets.Type.statusBars(), Insets.of(0, top, 0, 0))
+                .setVisible(WindowInsets.Type.statusBars(), true).build()
+            else WindowInsets(hiddenRoot.rootWindowInsets!!).replaceSystemWindowInsets(0, top, 0, 0)
+            val viewRoot = ReflectionHelpers.callInstanceMethod<Any>(hiddenDecor, "getViewRootImpl")
+            ReflectionHelpers.setField(viewRoot, "mLastWindowInsets", insets)
+            hiddenStage.dispatchApplyWindowInsets(insets)
+            hiddenDecor.measure(View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1200, View.MeasureSpec.EXACTLY))
+            hiddenDecor.layout(0, 0, 800, 1200)
+            @Suppress("DEPRECATION")
+            val deliveredTop = if (Build.VERSION.SDK_INT >= 30)
+                hiddenRoot.rootWindowInsets!!.getInsets(WindowInsets.Type.statusBars()).top
+            else hiddenRoot.rootWindowInsets!!.systemWindowInsetTop
+            assertEquals(top, deliveredTop)
+            hiddenRoot.getLocationInWindow(location)
+            assertTrue("actual inset top=$deliveredTop, root Y=${location[1]}", deliveredTop > location[1])
+            assertEquals(View.GONE, hiddenRoot.windowVisibility)
+            assertTrue(hiddenRoot.isAttachedToWindow)
+            assertTrue(hiddenRoot.isShown)
+            assertTrue(hiddenRoot.isLaidOut)
+            assertFalse(hiddenRoot.isLayoutRequested)
+            assertSame(hiddenRoot, hiddenOwner.root)
+            assertEquals(20, (hiddenRoot.layoutParams as ViewGroup.MarginLayoutParams).topMargin)
+            val beforeY = location[1]
+            assertFalse(hiddenRoot.viewTreeObserver.dispatchOnPreDraw())
+            assertEquals(20, (hiddenRoot.layoutParams as ViewGroup.MarginLayoutParams).topMargin)
+            assertEquals(beforeY, IntArray(2).also(hiddenRoot::getLocationInWindow)[1])
+            assertFalse(hiddenRoot.viewTreeObserver.dispatchOnPreDraw())
+            assertEquals(20, (hiddenRoot.layoutParams as ViewGroup.MarginLayoutParams).topMargin)
+            assertSame(hiddenRoot, hiddenOwner.root)
+        } finally {
+            try { hiddenRepair?.close() } finally {
+                try { hiddenController.pause().stop().destroy() } finally {
+                    System.setProperty(windowVisibilityProperty, visibleWindowProperty!!)
+                }
+            }
+        }
     }
     @Test fun hiddenViewAndNonMarginParamsFailClosed() {
         root.visibility = View.INVISIBLE; overlap(); assertTrue(frame()); assertEquals(20, margin())

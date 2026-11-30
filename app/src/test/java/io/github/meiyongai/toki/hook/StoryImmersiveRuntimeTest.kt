@@ -48,6 +48,8 @@ class StoryImmersiveRuntimeTest {
     private val feature = "ImmersiveFullScreenHook"
     private val hooks = linkedMapOf<Executable, XposedInterface.Hooker>()
     private val controller = Robolectric.buildActivity(Activity::class.java)
+    private val windowVisibilityProperty = "robolectric.areWindowsMarkedVisible"
+    private var previousWindowVisibility: String? = null
     private lateinit var activity: Activity
     private lateinit var root: FrameLayout
     private lateinit var prefs: SharedPreferences
@@ -69,6 +71,8 @@ class StoryImmersiveRuntimeTest {
         decor.layout(0, 0, 800, 1200)
     }
     @Before fun setUp() {
+        previousWindowVisibility = System.getProperty(windowVisibilityProperty)
+        System.setProperty(windowVisibilityProperty, "true")
         HookRuntime.start("story-runtime") { _, _ -> }
         resetRuntime()
         activity = controller.setup().visible().get()
@@ -81,6 +85,7 @@ class StoryImmersiveRuntimeTest {
         }
         stage.addView(root, FrameLayout.LayoutParams(300, 80).apply { topMargin = 20 })
         layout()
+        assertEquals(View.VISIBLE, root.windowVisibility)
         prefs = RuntimeEnvironment.getApplication().getSharedPreferences("story-runtime", Context.MODE_PRIVATE)
         assertTrue(prefs.edit().clear().putInt(ConfigStore.PROTOCOL, 1).putLong(ConfigStore.REVISION, revision)
             .putBoolean("immersive_full_screen", true).commit())
@@ -139,12 +144,13 @@ class StoryImmersiveRuntimeTest {
         val authorPresent = root.findViewById<View>(0x7f0a1553) != null
         assertTrue(
             "attached=${root.isAttachedToWindow}, isShown=${root.isShown}, visibility=${root.visibility}, " +
+                "windowVisibility=${root.windowVisibility}, " +
                 "laidOut=${root.isLaidOut}, layoutRequested=${root.isLayoutRequested}, " +
                 "insets present=${insets != null}, actual top=$actualTop, current Y=$currentY, " +
                 "root.id=${root.id}, progress/author descendant presence=$progressPresent/$authorPresent, " +
                 "margin=${margin()}",
             root.isAttachedToWindow && root.isShown && root.isLaidOut && !root.isLayoutRequested &&
-                insets != null && actualTop > currentY
+                root.windowVisibility == View.VISIBLE && insets != null && actualTop > currentY
         )
     }
     private fun overlap() {
@@ -183,7 +189,14 @@ class StoryImmersiveRuntimeTest {
         assertThrows(Throwable::class.java) { invoke(owner, "onViewCreated", root) }
         layout(); overlap(); assertTrue(frame()); assertEquals(20, margin())
     }
-    @After fun tearDown() { resetRuntime(); controller.pause().stop().destroy() }
+    @After fun tearDown() {
+        try { resetRuntime() } finally {
+            try { controller.pause().stop().destroy() } finally {
+                if (previousWindowVisibility == null) System.clearProperty(windowVisibilityProperty)
+                else System.setProperty(windowVisibilityProperty, previousWindowVisibility!!)
+            }
+        }
+    }
     private fun resetRuntime() {
         shadowOf(Looper.getMainLooper()).idle()
         val resources = field(HookRuntime::class.java, "resources").get(null) as MutableMap<*, *>
