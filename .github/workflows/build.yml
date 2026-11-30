@@ -54,6 +54,29 @@ jobs:
           test "$(cat "$RUNNER_TEMP/sample-size")" = 490218939
           gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.0.2.apk
           test "$(wc -c < validation/feed/tiktok-global-48.0.2.apk)" -eq 490218939
+      - name: Diagnose video label area DEX and resources (48.0.2)
+        if: inputs.diagnostics == true
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/video-label-area"
+          mkdir -p "$OUT"
+          ./gradlew :app:diagnoseVideoLabelArea -PvideoLabelDiagnostics=true -PvideoLabelOut="$OUT" --console=plain
+          python3 scripts/diagnose-video-label-resources.py \
+            --apk validation/feed/tiktok-global-48.0.2.apk \
+            --aapt2 "$ANDROID_HOME/build-tools/37.0.0/aapt2" --out "$OUT"
+      - name: Upload bounded video label area evidence (never host APK)
+        if: always() && inputs.diagnostics == true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tok-video-label-area-diagnostics
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/video-label-area/dex-evidence.jsonl
+            ${{ runner.temp }}/video-label-area/resource-ids.txt
+            ${{ runner.temp }}/video-label-area/resources.jsonl
+            ${{ runner.temp }}/video-label-area/resource-summary.json
+            ${{ runner.temp }}/video-label-area/layouts/*.txt
+          if-no-files-found: warn
       - name: Inspect description resource layout
         if: inputs.diagnostics == true
         run: |

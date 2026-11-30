@@ -109,3 +109,27 @@ dependencies {
     // 仅用于本地多语言布局测量及交互回归，不进入模块 APK。
     testImplementation("androidx.compose.ui:ui-test-junit4")
 }
+
+// Explicit runner-only entry point, not a JUnit test: normal/no-sample suites gain no skips.
+// The helper lives only on the test classpath and never enters the production APK.
+afterEvaluate {
+    val hostDiagnosticTest = tasks.named<org.gradle.api.tasks.testing.Test>("testDebugUnitTest").get()
+    tasks.register<JavaExec>("diagnoseVideoLabelArea") {
+        group = "verification"
+        description = "Opt-in bounded 48.0.2 video label area DEX evidence (requires private runner sample)"
+        dependsOn("compileDebugUnitTestJavaWithJavac")
+        classpath = hostDiagnosticTest.classpath + hostDiagnosticTest.testClassesDirs
+        mainClass.set("io.github.meiyongai.toki.diagnostics.VideoLabelAreaDiagnostics")
+        maxHeapSize = "3g"
+        val sample = providers.gradleProperty("videoLabelApk")
+            .orElse(rootProject.layout.projectDirectory.file("validation/feed/tiktok-global-48.0.2.apk").asFile.absolutePath)
+        val output = providers.gradleProperty("videoLabelOut")
+            .orElse(rootProject.layout.buildDirectory.dir("diagnostics/video-label-area").map { it.asFile.absolutePath })
+        doFirst {
+            check(providers.gradleProperty("videoLabelDiagnostics").orNull == "true") {
+                "Requires -PvideoLabelDiagnostics=true; never enabled by a normal test run"
+            }
+            args(sample.get(), output.get())
+        }
+    }
+}
