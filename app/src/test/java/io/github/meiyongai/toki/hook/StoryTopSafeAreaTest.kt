@@ -2,6 +2,8 @@ package io.github.meiyongai.toki.hook
 
 import android.app.Activity
 import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Insets
 import android.graphics.Rect
 import android.os.Build
@@ -87,6 +89,7 @@ class StoryTopSafeAreaTest {
         assertEquals(beforeY, y()); assertTrue(frame()); assertEquals(72, margin())
         layout(); assertEquals(top + 12, y()); assertTrue(frame()); assertEquals(72, margin())
         repeat(3) { assertTrue(frame()) }; assertFalse(root.isLayoutRequested)
+        activity.window.decorView.draw(Canvas(Bitmap.createBitmap(800, 1200, Bitmap.Config.ARGB_8888)))
     }
     @Test fun noInsetsDoesNotAddDesignGap() {
         dispatch(0); assertTrue(frame()); assertEquals(20, margin())
@@ -147,6 +150,12 @@ class StoryTopSafeAreaTest {
         assertEquals(2f, density, 0f); assertFalse(frame())
         assertEquals(20 + top + 24 - original, margin()); layout(); assertEquals(top + 24, y())
     }
+    @Test fun initiallyDetachedBindingWaitsForAttachAndRealInsets() {
+        repair.unbind(owner); stage.removeView(root); repair.bind(owner, root)
+        assertNull(root.rootWindowInsets); assertEquals(20, margin())
+        stage.addView(root); layout(); dispatch(0); assertTrue(frame()); assertEquals(20, margin())
+        overlap(); assertFalse(frame()); assertEquals(72, margin())
+    }
     @Test fun detachRestoresAndReattachRecomputesForSameOwner() {
         val top = overlap(); assertFalse(frame()); layout()
         stage.removeView(root); assertEquals(20, margin())
@@ -199,6 +208,6 @@ class StoryTopSafeAreaTest {
         overlap(); assertFalse(frame()); repair.unbind(owner); assertEquals(20, margin())
         layout(); assertTrue(frame()); repair.bind(owner, root); assertFalse(frame())
         repair.close(); assertEquals(20, margin()); layout(); assertTrue(frame())
-        repair.close(); assertTrue(frame()); assertEquals(20, margin())
+        repair.close(); repair.bind(owner, root); layout(); assertTrue(frame()); assertEquals(20, margin())
     }
 }
