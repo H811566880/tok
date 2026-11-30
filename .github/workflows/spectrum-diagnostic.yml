@@ -1,0 +1,115 @@
+name: Spectrum diagnostic
+
+on:
+  workflow_dispatch:
+    inputs:
+      diagnostics:
+        description: Verbose publication DEX and resource discovery
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: gradle/actions/wrapper-validation@0723195856401067f7a2779048b490ace7a47d7c # v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699 # v4
+        with:
+          packages: ""
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+      - name: Retrieve private 48.0.2 sample on runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p validation/feed
+          ASSET="repos/$GITHUB_REPOSITORY/releases/assets/801890243"
+          if gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"; then
+            echo 'Draft sample accessible with Actions token'
+          else
+            test -n "$SAMPLE_TOKEN"
+            export GH_TOKEN="$SAMPLE_TOKEN"
+            gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"
+            echo 'Draft sample requires existing sample secret'
+          fi
+          test "$(cat "$RUNNER_TEMP/sample-size")" = 490218939
+          gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.0.2.apk
+          test "$(wc -c < validation/feed/tiktok-global-48.0.2.apk)" -eq 490218939
+      - name: Inspect description resource layout
+        if: inputs.diagnostics == true
+        run: |
+          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources validation/feed/tiktok-global-48.0.2.apk > "$RUNNER_TEMP/resources.txt"
+          python3 - <<'PY'
+          import os,re,subprocess
+          text=open(os.environ['RUNNER_TEMP']+'/resources.txt').read()
+          for ident in [2131560827,2131560839,2131368691,2131370170,2131397052,2131400082]:
+              pattern=r'(?m)^.*resource 0x%08x.*(?:\n(?!.*resource 0x).*)*'%ident
+              for m in re.finditer(pattern,text):
+                  print(m.group()[:8000])
+                  for path in set(re.findall(r'res/[^ ]+\.xml',m.group())):
+                      subprocess.run([os.environ['ANDROID_HOME']+'/build-tools/37.0.0/aapt2','dump','xmltree','validation/feed/tiktok-global-48.0.2.apk','--file',path])
+          PY
+      - name: Diagnose publication model and description bindings
+        if: inputs.diagnostics == true
+        run: |
+          ./gradlew :app:testDebugUnitTest --tests '*PublishMetadataDexTest' --tests '*InteractionCountsDexTest' --console=plain
+          cat app/build/test-results/testDebugUnitTest/TEST-*PublishMetadataDexTest.xml app/build/test-results/testDebugUnitTest/TEST-*InteractionCountsDexTest.xml
+      - name: Verify and build unsigned release
+        run: |
+          set -euo pipefail
+          mkdir -p app/build/reports/tests/spectrum-diagnostic
+          (
+            sleep 150
+            date -u
+            ps -eo pid,ppid,pcpu,pmem,etime,args
+            jcmd -l
+            for pid in $(jcmd -l | cut -d' ' -f1); do
+              jcmd "$pid" Thread.print -l > "app/build/reports/tests/spectrum-diagnostic/thread-$pid.txt" 2>&1 || true
+            done
+          ) > app/build/reports/tests/spectrum-diagnostic/processes.txt 2>&1 &
+          watcher=$!
+          trap 'kill "$watcher" 2>/dev/null || true' EXIT
+          timeout --signal=TERM --kill-after=20s 11m ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain --info 2>&1 | tee app/build/reports/tests/spectrum-diagnostic/gradle.log
+      - name: Sign release with original certificate
+        run: |
+          set -euo pipefail
+          SOURCE=https://raw.githubusercontent.com/aosp-mirror/platform_build/045a3d6a3e359633a14853a5a5e1e4f2a11cbdae/target/product/security
+          curl -fsSL "$SOURCE/testkey.pk8" -o "$RUNNER_TEMP/testkey.pk8"
+          curl -fsSL "$SOURCE/testkey.x509.pem" -o "$RUNNER_TEMP/testkey.x509.pem"
+          ACTUAL=$(openssl x509 -in "$RUNNER_TEMP/testkey.x509.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')
+          test "$ACTUAL" = "A40DA80A59D170CAA950CF15C18C454D47A39B26989D8B640ECD745BA71BF5DC"
+          SDK="$ANDROID_HOME/build-tools/37.0.0"
+          "$SDK/apksigner" sign --key "$RUNNER_TEMP/testkey.pk8" --cert "$RUNNER_TEMP/testkey.x509.pem" --out app/build/outputs/apk/release/toki-1.0.15.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$SDK/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/toki-1.0.15.apk
+          sha256sum app/build/outputs/apk/release/toki-1.0.15.apk
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tok-test-results
+          path: |
+            app/build/test-results/
+            app/build/reports/tests/
+          if-no-files-found: ignore
+      - name: Upload APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tok-apk
+          path: app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
