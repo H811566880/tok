@@ -120,7 +120,7 @@ class PublishMetadataRowTest {
         controller.row.layout(0, 0, 600, controller.row.measuredHeight)
         val time = controller.row.getChildAt(0) as android.widget.TextView
         val region = controller.row.getChildAt(1) as android.widget.TextView
-        assertTrue(time.text.toString().contains("（UA）乌克兰🇺🇦"))
+        assertTrue(time.text.toString().contains("（UA）乌克兰🇺🇦️"))
         assertEquals(View.GONE, region.visibility)
         assertEquals(1, time.lineCount)
         assertEquals("wide row retains one-line time", 1, time.maxLines)
@@ -142,12 +142,12 @@ class PublishMetadataRowTest {
         assertEquals(0f, root.alpha, 0f)
         assertTrue(root.getChildAt(1).contentDescription.toString().contains("2023"))
         row.bind(1700000000, "JP")
-        assertTrue(root.getChildAt(1).contentDescription.toString().contains("(JP) Japan 🇯🇵"))
+        assertTrue(root.getChildAt(1).contentDescription.toString().contains("(JP) Japan 🇯🇵️"))
         assertEquals(2, row.row.childCount)
         assertTrue(row.row.getChildAt(0) is android.widget.TextView)
         assertEquals(android.widget.LinearLayout.VERTICAL, row.row.orientation)
-        assertEquals("（PH）菲律宾🇵🇭", PublishMetadataRow.formatRegion("PH", "zh-Hans"))
-        assertEquals("(BR) Brasil 🇧🇷", PublishMetadataRow.formatRegion("BR", "pt-BR"))
+        assertEquals("（PH）菲律宾🇵🇭️", PublishMetadataRow.formatRegion("PH", "zh-Hans"))
+        assertEquals("(BR) Brasil 🇧🇷️", PublishMetadataRow.formatRegion("BR", "pt-BR"))
         assertNull(PublishMetadataRow.formatRegion("", "zh-Hans"))
         assertNull(PublishMetadataRow.formatRegion("USA", "en"))
         block.alpha = 0.37f
