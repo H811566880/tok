@@ -99,6 +99,7 @@ class TokiModule : XposedModule() {
                 "MusicUnlockHook" -> MusicUnlockHook.refreshConfig(app)
                 "StatusBarHook" -> StatusBarHook.refreshConfig(app)
                 "VideoDurationAlertHook" -> VideoDurationAlertHook.refreshConfig(app)
+                "VideoLabelAreaHook" -> VideoLabelAreaHook.refreshConfig(app)
             }
         }
         for (feature in attempted - installed) plan.reject(feature)
@@ -145,6 +146,7 @@ class TokiModule : XposedModule() {
             "MusicUnlockHook" -> MusicUnlockHook.init(this, loader)
             "StatusBarHook" -> StatusBarHook.init(this, loader)
             "VideoDurationAlertHook" -> VideoDurationAlertHook.init(this, loader)
+            "VideoLabelAreaHook" -> VideoLabelAreaHook.init(this, loader)
             else -> error("没有功能安装契约：$feature")
         }
     }

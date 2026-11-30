@@ -19,6 +19,7 @@ object ConfigSchema {
         "AuthorLocationHook" to listOf("show_author_location"),
         "PublishMetadataHook" to listOf("publish_metadata_enabled"),
         "InteractionCountHook" to listOf("interaction_counts_enabled"),
+        "VideoLabelAreaHook" to listOf("video_label_area_hidden"),
         "ProgressBarHook" to listOf("always_show_progress_bar", "clean_mode_show_progress_bar"),
         "AutoCleanModeHook" to listOf("clean_mode_on_play"),
         "LayoutCleanupHook" to io.github.meiyongai.toki.model.LayoutElement.entries.map { it.key } +

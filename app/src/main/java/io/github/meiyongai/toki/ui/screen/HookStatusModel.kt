@@ -30,6 +30,7 @@ internal object HookStatusCatalog {
         HookFeatureDefinition("AuthorLocationHook", R.string.status_feature_author),
         HookFeatureDefinition("PublishMetadataHook", R.string.status_feature_publish_metadata),
         HookFeatureDefinition("InteractionCountHook", R.string.status_feature_interaction_counts),
+        HookFeatureDefinition("VideoLabelAreaHook", R.string.video_label_area_title),
         HookFeatureDefinition("DownloadHook", R.string.status_feature_download),
         HookFeatureDefinition("MusicUnlockHook", R.string.status_feature_music),
         HookFeatureDefinition("SimHook", R.string.status_feature_sim),
