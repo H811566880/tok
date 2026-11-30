@@ -75,17 +75,22 @@ jobs:
           set -euo pipefail
           mkdir -p app/build/reports/tests/spectrum-diagnostic
           (
-            sleep 150
-            date -u
-            ps -eo pid,ppid,pcpu,pmem,etime,args
-            jcmd -l
-            for pid in $(jcmd -l | cut -d' ' -f1); do
-              jcmd "$pid" Thread.print -l > "app/build/reports/tests/spectrum-diagnostic/thread-$pid.txt" 2>&1 || true
+            for sample in $(seq 1 14); do
+              sleep 30
+              date -u
+              jcmd -l
+              jcmd -l | while read -r pid description; do
+                case "$description" in
+                  *GradleWorkerMain*)
+                    timeout 15s jcmd "$pid" Thread.print -l > "app/build/reports/tests/spectrum-diagnostic/worker-$sample-$pid.txt" 2>&1 || true
+                    ;;
+                esac
+              done
             done
           ) > app/build/reports/tests/spectrum-diagnostic/processes.txt 2>&1 &
           watcher=$!
           trap 'kill "$watcher" 2>/dev/null || true' EXIT
-          timeout --signal=TERM --kill-after=20s 11m ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain --info 2>&1 | tee app/build/reports/tests/spectrum-diagnostic/gradle.log
+          timeout --signal=TERM --kill-after=15s 7m ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain --info 2>&1 | tee app/build/reports/tests/spectrum-diagnostic/gradle.log
       - name: Sign release with original certificate
         run: |
           set -euo pipefail
