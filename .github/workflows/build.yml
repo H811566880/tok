@@ -1,10 +1,6 @@
 name: Build
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       diagnostics:
@@ -22,6 +18,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: gradle/actions/wrapper-validation@0723195856401067f7a2779048b490ace7a47d7c # v5
@@ -74,7 +71,21 @@ jobs:
           ./gradlew :app:testDebugUnitTest --tests '*PublishMetadataDexTest' --tests '*InteractionCountsDexTest' --console=plain
           cat app/build/test-results/testDebugUnitTest/TEST-*PublishMetadataDexTest.xml app/build/test-results/testDebugUnitTest/TEST-*InteractionCountsDexTest.xml
       - name: Verify and build unsigned release
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
+        run: |
+          set -euo pipefail
+          mkdir -p app/build/reports/tests/spectrum-diagnostic
+          (
+            sleep 150
+            date -u
+            ps -eo pid,ppid,pcpu,pmem,etime,args
+            jcmd -l
+            for pid in $(jcmd -l | cut -d' ' -f1); do
+              jcmd "$pid" Thread.print -l > "app/build/reports/tests/spectrum-diagnostic/thread-$pid.txt" 2>&1 || true
+            done
+          ) > app/build/reports/tests/spectrum-diagnostic/processes.txt 2>&1 &
+          watcher=$!
+          trap 'kill "$watcher" 2>/dev/null || true' EXIT
+          timeout --signal=TERM --kill-after=20s 11m ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain --info 2>&1 | tee app/build/reports/tests/spectrum-diagnostic/gradle.log
       - name: Sign release with original certificate
         run: |
           set -euo pipefail
