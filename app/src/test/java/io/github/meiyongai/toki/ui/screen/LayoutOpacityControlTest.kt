@@ -175,7 +175,7 @@ class LayoutOpacityControlTest {
         compose.onNodeWithText("Nickname, description and module timestamp/region opacity: 38%").assertExists()
         compose.onNodeWithText("Module timestamp and region color").assertExists()
         compose.onNodeWithText("Native gray time, likes, comments, favorites and share still follow Video page global opacity.", substring = true).assertExists()
-        compose.onNodeWithText("Color and rainbow styling affect only module timestamp and region.", substring = true).assertExists()
+        compose.onNodeWithText("Color and rainbow styling affect only module timestamp and country names; flags keep their original colors and follow opacity.", substring = true).assertExists()
         compose.onNodeWithTag("publish-metadata-preview").assert(
             SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Preview opacity: 38%")))
     }
@@ -190,7 +190,7 @@ class LayoutOpacityControlTest {
         compose.onNodeWithText("昵称、文案与模块时间、地区共用透明度：38%").assertExists()
         compose.onNodeWithText("模块时间与地区颜色").assertExists()
         compose.onNodeWithText("原生灰色时间及点赞、评论、收藏、分享等控件仍跟随视频页面总透明度。", substring = true).assertExists()
-        compose.onNodeWithText("颜色与炫彩字仅影响模块时间与地区。", substring = true).assertExists()
+        compose.onNodeWithText("颜色与炫彩字仅影响模块时间与国名；国旗保持原色并跟随透明度。", substring = true).assertExists()
         compose.onNodeWithTag("publish-metadata-preview").assert(
             SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Preview opacity: 38%")))
     }
