@@ -81,9 +81,9 @@ internal class AuthorTimestamp(private val label: TextView, observeAttachment: B
                     output.setSpan(span, base.getSpanStart(span), base.getSpanEnd(span), base.getSpanFlags(span))
             }
             val suffix = Suffix()
-            suffix.styles += output.getSpans(regionStart, output.length, RegionIconSpan::class.java).filter {
+            suffix.styles.addAll(output.getSpans(regionStart, output.length, RegionIconSpan::class.java).filter {
                 output.getSpanStart(it) >= regionStart && output.getSpanEnd(it) == output.length
-            }
+            })
             output.setSpan(suffix, start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             val size = RelativeSizeSpan(0.8f)
             suffix.styles += size
