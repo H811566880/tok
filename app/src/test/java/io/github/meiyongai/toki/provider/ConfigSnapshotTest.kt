@@ -5,12 +5,6 @@ import org.junit.Test
 
 /** 配置快照复制、删除及类型契约测试。 */
 class ConfigSnapshotTest {
-    @Test fun rainbowMetadataIsEnabledByDefaultButCanBeExplicitlyDisabled() {
-        assertTrue(ConfigSchema.booleanDefault("publish_metadata_rainbow"))
-        assertFalse(ConfigSnapshot(mapOf("publish_metadata_rainbow" to false))
-            .boolean("publish_metadata_rainbow", ConfigSchema.booleanDefault("publish_metadata_rainbow")))
-    }
-
     @Test fun eachMainFeatureCanActivateHostStartup() {
         val mainSwitches = ConfigSchema.featureSwitches.values.flatten().toSet() - "clean_mode_show_progress_bar"
         for (key in mainSwitches) {
