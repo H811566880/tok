@@ -298,7 +298,16 @@ internal class PublishMetadataRow internal constructor(private val container: Li
                 if (ambiguous(tree)) return false
                 if (contains(candidate, other)) return true
             }
-            return false
+            // The extra f4o carrier puts the sibling caption one level beyond the
+            // ordinary five-ancestor path while native time is still in v5x.
+            // Only the already-verified local runtime slot can bridge that gap.
+            val slot = runtimeSlot(other) ?: return false
+            val tree = inspect(slot)
+            val author = tree.authors.singleOrNull() ?: return false
+            val wrapper = author.parent as? LinearLayout ?: return false
+            val carrier = authorCarrier(author, slot) ?: return false
+            return carrier !== wrapper && tree.native.singleOrNull() === one &&
+                (other === slot || tree.captions.singleOrNull() === other)
         }
         /** b65 root cannot host a free child: require its runtime-verified DIRECT vertical parent. */
         internal fun canHostDescription(container: LinearLayout): Boolean {

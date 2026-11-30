@@ -94,6 +94,7 @@ class PublishMetadataRuntimeTest {
         val root = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         val authorBlock = FrameLayout(activity).apply { id = 0x7f0a2d20 }
         val authorStrip = LinearLayout(activity).apply { id = 0x7f0a70ad; orientation = LinearLayout.HORIZONTAL }
+        var expectedNativeParent: android.view.ViewParent = authorStrip
         val author = TextView(activity).apply {
             id = 2131397052; text = "[🇯🇵JP] creator"; maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -305,7 +306,7 @@ class PublishMetadataRuntimeTest {
         assertEquals("native postTimeView text must be untouched", screen.nativeTimeText, screen.nativeTime.text.toString())
         assertEquals("native hides only for a fully rendered owned replacement",
             if (suppressed) View.GONE else screen.nativeTimeVisibility, screen.nativeTime.visibility)
-        assertSame(screen.authorStrip, screen.nativeTime.parent)
+        assertSame("module must preserve the latest host-assigned parent", screen.expectedNativeParent, screen.nativeTime.parent)
         assertEquals("nickname must remain visible", View.VISIBLE, screen.author.visibility)
     }
     private fun visibleTimes(screen: Screen, expected: String) {
@@ -1829,6 +1830,7 @@ class PublishMetadataRuntimeTest {
         fun moveNative() {
             (screen.nativeTime.parent as android.view.ViewGroup).removeView(screen.nativeTime)
             carrier.addView(screen.nativeTime, LinearLayout.LayoutParams(-2, -2))
+            screen.expectedNativeParent = carrier
         }
         fun fallback() {
             val generated = metadataRows(screen).single()
