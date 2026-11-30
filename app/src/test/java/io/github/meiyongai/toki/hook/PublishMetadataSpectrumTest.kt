@@ -299,4 +299,34 @@ class PublishMetadataSpectrumTest {
             assertFalse(controller.framePosted); assertNull(label.paint.shader)
         } finally { controller.close(); activity.finish() }
     }
+
+    @Test fun mainLooperDrainsWhileVisibleSpectrumRetainsOnlyAFutureFrame() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
+        val label = TextView(activity).apply { textSize = 24f }
+        activity.setContentView(label)
+        val controller = PublishMetadataSpectrum(label)
+        try {
+            label.text = controller.decorate("2026-11-28 12:30  ·  (JP) Japan", true)
+            frame(activity)
+            assertTrue(controller.framePosted)
+            val originalText = label.text
+            val originalLayout = label.layout
+            val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+            repeat(3) {
+                var dispatched = false
+                android.os.Handler(android.os.Looper.getMainLooper()).post { dispatched = true }
+                looper.idle()
+                assertTrue("ordinary main-thread messages cannot starve", dispatched)
+                assertTrue(controller.framePosted)
+                looper.idleFor(java.time.Duration.ofMillis(16))
+                assertTrue(controller.framePosted)
+                assertSame(originalText, label.text)
+                assertSame(originalLayout, label.layout)
+            }
+            controller.close()
+            looper.idleFor(java.time.Duration.ofMillis(32))
+            assertFalse(controller.framePosted)
+            assertNull(label.paint.shader)
+        } finally { controller.close(); activity.finish() }
+    }
 }

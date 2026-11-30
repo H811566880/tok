@@ -107,7 +107,9 @@ internal class PublishMetadataSpectrum(
         }
         return label.getGlobalVisibleRect(visibleRect) && !visibleRect.isEmpty
     }
-    private fun schedule() { if (!framePosted) { framePosted = true; label.postOnAnimation(frame) } }
+    // A positive delay also prevents zero-time frame dispatch from monopolizing a looper.
+    // The shader still follows wall-clock phase; no text/layout mutation occurs per frame.
+    private fun schedule() { if (!framePosted) { framePosted = true; label.postOnAnimationDelayed(frame, 16L) } }
     private fun stop() {
         label.removeCallbacks(frame); framePosted = false
         gradient = null; lastLayout = null; lastText = null
