@@ -110,6 +110,41 @@ class StoryTopSafeAreaTest {
         return top
     }
 
+    @Test fun directListenerInvocationCancelsWithProvenOverlap() {
+        val top = overlap()
+        val bindings = repair.javaClass.getDeclaredField("bindings").apply { isAccessible = true }
+        val binding = (bindings.get(repair) as List<*>).single()!!
+        val observer = binding.javaClass.getDeclaredField("observer").apply { isAccessible = true }
+        val listenerObserver = (observer.get(binding) as java.lang.ref.WeakReference<*>?)?.get()
+        val rootObserver = root.viewTreeObserver
+        val observerIdentityMatch = listenerObserver === rootObserver
+        val listenerObserverAlive = (listenerObserver as? android.view.ViewTreeObserver)?.isAlive
+        // API 28 and 35 both use CopyOnWriteArray.mData; inspect without dispatching or mutating it.
+        val listenerArray = android.view.ViewTreeObserver::class.java
+            .getDeclaredField("mOnPreDrawListeners").apply { isAccessible = true }.get(rootObserver)
+        val listeners = listenerArray?.let {
+            it.javaClass.getDeclaredField("mData").apply { isAccessible = true }.get(it) as List<*>
+        }
+        val bindingRegistered = listeners?.any { it === binding } == true
+        val beforeY = y()
+        val beforeMargin = margin()
+        val directResult = binding.javaClass.getDeclaredMethod("onPreDraw").apply {
+            isAccessible = true
+        }.invoke(binding) as Boolean
+        val currentMargin = margin()
+        val details = "sdk=${Build.VERSION.SDK_INT}, observer identity match=$observerIdentityMatch, " +
+            "listener observer alive=$listenerObserverAlive, listener storage=${listenerArray?.javaClass?.name}, " +
+            "listener count=${listeners?.size}, exact binding registered=$bindingRegistered, " +
+            "direct callback return=$directResult (expected false), margin before=$beforeMargin, " +
+            "current margin=$currentMargin (expected 72), inset top=$top, " +
+            "root Y before=$beforeY, root Y after=${y()}, attached=${root.isAttachedToWindow}, " +
+            "isShown=${root.isShown}, windowVisibility=${root.windowVisibility}, " +
+            "laidOut=${root.isLaidOut}, layoutRequested after callback=${root.isLayoutRequested}"
+        assertSame(details, rootObserver, listenerObserver)
+        assertTrue(details, bindingRegistered)
+        assertTrue(details, !directResult && currentMargin == 72)
+    }
+
     @Test fun provenOverlapCancelsOnlyChangingFrameThenStaysIdempotent() {
         val top = overlap(); val beforeY = y()
         assertFalse(frame()); assertEquals(72, margin())
