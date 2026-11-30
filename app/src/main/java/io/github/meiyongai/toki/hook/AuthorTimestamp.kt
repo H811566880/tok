@@ -72,14 +72,18 @@ internal class AuthorTimestamp(private val label: TextView, observeAttachment: B
         if (time != null && c != null) {
             val start = output.length
             output.append(" · ").append(time)
+            val regionStart = output.length
             creatorRegion?.let { PublishMetadataRow.formatRegion(it, c.string("publish_metadata_locale", "system")) }
-                ?.let { output.append("  ·  ").append(it) }
+                ?.let { output.append("  ·  ").append(RegionIconSpan.decorate(it)) }
             if (host is Spanned) {
                 val base = host as Spanned
                 for (span in base.getSpans(0, base.length, Any::class.java))
                     output.setSpan(span, base.getSpanStart(span), base.getSpanEnd(span), base.getSpanFlags(span))
             }
             val suffix = Suffix()
+            suffix.styles += output.getSpans(regionStart, output.length, RegionIconSpan::class.java).filter {
+                output.getSpanStart(it) >= regionStart && output.getSpanEnd(it) == output.length
+            }
             output.setSpan(suffix, start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             val size = RelativeSizeSpan(0.8f)
             suffix.styles += size

@@ -115,18 +115,20 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         time.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
         regionText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
         val available = (rowWidth - row.paddingLeft - row.paddingRight - time.compoundPaddingLeft - time.compoundPaddingRight).coerceAtLeast(0)
-        val combined = !region.isNullOrBlank() && available > 0 && time.paint.measureText("$timeText  ·  $region") <= available
+        val decorated = region?.let { RegionIconSpan.decorate(it) }
+        val joined = android.text.SpannableStringBuilder(timeText).apply {
+            if (decorated != null) append("  ·  ").append(decorated)
+        }
+        val combined = decorated != null && available > 0 && android.text.Layout.getDesiredWidth(joined, time.paint) <= available
         val single = available > 0 && time.paint.measureText(timeText) <= available
         // Only our own labels wrap. The host nickname and its constraints are never changed.
         if (time.isSingleLine != single) time.isSingleLine = single
         val max = if (single) 1 else Int.MAX_VALUE
         if (time.maxLines != max) time.maxLines = max
         time.ellipsize = null
-        val content = if (combined) "$timeText  ·  $region" else timeText
-        if (time.text.toString() != content) time.text = content
-        if (regionText.text.toString() != region.orEmpty()) regionText.text = region.orEmpty()
-        regionText.visibility = if (region.isNullOrBlank() || combined) View.GONE else View.VISIBLE
-        applyRainbow()
+        val content: CharSequence = if (combined) joined else timeText
+        regionText.visibility = if (decorated == null || combined) View.GONE else View.VISIBLE
+        applyRainbow(content, decorated ?: "")
     }
     /** Conservative rendering proof for OUR time, never a guess based on native date text. */
     internal fun hasVisibleTime(): Boolean {
@@ -160,7 +162,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
     }
     private var timeStyle: Pair<String, Boolean>? = null
     private var regionStyle: Pair<String, Boolean>? = null
-    private fun applyRainbow() {
+    private fun applyRainbow(timeContent: CharSequence, regionContent: CharSequence) {
         val colors = intArrayOf(Color.RED,0xFFFF9800.toInt(),Color.YELLOW,Color.GREEN,Color.CYAN,Color.BLUE,0xFFE040FB.toInt())
         fun rainbow(text: CharSequence): CharSequence = android.text.SpannableString(text).apply { var start=0; var i=0
             while (start < length) {
@@ -174,15 +176,24 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             } }
         val c=config; val color=Color.parseColor(c?.string("publish_time_color","#80DEEA") ?: "#80DEEA")
         val enabled = c?.boolean("publish_metadata_rainbow") == true
-        fun style(label: TextView, previous: Pair<String, Boolean>?): Pair<String, Boolean> {
-            val key = label.text.toString() to enabled
-            if (previous != key || (enabled && label.text !is android.text.Spanned))
-                label.text = if (enabled) rainbow(key.first) else key.first
+        fun style(label: TextView, content: CharSequence, previous: Pair<String, Boolean>?): Pair<String, Boolean> {
+            val key = content.toString() to enabled
+            if (previous != key || label.text.toString() != key.first || (enabled && label.text !is android.text.Spanned) || !hasRegionIcon(label.text, content))
+                label.text = if (enabled) rainbow(content) else content
             label.setTextColor(color)
             return key
         }
-        timeStyle = style(time, timeStyle)
-        regionStyle = style(regionText, regionStyle)
+        timeStyle = style(time, timeContent, timeStyle)
+        regionStyle = style(regionText, regionContent, regionStyle)
+    }
+    private fun hasRegionIcon(actual: CharSequence, expected: CharSequence): Boolean {
+        fun bounds(value: CharSequence): List<Pair<Int, Int>> {
+            val text = value as? android.text.Spanned ?: return emptyList()
+            return text.getSpans(0, text.length, RegionIconSpan::class.java).map {
+                text.getSpanStart(it) to text.getSpanEnd(it)
+            }
+        }
+        return bounds(actual) == bounds(expected)
     }
     private fun position() { if (!closed && config?.boolean("publish_metadata_enabled") == true && format(seconds)!=null) anchorSpacer() }
     override fun close() = close(false)
@@ -373,8 +384,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         internal val NATIVE_RELATIVE_TIME_IDS: Set<Int> = emptySet()
         internal fun formatRegion(rawRegion:String, languageTag:String?):String? { val code=rawRegion.trim().uppercase(Locale.ROOT); if(!code.matches(Regex("[A-Z]{2}"))) return null
             val locale=if(languageTag.isNullOrBlank()||languageTag=="system") Locale.getDefault() else runCatching{Locale.forLanguageTag(languageTag)}.getOrDefault(Locale.getDefault())
-            val flag=String(Character.toChars(0x1F1E6+code[0].code-'A'.code))+String(Character.toChars(0x1F1E6+code[1].code-'A'.code))+String(Character.toChars(0xFE0F))
-            val name=Locale("",code).getDisplayCountry(locale).takeIf{it.isNotBlank()}?:code; return if(locale.language=="zh") "（$code）$name$flag" else "($code) $name $flag" }
+            val name=Locale("",code).getDisplayCountry(locale).takeIf{it.isNotBlank()}?:code; return if(locale.language=="zh") "（$code）$name" else "($code) $name" }
         fun format(seconds:Long?):String? { if(seconds==null||seconds<=0||seconds>253402300799L)return null
             return SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.getDefault()).format(Date(seconds*1000)) }
     }

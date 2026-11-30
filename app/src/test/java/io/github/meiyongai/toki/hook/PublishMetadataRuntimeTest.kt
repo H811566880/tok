@@ -368,7 +368,7 @@ class PublishMetadataRuntimeTest {
             assertEquals(View.GONE, regionLabel.visibility)
             assertEquals("$time  ·  $region", timeLabel.text.toString())
         }
-        assertEquals("$time  ·  $region", generated.contentDescription.toString())
+        assertEquals("$time  ·  ${region.removeSuffix(" \uFFFC")}", generated.contentDescription.toString())
         assertEquals("metadata leaves View.alpha to its host", 1f, generated.alpha, 0f)
         return generated
     }
@@ -587,7 +587,7 @@ class PublishMetadataRuntimeTest {
         val generated = row(screen)
         assertEquals(first to "jp", (generated.tag as PublishMetadataRow).snapshot())
         assertEquals(firstText, (generated.getChildAt(0) as TextView).text.toString())
-        assertEquals("(JP) Japan 🇯🇵️", (generated.getChildAt(1) as TextView).text.toString())
+        assertEquals("(JP) Japan \uFFFC", (generated.getChildAt(1) as TextView).text.toString())
         assertEquals(Color.parseColor("#448AFF"), (generated.getChildAt(0) as TextView).currentTextColor)
         assertEquals("metadata leaves View.alpha to its host", 1f, generated.alpha, 0f)
         repeat(4) {
@@ -597,7 +597,7 @@ class PublishMetadataRuntimeTest {
         }
         assertEquals(second to "ua", (generated.tag as PublishMetadataRow).snapshot())
         assertEquals(secondText, (generated.getChildAt(0) as TextView).text.toString())
-        assertEquals("(UA) Ukraine 🇺🇦️", (generated.getChildAt(1) as TextView).text.toString())
+        assertEquals("(UA) Ukraine \uFFFC", (generated.getChildAt(1) as TextView).text.toString())
         assertEquals("[🇯🇵JP] creator", screen.author.text.toString())
         assertSame(screen.root, screen.caption.parent)
         assertEquals("native caption", screen.text.text.toString())
@@ -835,9 +835,9 @@ class PublishMetadataRuntimeTest {
     }
 
     @Test fun sameAidRegionsFollowRegisteredAuthorDescAndCellCallbacksAndClearInvalidValues() {
-        val formattedRegions = listOf("(JP) Japan 🇯🇵️", "(UA) Ukraine 🇺🇦️", "(US) United States 🇺🇸️")
-        val steps = listOf(" jp " to "(JP) Japan 🇯🇵️", "uA" to "(UA) Ukraine 🇺🇦️", null to null,
-            " \n\t" to null, "USA" to null, "J1" to null, " us " to "(US) United States 🇺🇸️")
+        val formattedRegions = listOf("(JP) Japan \uFFFC", "(UA) Ukraine \uFFFC", "(US) United States \uFFFC")
+        val steps = listOf(" jp " to "(JP) Japan \uFFFC", "uA" to "(UA) Ukraine \uFFFC", null to null,
+            " \n\t" to null, "USA" to null, "J1" to null, " us " to "(US) United States \uFFFC")
         for (kind in listOf("author", "desc", "cell")) {
             val screen = Screen(); val owner = runtimeOwner(screen, kind)
             val name = "[🇺🇸US] pinkvibe"
@@ -866,7 +866,7 @@ class PublishMetadataRuntimeTest {
             bindRuntimeModel(owner, model(aid = aid, time = second, region = "ua"), method = "Rr")
             info(screen.author, secondText, name, expectedRegion = "ua")
             visibleTimes(screen, secondText)
-            visibleRegion(screen, "(UA) Ukraine 🇺🇦️", "(JP) Japan 🇯🇵️", "(US) United States 🇺🇸️")
+            visibleRegion(screen, "(UA) Ukraine \uFFFC", "(JP) Japan \uFFFC", "(US) United States \uFFFC")
         }
     }
 
@@ -896,7 +896,7 @@ class PublishMetadataRuntimeTest {
         invoke(owner, "onViewCreated", screen.root)
         info(screen.author, secondText, name, expectedRegion = "ua")
         preservedHost(); visibleTimes(screen, secondText)
-        visibleRegion(screen, "(UA) Ukraine 🇺🇦️", "(JP) Japan 🇯🇵️", "(US) United States 🇺🇸️")
+        visibleRegion(screen, "(UA) Ukraine \uFFFC", "(JP) Japan \uFFFC", "(US) United States \uFFFC")
         val generated = row(screen)
         for (label in (0 until generated.childCount).map { generated.getChildAt(it) as TextView }
             .filter { it.visibility == View.VISIBLE }) {
@@ -911,7 +911,7 @@ class PublishMetadataRuntimeTest {
         configure(true); stage.addView(screen.root); shadowOf(Looper.getMainLooper()).idle()
         invoke(owner, "onViewCreated", screen.root)
         info(screen.author, name = name, expectedRegion = null); preservedHost(); visibleTimes(screen, firstText)
-        visibleRegion(screen, null, "(JP) Japan 🇯🇵️", "(UA) Ukraine 🇺🇦️", "(US) United States 🇺🇸️")
+        visibleRegion(screen, null, "(JP) Japan \uFFFC", "(UA) Ukraine \uFFFC", "(US) United States \uFFFC")
     }
 
     @Test fun localePreferenceRevisionRerendersBothPlacementsWithoutAnotherModelBind() {
@@ -919,17 +919,17 @@ class PublishMetadataRuntimeTest {
         val author = blank.authorOwner(); val desc = captioned.descOwner()
         invoke(author, "U1", model(aid = "locale-blank", region = "ua"))
         invoke(desc, "Rr", model(aid = "locale-caption", desc = "caption", region = "ua"))
-        val blankRow = captionMetadata(blank, firstText, "(UA) Ukraine 🇺🇦️")
-        val generated = captionMetadata(captioned, firstText, "(UA) Ukraine 🇺🇦️")
-        for ((locale, expected, absent) in listOf(Triple("zh", "（UA）乌克兰🇺🇦️", "(UA) Ukraine 🇺🇦️"),
-            Triple("en", "(UA) Ukraine 🇺🇦️", "（UA）乌克兰🇺🇦️"))) {
+        val blankRow = captionMetadata(blank, firstText, "(UA) Ukraine \uFFFC")
+        val generated = captionMetadata(captioned, firstText, "(UA) Ukraine \uFFFC")
+        for ((locale, expected, absent) in listOf(Triple("zh", "（UA）乌克兰 \uFFFC", "(UA) Ukraine \uFFFC"),
+            Triple("en", "(UA) Ukraine \uFFFC", "（UA）乌克兰 \uFFFC"))) {
             configureLocale(locale) // Real preference listener -> ConfigClient -> installed subscription.
             assertSame(blankRow, captionMetadata(blank, firstText, expected))
             assertSame(generated, captionMetadata(captioned, firstText, expected))
             info(blank.author, expectedRegion = "ua")
             for (screen in listOf(blank, captioned)) {
                 assertEquals("[🇯🇵JP] creator", screen.author.text.toString())
-                visibleTimes(screen, firstText); visibleRegion(screen, expected, absent, "(JP) Japan 🇯🇵️")
+                visibleTimes(screen, firstText); visibleRegion(screen, expected, absent, "(JP) Japan \uFFFC")
             }
         }
     }
@@ -945,16 +945,16 @@ class PublishMetadataRuntimeTest {
         invoke(author, "onViewCreated", screen.root)
         invoke(desc, "onViewCreated", screen.root) // Unbound view must not retire verified inline metadata.
         info(screen.author, name = name, expectedRegion = "jp")
-        visibleTimes(screen, firstText); visibleRegion(screen, "(JP) Japan 🇯🇵️", "(UA) Ukraine 🇺🇦️", "(US) United States 🇺🇸️")
+        visibleTimes(screen, firstText); visibleRegion(screen, "(JP) Japan \uFFFC", "(UA) Ukraine \uFFFC", "(US) United States \uFFFC")
         repeat(3) {
             for (callback in listOf("U1", "Rr")) {
                 invoke(desc, callback, model(aid = aid, desc = "caption", time = second, region = "ua"))
-                val generated = captionMetadata(screen, secondText, "(UA) Ukraine 🇺🇦️")
+                val generated = captionMetadata(screen, secondText, "(UA) Ukraine \uFFFC")
                 assertEquals(second to "ua", (generated.tag as PublishMetadataRow).snapshot())
                 assertEquals(name, screen.author.text.toString())
                 assertEquals(0, visibleOccurrences(screen, firstText))
                 visibleTimes(screen, secondText)
-                visibleRegion(screen, "(UA) Ukraine 🇺🇦️", "(JP) Japan 🇯🇵️", "(US) United States 🇺🇸️")
+                visibleRegion(screen, "(UA) Ukraine \uFFFC", "(JP) Japan \uFFFC", "(US) United States \uFFFC")
                 invoke(cell, "fixtureBind", model(aid = aid, desc = " \n\t", region = "us").aweme)
                 info(screen.author, name = name, expectedRegion = "us")
                 assertEquals(2, screen.caption.childCount)
@@ -962,13 +962,13 @@ class PublishMetadataRuntimeTest {
                 assertEquals(1f, screen.text.alpha, 0f)
                 assertEquals(0, visibleOccurrences(screen, secondText))
                 visibleTimes(screen, firstText)
-                visibleRegion(screen, "(US) United States 🇺🇸️", "(JP) Japan 🇯🇵️", "(UA) Ukraine 🇺🇦️")
+                visibleRegion(screen, "(US) United States \uFFFC", "(JP) Japan \uFFFC", "(UA) Ukraine \uFFFC")
             }
             invoke(author, "Rr", model(aid = aid, time = second, region = null))
             info(screen.author, secondText, name, expectedRegion = null)
             assertEquals(2, screen.caption.childCount)
             visibleTimes(screen, secondText)
-            visibleRegion(screen, null, "(JP) Japan 🇯🇵️", "(UA) Ukraine 🇺🇦️", "(US) United States 🇺🇸️")
+            visibleRegion(screen, null, "(JP) Japan \uFFFC", "(UA) Ukraine \uFFFC", "(US) United States \uFFFC")
             invoke(author, "onViewCreated", screen.root)
             info(screen.author, secondText, name, expectedRegion = null)
         }
@@ -984,19 +984,19 @@ class PublishMetadataRuntimeTest {
             shadowOf(Looper.getMainLooper()).idle()
             info(screen.author, expectedRegion = "us")
             visibleTimes(screen, firstText)
-            visibleRegion(screen, "(US) United States 🇺🇸️", "(JP) Japan 🇯🇵️", "(UA) Ukraine 🇺🇦️")
+            visibleRegion(screen, "(US) United States \uFFFC", "(JP) Japan \uFFFC", "(UA) Ukraine \uFFFC")
             bindRuntimeModel(owner, model(aid = aid, region = "jp"), method = "Rr", duringProceed = {
                 bindRuntimeModel(owner, model(aid = aid, region = "ua"))
             })
             info(screen.author, expectedRegion = "ua")
             visibleTimes(screen, firstText)
-            visibleRegion(screen, "(UA) Ukraine 🇺🇦️", "(JP) Japan 🇯🇵️", "(US) United States 🇺🇸️")
+            visibleRegion(screen, "(UA) Ukraine \uFFFC", "(JP) Japan \uFFFC", "(US) United States \uFFFC")
             worker { bindRuntimeModel(owner, model(aid = aid, region = "us")) }
             bindRuntimeModel(owner, model(aid = aid, region = "bad"), method = "Rr")
             shadowOf(Looper.getMainLooper()).idle()
             info(screen.author, expectedRegion = "bad")
             visibleTimes(screen, firstText)
-            visibleRegion(screen, null, "(JP) Japan 🇯🇵️", "(UA) Ukraine 🇺🇦️", "(US) United States 🇺🇸️")
+            visibleRegion(screen, null, "(JP) Japan \uFFFC", "(UA) Ukraine \uFFFC", "(US) United States \uFFFC")
             assertEquals(2, screen.caption.childCount)
         }
     }
@@ -1177,7 +1177,7 @@ class PublishMetadataRuntimeTest {
         invoke(desc, "Rr", Params(null)); frame()
         nativeTimeUnchanged(one, false); visibleTimes(two, secondText)
         assertEquals(0, visibleOccurrences(one, secondText))
-        visibleRegion(two, "(UA) Ukraine 🇺🇦️", "(JP) Japan 🇯🇵️")
+        visibleRegion(two, "(UA) Ukraine \uFFFC", "(JP) Japan \uFFFC")
         assertFalse(PublishMetadataHook.hasVisibleTime("native-one"))
         assertTrue(PublishMetadataHook.hasVisibleTime("native-two"))
     }
@@ -1411,7 +1411,7 @@ class PublishMetadataRuntimeTest {
             slots.descWrapper.visibility = View.VISIBLE
             visibleTimes(screen, firstText); assertNull(host.parent)
             assertSame(screen.caption, metadataRows(screen).single().parent)
-            assertEquals(1, occurrences(screen.root, "(UA) Ukraine 🇺🇦️"))
+            assertEquals(1, occurrences(screen.root, "(UA) Ukraine \uFFFC"))
             bindRuntimeModel(owner, null); frame(); assertTrue(metadataRows(screen).isEmpty())
             stage.removeView(screen.root)
         }
@@ -1433,7 +1433,7 @@ class PublishMetadataRuntimeTest {
             assertSame(hostParams, screen.authorBlock.layoutParams); assertSame(titleParams, screen.author.layoutParams)
             assertSame(wrapperParams, slots.descWrapper.layoutParams)
             assertEquals("[🇯🇵JP] creator", screen.author.text.toString())
-            assertEquals(1, occurrences(screen.root, "(JP) Japan 🇯🇵️"))
+            assertEquals(1, occurrences(screen.root, "(JP) Japan \uFFFC"))
             slots.descWrapper.visibility = View.VISIBLE; visibleTimes(screen, firstText)
             assertSame(screen.caption, metadataRows(screen).single().parent); assertNull(fallback.parent)
             repeat(5) { frame(); assertSame(screen.caption, metadataRows(screen).single().parent) }
@@ -1448,7 +1448,7 @@ class PublishMetadataRuntimeTest {
             bindRuntimeModel(owner, model(aid = aid, desc = " \n\t", region = "ua"))
             visibleTimes(screen, firstText); val firstHost = slots.fallback()
             assertEquals(View.GONE, slots.descWrapper.visibility)
-            assertEquals(1, occurrences(screen.root, "(UA) Ukraine 🇺🇦️"))
+            assertEquals(1, occurrences(screen.root, "(UA) Ukraine \uFFFC"))
             slots.slot.removeView(slots.descWrapper); frame()
             assertSame(firstHost, slots.fallback()); visibleTimes(screen, firstText)
             slots.descWrapper.visibility = View.VISIBLE
@@ -1462,8 +1462,8 @@ class PublishMetadataRuntimeTest {
                 slots.descWrapper.visibility = View.VISIBLE
                 visibleTimes(screen, secondText)
                 assertSame(screen.caption, metadataRows(screen).single().parent)
-                assertEquals(1, occurrences(screen.root, "(US) United States 🇺🇸️"))
-                assertEquals(0, occurrences(screen.root, "(UA) Ukraine 🇺🇦️")); assertEquals(0, occurrences(screen.root, firstText))
+                assertEquals(1, occurrences(screen.root, "(US) United States \uFFFC"))
+                assertEquals(0, occurrences(screen.root, "(UA) Ukraine \uFFFC")); assertEquals(0, occurrences(screen.root, firstText))
             }
         }
     }
@@ -1500,8 +1500,8 @@ class PublishMetadataRuntimeTest {
         invoke(desc, "onViewCreated", slots.descWrapper)
         visibleTimes(screen, firstText); slots.fallback()
         assertFalse(PublishMetadataHook.hasVisibleTime("old-slot"))
-        assertEquals(0, occurrences(screen.root, "(JP) Japan 🇯🇵️")); assertEquals(0, occurrences(screen.root, "(UA) Ukraine 🇺🇦️"))
-        assertEquals(1, occurrences(screen.root, "(US) United States 🇺🇸️"))
+        assertEquals(0, occurrences(screen.root, "(JP) Japan \uFFFC")); assertEquals(0, occurrences(screen.root, "(UA) Ukraine \uFFFC"))
+        assertEquals(1, occurrences(screen.root, "(US) United States \uFFFC"))
         invoke(cell, "fixtureUnselect", true)
         slots.descWrapper.visibility = View.VISIBLE; frame(); configure(false); configure(true)
         assertTrue(metadataRows(screen).isEmpty()); nativeTimeUnchanged(screen, false)
@@ -1521,7 +1521,7 @@ class PublishMetadataRuntimeTest {
         stage.addView(one.root); firstSlots.descWrapper.visibility = View.VISIBLE
         configure(false); configure(true); frame()
         assertTrue(metadataRows(one).isEmpty()); nativeTimeUnchanged(one, false)
-        visibleTimes(two, secondText); assertEquals(1, occurrences(two.root, "(UA) Ukraine 🇺🇦️"))
+        visibleTimes(two, secondText); assertEquals(1, occurrences(two.root, "(UA) Ukraine \uFFFC"))
         secondSlots.descWrapper.visibility = View.GONE; visibleTimes(two, secondText); secondSlots.fallback()
     }
 
@@ -1534,13 +1534,13 @@ class PublishMetadataRuntimeTest {
         slots.descWrapper.visibility = View.GONE; visibleTimes(screen, firstText); slots.fallback()
         bindRuntimeModel(cell, null)
         visibleTimes(screen, secondText); slots.fallback()
-        assertEquals(1, occurrences(screen.root, "(UA) Ukraine 🇺🇦️"))
+        assertEquals(1, occurrences(screen.root, "(UA) Ukraine \uFFFC"))
         invoke(author, "onViewCreated", slots.authorWrapper)
         visibleTimes(screen, secondText)
         stage.removeView(screen.root); invoke(desc, "onDestroyView")
         stage.addView(screen.root); visibleTimes(screen, firstText); slots.fallback()
-        assertEquals(1, occurrences(screen.root, "(JP) Japan 🇯🇵️"))
-        assertEquals(0, occurrences(screen.root, "(UA) Ukraine 🇺🇦️"))
+        assertEquals(1, occurrences(screen.root, "(JP) Japan \uFFFC"))
+        assertEquals(0, occurrences(screen.root, "(UA) Ukraine \uFFFC"))
         bindRuntimeModel(author, null); frame()
         assertTrue(metadataRows(screen).isEmpty()); nativeTimeUnchanged(screen, false)
         slots.descWrapper.visibility = View.VISIBLE
@@ -1566,7 +1566,7 @@ class PublishMetadataRuntimeTest {
             shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400))
             frame()
             assertEquals(0, occurrences(old.root, secondText))
-            assertEquals(0, occurrences(old.root, "(UA) Ukraine 🇺🇦️"))
+            assertEquals(0, occurrences(old.root, "(UA) Ukraine \uFFFC"))
             assertTrue(metadataRows(next).isEmpty()); nativeTimeUnchanged(next, false)
             assertFalse(PublishMetadataHook.hasVisibleTime("pending-B-$suffix"))
             if (partnerPresent) {
@@ -1580,7 +1580,7 @@ class PublishMetadataRuntimeTest {
             shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400))
             visibleTimes(next, secondText)
             assertEquals(second to "ua", (metadataRows(next).single().tag as PublishMetadataRow).snapshot())
-            assertEquals(1, occurrences(next.root, "(UA) Ukraine 🇺🇦️"))
+            assertEquals(1, occurrences(next.root, "(UA) Ukraine \uFFFC"))
             assertEquals(0, occurrences(next.root, firstText))
             if (partnerPresent) {
                 assertSame(original, metadataRows(old).single()); visibleTimes(old, firstText)
@@ -1652,7 +1652,7 @@ class PublishMetadataRuntimeTest {
                 assertTrue(metadataRows(winner).isEmpty()); nativeTimeUnchanged(winner, false)
                 assertEquals(first to "jp", (surviving.tag as PublishMetadataRow).snapshot())
                 assertEquals(1, occurrences(loser.root, firstText))
-                assertEquals(1, occurrences(loser.root, "(JP) Japan 🇯🇵️"))
+                assertEquals(1, occurrences(loser.root, "(JP) Japan \uFFFC"))
             }
             // A new aid invalidates the old local generation; view callbacks and
             // disposal cannot let either old same-aid contender reclaim it.
@@ -1711,6 +1711,38 @@ class PublishMetadataRuntimeTest {
             stage.removeView(screen.root); stage.addView(screen.root); frame()
             assertTrue(metadataRows(screen).isEmpty()); nativeTimeUnchanged(screen, false)
         }
+    }
+
+
+    @Test fun genericPhByJpIconsSurviveRuntimePlainRainbowRebindAndFallbackMigration() {
+        val screen = Screen("native caption", View.VISIBLE); val slots = RuntimeSlots(screen)
+        val owner = slots.owner("desc")
+        for (rainbow in listOf(false, true, false)) {
+            configure(true, rainbow)
+            for (code in listOf("PH", "BY", "JP")) for (fallback in listOf(false, true)) {
+                slots.descWrapper.visibility = if (fallback) View.GONE else View.VISIBLE
+                bindRuntimeModel(owner, model(aid = "generic-icons", region = code))
+                visibleTimes(screen, firstText)
+                val generated = metadataRows(screen).single()
+                val labels = (0 until generated.childCount).map { generated.getChildAt(it) as TextView }
+                val label = labels.single { it.visibility == View.VISIBLE &&
+                    (it.text as? Spanned)?.getSpans(0, it.length(), RegionIconSpan::class.java)?.isNotEmpty() == true }
+                val text = label.text as Spanned
+                val icon = text.getSpans(0, text.length, RegionIconSpan::class.java).single()
+                assertEquals(text.length - 1, text.getSpanStart(icon))
+                assertEquals(text.length, text.getSpanEnd(icon))
+                assertTrue(text.toString().endsWith(RegionIconSpan.decorate(PublishMetadataRow.formatRegion(code, "en")!!).toString()))
+                assertEquals("[🇯🇵JP] creator", screen.author.text.toString())
+                if (fallback) assertTrue(PublishMetadataRow.isAuthorFallback(generated.parent as LinearLayout))
+                else assertSame(screen.caption, generated.parent)
+                if (rainbow) assertEquals(1, text.getSpans(text.length - 1, text.length,
+                    android.text.style.ForegroundColorSpan::class.java).size)
+                assertTrue(completeReplacement(screen))
+                assertEquals(1, visibleOccurrences(screen, firstText))
+            }
+        }
+        bindRuntimeModel(owner, null); frame(); assertTrue(metadataRows(screen).isEmpty())
+        nativeTimeUnchanged(screen, false)
     }
 
     @After fun tearDown() {

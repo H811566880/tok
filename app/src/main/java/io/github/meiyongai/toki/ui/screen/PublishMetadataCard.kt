@@ -1,5 +1,8 @@
 package io.github.meiyongai.toki.ui.screen
 
+import androidx.compose.ui.viewinterop.AndroidView
+import android.widget.TextView
+import io.github.meiyongai.toki.hook.RegionIconSpan
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -64,7 +67,11 @@ internal fun PublishMetadataCard() {
                 Column(Modifier.testTag("publish-metadata-preview").semantics {
                     contentDescription = "Preview opacity: ${(previewOpacity * 100).roundToInt()}%"
                 }.alpha(previewOpacity)) {
-                    Text("2026-11-28 12:30  ·  " + if (zh) "🇵🇭 菲律宾" else "🇵🇭 Philippines", color = Color(android.graphics.Color.parseColor(time)))
+                    AndroidView(factory = { TextView(it).apply { textSize = 16f } }, update = { label ->
+                        label.setTextColor(android.graphics.Color.parseColor(time))
+                        label.text = android.text.SpannableStringBuilder("2026-11-28 12:30  ·  ")
+                            .append(RegionIconSpan.decorate(if (zh) "（PH）菲律宾" else "(PH) Philippines"))
+                    })
                 }
             }
         }

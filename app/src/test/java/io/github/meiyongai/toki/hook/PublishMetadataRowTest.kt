@@ -47,14 +47,15 @@ class PublishMetadataRowTest {
     }
 
     private fun assertJapaneseFlagUsesOneUnbrokenRainbowSpan(text: CharSequence) {
-        val flag = "\uD83C\uDDEF\uD83C\uDDF5\uFE0F"
+        val flag = RegionIconSpan.PLACEHOLDER
         val start = text.toString().indexOf(flag)
-        assertTrue("JP flag must include emoji presentation selector", start >= 0)
+        assertTrue("JP region must end in the Canvas icon placeholder", start >= 0)
         val spanned = text as android.text.Spanned
+        assertEquals(1, spanned.getSpans(start, start + flag.length, RegionIconSpan::class.java).size)
         val spans = spanned.getSpans(start, start + flag.length, android.text.style.ForegroundColorSpan::class.java).filter {
             spanned.getSpanStart(it) <= start && spanned.getSpanEnd(it) >= start + flag.length
         }
-        assertEquals("both regional indicators must share one color span", 1, spans.size)
+        assertEquals("the complete replacement must share one color span", 1, spans.size)
     }
 
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -120,7 +121,7 @@ class PublishMetadataRowTest {
         controller.row.layout(0, 0, 600, controller.row.measuredHeight)
         val time = controller.row.getChildAt(0) as android.widget.TextView
         val region = controller.row.getChildAt(1) as android.widget.TextView
-        assertTrue(time.text.toString().contains("（UA）乌克兰🇺🇦️"))
+        assertTrue(time.text.toString().contains("（UA）乌克兰 \uFFFC"))
         assertEquals(View.GONE, region.visibility)
         assertEquals(1, time.lineCount)
         assertEquals("wide row retains one-line time", 1, time.maxLines)
@@ -142,12 +143,12 @@ class PublishMetadataRowTest {
         assertEquals(0f, root.alpha, 0f)
         assertTrue(root.getChildAt(1).contentDescription.toString().contains("2023"))
         row.bind(1700000000, "JP")
-        assertTrue(root.getChildAt(1).contentDescription.toString().contains("(JP) Japan 🇯🇵️"))
+        assertTrue(root.getChildAt(1).contentDescription.toString().contains("(JP) Japan"))
         assertEquals(2, row.row.childCount)
         assertTrue(row.row.getChildAt(0) is android.widget.TextView)
         assertEquals(android.widget.LinearLayout.VERTICAL, row.row.orientation)
-        assertEquals("（PH）菲律宾🇵🇭️", PublishMetadataRow.formatRegion("PH", "zh-Hans"))
-        assertEquals("(BR) Brasil 🇧🇷️", PublishMetadataRow.formatRegion("BR", "pt-BR"))
+        assertEquals("（PH）菲律宾", PublishMetadataRow.formatRegion("PH", "zh-Hans"))
+        assertEquals("(BR) Brasil", PublishMetadataRow.formatRegion("BR", "pt-BR"))
         assertNull(PublishMetadataRow.formatRegion("", "zh-Hans"))
         assertNull(PublishMetadataRow.formatRegion("USA", "en"))
         block.alpha = 0.37f
@@ -183,8 +184,8 @@ class PublishMetadataRowTest {
         controller.row.measure(View.MeasureSpec.makeMeasureSpec(80, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
         controller.row.layout(0, 0, 80, controller.row.measuredHeight)
         val regionLine = controller.row.getChildAt(1) as android.widget.TextView
-        val completeRegion = PublishMetadataRow.formatRegion("UA", "zh-Hans")!!
-        val regionTextWidth = regionLine.paint.measureText(completeRegion)
+        val completeRegion = RegionIconSpan.decorate(PublishMetadataRow.formatRegion("UA", "zh-Hans")!!)
+        val regionTextWidth = android.text.Layout.getDesiredWidth(completeRegion, regionLine.paint)
         val availableTextWidth = 80 - regionLine.compoundPaddingLeft - regionLine.compoundPaddingRight
         // Allow the entire country name/flag to wrap only when the complete string
         // genuinely exceeds the available width; never use truncation as an escape.
@@ -197,7 +198,7 @@ class PublishMetadataRowTest {
         regionLine.layout(0, metadata.measuredHeight, 80, metadata.measuredHeight + regionLine.measuredHeight)
         assertEquals(PublishMetadataRow.format(1700000000), metadata.text.toString())
         assertTrue(metadata.lineCount >= 1)
-        assertEquals(completeRegion, regionLine.text.toString())
+        assertEquals(completeRegion.toString(), regionLine.text.toString())
         assertTrue(regionLine.lineCount >= 1)
         assertEquals(regionLine.length(), regionLine.layout.getLineEnd(regionLine.lineCount - 1))
         assertTrue(metadata.maxLines > 1)
@@ -345,10 +346,10 @@ class PublishMetadataRowTest {
         assertSame(desc, cell)
         assertEquals(2, root.childCount)
         assertTrue(cell.row.contentDescription.toString().contains(PublishMetadataRow.format(1800000000)!!))
-        assertTrue(cell.row.contentDescription.toString().contains("🇺🇦"))
+        assertTrue(cell.row.contentDescription.toString().contains("(UA) Ukraine"))
         // Late onViewCreated must not blank a timestamp already provided by cell bind.
         assertSame(cell, PublishMetadataHook.ensureForOwner(descOwner, root, config, null, null, update = false))
-        assertTrue(cell.row.contentDescription.toString().contains("🇺🇦"))
+        assertTrue(cell.row.contentDescription.toString().contains("(UA) Ukraine"))
         PublishMetadataHook.releaseOwner(descOwner)
         assertSame(root, cell.row.parent)
         PublishMetadataHook.releaseOwner(cellOwner)
@@ -415,7 +416,7 @@ class PublishMetadataRowTest {
         val shared = PublishMetadataHook.ensureForOwner(descriptionOwner, caption, config, null, null, update = false, videoAid = aid)
         assertEquals(1700000000L to "JP", shared.snapshot())
         assertEquals(View.VISIBLE, shared.row.visibility)
-        assertTrue(shared.row.contentDescription.toString().contains("🇯🇵"))
+        assertTrue(shared.row.contentDescription.toString().contains("(JP) Japan"))
         assertNotSame(first, shared)
         assertNull(first.row.parent)
         assertNull(fallback.parent)
@@ -472,7 +473,7 @@ class PublishMetadataRowTest {
         }
         assertNull(PublishMetadataRow.resolveContainer(author))
         assertTrue(row.row.contentDescription.toString().contains(PublishMetadataRow.format(1700000000)!!))
-        assertTrue(row.row.contentDescription.toString().contains("🇯🇵"))
+        assertTrue(row.row.contentDescription.toString().contains("(JP) Japan"))
         assertEquals(2, parent.childCount)
         PublishMetadataHook.disposeRows()
         assertEquals(1, parent.childCount)
