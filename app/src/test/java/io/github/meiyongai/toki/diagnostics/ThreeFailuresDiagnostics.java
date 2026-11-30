@@ -43,6 +43,8 @@ public final class ThreeFailuresDiagnostics {
  seed("LX/0WjL;","story","invokeSuspend");
  seed("Lkotlin/jvm/internal/AwS556S0100000_32_I1;","story","invoke$723");
  seed(ABILITY,"story","bI1");
+ seed("Lcom/ss/android/ugc/feed/platform/panel/adaption/ScreenAdaptionComponent;","story","mr");
+ seed("Lkotlin/jvm/internal/AwS540S0100000_16_I1;","story","invoke","invoke$617");
  seed("LX/07am;","story","LIZ");
  for(String f:FOUR)required.add(AUTHOR+"#"+f); for(String n:List.of("onViewCreated","Gs","ys","hs"))required.add(AUTHOR+"#"+n);for(String n:List.of("getRegion","getUid","getSecUid"))required.add(U+"#"+n);required.add(NAV);required.add("LX/08LV;#LIZIZ");required.add("LX/08LT;#LIZ");required.addAll(storyTypeOnly);required.add("Lcom/ss/android/ugc/aweme/story/feed/immersive/component/toparea/StoryImmersiveTopAreaComponent;");required.add("LX/0oD2;");required.add("LX/0q1Q;");required.add("Lcom/ss/android/ugc/aweme/story/feed/immersive/protocol/AdaptionProtocol;");}
  public static void main(String[] args)throws Exception{if(args.length!=2)throw new IllegalArgumentException("apk output-directory");Path apk=Path.of(args[0]);if(!Files.isRegularFile(apk)||Files.size(apk)!=490218939L)throw new IOException("Wrong sample length");String identity=HostDexIndex.identity(List.of(apk.toString()));if(!EXPECTED.equals(identity))throw new IOException("Wrong DEX identity: "+identity);new ThreeFailuresDiagnostics().run(List.of(apk.toString()),Path.of(args[1]));}
