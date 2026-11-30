@@ -133,3 +133,25 @@ afterEvaluate {
         }
     }
 }
+
+afterEvaluate {
+    val hostDiagnosticTest = tasks.named<org.gradle.api.tasks.testing.Test>("testDebugUnitTest").get()
+    tasks.register<JavaExec>("diagnoseThreeFailures") {
+        group = "verification"
+        description = "Opt-in bounded 48.0.2 three failure DEX evidence (requires private runner sample)"
+        dependsOn("compileDebugUnitTestJavaWithJavac")
+        classpath = hostDiagnosticTest.classpath + hostDiagnosticTest.testClassesDirs
+        mainClass.set("io.github.meiyongai.toki.diagnostics.ThreeFailuresDiagnostics")
+        maxHeapSize = "3g"
+        val sample = providers.gradleProperty("threeFailuresApk")
+            .orElse(rootProject.layout.projectDirectory.file("validation/feed/tiktok-global-48.0.2.apk").asFile.absolutePath)
+        val output = providers.gradleProperty("threeFailuresOut")
+            .orElse(rootProject.layout.buildDirectory.dir("diagnostics/three-failures").map { it.asFile.absolutePath })
+        doFirst {
+            check(providers.gradleProperty("threeFailuresDiagnostics").orNull == "true") {
+                "Requires -PthreeFailuresDiagnostics=true; never enabled by a normal test run"
+            }
+            args(sample.get(), output.get())
+        }
+    }
+}
