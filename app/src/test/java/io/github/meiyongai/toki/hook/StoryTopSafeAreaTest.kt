@@ -76,6 +76,7 @@ class StoryTopSafeAreaTest {
         val vr = ReflectionHelpers.callInstanceMethod<Any>(activity.window.decorView, "getViewRootImpl")
         ReflectionHelpers.setField(vr, "mLastWindowInsets", insets)
         stage.dispatchApplyWindowInsets(insets)
+        layout()
         assertEquals(top.takeIf { visible } ?: 0, if (Build.VERSION.SDK_INT >= 30)
             root.rootWindowInsets!!.getInsets(WindowInsets.Type.statusBars()).top else root.rootWindowInsets!!.systemWindowInsetTop)
         return insets

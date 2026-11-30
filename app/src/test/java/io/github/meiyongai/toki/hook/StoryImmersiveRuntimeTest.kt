@@ -132,6 +132,7 @@ class StoryImmersiveRuntimeTest {
         val vr = ReflectionHelpers.callInstanceMethod<Any>(activity.window.decorView, "getViewRootImpl")
         ReflectionHelpers.setField(vr, "mLastWindowInsets", insets)
         activity.window.decorView.dispatchApplyWindowInsets(insets)
+        layout()
     }
     private fun frame() = !root.viewTreeObserver.dispatchOnPreDraw()
     private fun margin() = (root.layoutParams as ViewGroup.MarginLayoutParams).topMargin
