@@ -27,6 +27,8 @@ internal class PublishMetadataRow internal constructor(private val container: Li
     private val spacer: View = row
     private val time = TextView(container.context).apply { setSingleLine(true); maxLines = 1; ellipsize = null }
     private val regionText = TextView(container.context).apply { maxLines = Int.MAX_VALUE; isSingleLine = false; ellipsize = null }
+    private val timeSpectrum = PublishMetadataSpectrum(time)
+    private val regionSpectrum = PublishMetadataSpectrum(regionText)
     private val description: View? get() = if (authorFallback) null else container.findViewById(2131370170)
     // Compatibility for explicitly verified targets; production binds the exact host field in Hook.
     private val nativeTimes = java.util.WeakHashMap<View, java.lang.ref.WeakReference<NativeTimestampVisibility>>()
@@ -94,6 +96,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         if (closed) return
         val c = config; val text = format(seconds)
         if (c == null || !c.boolean("publish_metadata_enabled") || text == null) {
+            timeSpectrum.setEnabled(false); regionSpectrum.setEnabled(false)
             restoreNativeTimes(); spacer.visibility = View.GONE; spacer.layoutParams = LinearLayout.LayoutParams(-1, 0)
             spacer.contentDescription = null; return
         }
@@ -163,28 +166,19 @@ internal class PublishMetadataRow internal constructor(private val container: Li
     private var timeStyle: Pair<String, Boolean>? = null
     private var regionStyle: Pair<String, Boolean>? = null
     private fun applyRainbow(timeContent: CharSequence, regionContent: CharSequence) {
-        val colors = intArrayOf(0xFFE040FB.toInt(), 0xFFFF4081.toInt(), Color.RED, 0xFFFF9800.toInt())
-        fun rainbow(text: CharSequence): CharSequence = android.text.SpannableString(text).apply { var start=0; var i=0
-            while (start < length) {
-                val cp = Character.codePointAt(this,start)
-                val end = start + Character.charCount(cp)
-                var spanEnd = if (cp in 0x1F1E6..0x1F1FF && end < length && Character.codePointAt(this,end) in 0x1F1E6..0x1F1FF)
-                    end + Character.charCount(Character.codePointAt(this,end)) else end
-                if (spanEnd > end && spanEnd < length && Character.codePointAt(this,spanEnd) == 0xFE0F)
-                    spanEnd += Character.charCount(0xFE0F)
-                setSpan(android.text.style.ForegroundColorSpan(colors[i++%colors.size]),start,spanEnd,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); start=spanEnd
-            } }
         val c=config; val color=Color.parseColor(c?.string("publish_time_color","#80DEEA") ?: "#80DEEA")
         val enabled = c?.boolean("publish_metadata_rainbow") == true
-        fun style(label: TextView, content: CharSequence, previous: Pair<String, Boolean>?): Pair<String, Boolean> {
+        fun style(label: TextView, content: CharSequence, previous: Pair<String, Boolean>?, spectrum: PublishMetadataSpectrum): Pair<String, Boolean> {
             val key = content.toString() to enabled
             if (previous != key || label.text.toString() != key.first || (enabled && label.text !is android.text.Spanned) || !hasRegionIcon(label.text, content))
-                label.text = if (enabled) rainbow(content) else content
+                label.text = spectrum.decorate(content, enabled)
             label.setTextColor(color)
             return key
         }
-        timeStyle = style(time, timeContent, timeStyle)
-        regionStyle = style(regionText, regionContent, regionStyle)
+        timeStyle = style(time, timeContent, timeStyle, timeSpectrum)
+        regionStyle = style(regionText, regionContent, regionStyle, regionSpectrum)
+        timeSpectrum.setEnabled(enabled && spacer.visibility == View.VISIBLE)
+        regionSpectrum.setEnabled(enabled && spacer.visibility == View.VISIBLE)
     }
     private fun hasRegionIcon(actual: CharSequence, expected: CharSequence): Boolean {
         fun icons(value: CharSequence): List<RegionIconSpan> = (value as? android.text.Spanned)
@@ -203,6 +197,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
     private fun close(deferRemoval: Boolean) {
         if (closed) return
         closed = true
+        timeSpectrum.close(); regionSpectrum.close()
         container.removeOnAttachStateChangeListener(attach); container.removeOnLayoutChangeListener(relayout)
         container.viewTreeObserver.removeOnScrollChangedListener(scroll); container.viewTreeObserver.removeOnPreDrawListener(draw)
         restoreNativeTimes()

@@ -3,6 +3,7 @@ package io.github.meiyongai.toki.ui.screen
 import androidx.compose.ui.viewinterop.AndroidView
 import android.widget.TextView
 import io.github.meiyongai.toki.hook.RegionIconSpan
+import io.github.meiyongai.toki.hook.PublishMetadataSpectrum
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -67,18 +68,15 @@ internal fun PublishMetadataCard() {
                 Column(Modifier.testTag("publish-metadata-preview").semantics {
                     contentDescription = "Preview opacity: ${(previewOpacity * 100).roundToInt()}%"
                 }.alpha(previewOpacity)) {
+                    var previewSpectrum by remember { mutableStateOf<PublishMetadataSpectrum?>(null) }
+                    DisposableEffect(Unit) { onDispose { previewSpectrum?.close(); previewSpectrum = null } }
                     AndroidView(factory = { TextView(it).apply { textSize = 16f } }, update = { label ->
                         label.setTextColor(android.graphics.Color.parseColor(time))
                         label.text = android.text.SpannableStringBuilder("2026-11-28 12:30  ·  ")
                             .append(RegionIconSpan.decorate(label.context, if (zh) "（PH）菲律宾" else "(PH) Philippines"))
                             .let { text ->
-                                if (rainbow) {
-                                    val colors = intArrayOf(0xFFFF0000.toInt(), 0xFFFF9800.toInt(), 0xFFFFFF00.toInt(),
-                                        0xFF00FF00.toInt(), 0xFF00FFFF.toInt(), 0xFF0000FF.toInt(), 0xFFE040FB.toInt())
-                                    for (i in 0 until text.length) text.setSpan(android.text.style.ForegroundColorSpan(colors[i % colors.size]),
-                                        i, i + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                                }
-                                text
+                                val spectrum = previewSpectrum ?: PublishMetadataSpectrum(label).also { previewSpectrum = it }
+                                spectrum.decorate(text, rainbow)
                             }
                     })
                 }

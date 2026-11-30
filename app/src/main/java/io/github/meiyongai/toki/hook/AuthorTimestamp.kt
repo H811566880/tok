@@ -10,6 +10,7 @@ import io.github.meiyongai.toki.provider.ConfigSnapshot
 
 /** Owns only a marked time/region suffix; never rewrites the host nickname or its spans. */
 internal class AuthorTimestamp(private val label: TextView, observeAttachment: Boolean = false) : AutoCloseable {
+    private val spectrum = PublishMetadataSpectrum(label)
     private class Suffix { val styles = mutableListOf<Any>() }
     private var host: CharSequence = clean(label.text)
     private var seconds: Long? = null
@@ -44,6 +45,7 @@ internal class AuthorTimestamp(private val label: TextView, observeAttachment: B
         if (closed || suspended) return
         host = clean(label.text)
         suspended = true
+        spectrum.setEnabled(false)
         label.removeTextChangedListener(watcher)
         label.text = host
     }
@@ -68,6 +70,7 @@ internal class AuthorTimestamp(private val label: TextView, observeAttachment: B
         if (closed || suspended) return
         val c = config
         val time = if (c?.boolean("publish_metadata_enabled") == true) PublishMetadataRow.format(seconds) else null
+        spectrum.setEnabled(time != null && c?.boolean("publish_metadata_rainbow") == true)
         val output = SpannableStringBuilder(host)
         if (time != null && c != null) {
             val start = output.length
@@ -96,8 +99,7 @@ internal class AuthorTimestamp(private val label: TextView, observeAttachment: B
     private fun style(text: SpannableStringBuilder, start: Int, c: ConfigSnapshot, suffix: Suffix) {
         val alpha = ((c.string("publish_metadata_opacity", "100")?.toIntOrNull() ?: 100).coerceIn(0,100) * 255 / 100)
         val base = Color.parseColor(c.string("publish_time_color", "#80DEEA"))
-        val colors = intArrayOf(Color.RED, 0xFFFF9800.toInt(), Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, 0xFFE040FB.toInt())
-        var index = start; var i = 0
+        var index = start
         while (index < text.length) {
             val cp = Character.codePointAt(text,index)
             val end = index + Character.charCount(cp)
@@ -105,8 +107,11 @@ internal class AuthorTimestamp(private val label: TextView, observeAttachment: B
                 end + Character.charCount(Character.codePointAt(text,end)) else end
             if (spanEnd > end && spanEnd < text.length && Character.codePointAt(text,spanEnd) == 0xFE0F)
                 spanEnd += Character.charCount(0xFE0F)
-            val color = if (c.boolean("publish_metadata_rainbow")) colors[i++ % colors.size] else base
-            val span = ForegroundColorSpan((color and 0xFFFFFF) or (alpha shl 24))
+            val rainbow = c.boolean("publish_metadata_rainbow")
+            val rgb = if (rainbow) PublishMetadataSpectrum.sample((index - start).toFloat() / (text.length - start)) else base
+            val color = (rgb and 0xFFFFFF) or (alpha shl 24)
+            val span = if (rainbow) spectrum.createSpan(color, text.getSpans(index, spanEnd, android.text.style.ReplacementSpan::class.java).isNotEmpty())
+                else ForegroundColorSpan(color)
             suffix.styles += span
             text.setSpan(span, index, spanEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             index = spanEnd
@@ -115,6 +120,7 @@ internal class AuthorTimestamp(private val label: TextView, observeAttachment: B
     override fun close() {
         if (closed) return
         closed = true
+        spectrum.close()
         label.removeOnAttachStateChangeListener(attachmentListener)
         label.removeTextChangedListener(watcher)
         // The host can rename or restyle while our watcher is suspended.
