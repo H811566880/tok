@@ -125,6 +125,28 @@ class StoryImmersiveRuntimeTest {
         } } as XposedInterface.Chain
         try { hooks.getValue(point).intercept(chain) } finally { assertEquals(1, proceeded) }
     }
+    private fun assertFirstFramePrerequisites() {
+        val insets = root.rootWindowInsets
+        val location = IntArray(2)
+        root.getLocationInWindow(location)
+        val currentY = location[1]
+        @Suppress("DEPRECATION")
+        val actualTop = insets?.let {
+            if (android.os.Build.VERSION.SDK_INT >= 30) it.getInsets(WindowInsets.Type.statusBars()).top
+            else maxOf(it.systemWindowInsetTop, it.displayCutout?.safeInsetTop ?: 0)
+        } ?: -1
+        val progressPresent = root.findViewById<View>(0x7f0a2f35) != null
+        val authorPresent = root.findViewById<View>(0x7f0a1553) != null
+        assertTrue(
+            "attached=${root.isAttachedToWindow}, isShown=${root.isShown}, visibility=${root.visibility}, " +
+                "laidOut=${root.isLaidOut}, layoutRequested=${root.isLayoutRequested}, " +
+                "insets present=${insets != null}, actual top=$actualTop, current Y=$currentY, " +
+                "root.id=${root.id}, progress/author descendant presence=$progressPresent/$authorPresent, " +
+                "margin=${margin()}",
+            root.isAttachedToWindow && root.isShown && root.isLaidOut && !root.isLayoutRequested &&
+                insets != null && actualTop > currentY
+        )
+    }
     private fun overlap() {
         val location = IntArray(2); root.getLocationInWindow(location)
         val insets = WindowInsets.Builder().setInsets(WindowInsets.Type.statusBars(),
@@ -133,6 +155,7 @@ class StoryImmersiveRuntimeTest {
         ReflectionHelpers.setField(vr, "mLastWindowInsets", insets)
         activity.window.decorView.dispatchApplyWindowInsets(insets)
         layout()
+        assertFirstFramePrerequisites()
     }
     private fun frame() = !root.viewTreeObserver.dispatchOnPreDraw()
     private fun margin() = (root.layoutParams as ViewGroup.MarginLayoutParams).topMargin

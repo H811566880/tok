@@ -81,7 +81,34 @@ class StoryTopSafeAreaTest {
             root.rootWindowInsets!!.getInsets(WindowInsets.Type.statusBars()).top else root.rootWindowInsets!!.systemWindowInsetTop)
         return insets
     }
-    private fun overlap(): Int = (y() + 40).also { dispatch(it) }
+    private fun assertFirstFramePrerequisites() {
+        val insets = root.rootWindowInsets
+        val location = IntArray(2)
+        root.getLocationInWindow(location)
+        val currentY = location[1]
+        @Suppress("DEPRECATION")
+        val actualTop = insets?.let {
+            if (Build.VERSION.SDK_INT >= 30) it.getInsets(WindowInsets.Type.statusBars()).top
+            else maxOf(it.systemWindowInsetTop, it.displayCutout?.safeInsetTop ?: 0)
+        } ?: -1
+        val progressPresent = root.findViewById<View>(0x7f0a2f35) != null
+        val authorPresent = root.findViewById<View>(0x7f0a1553) != null
+        assertTrue(
+            "attached=${root.isAttachedToWindow}, isShown=${root.isShown}, visibility=${root.visibility}, " +
+                "laidOut=${root.isLaidOut}, layoutRequested=${root.isLayoutRequested}, " +
+                "insets present=${insets != null}, actual top=$actualTop, current Y=$currentY, " +
+                "root.id=${root.id}, progress/author descendant presence=$progressPresent/$authorPresent, " +
+                "margin=${margin()}",
+            root.isAttachedToWindow && root.isLaidOut && !root.isLayoutRequested &&
+                insets != null && actualTop > currentY
+        )
+    }
+    private fun overlap(): Int {
+        val top = y() + 40
+        dispatch(top)
+        assertFirstFramePrerequisites()
+        return top
+    }
 
     @Test fun provenOverlapCancelsOnlyChangingFrameThenStaysIdempotent() {
         val top = overlap(); val beforeY = y()
