@@ -47,9 +47,9 @@ class PublishMetadataRowTest {
     }
 
     private fun assertJapaneseFlagUsesOneUnbrokenRainbowSpan(text: CharSequence) {
-        val flag = "\uD83C\uDDEF\uD83C\uDDF5"
+        val flag = "\uD83C\uDDEF\uD83C\uDDF5\uFE0F"
         val start = text.toString().indexOf(flag)
-        assertTrue("JP flag must remain adjacent in generated metadata", start >= 0)
+        assertTrue("JP flag must include emoji presentation selector", start >= 0)
         val spanned = text as android.text.Spanned
         val spans = spanned.getSpans(start, start + flag.length, android.text.style.ForegroundColorSpan::class.java).filter {
             spanned.getSpanStart(it) <= start && spanned.getSpanEnd(it) >= start + flag.length

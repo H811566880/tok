@@ -166,8 +166,10 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             while (start < length) {
                 val cp = Character.codePointAt(this,start)
                 val end = start + Character.charCount(cp)
-                val spanEnd = if (cp in 0x1F1E6..0x1F1FF && end < length && Character.codePointAt(this,end) in 0x1F1E6..0x1F1FF)
+                var spanEnd = if (cp in 0x1F1E6..0x1F1FF && end < length && Character.codePointAt(this,end) in 0x1F1E6..0x1F1FF)
                     end + Character.charCount(Character.codePointAt(this,end)) else end
+                if (spanEnd > end && spanEnd < length && Character.codePointAt(this,spanEnd) == 0xFE0F)
+                    spanEnd += Character.charCount(0xFE0F)
                 setSpan(android.text.style.ForegroundColorSpan(colors[i++%colors.size]),start,spanEnd,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); start=spanEnd
             } }
         val c=config; val color=Color.parseColor(c?.string("publish_time_color","#80DEEA") ?: "#80DEEA")
@@ -371,7 +373,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         internal val NATIVE_RELATIVE_TIME_IDS: Set<Int> = emptySet()
         internal fun formatRegion(rawRegion:String, languageTag:String?):String? { val code=rawRegion.trim().uppercase(Locale.ROOT); if(!code.matches(Regex("[A-Z]{2}"))) return null
             val locale=if(languageTag.isNullOrBlank()||languageTag=="system") Locale.getDefault() else runCatching{Locale.forLanguageTag(languageTag)}.getOrDefault(Locale.getDefault())
-            val flag=String(Character.toChars(0x1F1E6+code[0].code-'A'.code))+String(Character.toChars(0x1F1E6+code[1].code-'A'.code))
+            val flag=String(Character.toChars(0x1F1E6+code[0].code-'A'.code))+String(Character.toChars(0x1F1E6+code[1].code-'A'.code))+String(Character.toChars(0xFE0F))
             val name=Locale("",code).getDisplayCountry(locale).takeIf{it.isNotBlank()}?:code; return if(locale.language=="zh") "（$code）$name$flag" else "($code) $name $flag" }
         fun format(seconds:Long?):String? { if(seconds==null||seconds<=0||seconds>253402300799L)return null
             return SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.getDefault()).format(Date(seconds*1000)) }

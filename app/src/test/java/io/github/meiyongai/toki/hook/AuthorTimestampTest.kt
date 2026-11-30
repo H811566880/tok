@@ -1012,9 +1012,11 @@ class AuthorTimestampTest {
         val name = "[🇺🇸US] pinkvibe"
         val label = label(name)
         val author = controller(label)
-        val cases = listOf(Triple("en", "JP", "(JP) Japan 🇯🇵"),
-            Triple("en", "us", "(US) United States 🇺🇸"),
-            Triple("zh-CN", "JP", "（JP）日本🇯🇵"), Triple("zh-CN", "us", "（US）美国🇺🇸"))
+        val selector = String(Character.toChars(0xFE0F))
+        val cases = listOf(Triple("en", "JP", "(JP) Japan 🇯🇵$selector"),
+            Triple("en", "us", "(US) United States 🇺🇸$selector"),
+            Triple("en", "BY", "(BY) Belarus 🇧🇾$selector"),
+            Triple("zh-CN", "JP", "（JP）日本🇯🇵$selector"), Triple("zh-CN", "us", "（US）美国🇺🇸$selector"))
         for ((locale, raw, expected) in cases) {
             author.configure(config(locale = locale))
             repeat(4) {
@@ -1100,10 +1102,10 @@ class AuthorTimestampTest {
             assertSpan(text, suffixSize, name.length, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             val colors = text.getSpans(0, text.length, ForegroundColorSpan::class.java).filter { it !== color }
             assertEquals(text.length - name.length, colors.sumOf { text.getSpanEnd(it) - text.getSpanStart(it) })
-            val flag = "\uD83C\uDDFA\uD83C\uDDF8"
+            val flag = "\uD83C\uDDFA\uD83C\uDDF8\uFE0F"
             val flagStart = text.toString().indexOf(flag, name.length)
-            assertTrue("US flag suffix must remain adjacent", flagStart >= name.length)
-            assertEquals("US flag pair must occupy four UTF-16 code units", 4, flag.length)
+            assertTrue("US flag suffix must request emoji presentation", flagStart >= name.length)
+            assertEquals("US flag pair and selector must occupy five UTF-16 code units", 5, flag.length)
             val flagSpans = colors.filter { text.getSpanStart(it) == flagStart && text.getSpanEnd(it) == flagStart + flag.length }
             assertEquals("one ForegroundColorSpan must cover the exact US flag pair", 1, flagSpans.size)
             colors.forEach {
