@@ -163,7 +163,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
     private var timeStyle: Pair<String, Boolean>? = null
     private var regionStyle: Pair<String, Boolean>? = null
     private fun applyRainbow(timeContent: CharSequence, regionContent: CharSequence) {
-        val colors = intArrayOf(Color.RED,0xFFFF9800.toInt(),Color.YELLOW,Color.GREEN,Color.CYAN,Color.BLUE,0xFFE040FB.toInt())
+        val colors = intArrayOf(0xFFE040FB.toInt(), 0xFFFF4081.toInt(), Color.RED, 0xFFFF9800.toInt())
         fun rainbow(text: CharSequence): CharSequence = android.text.SpannableString(text).apply { var start=0; var i=0
             while (start < length) {
                 val cp = Character.codePointAt(this,start)
