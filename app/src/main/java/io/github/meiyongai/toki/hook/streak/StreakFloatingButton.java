@@ -3,6 +3,7 @@ package io.github.meiyongai.toki.hook.streak;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -308,9 +309,29 @@ public final class StreakFloatingButton extends View {
         float cx=getWidth()/2f, cy=getHeight()/2f;
         paint.setColor(used ? Color.rgb(130,130,130) : Color.rgb(242,113,47));
         canvas.drawCircle(cx,cy,Math.max(0,Math.min(cx,cy)-2),paint);
+        if (!used) { drawReadyHand(canvas); return; }
         paint.setColor(Color.WHITE); paint.setTextAlign(Paint.Align.CENTER);
         paint.setTextSize(20*getResources().getDisplayMetrics().scaledDensity);
         Paint.FontMetrics metrics=paint.getFontMetrics();
-        canvas.drawText(used ? "✓" : "+",cx,cy-(metrics.ascent+metrics.descent)/2,paint);
+        canvas.drawText("✓",cx,cy-(metrics.ascent+metrics.descent)/2,paint);
+    }
+    private void drawReadyHand(Canvas canvas) {
+        float scale=Math.min(getWidth(),getHeight())/48f;
+        int saved=canvas.save();
+        canvas.translate(getWidth()/2f-24*scale,getHeight()/2f-24*scale);
+        canvas.scale(scale,scale);
+        // Upright index, folded fingers, palm and a separate thumb silhouette.
+        Path hand=new Path();
+        hand.moveTo(21,25); hand.lineTo(21,12);
+        hand.cubicTo(21,8,27,8,27,12); hand.lineTo(27,21);
+        hand.cubicTo(29,19,32,20,32,23);
+        hand.cubicTo(34,21,37,23,37,26); hand.lineTo(37,29);
+        hand.cubicTo(37,33,34,36,33,39); hand.lineTo(22,39);
+        hand.cubicTo(21,36,19,34,17,32); hand.lineTo(12,27);
+        hand.cubicTo(10,25,13,22,15,24); hand.lineTo(21,30);
+        hand.close();
+        paint.setColor(Color.WHITE);
+        canvas.drawPath(hand,paint);
+        canvas.restoreToCount(saved);
     }
 }

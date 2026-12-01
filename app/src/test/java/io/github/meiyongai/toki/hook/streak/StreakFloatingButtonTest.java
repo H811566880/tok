@@ -614,4 +614,57 @@ public final class StreakFloatingButtonTest {
         } finally { bitmap.recycle(); }
         assertTrue(file.length()>0);
     }
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test public void realDrawHasUprightHandNotPlusAndPreservesUsedCheck() throws Exception {
+        assertEquals(48,button.getWidth()); assertEquals(48,button.getHeight());
+        Bitmap ready=Bitmap.createBitmap(48,48,Bitmap.Config.ARGB_8888);
+        Bitmap used=Bitmap.createBitmap(48,48,Bitmap.Config.ARGB_8888);
+        Bitmap previousUsed=Bitmap.createBitmap(48,48,Bitmap.Config.ARGB_8888);
+        try {
+            button.draw(new Canvas(ready));
+            int white=android.graphics.Color.WHITE;
+            int orange=android.graphics.Color.rgb(242,113,47);
+            // Narrow raised index above the old plus; orange on both sides.
+            assertEquals(white,ready.getPixel(24,12));
+            assertEquals(white,ready.getPixel(24,17));
+            assertEquals(orange,ready.getPixel(18,14));
+            assertEquals(orange,ready.getPixel(30,14));
+            // Distinct thumb, broad lower palm, folded fingers, and wrist.
+            assertEquals(white,ready.getPixel(14,26));
+            assertEquals(orange,ready.getPixel(18,22));
+            assertEquals(white,ready.getPixel(24,33));
+            assertEquals(white,ready.getPixel(32,29));
+            assertEquals(white,ready.getPixel(26,37));
+            assertEquals(orange,ready.getPixel(16,36));
+            assertEquals(orange,ready.getPixel(36,38));
+            assertEquals(0,ready.getPixel(0,0));
+            assertEquals(0,ready.getPixel(24,0));
+            File directory=new File("build/reports/tests/streak-button");
+            assertTrue(directory.isDirectory() || directory.mkdirs());
+            File hand=new File(directory,"hand.png");
+            try (FileOutputStream out=new FileOutputStream(hand)) {
+                assertTrue(ready.compress(Bitmap.CompressFormat.PNG,100,out));
+            }
+            assertTrue(hand.length()>0);
+            button.setUsed(true); button.draw(new Canvas(used));
+            // Independent reference of the pre-change used circle/check drawing.
+            Canvas reference=new Canvas(previousUsed);
+            android.graphics.Paint oldPaint=new android.graphics.Paint(
+                    android.graphics.Paint.ANTI_ALIAS_FLAG);
+            oldPaint.setColor(android.graphics.Color.rgb(130,130,130));
+            reference.drawCircle(24,24,22,oldPaint);
+            oldPaint.setColor(white); oldPaint.setTextAlign(android.graphics.Paint.Align.CENTER);
+            oldPaint.setTextSize(20*button.getResources().getDisplayMetrics().scaledDensity);
+            android.graphics.Paint.FontMetrics metrics=oldPaint.getFontMetrics();
+            reference.drawText("✓",24,24-(metrics.ascent+metrics.descent)/2,oldPaint);
+            assertTrue("used circle and check must remain pixel-identical",used.sameAs(previousUsed));
+            assertEquals(android.graphics.Color.rgb(130,130,130),used.getPixel(24,12));
+            assertEquals(0,used.getPixel(0,0));
+            int checkInk=0;
+            for (int y=14;y<35;y++) for (int x=12;x<37;x++)
+                if (used.getPixel(x,y)==white) checkInk++;
+            assertTrue("used check must contain visible white ink",checkInk>8);
+            assertEquals(0,intents); assertEquals(0,store.saves);
+        } finally { ready.recycle(); used.recycle(); previousUsed.recycle(); }
+    }
 }
