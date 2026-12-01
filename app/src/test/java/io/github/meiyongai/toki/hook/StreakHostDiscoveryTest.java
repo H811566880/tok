@@ -160,6 +160,23 @@ public final class StreakHostDiscoveryTest {
         exact.add(line); exactBytes+=size;
     }
     // Exact next-hop queries from the prior bounded report; never execute host code.
+    static boolean terminalOwnerType(ClassDef c) {
+        return Set.of("LX/0Bke;","LX/0Bi4;","LX/0GQG;","LX/0BiN;","LX/0Bej;","LX/0pRM;","LX/0pTg;","LX/0pTi;","LX/0C5V;","LX/0C2X;").contains(c.getType())
+            || c.getInterfaces().contains("LX/0GQG;") || c.getInterfaces().contains("LX/0BiN;");
+    }
+    static boolean terminalOwnerMethod(ClassDef c,Method m) {
+        String t=c.getType(),n=m.getName();
+        if(Set.of("LX/0Bke;","LX/0Bi4;","LX/0pRM;","LX/0pTg;","LX/0pTi;").contains(t))return true;
+        if((t.equals("LX/0BiN;") || c.getInterfaces().contains("LX/0BiN;")) && Set.of("<init>","getCurUserId","getUid","getSecUid","getUserId","isLogin").contains(n))return true;
+        if(t.equals("LX/0BiM;") && n.equals("LJIIJ"))return true;
+        if((t.equals("LX/0GQG;") || c.getInterfaces().contains("LX/0GQG;")) && Set.of("<init>","LLLIIII","LJIL","LJJJ").contains(n))return true;
+        MethodImplementation b=m.getImplementation();
+        if(b!=null)for(Instruction i:b.getInstructions())for(Reference r:operands(i)) {
+            if(r instanceof FieldReference x && x.getDefiningClass().equals("LX/0Bi4;") && x.getName().equals("LJIILIIL") && i.getOpcode().name().startsWith("IPUT"))return true;
+            if(r instanceof MethodReference x && x.getDefiningClass().equals("LX/0BlF;") && x.getName().equals("LIZ") && signature(x).endsWith("()V"))return true;
+        }
+        return false;
+    }
     // 88479 proven downstreams: result container is not a cancellation handle.
     static boolean terminalDeepType(ClassDef c) {
         String t=c.getType();
@@ -252,7 +269,7 @@ public final class StreakHostDiscoveryTest {
     }
     static boolean nextType(ClassDef c) {
         String t=c.getType();
-        if(terminalType(c) || terminalDeepType(c))return true;
+        if(terminalType(c) || terminalDeepType(c) || terminalOwnerType(c))return true;
         if(Set.of("LX/0NYL;","LX/0pwY;","LX/0E6H;","LX/0DNd;","LX/0O3j;","LX/0NVA;","LX/0NVk;","Lcom/ss/android/ugc/aweme/im/contacts/impl/bytesync/IMContactInitTask;").contains(t) || c.getInterfaces().contains("LX/0pwY;") || c.getInterfaces().contains("LX/0DNd;"))return true;
         if(Set.of("LX/0GMl;","LX/0GTc;","LX/0atV;","LX/0E6L;","LX/1SiY;","LX/0DCj;","LX/0DK2;","LX/0NV8;","LX/0NVi;","LX/0a38;","LX/1N1n;","LX/1N1o;","LX/1N1y;").contains(t) || c.getInterfaces().contains("LX/0GTc;") || c.getInterfaces().contains("LX/1SiY;") || c.getInterfaces().contains("Lcom/ss/android/ugc/aweme/im/sticker/api/IMStickerApi;"))return true;
         if(Set.of("LX/051v;","LX/0NPx;","LX/0CCl;","LX/0ata;","LX/1N2N;","LX/0atk;","LX/1N2i;","LX/0Gf7;").contains(t) || c.getInterfaces().contains("LX/051v;") || c.getInterfaces().contains("Lcom/ss/android/ugc/aweme/im/contacts/api/IMContactApi;"))return true;
@@ -262,7 +279,7 @@ public final class StreakHostDiscoveryTest {
     }
     static boolean nextMethod(ClassDef c, Method m) {
         String t=c.getType(),n=m.getName();
-        if(terminalMethod(c,m) || terminalDeepMethod(c,m))return true;
+        if(terminalMethod(c,m) || terminalDeepMethod(c,m) || terminalOwnerMethod(c,m))return true;
         // 88478 actual builder/DAO and precise callback invoke sites.
         if(t.equals("LX/0NYL;") && n.equals("LIZ"))return true;
         if((t.equals("LX/0pwY;") || c.getInterfaces().contains("LX/0pwY;")) && Set.of("<init>","<clinit>","LIZIZ","LJIIJ","LIZ").contains(n))return true;
