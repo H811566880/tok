@@ -164,7 +164,7 @@ object StreakSettingsBridge {
                     try {
                         val b = getResultExtras(false) ?: Bundle()
                         require(b.keySet().all { key -> when (key) {
-                            "favorite_ids", "favorite_labels" -> b.get(key) is ArrayList<*>
+                            "favorite_ids", "favorite_labels" -> (b.get(key) as? ArrayList<*>)?.all { it is String } == true
                             else -> b.get(key) == null || b.get(key) is String
                         } })
                         val code = b.getString("code")?.take(32) ?: "host_not_running"
