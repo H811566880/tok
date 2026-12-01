@@ -119,7 +119,8 @@ public final class StreakHostDiscoveryTest {
         } else targetedOmissions++;
     }
     void target(ClassDef c) {
-        if (!targetName(c.getType())) return;
+        boolean impl=c.getInterfaces().contains("Lcom/ss/android/ugc/aweme/IAccountUserService;");
+        if (!targetName(c.getType()) && !impl) return;
         targetedClasses++;
         targetLine("TARGET_CLASS " + c.getType() + " super=" + c.getSuperclass() + " flags=" + c.getAccessFlags());
         for (String i : c.getInterfaces()) targetLine("  TARGET_INTERFACE " + i);
@@ -132,6 +133,54 @@ public final class StreakHostDiscoveryTest {
             targetLine("  TARGET_METHOD " + signature(m) + " flags=" + m.getAccessFlags() + " hasBody=" + (m.getImplementation()!=null));
         }
         targetLine("TARGET_CLASS_END " + c.getType());
+    }
+    final List<String> exact = new ArrayList<>();
+    long exactBytes, exactMethods;
+    void exactLine(String line) {
+        long size=line.getBytes(StandardCharsets.UTF_8).length+1L;
+        if (exactBytes+size > 3*1024*1024) throw new AssertionError("Exact method detail budget exceeded");
+        exact.add(line); exactBytes+=size;
+    }
+    boolean hot(ClassDef c, Method m) {
+        String type=c.getType(), name=m.getName();
+        if (type.equals("Lcom/ss/android/ugc/aweme/im/streak/impl/StreakService;"))
+            return Set.of("K3","L3","S2","T2","I3","P2","A3","LIZLLL","j3","d3").contains(name);
+        if (type.equals("Lcom/ss/android/ugc/aweme/im/streak/impl/psp/StreakPSPContextProvider;"))
+            return Set.of("LIZ","LIZJ","LJFF","LIZIZ").contains(name);
+        return type.equals("Lcom/ss/android/ugc/aweme/im/sticker/basic/panel/BasicFavouriteStickerPageCell;");
+    }
+    void exactMethod(ClassDef c, Method m) {
+        if (!hot(c,m)) return;
+        exactMethods++;
+        String sig=signature(m);
+        MethodImplementation b=m.getImplementation();
+        exactLine("EXACT_BEGIN "+sig+" flags="+m.getAccessFlags()+" registers="+(b==null?0:b.getRegisterCount()));
+        int index=0,address=0;
+        if (b!=null) for (Instruction i:b.getInstructions()) {
+            StringBuilder d=new StringBuilder();
+            if(i instanceof OneRegisterInstruction x)d.append(" A=").append(x.getRegisterA());
+            if(i instanceof TwoRegisterInstruction x)d.append(" B=").append(x.getRegisterB());
+            if(i instanceof ThreeRegisterInstruction x)d.append(" C=").append(x.getRegisterC());
+            if(i instanceof FiveRegisterInstruction x)d.append(" n=").append(x.getRegisterCount()).append(" CDEFG=").append(List.of(x.getRegisterC(),x.getRegisterD(),x.getRegisterE(),x.getRegisterF(),x.getRegisterG()));
+            if(i instanceof RegisterRangeInstruction x)d.append(" n=").append(x.getRegisterCount()).append(" start=").append(x.getStartRegister());
+            if(i instanceof WideLiteralInstruction x)d.append(" literal=").append(x.getWideLiteral());
+            if(i instanceof OffsetInstruction x)d.append(" offset=").append(x.getCodeOffset()).append(" target=").append(address+x.getCodeOffset());
+            if(i instanceof SwitchPayload x)for(SwitchElement e:x.getSwitchElements())d.append(" switchKey=").append(e.getKey()).append(" relativeTarget=").append(e.getOffset());
+            for(Reference r:operands(i)) {
+                if(r instanceof StringReference)d.append(" string=<redacted>");
+                else if(r instanceof MethodReference x)d.append(" ref=").append(signature(x));
+                else if(r instanceof FieldReference x)d.append(" ref=").append(x.getDefiningClass()).append("->").append(x.getName()).append(":").append(x.getType());
+                else if(r instanceof TypeReference x)d.append(" ref=").append(x.getType());
+                else d.append(" ref=<other>");
+            }
+            exactLine("EXACT_INSN "+index+" address="+address+" units="+i.getCodeUnits()+" opcode="+i.getOpcode().name()+d);
+            index++; address+=i.getCodeUnits();
+        }
+        if(b!=null)for(TryBlock<? extends ExceptionHandler> t:b.getTryBlocks()) {
+            exactLine("EXACT_TRY start="+t.getStartCodeAddress()+" units="+t.getCodeUnitCount());
+            for(ExceptionHandler e:t.getExceptionHandlers())exactLine("EXACT_CATCH type="+e.getExceptionType()+" address="+e.getHandlerCodeAddress());
+        }
+        exactLine("EXACT_END "+sig+" instructions="+index+" codeUnits="+address);
     }
     long methods, classes, instructions, references, stringReferences, fields;
     final Bucket[] buckets = new Bucket[ROLES.length];
@@ -226,6 +275,7 @@ public final class StreakHostDiscoveryTest {
         HostDexIndex.visit(paths, c -> {
             if (++classes > 500_000) throw new AssertionError("Class bound exceeded; no complete report");
             target(c);
+            for (Method m : c.getMethods()) exactMethod(c,m);
             for (Field ignored : c.getFields()) fields++;
             for (Method m : c.getMethods()) {
                 if (++methods > 5_000_000) throw new AssertionError("Method bound exceeded; no complete report");
@@ -365,6 +415,9 @@ public final class StreakHostDiscoveryTest {
             r.line("TARGET_INVENTORY namedClasses=" + targetedClasses + " fields=" + targetedFields + " methods=" + targetedMethods + " retainedLines=" + targeted.size() + " omittedLines=" + targetedOmissions + " bytes=" + targetedBytes);
             for (String line : targeted) r.line(line);
             r.line("TARGET_INVENTORY_END");
+            r.line("EXACT_INVENTORY methods="+exactMethods+" lines="+exact.size()+" bytes="+exactBytes+" omitted=0");
+            for(String line:exact)r.line(line);
+            r.line("EXACT_INVENTORY_END");
             for (int i = 0; i < buckets.length; i++) {
                 Bucket b = buckets[i];
                 r.line("ROLE " + ROLES[i] + " fullCandidates=" + b.count + " retained=" + b.kept.size() +
