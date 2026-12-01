@@ -1,0 +1,214 @@
+package io.github.meiyongai.toki.hook
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Context
+import android.content.ContextWrapper
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.MotionEvent
+import android.widget.Button
+import android.widget.FrameLayout
+import io.github.libxposed.api.XposedModule
+import io.github.meiyongai.toki.hook.streak.StreakRuntime
+import java.lang.ref.WeakReference
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
+
+/** Final wiring; no host chat VM or alternate send route. */
+object StreakFeature {
+    @JvmStatic fun init(module: XposedModule, loader: ClassLoader) {
+        install(module, loader, { app ->
+            StreakHostBinding.open(app, loader)
+        }, { app, ports -> Engine(StreakRuntime.create(app, ports)) })
+    }
+
+    internal interface Binding : AutoCloseable {
+        val session: StreakRuntime.Session
+        val ports: StreakRuntime.HostPorts
+        fun favorites(): List<StreakSelectionDialog.Item>
+        fun onInvalidated(listener: () -> Unit): AutoCloseable
+    }
+    internal interface Delegate : StreakInboxHook.Runtime {
+        fun changeAccount(session: StreakRuntime.Session?)
+        fun presetSelection(id: String, payload: String)
+        fun clearSelection()
+    }
+    internal fun install(module: XposedModule, loader: ClassLoader,
+        open: (Context) -> Binding?, create: (Context, StreakRuntime.HostPorts) -> Delegate,
+        fixture: Class<*>? = null) {
+        val factory: (Context) -> StreakInboxHook.Runtime = { app -> Adapter(app, open, create) }
+        if (fixture == null) StreakInboxHook.init(module, loader, factory)
+        else StreakInboxHook.init(module, loader, factory, fixture)
+    }
+    private class Engine(private val runtime: StreakRuntime) : Delegate {
+        override fun changeAccount(session: StreakRuntime.Session?) = runtime.changeAccount(session)
+        override fun attach(root: FrameLayout) = runtime.attach(root)
+        override fun activate() = runtime.activate()
+        override fun deactivate() = runtime.deactivate()
+        override fun beforeRootDispatch(root: FrameLayout, event: MotionEvent) = runtime.beforeRootDispatch(root, event)
+        override fun presetSelection(id: String, payload: String) = runtime.presetSelection(id, payload)
+        override fun clearSelection() = runtime.clearSelection()
+        override fun close() = runtime.close()
+    }
+    private class StreakHostBinding(private val host: io.github.meiyongai.toki.hook.streak.StreakHostPorts.Binding) : Binding {
+        override val session get() = host.session
+        override val ports get() = host.ports
+        override fun favorites() = host.favorites().map { StreakSelectionDialog.Item(it.id, it.payload, it.label) }
+        override fun onInvalidated(listener: () -> Unit) = host.onInvalidated(listener)
+        override fun close() = host.close()
+        companion object {
+            fun open(app: Context, loader: ClassLoader): Binding? =
+                io.github.meiyongai.toki.hook.streak.StreakHostPorts.open(app, loader)?.let { StreakHostBinding(it) }
+        }
+    }
+    internal class Adapter(context: Context, private val open: (Context) -> Binding?,
+        private val create: (Context, StreakRuntime.HostPorts) -> Delegate) : StreakInboxHook.Runtime {
+        private val app = requireNotNull(context.applicationContext)
+        private val main = Handler(Looper.getMainLooper())
+        private val worker = Executors.newSingleThreadExecutor { task ->
+            Thread(task, "toki-streak-assembly").apply { isDaemon = true }
+        }
+        private val generation = AtomicLong()
+        private var root = WeakReference<FrameLayout>(null)
+        private var entry = WeakReference<Button>(null)
+        private var dialog = WeakReference<AlertDialog>(null)
+        private var binding: Binding? = null
+        private var subscription: AutoCloseable? = null
+        private var delegate: Delegate? = null
+        private var active = false
+        private var closed = false
+        private var loading = false
+        private fun ui() = check(Looper.myLooper() == Looper.getMainLooper())
+        override fun attach(root: FrameLayout) {
+            ui(); if (closed) return
+            if (this.root.get() !== root) { retire(); removeEntry(); this.root = WeakReference(root) }
+            addEntry(root)
+            if (active) load()
+        }
+        override fun activate() { ui(); if (!closed) { active = true; root.get()?.let(::addEntry); load() } }
+        override fun deactivate() { ui(); active = false; retire(); removeEntry() }
+        override fun beforeRootDispatch(root: FrameLayout, event: MotionEvent) {
+            ui(); if (active && !closed && root === this.root.get() && adopted == generation.get())
+                delegate?.beforeRootDispatch(root, event)
+        }
+        override fun close() {
+            ui(); if (closed) return
+            closed = true; active = false
+            retire(); removeEntry(); root.clear(); worker.shutdown()
+        }
+        private var adopted = -1L
+        private fun retire() {
+            generation.incrementAndGet(); loading = false; adopted = -1
+            dialog.get()?.dismiss(); dialog.clear()
+            val watch = subscription; subscription = null
+            val owner = binding; binding = null
+            val old = delegate; delegate = null
+            try { watch?.close() } finally {
+                try { owner?.close() } finally {
+                    if (old != null) try { old.changeAccount(null) } finally {
+                        try { old.deactivate() } finally { old.close() }
+                    }
+                }
+            }
+        }
+        private fun load() {
+            ui(); if (closed || !active || root.get() == null || loading || binding != null) return
+            loading = true
+            val ticket = generation.get()
+            worker.execute {
+                var candidate: Binding? = null
+                var listener: AutoCloseable? = null
+                try {
+                    candidate = open(app)
+                    val found = candidate
+                    if (found != null) listener = found.onInvalidated {
+                        // Fence synchronously on the host callback thread, before posting UI.
+                        if (generation.compareAndSet(ticket, ticket + 1)) main.post {
+                            if (!closed) {
+                                val wasAdopted = binding === found
+                                retire(); if (active && wasAdopted) load()
+                            }
+                        }
+                    }
+                    if (found != null && !found.ports.isCurrent(found.session)) {
+                        listener?.close(); found.close(); candidate = null; listener = null
+                    }
+                } catch (_: Exception) { listener?.close(); candidate?.close(); candidate = null; listener = null }
+                val found = candidate
+                val watch = listener
+                main.post {
+                    if (closed || !active || generation.get() != ticket || root.get() == null) {
+                        watch?.close(); found?.close()
+                    } else {
+                        loading = false
+                        if (found != null) adopt(found, watch, ticket)
+                    }
+                }
+            }
+        }
+        private fun adopt(found: Binding, watch: AutoCloseable?, ticket: Long) {
+            ui(); binding = found; subscription = watch; adopted = ticket
+            try {
+                val next = create(app, found.ports)
+                delegate = next
+                next.changeAccount(found.session)
+                val actual = root.get() ?: return retire()
+                next.attach(actual)
+                if (generation.get() == ticket && active) next.activate() else retire()
+            } catch (_: Exception) { retire() }
+        }
+        private fun addEntry(root: FrameLayout) {
+            if (entry.get() != null) return
+            val button = Button(root.context).apply {
+                text = "预设火花收藏"
+                contentDescription = "选择火花收藏，仅保存预设，不发送"
+                setOnClickListener { showSelection() }
+            }
+            val margin = (12 * root.resources.displayMetrics.density).toInt()
+            root.addView(button, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply {
+                setMargins(margin, margin, margin, margin)
+            })
+            entry = WeakReference(button)
+        }
+        private fun removeEntry() {
+            entry.get()?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) }
+            entry.clear()
+        }
+        private var selectionRequest = 0L
+        private fun showSelection() {
+            ui(); if (!active || closed) return
+            val owner = binding
+            if (owner == null) { entry.get()?.text = "收藏未就绪，点击重试"; load(); return }
+            val ticket = generation.get()
+            if (adopted != ticket) return
+            val request = ++selectionRequest
+            worker.execute {
+                val items = try {
+                    if (owner.ports.isCurrent(owner.session)) owner.favorites().toList() else emptyList()
+                } catch (_: Exception) { emptyList() }
+                main.post {
+                    if (!usable(owner, ticket) || request != selectionRequest) return@post
+                    val activity = activity(root.get()?.context) ?: return@post
+                    dialog.get()?.dismiss()
+                    dialog = WeakReference(StreakSelectionDialog.show(activity, items, { item ->
+                        if (usable(owner, ticket)) delegate?.presetSelection(item.stickerId, item.payload)
+                    }, { if (usable(owner, ticket)) delegate?.clearSelection() }))
+                }
+            }
+        }
+        private fun usable(owner: Binding, ticket: Long) =
+            !closed && active && binding === owner && adopted == ticket && generation.get() == ticket
+        private fun activity(context: Context?): Activity? {
+            var current = context
+            val seen = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Context, Boolean>())
+            while (current != null && seen.add(current)) {
+                if (current is Activity) return current
+                current = (current as? ContextWrapper)?.baseContext
+            }
+            return null
+        }
+    }
+}

@@ -1,0 +1,330 @@
+package io.github.meiyongai.toki.hook
+
+import android.app.Activity
+import android.app.Application
+import android.content.Context
+import android.os.Looper
+import android.os.Bundle
+import android.os.Handler
+import io.github.meiyongai.toki.hook.streak.StreakRuntime
+import io.github.meiyongai.toki.model.streak.StreakBatchCoordinator
+import org.robolectric.Shadows.shadowOf
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import io.github.libxposed.api.XposedInterface
+import java.lang.reflect.Executable
+import java.lang.reflect.Method
+import java.lang.reflect.Proxy
+import java.lang.ref.WeakReference
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Production init + captured real registration callbacks, never private helper calls. */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35], qualifiers = "w400dp-h800dp-mdpi")
+class StreakFeatureTest {
+    class InboxFixture88481 {
+        var actual: View? = null
+        var resumed = false
+        var hidden = false
+        var added = true
+        fun getView(): View? = actual
+        fun isResumed() = resumed
+        fun isHidden() = hidden
+        fun isAdded() = added
+        fun onViewCreated(view: View, state: Bundle?) { actual = view }
+        fun onResume() { resumed = true }
+        fun onPause() { resumed = false }
+        fun onHiddenChanged(value: Boolean) { hidden = value }
+        fun onDestroyView() { actual = null }
+    }
+    class OverrideRoot88481(context: Context) : FrameLayout(context) {
+        override fun dispatchTouchEvent(event: MotionEvent) = super.dispatchTouchEvent(event)
+    }
+    private class Recorder : StreakFeature.Delegate {
+        val calls = mutableListOf<String>()
+        private fun ui() = assertSame(Looper.getMainLooper(), Looper.myLooper())
+        override fun changeAccount(session: StreakRuntime.Session?) {
+            ui(); calls += if (session == null) "logout" else "account:" + session.account
+        }
+        override fun presetSelection(id: String, payload: String) { ui(); calls += "select:" + id }
+        override fun clearSelection() { ui(); calls += "clear" }
+
+        var root = WeakReference<FrameLayout>(null)
+        var event: MotionEvent? = null
+        var pointers = 0
+        var failObserve = false
+        var failDeactivate = false
+        override fun attach(root: FrameLayout) { calls += "attach"; this.root = WeakReference(root) }
+        override fun activate() { calls += "activate" }
+        override fun deactivate() {
+            calls += "deactivate"
+            if (failDeactivate) throw IllegalStateException("fixture fence")
+        }
+        override fun beforeRootDispatch(root: FrameLayout, event: MotionEvent) {
+            assertSame(this.root.get(), root)
+            calls += "observe"; this.event = event; pointers = event.pointerCount
+            if (failObserve) throw IllegalStateException("fixture observation")
+        }
+        override fun close() { calls += "close"; root.clear() }
+    }
+    private lateinit var activity: Activity
+    private lateinit var stage: FrameLayout
+    private val hooks = linkedMapOf<Method, XposedInterface.Hooker>()
+    private val unhooked = mutableListOf<Method>()
+    private val records = mutableListOf<Recorder>()
+    private lateinit var module: TokiModule
+    private var failRegistration: String? = null
+    private val loader get() = javaClass.classLoader!!
+    private val windowVisible = "robolectric.areWindowsMarkedVisible"
+    private var previousWindowVisible: String? = null
+    @Before fun setup() {
+        previousWindowVisible = System.getProperty(windowVisible)
+        System.setProperty(windowVisible, "true")
+        resetRuntime()
+        HookRuntime.start("inbox-88481-fixture") { _, _ -> }
+        activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
+        stage = FrameLayout(activity)
+        activity.setContentView(stage)
+        val framework = proxy(XposedInterface::class.java) { method, args ->
+            when (method.name) {
+                "log" -> null
+                "hook" -> {
+                    val executable = args!![0] as Executable
+                    check(executable is Method)
+                    if (executable.name == failRegistration) throw IllegalStateException("fixture register")
+                    proxy(method.returnType) { option, options ->
+                        when (option.name) {
+                            "intercept" -> {
+                                check(hooks.put(executable, options!![0] as XposedInterface.Hooker) == null)
+                                proxy(option.returnType) { handle, _ -> when (handle.name) {
+                                    "unhook" -> { unhooked += executable; null }
+                                    "getExecutable" -> executable
+                                    else -> error(handle.name)
+                                } }
+                            }
+                            else -> error(option.name)
+                        }
+                    }
+                }
+                else -> error(method.name)
+            }
+        } as XposedInterface
+        module = TokiModule().apply { attachFramework(framework) {} }
+    }
+    private fun proxy(type: Class<*>, action: (Method, Array<out Any?>?) -> Any?): Any =
+        Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { self, method, args ->
+            if (method.name in setOf("setExceptionMode", "setPriority")) self else action(method, args)
+        }
+    private fun call(owner: Any, method: Method, args: List<Any?> = emptyList(),
+        original: () -> Any?): Any? {
+        var proceeds = 0
+        val chain = proxy(XposedInterface.Chain::class.java) { access, parameters ->
+            when (access.name) {
+                "getThisObject" -> owner
+                "getArgs" -> args
+                "proceed" -> {
+                    assertTrue("must use untouched no-argument proceed", parameters.isNullOrEmpty())
+                    proceeds++; original()
+                }
+                else -> error(access.name)
+            }
+        } as XposedInterface.Chain
+        return hooks.getValue(method).intercept(chain).also {
+            assertEquals("exactly one original invocation", 1, proceeds)
+        }
+    }
+    private fun life(owner: InboxFixture88481, name: String, vararg args: Any?,
+        during: (() -> Unit)? = null) {
+        val method = InboxFixture88481::class.java.declaredMethods.single { it.name == name }
+        call(owner, method, args.toList()) {
+            during?.invoke(); method.invoke(owner, *args)
+        }
+    }
+    private fun layout() {
+        val decor = activity.window.decorView
+        decor.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY))
+        decor.layout(0, 0, 400, 800)
+        decor.viewTreeObserver.dispatchOnPreDraw()
+    }
+    private fun root(custom: Boolean = false): FrameLayout =
+        (if (custom) OverrideRoot88481(activity) else FrameLayout(activity)).also {
+            stage.addView(it, FrameLayout.LayoutParams(300, 500)); layout()
+        }
+    private fun enter(owner: InboxFixture88481, root: View) {
+        life(owner, "onViewCreated", root, null)
+        life(owner, "onResume")
+    }
+    private fun dispatch(root: FrameLayout, event: MotionEvent, original: () -> Any? = { true }): Any? =
+        call(root, root.javaClass.getMethod("dispatchTouchEvent", MotionEvent::class.java), listOf(event), original)
+    private fun event(count: Int = 1, action: Int = MotionEvent.ACTION_DOWN): MotionEvent {
+        val properties = Array(count) { n -> MotionEvent.PointerProperties().apply {
+            id = n; toolType = MotionEvent.TOOL_TYPE_FINGER
+        } }
+        val coords = Array(count) { n -> MotionEvent.PointerCoords().apply {
+            x = 10f + n * 50; y = 20f; pressure = 1f; size = 1f
+        } }
+        return MotionEvent.obtain(1L, 2L, action, count, properties, coords,
+            0, 0, 1f, 1f, 0, 0, 0, 0)
+    }
+    private class Host : StreakFeature.Binding {
+        override val session = StreakRuntime.Session("account-A", 7, "login-A")
+        @Volatile var current = true
+        var listener: (() -> Unit)? = null
+        var closeCount = 0
+        var favoritesRead = 0
+        var recipientsRead = 0
+        var senderRead = 0
+        var verified = 0
+        override val ports = object : StreakRuntime.HostPorts {
+            override fun isCurrent(expected: StreakRuntime.Session): Boolean {
+                assertNotSame(Looper.getMainLooper(), Looper.myLooper()); return current
+            }
+            override fun eligibleRecipients(expected: StreakRuntime.Session): List<StreakBatchCoordinator.Recipient> {
+                recipientsRead++; return emptyList()
+            }
+            override fun verifiedSticker(expected: StreakRuntime.Session, id: String, payload: String): Boolean {
+                verified++; return false
+            }
+            override fun sender(expected: StreakRuntime.Session): StreakRuntime.BoundSender? { senderRead++; return null }
+        }
+        override fun favorites(): List<StreakSelectionDialog.Item> {
+            assertNotSame(Looper.getMainLooper(), Looper.myLooper()); favoritesRead++
+            return listOf(StreakSelectionDialog.Item("sticker", "opaque", "收藏一"))
+        }
+        override fun onInvalidated(listener: () -> Unit): AutoCloseable {
+            this.listener = listener
+            if (!current) listener()
+            return AutoCloseable { this.listener = null }
+        }
+        fun invalidate() { current = false; listener?.invoke() }
+        override fun close() { current = false; closeCount++ }
+    }
+    private val hosts = mutableListOf<Host>()
+    private var openHost: () -> StreakFeature.Binding? = { Host().also { hosts += it } }
+    private fun install() {
+        StreakFeature.install(module, loader, { context ->
+            assertSame(activity.applicationContext, context)
+            assertNotSame(Looper.getMainLooper(), Looper.myLooper())
+            openHost()
+        }, { context, _ ->
+            assertSame(activity.applicationContext, context)
+            assertSame(Looper.getMainLooper(), Looper.myLooper())
+            Recorder().also { records += it }
+        }, InboxFixture88481::class.java)
+    }
+    private fun eventually(check: () -> Boolean) {
+        val until = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10)
+        while (System.nanoTime() < until) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (check()) return
+            Thread.yield()
+        }
+        assertTrue("asynchronous assembly did not settle", check())
+    }
+    private fun selectButton(root: FrameLayout) = (0 until root.childCount)
+        .map { root.getChildAt(it) }.filterIsInstance<android.widget.Button>().single()
+    @Test fun realRegistrationIsLazyAndMainResumeAdoptsBackgroundBindingInOrder() {
+        install(); assertEquals(5, hooks.size); assertTrue(hosts.isEmpty())
+        val owner = InboxFixture88481(); val root = root()
+        life(owner, "onViewCreated", root, null)
+        assertTrue(hosts.isEmpty()); life(owner, "onResume")
+        eventually { records.size == 1 }
+        assertEquals(listOf("account:account-A", "attach", "activate"), records.single().calls)
+        assertNotNull(selectButton(root)); assertFalse(selectButton(root).isLongClickable)
+    }
+    @Test fun pauseFencesBeforeHostAndReentryUsesFreshRuntime() {
+        install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
+        eventually { records.size == 1 }; val first = records.single()
+        life(owner, "onPause") { assertEquals(listOf("logout", "deactivate", "close"), first.calls.takeLast(3)) }
+        assertEquals(0, root.childCount)
+        life(owner, "onResume"); eventually { records.size == 2 }
+        assertNotSame(first, records.last()); assertEquals(2, hosts.size)
+        life(owner, "onDestroyView"); assertEquals("close", records.last().calls.last())
+    }
+    @Test fun invalidationOnBackgroundImmediatelyFencesDispatchBeforeMainCleanup() {
+        install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
+        eventually { records.size == 1 }; val record = records.single()
+        Thread { hosts.single().invalidate() }.apply { start(); join() }
+        val event = event()
+        try { assertEquals(false, dispatch(root, event) { false }) } finally { event.recycle() }
+        assertFalse(record.calls.contains("observe"))
+        life(owner, "onPause")
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("close", record.calls.last()); assertEquals(1, records.size)
+    }
+    @Test fun lateBackgroundBindingAfterPauseIsClosedWithoutCreatingRuntime() {
+        val started = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val returned = java.util.concurrent.CountDownLatch(1)
+        val host = Host()
+        openHost = { started.countDown(); check(release.await(10, java.util.concurrent.TimeUnit.SECONDS)); returned.countDown(); host }
+        install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
+        assertTrue(started.await(10, java.util.concurrent.TimeUnit.SECONDS))
+        life(owner, "onPause"); release.countDown()
+        assertTrue(returned.await(10, java.util.concurrent.TimeUnit.SECONDS))
+        eventually { host.closeCount > 0 }
+        assertTrue(records.isEmpty()); assertEquals(0, root.childCount)
+    }
+    @Test fun unknownHostNeverCreatesNullPortsRuntimeAndEntryIsExplicitRetry() {
+        openHost = { null }; install()
+        val owner = InboxFixture88481(); val root = root(); enter(owner, root)
+        eventually { root.childCount == 1 }
+        selectButton(root).performClick(); shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(records.isEmpty())
+        assertEquals("收藏未就绪，点击重试", selectButton(root).text.toString())
+        life(owner, "onPause")
+    }
+    @Test fun actualEntryLoadsReadOnlyFavoritesAndSelectionNeverTouchesSendPorts() {
+        install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
+        eventually { records.size == 1 }; selectButton(root).performClick()
+        eventually { org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()?.isShowing == true }
+        val dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
+        val grid = dialog.findViewById<android.widget.GridView>(android.R.id.list)
+        grid.performItemClick(null, 0, 0)
+        assertEquals("select:sticker", records.single().calls.last())
+        val host = hosts.single()
+        assertEquals(1, host.favoritesRead); assertEquals(0, host.senderRead)
+        assertEquals(0, host.recipientsRead); assertEquals(0, host.verified)
+    }
+    @Test fun accountChangeWhileSelectionDialogOpenDiscardsLateGridClick() {
+        install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
+        eventually { records.size == 1 }; val record = records.single()
+        selectButton(root).performClick()
+        eventually { org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()?.isShowing == true }
+        val dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
+        val grid = dialog.findViewById<android.widget.GridView>(android.R.id.list)
+        Thread { hosts.single().invalidate() }.apply { start(); join() }
+        grid.performItemClick(null, 0, 0)
+        assertFalse(record.calls.any { it.startsWith("select:") })
+        life(owner, "onPause"); shadowOf(Looper.getMainLooper()).idle()
+    }
+    @After fun cleanup() {
+        try { resetRuntime(); if (::activity.isInitialized) activity.finish() }
+        finally {
+            if (previousWindowVisible == null) System.clearProperty(windowVisible)
+            else System.setProperty(windowVisible, previousWindowVisible!!)
+        }
+    }
+    private fun field(name: String) = HookRuntime::class.java.getDeclaredField(name).apply { isAccessible = true }
+    private fun resetRuntime() {
+        val resources = field("resources").get(null) as MutableMap<*, *>
+        resources.values.toList().forEach { owned ->
+            (owned as List<*>).toList().asReversed().forEach { (it as AutoCloseable).close() }
+        }
+        for (name in listOf("resources", "handles", "scopes"))
+            (field(name).get(null) as MutableMap<*, *>).clear()
+        (field("features").get(null) as Bundle).remove(StreakInboxHook.FEATURE)
+        hooks.clear(); unhooked.clear(); records.clear()
+    }
+}
