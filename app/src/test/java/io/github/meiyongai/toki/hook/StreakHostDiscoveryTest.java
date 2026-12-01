@@ -162,10 +162,10 @@ public final class StreakHostDiscoveryTest {
     }
     static boolean nextMethod(ClassDef c, Method m) {
         String t=c.getType(),n=m.getName();
-        if(t.equals("LX/0DMg;") && n.equals("LIZJ"))return true;
+        if(t.equals("LX/0DMg;") && Set.of("LIZ","LIZJ").contains(n))return true;
         if(t.equals("Lcom/ss/android/ugc/aweme/im/contacts/impl/data/base/IMContactDatabase;") && n.equals("LJFF"))return true;
         if(t.equals("Lkotlin/jvm/internal/AwS611S0100000_23_I1;")){
-            if(n.equals("invoke") || n.equals("<init>") && signature(m).contains("Lcom/ss/android/ugc/aweme/im/quickchat/ui/assem/IMQuickMessagePanelContainerAssem;"))return true;
+            if(n.equals("invoke$23") || n.equals("invoke") || n.equals("<init>") && signature(m).contains("Lcom/ss/android/ugc/aweme/im/quickchat/ui/assem/IMQuickMessagePanelContainerAssem;"))return true;
             MethodImplementation body=m.getImplementation();
             if(body!=null)for(Instruction i:body.getInstructions())for(Reference r:operands(i)){
                 if(r instanceof MethodReference x && x.getDefiningClass().equals("Lcom/ss/android/ugc/aweme/im/quickchat/ui/assem/IMQuickMessagePanelContainerAssem;"))return true;
@@ -181,6 +181,11 @@ public final class StreakHostDiscoveryTest {
         MethodImplementation b=m.getImplementation();
         if(b==null)return false;
         for(Instruction i:b.getInstructions())for(Reference r:operands(i)){
+            if(r instanceof FieldReference x && (i.getOpcode().name().startsWith("SPUT") || i.getOpcode().name().startsWith("IPUT"))){
+                if(x.getDefiningClass().equals("LX/0G9T;") && x.getName().equals("LIZ"))return true;
+                if(x.getDefiningClass().equals("Lcom/ss/android/ugc/aweme/im/contacts/impl/data/base/IMContactDatabase;") && Set.of("LLJJIJI","LLJJIJIIJIL").contains(x.getName()))return true;
+            }
+
             if(r instanceof TypeReference x && x.getType().equals("LX/1ANy;"))return true;
             if(r instanceof FieldReference x && x.getDefiningClass().equals("LX/1ANy;"))return true;
             if(r instanceof MethodReference x && x.getDefiningClass().equals("LX/1ANy;"))return true;
