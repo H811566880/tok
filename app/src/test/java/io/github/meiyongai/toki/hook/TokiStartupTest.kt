@@ -175,7 +175,7 @@ class TokiStartupTest {
         }
 
     private fun startApplication(version: String?) {
-        val context = RuntimeEnvironment.getApplication<Application>()
+        val context = RuntimeEnvironment.getApplication()
         val name = TokiModule.PKG_TIKTOK_GLOBAL
         val info = android.content.pm.PackageInfo().apply {
             packageName = name

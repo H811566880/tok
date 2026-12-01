@@ -41,7 +41,7 @@ class StreakSettingsCardTest {
     @get:Rule val compose = createEmptyComposeRule()
     private lateinit var controller: ActivityController<ComponentActivity>
     private lateinit var view: ComposeView
-    private val context get() = RuntimeEnvironment.getApplication<android.app.Application>()
+    private val context get() = RuntimeEnvironment.getApplication()
     private fun field(type: Class<*>, name: String) = type.getDeclaredField(name).apply { isAccessible = true }
     private fun resetConfig() {
         (field(ConfigClient::class.java, "main").get(null) as Handler).removeCallbacksAndMessages(null)
