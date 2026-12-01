@@ -165,7 +165,9 @@ class StreakSettingsBridgeTest {
         register()
         val entry = shadowOf(app).registeredReceivers.single { it.intentFilter.hasAction(StreakSettingsBridge.ACTION) }
         assertEquals(HookDiagnostics.PERMISSION, entry.broadcastPermission)
-        assertEquals(ContextCompat.RECEIVER_EXPORTED, entry.flags and ContextCompat.RECEIVER_EXPORTED)
+        if (Build.VERSION.SDK_INT >= 33)
+            assertEquals(ContextCompat.RECEIVER_EXPORTED, entry.flags and ContextCompat.RECEIVER_EXPORTED)
+        else assertEquals(0, entry.flags and ContextCompat.RECEIVER_NOT_EXPORTED)
         assertEquals(0, backend.queries.get())
         entry.broadcastReceiver.onReceive(host, Intent("unrelated"))
         entry.broadcastReceiver.onReceive(host, Intent(StreakSettingsBridge.ACTION))
