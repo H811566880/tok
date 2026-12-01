@@ -45,21 +45,18 @@ public final class StreakFloatingButton extends View {
     private PositionStore store;
     private OnIntentListener listener;
     private Position position = new Position(1, .5f);
-    private long page, account, lastEventTime;
+    private long page, account, notBeforeUptime;
+    private boolean rootMultiTouch;
     private boolean active, used, tracking, dragging;
     private int pointer = -1;
-    private float downX, downY, originX, originY, lastX, lastY;
+    private float downX, downY, originX, originY;
     private final OnLayoutChangeListener layoutListener = (v,l,t,r,b,ol,ot,or,ob) -> {
         cancelGesture();
         place();
     };
     private final Runnable longPress = this::onLongPress;
     private void onLongPress() {
-        if (tracking && usable()) {
-            lastEventTime = Math.max(lastEventTime, SystemClock.uptimeMillis());
-            apply(gesture.onEvent(StreakButtonGesture.Event.MOVE, lastEventTime,
-                    pointer, page, account, lastX, lastY));
-        }
+        if (tracking && usable()) apply(gesture.onTimeout(SystemClock.uptimeMillis()));
     }
     private StreakFloatingButton(FrameLayout parent, PositionStore storage,
             OnIntentListener callback) {
@@ -149,8 +146,10 @@ public final class StreakFloatingButton extends View {
         if (root != null) root.requestDisallowInterceptTouchEvent(false);
     }
     private void cancelGesture() {
-        apply(gesture.onEvent(StreakButtonGesture.Event.CANCEL,
-                Math.max(lastEventTime, SystemClock.uptimeMillis()), 0, page, account, 0, 0));
+        // Lifecycle/context/layout fence, independent of the raw sample watermark.
+        // Do not admit a whole queued DOWN+UP sampled before this transition.
+        notBeforeUptime = Math.max(notBeforeUptime, SystemClock.uptimeMillis());
+        apply(gesture.cancel());
     }
     private void apply(StreakButtonGesture.Result result) {
         for (StreakButtonGesture.Action action : result.actions) {
@@ -198,11 +197,33 @@ public final class StreakFloatingButton extends View {
         catch (RuntimeException e) { report(e); }
         return true;
     }
+    /** Host seam, NOT installed by attach: call for every original root MotionEvent
+     * BEFORE the root's normal dispatchTouchEvent/splitting, then always dispatch normally.
+     * Main-thread only; observes but never mutates/consumes the event, installs a listener,
+     * disables splitting or claims sibling input. A global second pointer blocks this
+     * button until the next global DOWN, including synthetic child DOWNs after splitting.
+     */
+    public void observeRootTouchEvent(MotionEvent event) {
+        requireMain();
+        if (root == null || event == null) return;
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) rootMultiTouch = false;
+        if (event.getPointerCount() > 1 || action == MotionEvent.ACTION_POINTER_DOWN
+                || action == MotionEvent.ACTION_POINTER_UP) {
+            rootMultiTouch = true;
+            apply(gesture.cancel());
+        }
+    }
     @Override public boolean onTouchEvent(MotionEvent event) {
         requireMain();
         int action=event.getActionMasked();
         if (!usable()) { cancelGesture(); return true; }
-        lastEventTime=event.getEventTime();
+        long eventTime=event.getEventTime();
+        if (rootMultiTouch) {
+            apply(gesture.onEvent(StreakButtonGesture.Event.CANCEL,eventTime,
+                    0,page,account,0,0)); return true;
+        }
+        if (eventTime < notBeforeUptime) { apply(gesture.cancel()); return true; }
         StreakButtonGesture.Event mapped;
         switch (action) {
             case MotionEvent.ACTION_DOWN: mapped=StreakButtonGesture.Event.DOWN; break;
@@ -217,23 +238,40 @@ public final class StreakFloatingButton extends View {
                 || action==MotionEvent.ACTION_POINTER_UP) {
             apply(gesture.onEvent(action==MotionEvent.ACTION_POINTER_UP
                     ? StreakButtonGesture.Event.POINTER_UP : StreakButtonGesture.Event.POINTER_DOWN,
-                    lastEventTime,0,page,account,0,0));
+                    eventTime,0,page,account,0,0));
             clearTouch(); return true;
         }
-        if (action==MotionEvent.ACTION_CANCEL) { cancelGesture(); return true; }
+        if (action==MotionEvent.ACTION_CANCEL) {
+            apply(gesture.onEvent(mapped,eventTime,0,page,account,0,0)); return true;
+        }
         int index=event.findPointerIndex(action==MotionEvent.ACTION_DOWN
                 ? event.getPointerId(0) : pointer);
-        if (index<0) { cancelGesture(); return true; }
+        if (index<0) {
+            apply(gesture.onEvent(mapped,eventTime,-1,page,account,0,0)); return true;
+        }
         // Local pointer coordinates plus child position: no getRawX pointer ambiguity.
-        float x=event.getX(index)+getX(), y=event.getY(index)+getY();
+        float offsetX=getX(), offsetY=getY();
+        float x=event.getX(index)+offsetX, y=event.getY(index)+offsetY;
         if (action==MotionEvent.ACTION_DOWN) {
             pointer=event.getPointerId(index); tracking=true; dragging=false;
             downX=x; downY=y; originX=getX(); originY=getY(); setPressed(true);
             handler.removeCallbacks(longPress);
             handler.postAtTime(longPress, event.getEventTime()+ViewConfiguration.getLongPressTimeout());
         }
-        lastX=x; lastY=y;
-        apply(gesture.onEvent(mapped,lastEventTime,event.getPointerId(index),page,account,x,y));
+        // MOVE batches can contain a pre-deadline slop breach even if their latest
+        // sample is late. Replay real history in order, with the dispatch-time transform.
+        if (action==MotionEvent.ACTION_MOVE) {
+            for (int h=0; h<event.getHistorySize(); h++) {
+                long sampleTime=event.getHistoricalEventTime(h);
+                if (sampleTime < notBeforeUptime) {
+                    apply(gesture.onEvent(StreakButtonGesture.Event.CANCEL,eventTime,
+                            0,page,account,0,0)); return true;
+                }
+                apply(gesture.onEvent(mapped,sampleTime,event.getPointerId(index),page,account,
+                        event.getHistoricalX(index,h)+offsetX,event.getHistoricalY(index,h)+offsetY));
+            }
+        }
+        apply(gesture.onEvent(mapped,eventTime,event.getPointerId(index),page,account,x,y));
         if (action==MotionEvent.ACTION_UP) clearTouch();
         return true;
     }

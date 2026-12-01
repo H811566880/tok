@@ -48,7 +48,7 @@ public final class StreakFloatingButtonTest {
         previousWindowVisibility=System.getProperty(WINDOW_VISIBLE);
         System.setProperty(WINDOW_VISIBLE,"true");
         controller=Robolectric.buildActivity(Activity.class).setup().visible();
-        root=new FrameLayout(controller.get());
+        root=new ObservingRoot(controller.get());
         controller.get().setContentView(root,new android.view.ViewGroup.LayoutParams(360,640));
         button=StreakFloatingButton.attach(root,store,(p,a)->intents++);
         button.setContext(1,1,true);
@@ -284,6 +284,85 @@ public final class StreakFloatingButtonTest {
         assertEquals(0,intents); assertEquals(0,store.saves);
         begin(); end(); assertEquals(1,intents); assertEquals(0,store.saves);
     }
+    @Test public void timerBeforeQueuedShortUpStillClicks() {
+        begin(); float x=button.getX()+24,y=button.getY()+24;
+        hold(); assertTrue(((ObservingRoot)root).dragClaims>0);
+        sample(MotionEvent.ACTION_UP,down+ViewConfiguration.getLongPressTimeout()-1,x,y);
+        assertEquals(1,intents); assertEquals(0,store.saves);
+    }
+    @Test public void timerBeforeQueuedMonotonicMovesAndShortUpStillClicks() {
+        begin(); float x=button.getX()+24,y=button.getY()+24;
+        hold(); long deadline=down+ViewConfiguration.getLongPressTimeout();
+        assertTrue(((ObservingRoot)root).dragClaims>0);
+        sample(MotionEvent.ACTION_MOVE,deadline-3,x+1,y);
+        sample(MotionEvent.ACTION_MOVE,deadline-2,x+2,y);
+        sample(MotionEvent.ACTION_UP,deadline-1,x+2,y);
+        assertEquals(1,intents); assertEquals(0,store.saves);
+    }
+    @Test public void timerCannotConvertQueuedEarlySlopBreachIntoDrag() {
+        begin(); float x=button.getX()+24,y=button.getY()+24;
+        hold(); assertTrue(((ObservingRoot)root).dragClaims>0);
+        sample(MotionEvent.ACTION_MOVE,down+ViewConfiguration.getLongPressTimeout()-1,
+                x+ViewConfiguration.get(controller.get()).getScaledTouchSlop()+1,y);
+        end(); hold(); assertEquals(0,intents); assertEquals(0,store.saves);
+        begin(); end(); assertEquals(1,intents); assertEquals(0,store.saves);
+    }
+    @Test public void timerAllowsQueuedDeadlineMoveAndSnap() {
+        begin(); hold(); assertTrue(((ObservingRoot)root).dragClaims>0);
+        long deadline=down+ViewConfiguration.getLongPressTimeout();
+        sample(MotionEvent.ACTION_MOVE,deadline,30,610);
+        sample(MotionEvent.ACTION_UP,deadline+1,30,610);
+        assertEquals(0,intents); assertEquals(1,store.saves);
+        assertEquals(0,store.position.x,0); assertEquals(8,button.getX(),.01);
+    }
+    @Test public void timerBeforeQueuedExactDeadlineUpOnlySnaps() {
+        begin(); float x=button.getX()+24,y=button.getY()+24; hold();
+        sample(MotionEvent.ACTION_UP,down+ViewConfiguration.getLongPressTimeout(),x,y);
+        assertEquals(0,intents); assertEquals(1,store.saves);
+    }
+    @Test public void batchedEarlySlopBreachCannotHideBehindLateMove() {
+        begin(); float x=button.getX()+24,y=button.getY()+24; hold();
+        long deadline=down+ViewConfiguration.getLongPressTimeout();
+        MotionEvent e=MotionEvent.obtain(down,deadline-1,MotionEvent.ACTION_MOVE,
+                x+ViewConfiguration.get(controller.get()).getScaledTouchSlop()+1,y,0);
+        e.addBatch(deadline,x,y,1,1,0);
+        assertEquals(1,e.getHistorySize());
+        try { assertTrue(root.dispatchTouchEvent(e)); } finally { e.recycle(); }
+        end(); assertEquals(0,intents); assertEquals(0,store.saves);
+        begin(); end(); assertEquals(1,intents);
+    }
+    @Test public void rawBackwardsSampleStillCancelsWithoutClamping() {
+        begin(); float x=button.getX()+24,y=button.getY()+24;
+        sample(MotionEvent.ACTION_MOVE,down+100,x,y);
+        sample(MotionEvent.ACTION_UP,down+99,x,y);
+        assertEquals(0,intents); assertEquals(0,store.saves);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(101));
+        begin(); end(); assertEquals(1,intents);
+    }
+    @Test public void contextAbaRejectsWholeQueuedOldGroupThenAcceptsNewGroup() {
+        down=SystemClock.uptimeMillis(); long old=down;
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(5));
+        button.setContext(2,1,true); button.setContext(3,1,true); // A-B-A, fresh generations.
+        float x=button.getX()+24,y=button.getY()+24;
+        sample(MotionEvent.ACTION_DOWN,old,x,y); sample(MotionEvent.ACTION_UP,old+1,x,y);
+        assertEquals(0,intents); assertEquals(0,store.saves);
+        begin(); end(); assertEquals(1,intents); assertEquals(0,store.saves);
+    }
+    @Test public void layoutFenceRejectsWholeQueuedOldGroupThenAcceptsNewGroup() {
+        down=SystemClock.uptimeMillis(); long old=down;
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(5));
+        layout(361,640);
+        float x=button.getX()+24,y=button.getY()+24;
+        sample(MotionEvent.ACTION_DOWN,old,x,y); sample(MotionEvent.ACTION_UP,old+1,x,y);
+        assertEquals(0,intents); assertEquals(0,store.saves);
+        begin(); end(); assertEquals(1,intents); assertEquals(0,store.saves);
+    }
+    @Test public void rootPreSplitObserverCancelsTapButSiblingGetsSecondPointer() {
+        splitSiblingCancels(false);
+    }
+    @Test public void rootPreSplitObserverCancelsDragButSiblingGetsSecondPointer() {
+        splitSiblingCancels(true);
+    }
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test public void realDrawWritesReadyAndUsedPng() throws Exception {
         assertEquals(48,button.getWidth()); assertEquals(48,button.getHeight());
@@ -291,6 +370,78 @@ public final class StreakFloatingButtonTest {
         assertTrue(directory.isDirectory() || directory.mkdirs());
         drawPng(new File(directory,"ready.png"));
         button.setUsed(true); drawPng(new File(directory,"used.png"));
+    }
+    // Test-only host seam: the real host is NOT hooked by this component.
+    private static final class ObservingRoot extends FrameLayout {
+        StreakFloatingButton observer;
+        int dragClaims, observedMulti;
+        ObservingRoot(android.content.Context context) { super(context); }
+        @Override public boolean dispatchTouchEvent(MotionEvent event) {
+            if (observer!=null) {
+                if (event.getPointerCount()>1) observedMulti++;
+                observer.observeRootTouchEvent(event);
+            }
+            return super.dispatchTouchEvent(event); // Keep genuine platform splitting.
+        }
+        @Override public void requestDisallowInterceptTouchEvent(boolean disallow) {
+            if (disallow) dragClaims++;
+            super.requestDisallowInterceptTouchEvent(disallow);
+        }
+    }
+    private static final class TouchSibling extends View {
+        int downs, ups, cancels, firstPointer=-1;
+        TouchSibling(android.content.Context context) { super(context); }
+        @Override public boolean onTouchEvent(MotionEvent event) {
+            if (event.getActionMasked()==MotionEvent.ACTION_DOWN) {
+                downs++; firstPointer=event.getPointerId(0);
+                assertEquals(1,event.getPointerCount());
+            }
+            if (event.getActionMasked()==MotionEvent.ACTION_UP) ups++;
+            if (event.getActionMasked()==MotionEvent.ACTION_CANCEL) cancels++;
+            return super.onTouchEvent(event);
+        }
+    }
+    private void sample(int action,long time,float x,float y) {
+        MotionEvent e=MotionEvent.obtain(down,time,action,x,y,0);
+        try { assertTrue(root.dispatchTouchEvent(e)); } finally { e.recycle(); }
+    }
+    private void pointerSample(int action,float x,float y) {
+        MotionEvent.PointerProperties p0=new MotionEvent.PointerProperties(); p0.id=0;
+        MotionEvent.PointerProperties p1=new MotionEvent.PointerProperties(); p1.id=9;
+        MotionEvent.PointerCoords c0=new MotionEvent.PointerCoords(); c0.x=x; c0.y=y;
+        MotionEvent.PointerCoords c1=new MotionEvent.PointerCoords(); c1.x=40; c1.y=50;
+        MotionEvent e=MotionEvent.obtain(down,SystemClock.uptimeMillis(),
+                action | (1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),2,
+                new MotionEvent.PointerProperties[]{p0,p1},
+                new MotionEvent.PointerCoords[]{c0,c1},0,0,1,1,0,0,0,0);
+        try { assertTrue(root.dispatchTouchEvent(e)); } finally { e.recycle(); }
+    }
+    private void splitSiblingCancels(boolean drag) {
+        ObservingRoot observed=(ObservingRoot)root; observed.observer=button;
+        assertTrue(root.isMotionEventSplittingEnabled());
+        int[] taps={0};
+        TouchSibling sibling=new TouchSibling(controller.get());
+        sibling.setOnClickListener(v->taps[0]++);
+        root.addView(sibling,0,new FrameLayout.LayoutParams(120,120));
+        layout(360,640);
+        begin();
+        if (drag) { hold(); event(MotionEvent.ACTION_MOVE,30,610); }
+        float x=button.getX()+24,y=button.getY()+24;
+        pointerSample(MotionEvent.ACTION_POINTER_DOWN,x,y);
+        assertEquals(1,sibling.downs); assertEquals(9,sibling.firstPointer);
+        pointerSample(MotionEvent.ACTION_POINTER_UP,x,y);
+        event(MotionEvent.ACTION_UP,x,y);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(1,sibling.ups); assertEquals(0,sibling.cancels);
+        assertEquals(1,taps[0]); assertTrue(observed.observedMulti>=2);
+        assertTrue(root.isMotionEventSplittingEnabled());
+        assertEquals(0,intents); assertEquals(0,store.saves);
+        begin(); end(); assertEquals(1,intents); assertEquals(0,store.saves);
+        down=SystemClock.uptimeMillis();
+        event(MotionEvent.ACTION_DOWN,40,50); event(MotionEvent.ACTION_UP,40,50);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(2,taps[0]); assertEquals(2,sibling.downs); assertEquals(2,sibling.ups);
+        assertEquals(1,intents); assertEquals(0,store.saves);
     }
     private void drawPng(File file) throws Exception {
         Bitmap bitmap=Bitmap.createBitmap(button.getWidth(),button.getHeight(),Bitmap.Config.ARGB_8888);

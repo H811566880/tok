@@ -136,4 +136,56 @@ public final class StreakButtonGestureTest {
         assertFalse(g.onEvent(UP, 1, 7, 1, 1, 0, 0).has(CLICK));
         assertFalse(g.onEvent(DOWN, 2, 7, 1, 1, 0, 0).has(CLICK));
     }
+    @Test public void timeoutDoesNotTurnQueuedPreDeadlineUpIntoSnap() {
+        StreakButtonGesture g=core();
+        e(g,DOWN,100,0,0);
+        only(g.onTimeout(610),DRAG_START);
+        assertTrue(g.onTimeout(620).actions.isEmpty());
+        only(e(g,UP,599,0,0),CLICK);
+    }
+    @Test public void timeoutAllowsDelayedMonotonicMovesBeforeShortUp() {
+        StreakButtonGesture g=core();
+        e(g,DOWN,100,0,0); only(g.onTimeout(610),DRAG_START);
+        assertTrue(e(g,MOVE,590,1,0).actions.isEmpty());
+        assertTrue(e(g,MOVE,595,2,0).actions.isEmpty());
+        only(e(g,UP,599,2,0),CLICK);
+    }
+    @Test public void timeoutCannotHidePreDeadlineSlopBreach() {
+        StreakButtonGesture g=core();
+        e(g,DOWN,100,0,0); only(g.onTimeout(610),DRAG_START);
+        only(e(g,MOVE,599,6,0),CANCEL);
+        assertFalse(e(g,UP,601,0,0).has(SNAP));
+        e(g,DOWN,620,0,0); only(e(g,UP,621,0,0),CLICK);
+    }
+    @Test public void timeoutConfirmsDragOnlyAtRealSampleDeadline() {
+        StreakButtonGesture g=core();
+        e(g,DOWN,100,0,0); only(g.onTimeout(610),DRAG_START);
+        only(e(g,MOVE,600,100,200),DRAG);
+        only(e(g,UP,605,110,210),SNAP);
+    }
+    @Test public void timeoutThenExactDeadlineUpOnlySnaps() {
+        StreakButtonGesture g=core();
+        e(g,DOWN,100,0,0); only(g.onTimeout(610),DRAG_START);
+        only(e(g,UP,600,0,0),SNAP);
+    }
+    @Test public void timeoutNeverWeakensRaw100Then99Rejection() {
+        StreakButtonGesture g=core();
+        e(g,DOWN,100,0,0); only(g.onTimeout(610),DRAG_START);
+        only(e(g,MOVE,99,0,0),CANCEL);
+        assertFalse(e(g,UP,599,0,0).has(CLICK));
+        e(g,DOWN,620,0,0); only(e(g,UP,621,0,0),CLICK);
+    }
+    @Test public void controlCancelDoesNotAdvanceRealSampleWatermark() {
+        StreakButtonGesture g=core();
+        e(g,DOWN,100,0,0); only(g.cancel(),CANCEL);
+        e(g,DOWN,101,0,0); only(e(g,UP,102,0,0),CLICK);
+        assertTrue(g.onTimeout(1000).actions.isEmpty());
+    }
+    @Test public void earlyAndCancelledTimeoutCannotResurrectGesture() {
+        StreakButtonGesture g=core();
+        e(g,DOWN,100,0,0); assertTrue(g.onTimeout(599).actions.isEmpty());
+        only(g.cancel(),CANCEL);
+        assertTrue(g.onTimeout(700).actions.isEmpty());
+        assertFalse(e(g,UP,701,0,0).has(SNAP));
+    }
 }

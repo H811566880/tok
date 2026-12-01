@@ -24,7 +24,7 @@ public final class StreakButtonGesture {
     private final long longPressMillis;
     private final double slopSquared;
     private State state = State.IDLE;
-    private boolean initialized, enabled;
+    private boolean initialized, enabled, timeoutObserved;
     private long pageGeneration, accountGeneration, lastTime = -1, downTime;
     private int pointer = -1;
     private double downX = Double.NaN, downY = Double.NaN;
@@ -68,6 +68,7 @@ public final class StreakButtonGesture {
         state = next;
         pointer = -1;
         downTime = 0;
+        timeoutObserved = false;
         downX = downY = Double.NaN;
     }
     private Result cancel(boolean terminal) {
@@ -75,10 +76,25 @@ public final class StreakButtonGesture {
         return result(Action.CANCEL);
     }
 
+    /** Control-plane cancellation; never advances the raw-input time watermark. */
+    public Result cancel() { return cancel(true); }
+
+    /** Scheduled at the press deadline. This is provisional until raw samples confirm it.
+     * A delayed pre-deadline UP is still a click; pre-deadline slop still cancels.
+     * controlTime is uptime, not a new input sample, and cannot advance lastTime.
+     */
+    public Result onTimeout(long controlTime) {
+        if (!enabled || state != State.PRESSED || timeoutObserved
+                || controlTime < downTime || controlTime - downTime < longPressMillis)
+            return result();
+        timeoutObserved = true;
+        return result(Action.DRAG_START);
+    }
+
     /** eventTime is nonnegative monotonic milliseconds, never wall time.
      * Pointer IDs are nonnegative; only the initial pointer owns a sequence.
      * Notify context transitions even if no touch events are arriving.
-     * An UP first observing long press returns DRAG_START plus SNAP.
+     * An UP first observing long press returns only SNAP.
      */
     public Result onEvent(Event event, long eventTime, int pointerId,
             long page, long account, double x, double y) {
@@ -116,6 +132,16 @@ public final class StreakButtonGesture {
                 clear(State.IDLE);
                 return new Result(x, y, Action.SNAP);
             }
+            return new Result(x, y, Action.DRAG);
+        }
+        // Only a real post-deadline sample can make a timeout irreversible.
+        // Earlier queued samples must still pass the original tap/slop rules.
+        if (timeoutObserved && eventTime - downTime >= longPressMillis) {
+            if (event == Event.UP) {
+                clear(State.IDLE);
+                return new Result(x, y, Action.SNAP);
+            }
+            state = State.DRAGGING;
             return new Result(x, y, Action.DRAG);
         }
         double dx = x - downX, dy = y - downY;
