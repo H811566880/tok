@@ -25,7 +25,7 @@ public class StreakRuntimeTest {
  ActivityController<Activity> activity; FrameLayout root; Context host;File parent;StreakRuntime runtime;
  StreakRuntime.Session a=new StreakRuntime.Session("a",10,"verified-login-a");
  StreakRuntime.Session current=a; HostStreakStorage disk;String previous;
- int pulls,sends,cancels;boolean missing,noSender,badSticker,ownerMismatch;
+ int pulls,sends,cancels;boolean missing,noSender,badSticker,ownerMismatch;boolean throwRecipients;
  boolean continueRemaining;
  List<StreakBatchCoordinator.Recipient> recipients=new ArrayList<>();
  StreakBatchCoordinator.Outcome outcome=StreakBatchCoordinator.Outcome.ACKNOWLEDGED;
@@ -35,7 +35,7 @@ public class StreakRuntimeTest {
  final StreakRuntime.HostPorts ports=new StreakRuntime.HostPorts(){
   public boolean continueRemainingRecipients(){bg();return continueRemaining;}
   public boolean isCurrent(StreakRuntime.Session s){bg();return current!=null&&s.account.equals(current.account)&&s.epoch==current.epoch&&s.loginSession.equals(current.loginSession);}
-  public List<StreakBatchCoordinator.Recipient> eligibleRecipients(StreakRuntime.Session s){bg();return new ArrayList<>(recipients);}
+  public List<StreakBatchCoordinator.Recipient> eligibleRecipients(StreakRuntime.Session s){bg();if(throwRecipients)throw new IllegalStateException("fixture host unavailable");return new ArrayList<>(recipients);}
   public boolean verifiedSticker(StreakRuntime.Session s,String id,String payload){bg();return !badSticker;}
   public StreakRuntime.BoundSender sender(StreakRuntime.Session s){bg();if(noSender)return null;return new StreakRuntime.BoundSender(){
    public StreakRuntime.Session owner(){bg();return ownerMismatch?new StreakRuntime.Session("other",3,"other"):s;}
@@ -127,5 +127,12 @@ public class StreakRuntimeTest {
   try(FileOutputStream o=new FileOutputStream(new File(parent,"toki-streak-v1/runtime-generation"))){o.write(new byte[]{1,2,3});}
   runtime=make();runtime.changeAccount(a);runtime.attach(root);runtime.activate();drain();
   assertEquals(StreakRuntime.Readiness.STORAGE_UNAVAILABLE,runtime.readiness());assertEquals(0,sends);
+ }
+ @Test public void hostRecipientReadFailureIsNotMisreportedAsBrokenStorage()throws Exception{
+  ready();throwRecipients=true;runtime.refresh();drain();
+  assertEquals(StreakRuntime.State.UNAVAILABLE,runtime.state());
+  assertEquals(StreakRuntime.Readiness.HOST_UNAVAILABLE,runtime.readiness());
+  assertEquals(HostStreakStorage.Status.READY,disk.snapshot("a",1).status);
+  assertEquals(0,sends);assertFalse(disk.dailyClaims().hasClaim("a","2026-12-01"));
  }
 }

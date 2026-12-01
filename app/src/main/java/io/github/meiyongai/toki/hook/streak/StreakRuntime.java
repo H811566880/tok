@@ -99,7 +99,7 @@ public final class StreakRuntime {
   button.setUsed(t.used);button.setContext(t.page,t.generation,rendering==State.READY);
  }
  private boolean initialize() throws Exception {if(storage==null)storage=factory.storage(host);if(storage==null)return false;if(clock==null)clock=factory.clock(host);if(generations==null)generations=new Generation(host);return clock!=null;}
- private void load(Token t){try{
+ private void load(Token t){Readiness failureReason=Readiness.STORAGE_UNAVAILABLE;try{
   if(!valid(t)){publish(t,State.NOT_READY);return;}cancelOwned();if(!initialize()){publish(t,State.UNAVAILABLE);return;}
   t.generation=generations.bind(t.session);if(t.generation<0){publish(t,State.UNAVAILABLE);return;}
   if(!valid(t)){publish(t,State.NOT_READY);return;}HostStreakStorage.Snapshot s=storage.bind(t.session.account,t.generation);
@@ -108,14 +108,14 @@ public final class StreakRuntime {
   if(!valid(t)){publish(t,State.NOT_READY);return;}if(d==null||!d.isFresh(host)){publish(t,State.NOT_READY,Readiness.CLOCK_UNAVAILABLE);return;}
   t.used=storage.dailyClaims().hasClaim(t.session.account,d.day.toString());
   if(t.used){publish(t,State.USED);return;}
-  BoundSender sender=ports.sender(t.session);
+  failureReason=Readiness.HOST_UNAVAILABLE;BoundSender sender=ports.sender(t.session);
   if(sender==null||!same(t.session,sender.owner())){if(sender!=null)sender.cancelUnsubmitted();publish(t,State.NOT_READY);return;}
   owned=sender;
   if(!text(s.stickerId)||!text(s.payload)){publish(t,State.NOT_READY,Readiness.NO_SELECTION);return;}
-   if(!ports.verifiedSticker(t.session,s.stickerId,s.payload)){publish(t,State.NOT_READY,Readiness.STICKER_UNAVAILABLE);return;}
-   if(!hasCandidate(t,ports.eligibleRecipients(t.session))){publish(t,State.NOT_READY,Readiness.NO_RECIPIENTS);return;}
+   failureReason=Readiness.STICKER_UNAVAILABLE;if(!ports.verifiedSticker(t.session,s.stickerId,s.payload)){publish(t,State.NOT_READY,Readiness.STICKER_UNAVAILABLE);return;}
+   failureReason=Readiness.HOST_UNAVAILABLE;if(!hasCandidate(t,ports.eligibleRecipients(t.session))){publish(t,State.NOT_READY,Readiness.NO_RECIPIENTS);return;}
   if(valid(t))publish(t,State.READY);
- }catch(Exception failure){publish(t,State.UNAVAILABLE);}}
+ }catch(Exception failure){publish(t,State.UNAVAILABLE,failureReason);}}
  private boolean hasCandidate(Token t,List<StreakBatchCoordinator.Recipient> rs){if(rs==null)return false;for(StreakBatchCoordinator.Recipient r:rs)if(r!=null&&t.session.account.equals(r.account)&&!t.session.account.equals(r.peer)&&text(r.peer)&&text(r.conversation)&&r.oneToOne&&r.friend&&r.active)return true;return false;}
  public void presetSelection(String id,String payload){mainThread();Token t=current;if(!live(t)||!text(id)||!text(payload))return;
   report(State.LOADING,Readiness.LOADING);if(button!=null)button.setContext(t.page,t.generation,false);enqueue(()->{try{if(!valid(t)||storage==null||t.generation<0)return;
