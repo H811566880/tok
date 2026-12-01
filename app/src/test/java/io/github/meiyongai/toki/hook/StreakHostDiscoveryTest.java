@@ -312,6 +312,7 @@ public final class StreakHostDiscoveryTest {
     }
     static boolean nextType(ClassDef c) {
         String t=c.getType();
+        if(t.equals("LX/0C2s;") || c.getInterfaces().contains("LX/0C2s;") || t.equals("LX/0Esm;") || t.equals("Lcom/bytedance/im/core/conversation/core/model/Conversation;"))return true;
         if(focusedClass(c))return true;
         if(boundSessionType(c) || boundOwnerType(c) || terminalType(c) || terminalDeepType(c) || terminalOwnerType(c))return true;
         if(Set.of("LX/0NYL;","LX/0pwY;","LX/0E6H;","LX/0DNd;","LX/0O3j;","LX/0NVA;","LX/0NVk;","Lcom/ss/android/ugc/aweme/im/contacts/impl/bytesync/IMContactInitTask;").contains(t) || c.getInterfaces().contains("LX/0pwY;") || c.getInterfaces().contains("LX/0DNd;"))return true;
@@ -323,6 +324,10 @@ public final class StreakHostDiscoveryTest {
     }
     static boolean nextMethod(ClassDef c, Method m) {
         String t=c.getType(),n=m.getName();
+        if((t.equals("LX/0C2s;") || c.getInterfaces().contains("LX/0C2s;")) && n.equals("LJJJLZIJ"))return true;
+        if(t.equals("LX/0BiM;") && n.equals("LIZIZ"))return true;
+        if(t.equals("LX/0Esm;") && n.equals("LJI") && signature(m).endsWith("(Ljava/lang/String;)J"))return true;
+        if(t.equals("Lcom/bytedance/im/core/conversation/core/model/Conversation;") && Set.of("getConversationId","isGroupChat","isThread","isTemp","getMemberIds").contains(n))return true;
         if(focusedMethod(c,m))return true;
         if(boundSessionMethod(c,m) || boundOwnerMethod(c,m) || terminalMethod(c,m) || terminalDeepMethod(c,m) || terminalOwnerMethod(c,m))return true;
         // 88478 actual builder/DAO and precise callback invoke sites.
