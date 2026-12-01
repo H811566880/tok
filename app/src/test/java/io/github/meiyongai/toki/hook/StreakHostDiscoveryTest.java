@@ -157,18 +157,22 @@ public final class StreakHostDiscoveryTest {
     // Exact next-hop queries from the prior bounded report; never execute host code.
     static boolean nextType(ClassDef c) {
         String t=c.getType();
-        return Set.of("LX/0G9T;","LX/0G9i;","LX/0FkB;","LX/05lU;","LX/04KS;").contains(t)
+        return Set.of("LX/0G9U;","LX/0DOP;","LX/1ANy;","LX/0G9T;","LX/0G9i;","LX/0FkB;","LX/05lU;","LX/04KS;").contains(t) || c.getInterfaces().contains("LX/0DOP;")
             || c.getInterfaces().contains("LX/0G9i;") || c.getInterfaces().contains("LX/04KS;");
     }
     static boolean nextMethod(ClassDef c, Method m) {
         String t=c.getType(),n=m.getName();
-        if(Set.of("LX/0G9T;","LX/0G9i;").contains(t))return true;
+        if(Set.of("LX/0G9U;","LX/0DOP;","LX/1ANy;","LX/0G9T;","LX/0G9i;").contains(t))return true;
+        if(c.getInterfaces().contains("LX/0DOP;") && n.equals("LIZLLL") && signature(m).endsWith("(IILjava/util/List;)Ljava/util/List;"))return true;
         if(c.getInterfaces().contains("LX/0G9i;") && Set.of("<init>","<clinit>","LIZLLL").contains(n))return true;
         if(c.getInterfaces().contains("LX/04KS;") && (n.equals("<init>") || n.toLowerCase(Locale.ROOT).contains("user") || m.getReturnType().toString().equals("Ljava/lang/String;")))return true;
         if(t.equals("LX/05lU;") && Set.of("<clinit>","LJ").contains(n))return true;
         MethodImplementation b=m.getImplementation();
         if(b==null)return false;
         for(Instruction i:b.getInstructions())for(Reference r:operands(i)){
+            if(r instanceof TypeReference x && x.getType().equals("LX/1ANy;"))return true;
+            if(r instanceof FieldReference x && x.getDefiningClass().equals("LX/1ANy;"))return true;
+            if(r instanceof MethodReference x && x.getDefiningClass().equals("LX/1ANy;"))return true;
             if(r instanceof MethodReference x && x.getDefiningClass().equals("LX/03Qr;") && x.getName().equals("LIZIZ"))return true;
             if(r instanceof FieldReference x && x.getDefiningClass().equals("LX/0IeH;") && x.getName().equals("LLJJJIL"))return true;
             if(r instanceof FieldReference x && x.getDefiningClass().equals("LX/05lU;") && Set.of("LLJJJJ","LLJJJ","LLJJL").contains(x.getName()) && (i.getOpcode().name().startsWith("SPUT") || i.getOpcode().name().startsWith("IPUT")))return true;
@@ -218,7 +222,12 @@ public final class StreakHostDiscoveryTest {
             if(i instanceof OffsetInstruction x)d.append(" offset=").append(x.getCodeOffset()).append(" target=").append(address+x.getCodeOffset());
             if(i instanceof SwitchPayload x)for(SwitchElement e:x.getSwitchElements())d.append(" switchKey=").append(e.getKey()).append(" relativeTarget=").append(e.getOffset());
             for(Reference r:operands(i)) {
-                if(r instanceof StringReference)d.append(" string=<redacted>");
+                if(r instanceof StringReference x){
+                    String value=x.getString();
+                    boolean dao=c.getInterfaces().contains("LX/0DOP;") && m.getName().equals("LIZLLL") && sig.endsWith("(IILjava/util/List;)Ljava/util/List;");
+                    if(dao && value.length()<=4096 && value.trim().toUpperCase(Locale.ROOT).startsWith("SELECT "))d.append(" staticSql=").append(value.replace("\r"," ").replace("\n"," "));
+                    else d.append(" string=<redacted>");
+                }
                 else if(r instanceof MethodReference x)d.append(" ref=").append(signature(x));
                 else if(r instanceof FieldReference x)d.append(" ref=").append(x.getDefiningClass()).append("->").append(x.getName()).append(":").append(x.getType());
                 else if(r instanceof TypeReference x)d.append(" ref=").append(x.getType());
@@ -456,7 +465,7 @@ public final class StreakHostDiscoveryTest {
             r.line("Counts are method-definition matches across ALL sample DEX, not first N hits. Roles overlap; counts are not summed as unique.");
             r.line("Role predicates combine declaration/field-type/instruction member vocabulary and redacted literal vocabulary. No annotation/static field values read.");
             r.line("Names/strings/refs suggest candidates only; NEVER prove behavior. Obfuscated-only or other vocabularies may be missed; semantic coverage unknown.");
-            r.line("Instruction refs prioritize lexical hints within the cap, then show code-unit offsets/opcodes only, NOT register/data-flow proof. Non-reference instructions not dumped. All literal strings redacted.");
+            r.line("Instruction refs prioritize lexical hints within the cap, then show code-unit offsets/opcodes only, NOT register/data-flow proof. Non-reference instructions not dumped. Literal strings redacted except <=4096-char SELECT schema in exact 0DOP DAO query.");
             r.line("No APK/DEX/source artifacts, account/friend/message values, runtime inspection, reflection, network calls, hooks or sends produced by this test.");
             r.line("streak-state/state-update-not-ack/send-ack-not-state are separate search buckets (ACK also includes every streak candidate), NOT mutually exclusive or confirmed state-vs-ACK contracts.");
             r.line("confirmed-friend-candidates does NOT prove mutual/confirmed friendship, exclude groups or ordinary friends; requires relation flag and recipient-filter data flow review.");
