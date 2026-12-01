@@ -313,7 +313,7 @@ public final class StreakFloatingButton extends View {
         paint.setColor(Color.WHITE); paint.setTextAlign(Paint.Align.CENTER);
         paint.setTextSize(20*getResources().getDisplayMetrics().scaledDensity);
         Paint.FontMetrics metrics=paint.getFontMetrics();
-        canvas.drawText("✓",cx,cy-(metrics.ascent+metrics.descent)/2,paint);
+        canvas.drawText(used ? "✓" : "+",cx,cy-(metrics.ascent+metrics.descent)/2,paint);
     }
     private void drawReadyHand(Canvas canvas) {
         float scale=Math.min(getWidth(),getHeight())/48f;
