@@ -162,6 +162,7 @@ public final class StreakHostDiscoveryTest {
     // Exact next-hop queries from the prior bounded report; never execute host code.
     static boolean nextType(ClassDef c) {
         String t=c.getType();
+        if(Set.of("LX/0GMl;","LX/0GTc;","LX/0atV;","LX/0E6L;","LX/1SiY;","LX/0DCj;","LX/0DK2;","LX/0NV8;","LX/0NVi;","LX/0a38;","LX/1N1n;","LX/1N1o;","LX/1N1y;").contains(t) || c.getInterfaces().contains("LX/0GTc;") || c.getInterfaces().contains("LX/1SiY;") || c.getInterfaces().contains("Lcom/ss/android/ugc/aweme/im/sticker/api/IMStickerApi;"))return true;
         if(Set.of("LX/051v;","LX/0NPx;","LX/0CCl;","LX/0ata;","LX/1N2N;","LX/0atk;","LX/1N2i;","LX/0Gf7;").contains(t) || c.getInterfaces().contains("LX/051v;") || c.getInterfaces().contains("Lcom/ss/android/ugc/aweme/im/contacts/api/IMContactApi;"))return true;
         if(Set.of("LX/0GbQ;","LX/0Cau;","LX/0DI7;","LX/1AOG;","LX/0Gft;","Lcom/ss/android/ugc/aweme/im/sticker/impl/ui/StickerGridAdapter;","Lcom/ss/android/ugc/aweme/im/contacts/api/model/IMUser;").contains(t))return true;
         return Set.of("Lkotlin/jvm/internal/AwS611S0100000_23_I1;","LX/0DMg;","Lcom/ss/android/ugc/aweme/im/contacts/impl/data/base/IMContactDatabase;","LX/0G9U;","LX/0DOP;","LX/1ANy;","LX/0G9T;","LX/0G9i;","LX/0FkB;","LX/05lU;","LX/04KS;").contains(t) || c.getInterfaces().contains("LX/0DOP;")
@@ -169,6 +170,15 @@ public final class StreakHostDiscoveryTest {
     }
     static boolean nextMethod(ClassDef c, Method m) {
         String t=c.getType(),n=m.getName();
+        // 88478: exact direct providers/callbacks and inbox view construction.
+        if(t.equals("LX/0GMl;") && n.equals("LIZIZ"))return true;
+        if((t.equals("LX/0GTc;") || c.getInterfaces().contains("LX/0GTc;")) && Set.of("LJFF","<init>","<clinit>").contains(n))return true;
+        if(Set.of("LX/0atV;","LX/0E6L;","LX/0DCj;","LX/0DK2;","LX/0NV8;","LX/0NVi;","LX/0a38;","LX/1N1n;","LX/1N1o;","LX/1N1y;").contains(t))return true;
+        if((t.equals("LX/1SiY;") || c.getInterfaces().contains("LX/1SiY;")) && Set.of("LJIJI","<init>","<clinit>").contains(n))return true;
+        if((t.equals("Lcom/ss/android/ugc/aweme/im/sticker/api/IMStickerApi;") || c.getInterfaces().contains("Lcom/ss/android/ugc/aweme/im/sticker/api/IMStickerApi;")) && n.equals("getImStickerMessageService"))return true;
+        if(t.equals("LX/0CCl;") && Set.of("unloadLocked","onDataLoad","onDataUnload").contains(n))return true;
+        if(t.equals("Lcom/ss/android/ugc/aweme/im/contacts/impl/IMContactImpl;") && n.equals("<init>"))return true;
+
         // Exact completeness, independent callback, send consumer, and inbox lifecycle next hops.
         if(t.equals("LX/051v;") || c.getInterfaces().contains("LX/051v;")) {
             if(Set.of("LJFF","<init>","<clinit>").contains(n))return true;
