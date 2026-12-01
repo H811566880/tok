@@ -1,8 +1,6 @@
 package io.github.meiyongai.toki.hook.streak;
 
 import android.content.Context;
-import android.system.Os;
-import android.system.OsConstants;
 import android.util.AtomicFile;
 import io.github.meiyongai.toki.model.streak.DailyClaimStore;
 import java.io.*;
@@ -26,11 +24,11 @@ public final class HostStreakStorage {
  /** Null means unavailable. Supply the HOST context, not a module/remote context. */
  public static HostStreakStorage open(Context host) {
   return open(host, directory -> {
-   java.io.FileDescriptor fd=Os.open(directory.getPath(),OsConstants.O_RDONLY|OsConstants.O_NOFOLLOW,0);
-   try {
-    if (!OsConstants.S_ISDIR(Os.fstat(fd).st_mode)) throw new IOException("Not a directory");
-    Os.fsync(fd);
-   } finally { Os.close(fd); }
+   if (!safeDirectory(directory)) throw new IOException("Not a directory");
+   try (FileChannel channel=FileChannel.open(directory.toPath(),
+       StandardOpenOption.READ,LinkOption.NOFOLLOW_LINKS)) {
+    channel.force(true);
+   }
   });
  }
  static HostStreakStorage open(Context host, DirectorySync sync) {

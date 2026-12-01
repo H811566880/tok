@@ -375,13 +375,20 @@ public final class StreakFloatingButtonTest {
     private static final class ObservingRoot extends FrameLayout {
         StreakFloatingButton observer;
         int dragClaims, observedMulti;
+        final StringBuilder trace=new StringBuilder();
         ObservingRoot(android.content.Context context) { super(context); }
         @Override public boolean dispatchTouchEvent(MotionEvent event) {
             if (observer!=null) {
                 if (event.getPointerCount()>1) observedMulti++;
                 observer.observeRootTouchEvent(event);
             }
-            return super.dispatchTouchEvent(event); // Keep genuine platform splitting.
+            boolean result=super.dispatchTouchEvent(event); // Keep genuine platform splitting.
+            trace.append(event.getActionMasked()).append('@').append(event.getEventTime())
+                    .append(':').append(event.getX()).append(',').append(event.getY())
+                    .append(" result=").append(result).append(" root=").append(getWidth()).append('x').append(getHeight())
+                    .append(" button=").append(observer==null?"none":observer.getX()+","+observer.getY())
+                    .append(';');
+            return result;
         }
         @Override public void requestDisallowInterceptTouchEvent(boolean disallow) {
             if (disallow) dragClaims++;
@@ -436,7 +443,13 @@ public final class StreakFloatingButtonTest {
         assertEquals(1,taps[0]); assertTrue(observed.observedMulti>=2);
         assertTrue(root.isMotionEventSplittingEnabled());
         assertEquals(0,intents); assertEquals(0,store.saves);
-        begin(); end(); assertEquals(1,intents); assertEquals(0,store.saves);
+        begin(); end();
+        assertEquals("fresh gesture root="+root.getWidth()+"x"+root.getHeight()
+                +" button="+button.getX()+","+button.getY()+" size="+button.getWidth()+"x"+button.getHeight()
+                +" attached="+button.isAttachedToWindow()+" shown="+button.isShown()
+                +" window="+button.getWindowVisibility()+" used="+button.isUsed()
+                +" events="+observed.trace,1,intents);
+        assertEquals(0,store.saves);
         down=SystemClock.uptimeMillis();
         event(MotionEvent.ACTION_DOWN,40,50); event(MotionEvent.ACTION_UP,40,50);
         Shadows.shadowOf(Looper.getMainLooper()).idle();
