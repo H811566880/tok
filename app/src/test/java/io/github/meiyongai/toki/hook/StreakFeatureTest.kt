@@ -212,16 +212,19 @@ class StreakFeatureTest {
     }
     private val hosts = mutableListOf<Host>()
     private var openHost: () -> StreakFeature.Binding? = { Host().also { hosts += it } }
+    private val configuration = StreakFeature.ConfigurationGate(true)
+    private var adoptedPorts: StreakRuntime.HostPorts? = null
     private fun install() {
         StreakFeature.install(module, loader, { context ->
             assertSame(activity.applicationContext, context)
             assertNotSame(Looper.getMainLooper(), Looper.myLooper())
             openHost()
-        }, { context, _ ->
+        }, { context, ports ->
+            adoptedPorts = ports
             assertSame(activity.applicationContext, context)
             assertSame(Looper.getMainLooper(), Looper.myLooper())
             Recorder().also { records += it }
-        }, InboxFixture88481::class.java)
+        }, InboxFixture88481::class.java, configuration)
     }
     private fun eventually(check: () -> Boolean) {
         val until = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10)
@@ -308,6 +311,40 @@ class StreakFeatureTest {
         grid.performItemClick(null, 0, 0)
         assertFalse(record.calls.any { it.startsWith("select:") })
         life(owner, "onPause"); shadowOf(Looper.getMainLooper()).idle()
+    }
+    @Test fun disablingConfigurationImmediatelyClosesRuntimeAndRemovesOnlyModuleEntry() {
+        install(); val owner = InboxFixture88481(); val root = root()
+        val sibling = View(activity); root.addView(sibling)
+        enter(owner, root); eventually { records.size == 1 }
+        val original = records.single()
+        configuration.set(false)
+        assertEquals(listOf("logout", "deactivate", "close"), original.calls.takeLast(3))
+        assertEquals(1, root.childCount); assertSame(sibling, root.getChildAt(0))
+        val e = event(); try { dispatch(root, e) { true } } finally { e.recycle() }
+        assertFalse(original.calls.contains("observe"))
+        val result = java.util.concurrent.FutureTask { adoptedPorts!!.isCurrent(hosts.single().session) }
+        Thread(result).start(); assertFalse(result.get())
+        configuration.set(true); eventually { records.size == 2 }
+        assertNotSame(original, records.last())
+    }
+    @Test fun disabledConfigurationNeverOpensBindingOrAddsEntryUntilEnabled() {
+        configuration.set(false); install()
+        val owner = InboxFixture88481(); val root = root(); enter(owner, root)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(hosts.isEmpty()); assertTrue(records.isEmpty()); assertEquals(0, root.childCount)
+        configuration.set(true); eventually { records.size == 1 }
+        assertNotNull(selectButton(root))
+    }
+    @Test fun configurationCloseMakesOpenSelectionInertWithoutSending() {
+        install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
+        eventually { records.size == 1 }; val record = records.single()
+        selectButton(root).performClick()
+        eventually { org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()?.isShowing == true }
+        val dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
+        val grid = dialog.findViewById<android.widget.GridView>(android.R.id.list)
+        configuration.set(false); grid.performItemClick(null, 0, 0)
+        assertFalse(record.calls.any { it.startsWith("select:") }); assertFalse(dialog.isShowing)
+        assertEquals(0, hosts.single().senderRead)
     }
     @After fun cleanup() {
         try { resetRuntime(); if (::activity.isInitialized) activity.finish() }

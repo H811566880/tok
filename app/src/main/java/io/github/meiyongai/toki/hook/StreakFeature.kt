@@ -19,9 +19,14 @@ import java.util.concurrent.atomic.AtomicLong
 /** Final wiring; no host chat VM or alternate send route. */
 object StreakFeature {
     @JvmStatic fun init(module: XposedModule, loader: ClassLoader) {
+        val gate = ConfigurationGate(false)
         install(module, loader, { app ->
             StreakHostBinding.open(app, loader)
-        }, { app, ports -> Engine(StreakRuntime.create(app, ports)) })
+        }, { app, ports -> Engine(StreakRuntime.create(app, ports)) }, configuration = gate)
+        HookRuntime.own(StreakInboxHook.FEATURE, gate)
+        HookRuntime.subscribe(StreakInboxHook.FEATURE) { snapshot ->
+            gate.set(snapshot?.boolean("streak_enabled") == true)
+        }
     }
 
     internal interface Binding : AutoCloseable {
@@ -37,8 +42,8 @@ object StreakFeature {
     }
     internal fun install(module: XposedModule, loader: ClassLoader,
         open: (Context) -> Binding?, create: (Context, StreakRuntime.HostPorts) -> Delegate,
-        fixture: Class<*>? = null) {
-        val factory: (Context) -> StreakInboxHook.Runtime = { app -> Adapter(app, open, create) }
+        fixture: Class<*>? = null, configuration: ConfigurationGate = ConfigurationGate(true)) {
+        val factory: (Context) -> StreakInboxHook.Runtime = { app -> Adapter(app, open, create, configuration) }
         if (fixture == null) StreakInboxHook.init(module, loader, factory)
         else StreakInboxHook.init(module, loader, factory, fixture)
     }
@@ -63,8 +68,31 @@ object StreakFeature {
                 io.github.meiyongai.toki.hook.streak.StreakHostPorts.open(app, loader)?.let { StreakHostBinding(it) }
         }
     }
+    internal class ConfigurationGate(initial: Boolean) : AutoCloseable {
+        @Volatile var enabled = initial
+            private set
+        private val listeners = java.util.concurrent.CopyOnWriteArrayList<(Boolean) -> Unit>()
+        fun set(value: Boolean) {
+            check(Looper.myLooper() == Looper.getMainLooper())
+            if (enabled == value) return
+            enabled = value
+            listeners.toList().forEach { it(value) }
+        }
+        fun subscribe(listener: (Boolean) -> Unit): AutoCloseable {
+            listeners.add(listener)
+            return AutoCloseable { listeners.remove(listener) }
+        }
+        override fun close() {
+            if (Looper.myLooper() == Looper.getMainLooper()) { set(false); listeners.clear() }
+            else {
+                enabled = false
+                Handler(Looper.getMainLooper()).post { listeners.toList().forEach { it(false) }; listeners.clear() }
+            }
+        }
+    }
     internal class Adapter(context: Context, private val open: (Context) -> Binding?,
-        private val create: (Context, StreakRuntime.HostPorts) -> Delegate) : StreakInboxHook.Runtime {
+        private val create: (Context, StreakRuntime.HostPorts) -> Delegate,
+        private val configuration: ConfigurationGate = ConfigurationGate(true)) : StreakInboxHook.Runtime {
         private val app = requireNotNull(context.applicationContext)
         private val main = Handler(Looper.getMainLooper())
         private val worker = Executors.newSingleThreadExecutor { task ->
@@ -80,6 +108,13 @@ object StreakFeature {
         private var active = false
         private var closed = false
         private var loading = false
+        private val configurationWatch = configuration.subscribe { enabled ->
+            ui()
+            if (!closed) {
+                if (!enabled) { retire(); removeEntry() }
+                else if (active) { root.get()?.let(::addEntry); load() }
+            }
+        }
         private fun ui() = check(Looper.myLooper() == Looper.getMainLooper())
         override fun attach(root: FrameLayout) {
             ui(); if (closed) return
@@ -90,13 +125,13 @@ object StreakFeature {
         override fun activate() { ui(); if (!closed) { active = true; root.get()?.let(::addEntry); load() } }
         override fun deactivate() { ui(); active = false; retire(); removeEntry() }
         override fun beforeRootDispatch(root: FrameLayout, event: MotionEvent) {
-            ui(); if (active && !closed && root === this.root.get() && adopted == generation.get())
+            ui(); if (configuration.enabled && active && !closed && root === this.root.get() && adopted == generation.get())
                 delegate?.beforeRootDispatch(root, event)
         }
         override fun close() {
             ui(); if (closed) return
             closed = true; active = false
-            retire(); removeEntry(); root.clear(); worker.shutdown()
+            configurationWatch.close(); retire(); removeEntry(); root.clear(); worker.shutdown()
         }
         private var adopted = -1L
         private fun retire() {
@@ -114,7 +149,7 @@ object StreakFeature {
             }
         }
         private fun load() {
-            ui(); if (closed || !active || root.get() == null || loading || binding != null) return
+            ui(); if (!configuration.enabled || closed || !active || root.get() == null || loading || binding != null) return
             loading = true
             val ticket = generation.get()
             worker.execute {
@@ -139,7 +174,7 @@ object StreakFeature {
                 val found = candidate
                 val watch = listener
                 main.post {
-                    if (closed || !active || generation.get() != ticket || root.get() == null) {
+                    if (!configuration.enabled || closed || !active || generation.get() != ticket || root.get() == null) {
                         watch?.close(); found?.close()
                     } else {
                         loading = false
@@ -151,7 +186,18 @@ object StreakFeature {
         private fun adopt(found: Binding, watch: AutoCloseable?, ticket: Long) {
             ui(); binding = found; subscription = watch; adopted = ticket
             try {
-                val next = create(app, found.ports)
+                val guarded = object : StreakRuntime.HostPorts {
+                    override fun isCurrent(expected: StreakRuntime.Session) =
+                        configuration.enabled && found.ports.isCurrent(expected)
+                    override fun eligibleRecipients(expected: StreakRuntime.Session) =
+                        if (configuration.enabled) found.ports.eligibleRecipients(expected) else emptyList()
+                    override fun verifiedSticker(expected: StreakRuntime.Session, id: String, payload: String) =
+                        configuration.enabled && found.ports.verifiedSticker(expected, id, payload)
+                    override fun sender(expected: StreakRuntime.Session) =
+                        if (configuration.enabled) found.ports.sender(expected) else null
+                    override fun continueRemainingRecipients() = found.ports.continueRemainingRecipients()
+                }
+                val next = create(app, guarded)
                 delegate = next
                 next.changeAccount(found.session)
                 val actual = root.get() ?: return retire()
@@ -160,7 +206,7 @@ object StreakFeature {
             } catch (_: Exception) { retire() }
         }
         private fun addEntry(root: FrameLayout) {
-            if (entry.get() != null) return
+            if (!configuration.enabled || entry.get() != null) return
             val button = Button(root.context).apply {
                 text = "预设火花收藏"
                 contentDescription = "选择火花收藏，仅保存预设，不发送"
@@ -179,7 +225,7 @@ object StreakFeature {
         }
         private var selectionRequest = 0L
         private fun showSelection() {
-            ui(); if (!active || closed) return
+            ui(); if (!configuration.enabled || !active || closed) return
             val owner = binding
             if (owner == null) { entry.get()?.text = "收藏未就绪，点击重试"; load(); return }
             val ticket = generation.get()
@@ -200,7 +246,7 @@ object StreakFeature {
             }
         }
         private fun usable(owner: Binding, ticket: Long) =
-            !closed && active && binding === owner && adopted == ticket && generation.get() == ticket
+            configuration.enabled && !closed && active && binding === owner && adopted == ticket && generation.get() == ticket
         private fun activity(context: Context?): Activity? {
             var current = context
             val seen = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Context, Boolean>())
