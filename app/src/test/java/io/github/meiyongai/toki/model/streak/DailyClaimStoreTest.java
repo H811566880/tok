@@ -166,8 +166,12 @@ public class DailyClaimStoreTest {
   System.out.println(new DailyClaimStore(dir).tryClaim(ACCOUNT,DAY).name());
  }
  }
- private Process probe(File dir,File gate) throws Exception {
-  return new ProcessBuilder(new File(System.getProperty("java.home"),"bin/java").toString(),"-cp",System.getProperty("java.class.path"),ProcessProbe.class.getName(),dir.toString(),gate.toString()).redirectErrorStream(true).start();
+ private Process probe(File dir,File gate) throws Exception {return probe(dir,gate,System.getProperty("java.class.path"));}
+ private Process probe(File dir,File gate,String inherited) throws Exception {
+ java.util.LinkedHashSet<String> paths=new java.util.LinkedHashSet<>();if(inherited!=null&&!inherited.isEmpty())paths.add(inherited);
+ for(Class<?> c:new Class<?>[]{ProcessProbe.class,DailyClaimStore.class}){java.security.CodeSource source=c.getProtectionDomain().getCodeSource();if(source==null)throw new AssertionError("missing probe code source");paths.add(new File(source.getLocation().toURI()).toString());}
+ String cp=String.join(File.pathSeparator,paths);
+  return new ProcessBuilder(new File(System.getProperty("java.home"),"bin/java").toString(),"-cp",cp,ProcessProbe.class.getName(),dir.toString(),gate.toString()).redirectErrorStream(true).start();
  }
  @Test public void separateJavaProcessesRaceAndRestartRemainSpent() throws Exception {
  File dir=temporary.newFolder("process-ledger");File gate=new File(temporary.getRoot(),"gate");Process a=probe(dir,gate),b=probe(dir,gate);
@@ -176,6 +180,10 @@ public class DailyClaimStoreTest {
  assertTrue(left.equals("CLAIMED")||left.equals("ALREADY_USED")||left.equals("UNAVAILABLE"));assertTrue(right.equals("CLAIMED")||right.equals("ALREADY_USED")||right.equals("UNAVAILABLE"));
  Process reopened=probe(dir,gate);try{assertTrue(reopened.waitFor(15,TimeUnit.SECONDS));assertEquals(0,reopened.exitValue());assertEquals("ALREADY_USED",readProbe(reopened));}finally{reopened.destroyForcibly();}
  }finally{a.destroyForcibly();b.destroyForcibly();}
+ }
+ @Test public void processProbeFindsClassesWithoutInheritedTestClasspath() throws Exception {
+ File dir=temporary.newFolder("isolated-cp");File gate=temporary.newFile("isolated-gate");Process p=probe(dir,gate,"");
+ try{assertTrue(p.waitFor(15,TimeUnit.SECONDS));assertEquals(0,p.exitValue());assertEquals("CLAIMED",readProbe(p));assertEquals(ALREADY_USED,store(dir).tryClaim(ACCOUNT,DAY));}finally{p.destroyForcibly();}
  }
  private String readProbe(Process p) throws Exception {java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();byte[] buf=new byte[512];int n;while((n=p.getInputStream().read(buf))!=-1)out.write(buf,0,n);return new String(out.toByteArray(),StandardCharsets.UTF_8).trim();}
 }

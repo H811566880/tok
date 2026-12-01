@@ -3,7 +3,11 @@ package io.github.meiyongai.toki.model.streak;
 import org.junit.Test;
 import static org.junit.Assert.*;
 import static io.github.meiyongai.toki.model.streak.StreakButtonGesture.Action.*;
-import static io.github.meiyongai.toki.model.streak.StreakButtonGesture.Event.*;
+import static io.github.meiyongai.toki.model.streak.StreakButtonGesture.Event.DOWN;
+import static io.github.meiyongai.toki.model.streak.StreakButtonGesture.Event.MOVE;
+import static io.github.meiyongai.toki.model.streak.StreakButtonGesture.Event.UP;
+import static io.github.meiyongai.toki.model.streak.StreakButtonGesture.Event.POINTER_DOWN;
+import static io.github.meiyongai.toki.model.streak.StreakButtonGesture.Event.POINTER_UP;
 
 public final class StreakButtonGestureTest {
     private StreakButtonGesture core() {
@@ -71,7 +75,7 @@ public final class StreakButtonGestureTest {
     @Test public void explicitCancelNeverClicksAndResets() {
         StreakButtonGesture g = core();
         e(g, DOWN, 0, 0, 0);
-        only(g.onEvent(CANCEL, 1, 7, 1, 1, 0, 0), CANCEL);
+        only(g.onEvent(StreakButtonGesture.Event.CANCEL, 1, 7, 1, 1, 0, 0), CANCEL);
         e(g, DOWN, 2, 0, 0);
         only(e(g, UP, 3, 0, 0), CLICK);
     }
@@ -81,7 +85,7 @@ public final class StreakButtonGestureTest {
         only(g.setContext(2, 1, true), CANCEL);
         assertFalse(g.onEvent(UP, 1, 7, 1, 1, 0, 0).has(CLICK));
         assertTrue(g.setContext(3, 1, true).actions.isEmpty());
-        e(g, DOWN, 2, 0, 0);
+        g.onEvent(DOWN, 2, 7, 3, 1, 0, 0);
         only(g.onEvent(UP, 3, 7, 3, 1, 0, 0), CLICK);
     }
     @Test public void accountGenerationChangeCancelsOldSequence() {
@@ -89,7 +93,7 @@ public final class StreakButtonGestureTest {
         e(g, DOWN, 0, 0, 0);
         only(g.setContext(1, 2, true), CANCEL);
         assertFalse(g.onEvent(UP, 1, 7, 1, 1, 0, 0).has(CLICK));
-        e(g, DOWN, 2, 0, 0);
+        g.onEvent(DOWN, 2, 7, 1, 2, 0, 0);
         only(g.onEvent(UP, 3, 7, 1, 2, 0, 0), CLICK);
     }
     @Test public void backwardsTimeFailsClosedUntilTerminalUp() {
@@ -132,3 +136,4 @@ public final class StreakButtonGestureTest {
         assertFalse(g.onEvent(UP, 1, 7, 1, 1, 0, 0).has(CLICK));
         assertFalse(g.onEvent(DOWN, 2, 7, 1, 1, 0, 0).has(CLICK));
     }
+}
