@@ -52,6 +52,10 @@ class StreakFeatureTest {
     }
     private class Recorder : StreakFeature.Delegate {
         val calls = mutableListOf<String>()
+        var refreshCount = 0
+        var stateListenerForTest: ((StreakRuntime.Readiness) -> Unit)? = null
+        override fun refresh() { ui(); refreshCount++ }
+        override fun setStateListener(listener: ((StreakRuntime.Readiness) -> Unit)?) { ui(); stateListenerForTest = listener }
         private fun ui() = assertSame(Looper.getMainLooper(), Looper.myLooper())
         override fun changeAccount(session: StreakRuntime.Session?) {
             ui(); calls += if (session == null) "logout" else "account:" + session.account
@@ -344,6 +348,28 @@ class StreakFeatureTest {
         val grid = dialog.findViewById<android.widget.GridView>(android.R.id.list)
         configuration.set(false); grid.performItemClick(null, 0, 0)
         assertFalse(record.calls.any { it.startsWith("select:") }); assertFalse(dialog.isShowing)
+        assertEquals(0, hosts.single().senderRead)
+    }
+    @Test fun settingsSelectionChangeRefreshesOnlyCurrentActiveRuntimeWithoutSending() {
+        install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
+        eventually { records.size == 1 }; val record = records.single()
+        configuration.selectionChanged(); assertEquals(1, record.refreshCount)
+        val host = hosts.single(); assertEquals(0, host.senderRead); assertEquals(0, host.recipientsRead)
+        assertEquals(0, host.verified); life(owner, "onPause")
+        configuration.selectionChanged(); assertEquals(1, record.refreshCount)
+        configuration.set(false); configuration.selectionChanged(); assertEquals(1, record.refreshCount)
+    }
+    @Test fun runtimeDiagnosticsReachLiveReportAndOldRuntimeCannotOverwritePausedPhase() {
+        install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
+        eventually { records.size == 1 }; val record = records.single()
+        fun detail() = (field("features").get(null) as Bundle).getBundle(StreakInboxHook.FEATURE)?.getString("detail")
+        val listener = record.stateListenerForTest!!
+        listener(StreakRuntime.Readiness.NO_SELECTION); assertEquals("NO_SELECTION", detail())
+        listener(StreakRuntime.Readiness.READY); assertEquals("READY", detail())
+        listener(StreakRuntime.Readiness.USED); assertEquals("USED", detail())
+        life(owner, "onPause"); val paused = detail()
+        assertTrue(paused in listOf("PAUSED", "CLOSED"))
+        listener(StreakRuntime.Readiness.READY); assertEquals(paused, detail())
         assertEquals(0, hosts.single().senderRead)
     }
     @After fun cleanup() {
