@@ -25,6 +25,7 @@ internal object HookStatusCatalog {
         HookFeatureDefinition("CommentTranslateHook", R.string.status_feature_comment_translate),
         HookFeatureDefinition("VideoTranslateHook", R.string.status_feature_video_translate),
         HookFeatureDefinition("DmTranslateHook", R.string.feature_dm_translation),
+        HookFeatureDefinition("StreakInboxHook", R.string.feature_streak),
         HookFeatureDefinition("BackgroundAudioHook", R.string.feature_background_audio),
         HookFeatureDefinition("CommentCopyHook", R.string.status_feature_comment_copy),
         HookFeatureDefinition("AuthorLocationHook", R.string.status_feature_author),

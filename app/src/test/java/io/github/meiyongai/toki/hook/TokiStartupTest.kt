@@ -58,7 +58,7 @@ class TokiStartupTest {
             it.edit().clear().putInt(ConfigStore.PROTOCOL, 1).putLong(ConfigStore.REVISION, 1L).commit()
         }
 
-    private fun module(preferences: SharedPreferences): TokiModule {
+    private fun module(preferences: SharedPreferences, process: String = TokiModule.PKG_TIKTOK_GLOBAL): TokiModule {
         val framework = Proxy.newProxyInstance(XposedInterface::class.java.classLoader,
             arrayOf(XposedInterface::class.java)) { _, method, args ->
             when (method.name) {
@@ -90,7 +90,7 @@ class TokiStartupTest {
             attachFramework(framework) {}
             onModuleLoaded(object : XposedModuleInterface.ModuleLoadedParam {
                 override fun isSystemServer() = false
-                override fun getProcessName() = TokiModule.PKG_TIKTOK_GLOBAL
+                override fun getProcessName() = process
             })
         }
     }
@@ -162,6 +162,96 @@ class TokiStartupTest {
         assertEquals(1, hooks.size)
         val failure = assertThrows(AssertionError::class.java) { module.onPackageReady(host()) }
         assertTrue(failure.message.orEmpty().contains("APK/cache"))
+    }
+
+    private fun streakHost(packageName: String = TokiModule.PKG_TIKTOK_GLOBAL) =
+        object : XposedModuleInterface.PackageReadyParam {
+            override fun getPackageName() = packageName
+            override fun isFirstPackage() = true
+            override fun getApplicationInfo(): ApplicationInfo = throw AssertionError("streak must not read APK/cache")
+            override fun getDefaultClassLoader(): ClassLoader = javaClass.classLoader!!
+            override fun getClassLoader(): ClassLoader = getDefaultClassLoader()
+            override fun getAppComponentFactory(): AppComponentFactory = throw AssertionError("unexpected factory")
+        }
+
+    private fun startApplication(version: String?) {
+        val context = RuntimeEnvironment.getApplication<Application>()
+        val name = TokiModule.PKG_TIKTOK_GLOBAL
+        val info = android.content.pm.PackageInfo().apply {
+            packageName = name
+            versionName = version
+            applicationInfo = ApplicationInfo().apply { packageName = name }
+        }
+        shadowOf(context.packageManager).installPackage(info)
+        val app = object : Application() {
+            override fun getPackageName() = name
+            override fun getApplicationContext() = context
+            override fun getPackageManager() = context.packageManager
+        }
+        val chain = Proxy.newProxyInstance(XposedInterface.Chain::class.java.classLoader,
+            arrayOf(XposedInterface.Chain::class.java)) { _, method, _ ->
+            when (method.name) {
+                "getArgs" -> listOf(app)
+                "proceed" -> null
+                else -> throw AssertionError(method.name)
+            }
+        } as XposedInterface.Chain
+        hooks.single { it.first.name == "callApplicationOnCreate" }.second.intercept(chain)
+    }
+
+    @Test fun streakRejectsTrillWithoutResolvingAnyHostClassOrFailingOtherFeatures() {
+        val module = module(preferences().apply {
+            edit().putBoolean("streak_enabled", true).putBoolean("sim_spoof_enabled", true).commit()
+        }, TokiModule.PKG_TIKTOK_TRILL)
+        val trill = object : XposedModuleInterface.PackageReadyParam by host() {
+            override fun getPackageName() = TokiModule.PKG_TIKTOK_TRILL
+        }
+        module.onPackageReady(trill)
+        assertFalse(ConfigClient.snapshot().boolean("streak_enabled"))
+        assertTrue(ConfigClient.snapshot().boolean("sim_spoof_enabled"))
+        assertTrue(hooks.any { it.first.declaringClass.name == "android.telephony.TelephonyManager" })
+        assertEquals(HostScanPhase.IDLE, HostScanController.session.status.phase)
+    }
+
+    @Test fun streakRejectsAuxiliaryProcessWithoutReadingLoaderOrApk() {
+        val module = module(preferences().apply { edit().putBoolean("streak_enabled", true).commit() },
+            TokiModule.PKG_TIKTOK_GLOBAL + ":push")
+        module.onPackageReady(host())
+        assertFalse(ConfigClient.snapshot().boolean("streak_enabled"))
+        assertEquals(listOf("callApplicationOnCreate"), hooks.map { it.first.name })
+    }
+
+    @Test fun unsupportedStreakVersionIsFailClosedBeforeInboxResolution() {
+        val module = module(preferences().apply { edit().putBoolean("streak_enabled", true).commit() })
+        module.onPackageReady(streakHost())
+        startApplication("48.0.1")
+        assertFalse(ConfigClient.snapshot().boolean("streak_enabled"))
+        assertTrue(ConfigClient.requestedSnapshot().boolean("streak_enabled"))
+        assertEquals(listOf("callApplicationOnCreate"), hooks.map { it.first.name })
+        assertEquals(HostScanPhase.IDLE, HostScanController.session.status.phase)
+    }
+
+    @Test fun exactStreakInstallsInboxOnceWithoutSymbolsAndRepeatedReadyIsIdempotent() {
+        val module = module(preferences().apply { edit().putBoolean("streak_enabled", true).commit() })
+        module.onPackageReady(streakHost())
+        assertEquals(1, hooks.size) // No binding or business hook until exact metadata is known.
+        startApplication("48.0.2")
+        assertEquals(6, hooks.size)
+        assertEquals(setOf("onViewCreated", "onResume", "onPause", "onHiddenChanged", "onDestroyView"),
+            hooks.filter { it.first.name != "callApplicationOnCreate" }.map { it.first.name }.toSet())
+        module.onPackageReady(streakHost())
+        assertEquals(6, hooks.size)
+        assertEquals(HostScanPhase.IDLE, HostScanController.session.status.phase)
+    }
+
+    @Test fun exactStreakCanInstallWhenApplicationPrecedesReady() {
+        val module = module(preferences().apply { edit().putBoolean("streak_enabled", true).commit() })
+        module.onPackageLoaded(streakHost())
+        startApplication("48.0.2")
+        assertEquals(1, hooks.size)
+        module.onPackageReady(streakHost())
+        module.onPackageReady(streakHost())
+        assertEquals(6, hooks.size)
     }
 
     @Test fun readyCanInitializeDiagnosticsOnPlatformsWithoutLoadedCallback() {

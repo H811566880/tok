@@ -321,4 +321,6 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"勾選後只自動翻譯對方傳來的訊息；不勾選則翻譯對話內全部私訊，包含自己傳送的訊息。"</string>
     <string name="layout_left">"左側"</string>
     <string name="layout_right">"右側"</string>
+    <string name="feature_streak" formatted="false">"一鍵續火花"</string>
+    <string name="feature_streak_summary" formatted="false">"開啟後在訊息頁預設收藏貼圖；每天每個帳號首次點擊傳送一次，後續靜默灰勾。無貼圖或無符合資格的好友不消耗。"</string>
 </resources>

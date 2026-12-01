@@ -18,6 +18,9 @@ class TokiModule : XposedModule() {
     private lateinit var plan: HostFeaturePlan
     private val installed = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private var applicationHookInstalled = false
+    private var hostApplication: Application? = null
+    private var streakLoader: ClassLoader? = null
+    private var streakConsidered = false
 
     companion object {
         private const val TAG = "TokiModule"
@@ -70,6 +73,8 @@ class TokiModule : XposedModule() {
         hook(method).setExceptionMode(XposedInterface.ExceptionMode.PASSTHROUGH).intercept { chain ->
             val app = chain.args[0] as Application
             HookRuntime.attach(app)
+            hostApplication = app
+            installPendingStreak(app)
             if (plan.requiresScan && processName == app.packageName) {
                 HostScanController.attach(app, ModuleResources(moduleApplicationInfo,
                     checkNotNull(TokiModule::class.java.classLoader)))
@@ -107,7 +112,14 @@ class TokiModule : XposedModule() {
     }
 
     private fun install(feature: String, loader: ClassLoader? = null) {
-        HookRuntime.install(feature) {
+        // Inbox owns its registration transaction; do not nest a second install.
+        if (feature == StreakInboxHook.FEATURE) {
+            installHost(feature, checkNotNull(loader))
+            if (HookRuntime.scope(feature).active) {
+                installed.add(feature)
+                HookRuntime.onDispose(feature) { installed.remove(feature) }
+            }
+        } else HookRuntime.install(feature) {
             when (feature) {
                 "SimHook" -> SimHook.init(this)
                 "LocaleHook" -> LocaleHook.init(this)
@@ -131,6 +143,7 @@ class TokiModule : XposedModule() {
             "CommentTranslateHook" -> CommentTranslateHook.init(this, loader)
             "VideoTranslateHook" -> VideoTranslateHook.init(this, loader)
             "DmTranslateHook" -> DmTranslateHook.init(this, loader)
+            "StreakInboxHook" -> StreakFeature.init(this, loader)
             "BackgroundAudioHook" -> BackgroundAudioHook.init(this, loader)
             "CommentCopyHook" -> CommentCopyHook.init(this, loader)
             "AuthorLocationHook" -> AuthorLocationHook.init(this, loader)
@@ -149,6 +162,25 @@ class TokiModule : XposedModule() {
         }
     }
 
+    private fun rejectStreak() {
+        plan.reject(StreakInboxHook.FEATURE)
+        HookRuntime.state(StreakInboxHook.FEATURE, "本次会话不支持，未安装")
+        ConfigClient.refreshHostSession()
+    }
+
+    private fun installPendingStreak(app: Application) {
+        val loader = streakLoader ?: return
+        streakLoader = null // One attempt, including unsupported metadata or configuration.
+        val version = try { app.packageManager.getPackageInfo(app.packageName, 0).versionName }
+            catch (_: Exception) { null }
+        if (!StreakHostSupport.supports(app.packageName, processName, version) ||
+            !ConfigClient.isReady || !ConfigClient.snapshot().boolean("streak_enabled")) {
+            rejectStreak()
+            return
+        }
+        install(StreakInboxHook.FEATURE, loader)
+    }
+
     override fun onPackageLoaded(param: PackageLoadedParam) {
         if (param.packageName !in SUPPORTED_PACKAGES || !param.isFirstPackage) return
         hookApplication()
@@ -163,8 +195,19 @@ class TokiModule : XposedModule() {
             plan.platformFeatures.forEach { install(it) }
         }
         if (plan.directHostFeatures.isNotEmpty()) {
-            val loader = param.classLoader
-            plan.directHostFeatures.forEach { install(it, loader) }
+            val loader by lazy { param.classLoader }
+            for (feature in plan.directHostFeatures) {
+                if (feature != StreakInboxHook.FEATURE) { install(feature, loader); continue }
+                if (streakConsidered) continue
+                streakConsidered = true
+                if (!StreakHostSupport.mainTarget(param.packageName, processName)) {
+                    rejectStreak()
+                    continue
+                }
+                // Package metadata is available from Application without opening/scanning APKs.
+                streakLoader = loader
+                hostApplication?.let(::installPendingStreak)
+            }
         }
         if (!plan.requiresScan) {
             if (ConfigClient.isReady) updateConfigurationStatus(ConfigClient.snapshot())
