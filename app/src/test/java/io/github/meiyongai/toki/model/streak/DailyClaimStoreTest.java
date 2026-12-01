@@ -159,4 +159,23 @@ public class DailyClaimStoreTest {
  for(Future<DailyClaimStore.Result> f:fs){DailyClaimStore.Result r=f.get(15,TimeUnit.SECONDS);if(r==CLAIMED)winners++;else assertTrue(r==ALREADY_USED||r==UNAVAILABLE);}
  assertEquals(1,winners);assertEquals(ALREADY_USED,store(dir).tryClaim(ACCOUNT,DAY));}finally{pool.shutdownNow();}
  }
+ public static final class ProcessProbe {
+ public static void main(String[] args) throws Exception {
+  File dir=new File(args[0]);File gate=new File(args[1]);long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(8);
+  while(!gate.exists()){if(System.nanoTime()>deadline)throw new AssertionError("barrier timeout");Thread.sleep(5);}
+  System.out.println(new DailyClaimStore(dir).tryClaim(ACCOUNT,DAY).name());
+ }
+ }
+ private Process probe(File dir,File gate) throws Exception {
+  return new ProcessBuilder(new File(System.getProperty("java.home"),"bin/java").toString(),"-cp",System.getProperty("java.class.path"),ProcessProbe.class.getName(),dir.toString(),gate.toString()).redirectErrorStream(true).start();
+ }
+ @Test public void separateJavaProcessesRaceAndRestartRemainSpent() throws Exception {
+ File dir=temporary.newFolder("process-ledger");File gate=new File(temporary.getRoot(),"gate");Process a=probe(dir,gate),b=probe(dir,gate);
+ try {assertTrue(gate.createNewFile());assertTrue(a.waitFor(15,TimeUnit.SECONDS));assertTrue(b.waitFor(15,TimeUnit.SECONDS));assertEquals(0,a.exitValue());assertEquals(0,b.exitValue());
+ String left=readProbe(a),right=readProbe(b);assertEquals(1,(left.equals("CLAIMED")?1:0)+(right.equals("CLAIMED")?1:0));
+ assertTrue(left.equals("CLAIMED")||left.equals("ALREADY_USED")||left.equals("UNAVAILABLE"));assertTrue(right.equals("CLAIMED")||right.equals("ALREADY_USED")||right.equals("UNAVAILABLE"));
+ Process reopened=probe(dir,gate);try{assertTrue(reopened.waitFor(15,TimeUnit.SECONDS));assertEquals(0,reopened.exitValue());assertEquals("ALREADY_USED",readProbe(reopened));}finally{reopened.destroyForcibly();}
+ }finally{a.destroyForcibly();b.destroyForcibly();}
+ }
+ private String readProbe(Process p) throws Exception {java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();byte[] buf=new byte[512];int n;while((n=p.getInputStream().read(buf))!=-1)out.write(buf,0,n);return new String(out.toByteArray(),StandardCharsets.UTF_8).trim();}
 }
