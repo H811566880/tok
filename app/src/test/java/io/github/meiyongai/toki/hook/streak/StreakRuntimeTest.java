@@ -98,10 +98,21 @@ public class StreakRuntimeTest {
  @Test public void acceptedRuntimeDiagnosticsExposeNoSelectionAndReadyWithoutSending()throws Exception{
   List<StreakRuntime.Readiness> phases=new ArrayList<>();
   runtime.setStateListener((state,reason)->{assertSame(Looper.getMainLooper(),Looper.myLooper());phases.add(reason);});
+  assertEquals(StreakRuntime.Readiness.CLOCK_UNAVAILABLE,runtime.readiness());
+  assertEquals(1,pulls);assertEquals(0,sends);assertFalse(disk.dailyClaims().hasClaim("a","2026-12-01"));
+  runtime.refresh();drain();assertEquals(2,pulls);
   assertEquals(StreakRuntime.Readiness.NO_SELECTION,runtime.readiness());
   ready();assertEquals(StreakRuntime.Readiness.READY,runtime.readiness());
   assertTrue(phases.contains(StreakRuntime.Readiness.LOADING));assertEquals(StreakRuntime.Readiness.READY,phases.get(phases.size()-1));
   assertEquals(0,sends);assertFalse(disk.dailyClaims().hasClaim("a","2026-12-01"));
+ }
+ @Test public void clockReconnectRequiresFreshBaselineBeforeNoSelectionDiagnostic()throws Exception{
+  assertEquals(StreakRuntime.State.NOT_READY,runtime.state());assertEquals(StreakRuntime.Readiness.CLOCK_UNAVAILABLE,runtime.readiness());
+  runtime.refresh();drain();assertEquals(StreakRuntime.Readiness.NO_SELECTION,runtime.readiness());
+  missing=true;runtime.refresh();drain();assertEquals(StreakRuntime.Readiness.CLOCK_UNAVAILABLE,runtime.readiness());
+  missing=false;runtime.refresh();drain();assertEquals(StreakRuntime.Readiness.CLOCK_UNAVAILABLE,runtime.readiness());
+  runtime.refresh();drain();assertEquals(StreakRuntime.Readiness.NO_SELECTION,runtime.readiness());
+  assertEquals(5,pulls);assertEquals(0,sends);assertFalse(disk.dailyClaims().hasClaim("a","2026-12-01"));
  }
  @Test public void runtimeDiagnosticsDistinguishMissingTargetStickerAndClockWithoutClaims()throws Exception{
   ready();recipients.clear();runtime.refresh();drain();assertEquals(StreakRuntime.Readiness.NO_RECIPIENTS,runtime.readiness());

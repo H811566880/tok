@@ -2,6 +2,8 @@ package io.github.meiyongai.toki.provider
 
 import android.app.Application
 import android.content.*
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.os.*
 import androidx.core.content.ContextCompat
 import io.github.meiyongai.toki.hook.streak.StreakHostPorts
@@ -62,7 +64,31 @@ class StreakSettingsBridgeTest {
             override fun getApplicationContext(): Context = this
             override fun getNoBackupFilesDir(): java.io.File = error("settings bridge must not open claim or send storage")
         }
-        shadowOf(app).grantPermissions(HookDiagnostics.PERMISSION)
+        senderPermission(true)
+    }
+
+    // Robolectric 4.17 checks manifest requests before dynamic grants, and grants
+    // the test app any requested permission regardless of its requested flags.
+    // Revoke only this request as well as its dynamic grant; preserve other permissions.
+    private fun senderPermission(granted: Boolean) {
+        val info = checkNotNull(shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName))
+        val permission = HookDiagnostics.PERMISSION
+        val permissions = info.requestedPermissions.orEmpty()
+        val oldFlags = info.requestedPermissionsFlags
+        val keep = permissions.indices.filter { permissions[it] != permission }
+        val names = keep.map { permissions[it] }.toMutableList()
+        val flags = keep.map { oldFlags?.getOrNull(it) ?: PackageInfo.REQUESTED_PERMISSION_GRANTED }.toMutableList()
+        if (granted) {
+            names.add(permission)
+            flags.add(PackageInfo.REQUESTED_PERMISSION_GRANTED)
+        }
+        info.requestedPermissions = names.toTypedArray()
+        info.requestedPermissionsFlags = flags.toIntArray()
+        if (granted) shadowOf(app).grantPermissions(HookDiagnostics.PERMISSION)
+        else shadowOf(app).denyPermissions(HookDiagnostics.PERMISSION)
+        val expected = if (granted) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED
+        assertEquals(expected, app.packageManager.checkPermission(HookDiagnostics.PERMISSION, app.packageName))
+        assertEquals(expected, app.checkPermission(HookDiagnostics.PERMISSION, Process.myPid(), Process.myUid()))
     }
 
     private fun register(): AutoCloseable {
@@ -172,10 +198,10 @@ class StreakSettingsBridgeTest {
         entry.broadcastReceiver.onReceive(host, Intent("unrelated"))
         entry.broadcastReceiver.onReceive(host, Intent(StreakSettingsBridge.ACTION))
         assertEquals(0, backend.queries.get())
-        shadowOf(app).denyPermissions(HookDiagnostics.PERMISSION)
+        senderPermission(false)
         assertEquals("host_not_running", client { StreakSettingsBridge.query(sender) }.code)
         assertEquals(0, backend.queries.get())
-        shadowOf(app).grantPermissions(HookDiagnostics.PERMISSION)
+        senderPermission(true)
         assertEquals("ok", client { StreakSettingsBridge.query(sender) }.code)
         assertEquals(1, backend.queries.get())
         assertTrue(sender.permissions.isNotEmpty()); assertTrue(sender.permissions.all { it == null })
@@ -185,6 +211,34 @@ class StreakSettingsBridgeTest {
             assertTrue(it.flags and Intent.FLAG_RECEIVER_REGISTERED_ONLY != 0)
         }
     }
+    @Test fun absentHostRegistrationCannotReturnSuccessOrReachBackend() {
+        assertTrue(shadowOf(app).registeredReceivers.none { it.intentFilter.hasAction(StreakSettingsBridge.ACTION) })
+        assertEquals("host_not_running", client { StreakSettingsBridge.query(sender) }.code)
+        val token = "00000000-0000-0000-0000-000000000001"
+        assertEquals("host_not_running", client { StreakSettingsBridge.select(sender, token, "1:77") }.code)
+        assertEquals("host_not_running", client { StreakSettingsBridge.clear(sender, token) }.code)
+        assertEquals(0, backend.queries.get()); assertEquals(0, backend.selects.get()); assertEquals(0, backend.clears.get())
+        assertEquals(0, changes.get()); assertTrue(sender.permissions.all { it == null })
+    }
+
+    @Test fun unsignedQuerySelectAndClearCannotReadOrMutateEvenWithPreviouslyValidToken() {
+        register(); backend.allowMutations = true
+        val valid = client { StreakSettingsBridge.query(sender) }
+        assertEquals("ok", valid.code); assertNotNull(valid.token); assertEquals(1, backend.queries.get())
+        senderPermission(false)
+        assertEquals("host_not_running", client { StreakSettingsBridge.query(sender) }.code)
+        assertEquals("host_not_running", client { StreakSettingsBridge.select(sender, valid.token!!, "1:77") }.code)
+        assertEquals("host_not_running", client { StreakSettingsBridge.clear(sender, valid.token!!) }.code)
+        assertEquals(1, backend.queries.get()); assertEquals(0, backend.selects.get()); assertEquals(0, backend.clears.get())
+        assertEquals(0, changes.get()); assertNull(backend.selected.get())
+        senderPermission(true)
+        val recovered = client { StreakSettingsBridge.query(sender) }
+        assertEquals("ok", recovered.code); assertNotEquals(valid.token, recovered.token)
+        assertEquals("ok", client { StreakSettingsBridge.select(sender, recovered.token!!, "1:77") }.code)
+        assertEquals(1, backend.selects.get()); assertEquals(0, backend.clears.get()); assertEquals(1, changes.get())
+        assertTrue(sender.permissions.all { it == null })
+    }
+
     @Test fun realClientQuerySelectClearConsumesTokensAndOnlyExportsLabelsAndIds() {
         register(); backend.allowMutations = true
         val first = client { StreakSettingsBridge.query(sender) }
