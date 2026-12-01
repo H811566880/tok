@@ -46,8 +46,16 @@ object StreakSettingsBridge {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (!isOrderedBroadcast || intent.action != ACTION || !live.get()) return
-                val command = intent.getStringExtra("command")
-                val extras = intent.extras ?: Bundle()
+                val extras: Bundle
+                val command: String?
+                try {
+                    extras = intent.extras ?: Bundle()
+                    command = extras.get("command") as? String
+                    for (key in listOf("token", "id"))
+                        if (extras.containsKey(key) && extras.get(key) !is String) throw IllegalArgumentException()
+                } catch (_: Exception) {
+                    setResultExtras(Bundle().apply { putString("code", "invalid_request") }); return
+                }
                 val keys = when (command) {
                     "query" -> setOf("command")
                     "select" -> setOf("command", "token", "id")
@@ -153,14 +161,20 @@ object StreakSettingsBridge {
                     if (!completed.compareAndSet(false, true)) return
                     main.removeCallbacks(timeout)
                     if (!continuation.isActive) return
-                    val b = getResultExtras(false) ?: Bundle()
-                    val code = b.getString("code")?.take(32) ?: "host_not_running"
-                    val ids = b.getStringArrayList("favorite_ids") ?: arrayListOf()
-                    val labels = b.getStringArrayList("favorite_labels") ?: arrayListOf()
-                    val favorites = if (ids.size == labels.size && ids.size <= MAX_FAVORITES)
-                        ids.indices.map { Favorite(ids[it].take(1024), labels[it].take(120)) } else emptyList()
-                    continuation.resume(Result(code, b.getString("token")?.take(36), b.getString("selected_id")?.take(1024),
-                        b.getString("selected_label")?.take(120), favorites))
+                    try {
+                        val b = getResultExtras(false) ?: Bundle()
+                        require(b.keySet().all { key -> when (key) {
+                            "favorite_ids", "favorite_labels" -> b.get(key) is ArrayList<*>
+                            else -> b.get(key) == null || b.get(key) is String
+                        } })
+                        val code = b.getString("code")?.take(32) ?: "host_not_running"
+                        val ids = b.getStringArrayList("favorite_ids") ?: arrayListOf()
+                        val labels = b.getStringArrayList("favorite_labels") ?: arrayListOf()
+                        val favorites = if (ids.size == labels.size && ids.size <= MAX_FAVORITES)
+                            ids.indices.map { Favorite(ids[it].take(1024), labels[it].take(120)) } else emptyList()
+                        continuation.resume(Result(code, b.getString("token")?.take(36), b.getString("selected_id")?.take(1024),
+                            b.getString("selected_label")?.take(120), favorites))
+                    } catch (_: Exception) { if (continuation.isActive) continuation.resume(Result("unavailable")) }
                 }
             }
             // Cancellation stops observation, NOT a dispatched mutation. The next screen must query.
