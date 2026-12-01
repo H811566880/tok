@@ -48,6 +48,8 @@ public final class StreakFloatingButton extends View {
     private Position position = new Position(1, .5f);
     private long page, account, notBeforeUptime;
     private boolean rootMultiTouch;
+    // Delivery/movement is independent of submit readiness (active) and daily use.
+    private boolean movementEnabled;
     private boolean active, used, tracking, dragging;
     private int pointer = -1;
     private float downX, downY, originX, originY;
@@ -99,18 +101,21 @@ public final class StreakFloatingButton extends View {
         button.place();
         return button;
     }
+    /** enabled gates shortcut intent only. A live, shown child can still be moved
+     * while gray/used; context transitions still cancel all old input. */
     public void setContext(long pageGeneration, long accountGeneration, boolean enabled) {
         requireMain();
         cancelGesture();
         page = pageGeneration; account = accountGeneration; active = enabled;
-        apply(gesture.setContext(page, account, active && !used));
+        movementEnabled = root != null;
+        apply(gesture.setContext(page, account, movementEnabled));
         invalidate();
     }
     public void setUsed(boolean value) {
         requireMain();
         if (used == value) return;
         cancelGesture(); used = value;
-        apply(gesture.setContext(page, account, active && !used));
+        apply(gesture.setContext(page, account, movementEnabled));
         setContentDescription(used ? "Used today" : "Streak shortcut");
         invalidate();
     }
@@ -140,7 +145,7 @@ public final class StreakFloatingButton extends View {
     private float clamp(float v, float lo, float hi) { return Math.max(lo, Math.min(hi,v)); }
     private boolean usable() {
         return root != null && getParent() == root && isAttachedToWindow()
-                && isShown() && getWindowVisibility() == VISIBLE && active && !used;
+                && isShown() && getWindowVisibility() == VISIBLE && movementEnabled;
     }
     private void clearTouch() {
         handler.removeCallbacks(longPress);
@@ -193,7 +198,7 @@ public final class StreakFloatingButton extends View {
     /** Only the gesture recognizer may authorize an intent; never a plain click. */
     @Override public boolean performClick() {
         requireMain();
-        if (!clickAuthorized || !usable()) return false;
+        if (!clickAuthorized || !usable() || !active || used) return false;
         clickAuthorized=false; // Consume before external code can reenter performClick.
         try { if (listener != null) listener.onShortcutIntent(page, account); }
         catch (RuntimeException e) { report(e); }
@@ -298,7 +303,7 @@ public final class StreakFloatingButton extends View {
         if (parent!=null && getParent()==parent) parent.removeView(this);
     }
     private void release() {
-        cancelGesture(); active=false;
+        cancelGesture(); active=false; movementEnabled=false;
         if (root!=null) root.removeOnLayoutChangeListener(layoutListener);
         root=null; store=null; listener=null;
     }

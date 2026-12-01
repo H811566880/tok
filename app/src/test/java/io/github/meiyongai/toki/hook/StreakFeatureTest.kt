@@ -7,6 +7,15 @@ import android.os.Looper
 import android.os.Bundle
 import android.os.Handler
 import io.github.meiyongai.toki.hook.streak.StreakRuntime
+import io.github.meiyongai.toki.hook.streak.StreakFloatingButton
+import io.github.meiyongai.toki.hook.streak.StreakHostPorts
+import io.github.meiyongai.toki.hook.streak.StreakHostPortsTest
+import io.github.meiyongai.toki.hook.streak.StreakPresetRepository
+import io.github.meiyongai.toki.provider.ConfigClient
+import io.github.meiyongai.toki.provider.ConfigStore
+import io.github.meiyongai.toki.provider.HookDiagnostics
+import io.github.meiyongai.toki.provider.StreakSettingsBridge
+import kotlinx.coroutines.*
 import io.github.meiyongai.toki.model.streak.StreakBatchCoordinator
 import org.robolectric.Shadows.shadowOf
 import android.view.MotionEvent
@@ -241,8 +250,102 @@ class StreakFeatureTest {
         }
         assertTrue("asynchronous assembly did not settle", check())
     }
-    private fun selectButton(root: FrameLayout) = (0 until root.childCount)
-        .map { root.getChildAt(it) }.filterIsInstance<android.widget.Button>().single()
+    private fun assertNoHostPicker(root: FrameLayout) {
+        assertTrue((0 until root.childCount).none { root.getChildAt(it) is android.widget.Button })
+        assertTrue(org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()?.isShowing != true)
+    }
+    private fun hand(root: FrameLayout) = (0 until root.childCount).map { root.getChildAt(it) }
+        .filterIsInstance<StreakFloatingButton>().single()
+    private fun handEvent(root: FrameLayout, down: Long, action: Int, x: Float, y: Float) {
+        val e = MotionEvent.obtain(down, android.os.SystemClock.uptimeMillis(), action, x, y, 0)
+        try { assertTrue(dispatch(root, e) { root.dispatchTouchEvent(e) } as Boolean) }
+        finally { e.recycle() }
+    }
+    private fun dragHand(root: FrameLayout) {
+        val button = hand(root); val down = android.os.SystemClock.uptimeMillis()
+        handEvent(root, down, MotionEvent.ACTION_DOWN, button.x + button.width / 2f, button.y + button.height / 2f)
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(android.view.ViewConfiguration.getLongPressTimeout() + 1L))
+        handEvent(root, down, MotionEvent.ACTION_MOVE, 30f, root.height - 30f)
+        handEvent(root, down, MotionEvent.ACTION_UP, 30f, root.height - 30f)
+    }
+    private fun resetSettingsConfig() {
+        fun f(type: Class<*>, name: String) = type.getDeclaredField(name).apply { isAccessible = true }
+        (f(ConfigClient::class.java, "main").get(null) as Handler).removeCallbacksAndMessages(null)
+        for (name in listOf("listeners", "stateListeners"))
+            (f(ConfigClient::class.java, name).get(null) as MutableCollection<*>).clear()
+        for (name in listOf("initialized", "host")) f(ConfigClient::class.java, name).set(null, false)
+        for (name in listOf("connectionChanged", "hostSessionTransform", "effectiveCache"))
+            f(ConfigClient::class.java, name).set(null, null)
+        val store = f(ConfigClient::class.java, "store").get(null)
+        for (name in listOf("current", "syncError", "local", "remote")) f(ConfigStore::class.java, name).set(store, null)
+        for (name in listOf("isReady", "host")) f(ConfigStore::class.java, name).set(store, false)
+    }
+    /** Real selection-only bridge/repository, with existing external-host fixtures.
+     * No Adapter sending binding is needed to query/select/clear a preset. */
+    private inner class ModuleSettings : AutoCloseable {
+        private val fixture = StreakHostPortsTest().also { it.setup() }
+        private val host = fixture.app
+        private val preferences = activity.getSharedPreferences("entry-drag-88508", Context.MODE_PRIVATE)
+        private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+        private fun <T> work(block: () -> T): T = worker.submit<T> { block() }.get()
+        private val tracker = work { StreakHostPorts.Tracker(host, StreakHostPorts.Reflect(fixture.types())).also { it.install() } }
+        private val repository = StreakPresetRepository(host, loader) { tracker.openAccount() }
+        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        private val registration: AutoCloseable
+        private var bridgeWorker: java.util.concurrent.ThreadPoolExecutor? = null
+        init {
+            resetSettingsConfig()
+            assertTrue(preferences.edit().clear().putInt(ConfigStore.PROTOCOL, 1).putLong(ConfigStore.REVISION, 1L)
+                .putBoolean("streak_enabled", true).commit())
+            assertTrue(ConfigClient.initHost({ preferences }) {})
+            val app = activity.application
+            val info = checkNotNull(shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName))
+            val names = info.requestedPermissions.orEmpty().toMutableList()
+            val flags = names.indices.map { info.requestedPermissionsFlags?.getOrNull(it)
+                ?: android.content.pm.PackageInfo.REQUESTED_PERMISSION_GRANTED }.toMutableList()
+            if (HookDiagnostics.PERMISSION !in names) {
+                names.add(HookDiagnostics.PERMISSION); flags.add(android.content.pm.PackageInfo.REQUESTED_PERMISSION_GRANTED)
+            }
+            info.requestedPermissions = names.toTypedArray(); info.requestedPermissionsFlags = flags.toIntArray()
+            shadowOf(app).grantPermissions(HookDiagnostics.PERMISSION)
+            registration = StreakSettingsBridge.register(host, object : StreakSettingsBridge.Backend {
+                override fun query() = repository.query()
+                override fun select(id: String, owner: String, active: () -> Boolean) = repository.select(id, owner, active)
+                override fun clear(owner: String, active: () -> Boolean) = repository.clear(owner, active)
+                override fun close() = repository.close()
+            }) { configuration.selectionChanged() }
+            bridgeWorker = registration.javaClass.declaredFields.firstNotNullOfOrNull {
+                it.isAccessible = true; it.get(registration) as? java.util.concurrent.ThreadPoolExecutor
+            }
+            assertNotNull(bridgeWorker)
+        }
+        private fun request(block: suspend () -> StreakSettingsBridge.Result): StreakSettingsBridge.Result {
+            val pending = scope.async(start = CoroutineStart.UNDISPATCHED) { block() }
+            eventually { pending.isCompleted }
+            val value = runBlocking { pending.await() }
+            eventually { bridgeWorker?.activeCount == 0 }
+            shadowOf(Looper.getMainLooper()).idle()
+            return value
+        }
+        fun query() = request { StreakSettingsBridge.query(activity) }
+        fun select(token: String) = request { StreakSettingsBridge.select(activity, token, "1:77") }
+        fun clear(token: String) = request { StreakSettingsBridge.clear(activity, token) }
+        fun changeAccount() = work { StreakHostPortsTest.Account.uid = "33"; StreakHostPortsTest.Account.event() }
+        fun disable() {
+            preferences.edit().putLong(ConfigStore.REVISION, 2L).putBoolean("streak_enabled", false).commit()
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        override fun close() {
+            registration.close(); scope.cancel(); worker.shutdownNow(); resetSettingsConfig()
+            assertEquals(0, StreakHostPortsTest.SendService.calls)
+            val claims = java.io.File(fixture.home, "toki-streak-v1/claims")
+            assertTrue(!claims.exists() || claims.listFiles()!!.isEmpty())
+        }
+    }
+    private fun withModuleSettings(block: (ModuleSettings) -> Unit) {
+        val settings = ModuleSettings()
+        try { block(settings) } finally { settings.close() }
+    }
     @Test fun realRegistrationIsLazyAndMainResumeAdoptsBackgroundBindingInOrder() {
         install(); assertEquals(5, hooks.size); assertTrue(hosts.isEmpty())
         val owner = InboxFixture88481(); val root = root()
@@ -250,7 +353,7 @@ class StreakFeatureTest {
         assertTrue(hosts.isEmpty()); life(owner, "onResume")
         eventually { records.size == 1 }
         assertEquals(listOf("account:account-A", "attach", "activate"), records.single().calls)
-        assertNotNull(selectButton(root)); assertFalse(selectButton(root).isLongClickable)
+        assertNoHostPicker(root); assertEquals(0, root.childCount)
     }
     @Test fun pauseFencesBeforeHostAndReentryUsesFreshRuntime() {
         install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
@@ -286,37 +389,45 @@ class StreakFeatureTest {
         assertTrue(records.isEmpty()); assertEquals(0, root.childCount)
     }
     @Test fun unknownHostNeverCreatesNullPortsRuntimeAndEntryIsExplicitRetry() {
-        openHost = { null }; install()
+        val attempts = java.util.concurrent.atomic.AtomicInteger()
+        openHost = { attempts.incrementAndGet(); null }; install()
         val owner = InboxFixture88481(); val root = root(); enter(owner, root)
-        eventually { root.childCount == 2 }
-        selectButton(root).performClick(); shadowOf(Looper.getMainLooper()).idle()
-        assertTrue(records.isEmpty())
-        assertEquals("重试", selectButton(root).text.toString())
-        life(owner, "onPause")
+        eventually { (field("features").get(null) as Bundle).getBundle(StreakInboxHook.FEATURE)?.getString("detail") == "HOST_UNAVAILABLE" }
+        assertEquals(1, root.childCount); assertNoHostPicker(root)
+        val before = attempts.get()
+        configuration.selectionChanged() // Existing module settings notification is the retry seam.
+        eventually { attempts.get() > before }
+        assertTrue(records.isEmpty()); assertTrue(hosts.isEmpty()); assertFalse(hand(root).performClick())
+        life(owner, "onPause"); assertEquals(0, root.childCount)
     }
     @Test fun actualEntryLoadsReadOnlyFavoritesAndSelectionNeverTouchesSendPorts() {
-        install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
-        eventually { records.size == 1 }; selectButton(root).performClick()
-        eventually { org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()?.isShowing == true }
-        val dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
-        val grid = dialog.findViewById<android.widget.GridView>(android.R.id.list)
-        grid.performItemClick(null, 0, 0)
-        assertEquals("select:sticker", records.single().calls.last())
-        val host = hosts.single()
-        assertEquals(1, host.favoritesRead); assertEquals(0, host.senderRead)
-        assertEquals(0, host.recipientsRead); assertEquals(0, host.verified)
+        withModuleSettings { settings ->
+            openHost = { null }; install()
+            val owner = InboxFixture88481(); val root = root(); enter(owner, root); layout()
+            assertEquals(1, root.childCount); assertNoHostPicker(root)
+            val first = settings.query()
+            assertEquals("ok", first.code); assertEquals("1:77", first.favorites.single().id)
+            assertEquals("ok", settings.select(first.token!!).code)
+            val saved = settings.query(); assertEquals("1:77", saved.selectedId)
+            assertEquals("ok", settings.clear(saved.token!!).code)
+            assertNull(settings.query().selectedId)
+            assertTrue(records.isEmpty()); assertTrue(hosts.isEmpty()); assertNoHostPicker(root)
+            assertFalse(hand(root).performClick()); assertEquals(0, StreakHostPortsTest.Facade.captures)
+            life(owner, "onPause")
+        }
     }
     @Test fun accountChangeWhileSelectionDialogOpenDiscardsLateGridClick() {
-        install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
-        eventually { records.size == 1 }; val record = records.single()
-        selectButton(root).performClick()
-        eventually { org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()?.isShowing == true }
-        val dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
-        val grid = dialog.findViewById<android.widget.GridView>(android.R.id.list)
-        Thread { hosts.single().invalidate() }.apply { start(); join() }
-        grid.performItemClick(null, 0, 0)
-        assertFalse(record.calls.any { it.startsWith("select:") })
-        life(owner, "onPause"); shadowOf(Looper.getMainLooper()).idle()
+        withModuleSettings { settings ->
+            install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
+            eventually { records.size == 1 }; val record = records.single()
+            val stale = settings.query(); assertEquals("ok", stale.code)
+            Thread { hosts.single().invalidate() }.apply { start(); join() }
+            settings.changeAccount()
+            assertEquals("account_changed", settings.select(stale.token!!).code)
+            assertFalse(record.calls.any { it.startsWith("select:") }); assertEquals(0, record.refreshCount)
+            assertEquals(0, hosts.sumOf { it.senderRead + it.recipientsRead + it.verified + it.favoritesRead })
+            assertNoHostPicker(root); life(owner, "onPause")
+        }
     }
     @Test fun disablingConfigurationImmediatelyClosesRuntimeAndRemovesOnlyModuleEntry() {
         install(); val owner = InboxFixture88481(); val root = root()
@@ -339,18 +450,22 @@ class StreakFeatureTest {
         shadowOf(Looper.getMainLooper()).idle()
         assertTrue(hosts.isEmpty()); assertTrue(records.isEmpty()); assertEquals(0, root.childCount)
         configuration.set(true); eventually { records.size == 1 }
-        assertNotNull(selectButton(root))
+        assertNoHostPicker(root); assertEquals(0, root.childCount)
     }
     @Test fun configurationCloseMakesOpenSelectionInertWithoutSending() {
-        install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
-        eventually { records.size == 1 }; val record = records.single()
-        selectButton(root).performClick()
-        eventually { org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()?.isShowing == true }
-        val dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
-        val grid = dialog.findViewById<android.widget.GridView>(android.R.id.list)
-        configuration.set(false); grid.performItemClick(null, 0, 0)
-        assertFalse(record.calls.any { it.startsWith("select:") }); assertFalse(dialog.isShowing)
-        assertEquals(0, hosts.single().senderRead)
+        withModuleSettings { settings ->
+            install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
+            eventually { records.size == 1 }; val record = records.single()
+            val old = settings.query(); assertEquals("ok", old.code)
+            configuration.set(false); settings.disable()
+            assertEquals("invalid_request", settings.select(old.token!!).code)
+            val disabled = settings.query()
+            assertEquals("feature_off", settings.clear(disabled.token!!).code)
+            assertFalse(record.calls.any { it.startsWith("select:") }); assertEquals(0, record.refreshCount)
+            assertEquals(listOf("deactivate", "close"), record.calls.takeLast(2))
+            assertEquals(0, root.childCount); assertNoHostPicker(root)
+            assertEquals(0, hosts.single().senderRead)
+        }
     }
     @Test fun settingsSelectionChangeRefreshesOnlyCurrentActiveRuntimeWithoutSending() {
         install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
@@ -380,7 +495,7 @@ class StreakFeatureTest {
         configuration.setButtonVisible(false); assertFalse(record.buttonVisibleForTest)
         assertEquals(calls, record.calls); assertEquals(1, hosts.size)
         val e = event(); try { dispatch(root, e) { true } } finally { e.recycle() }
-        assertFalse(record.calls.contains("observe")); assertNotNull(selectButton(root))
+        assertFalse(record.calls.contains("observe")); assertNoHostPicker(root)
         configuration.setButtonVisible(true); assertTrue(record.buttonVisibleForTest)
         val host = hosts.single(); assertEquals(0, host.senderRead); assertEquals(0, host.recipientsRead)
         assertEquals(0, record.refreshCount)
@@ -390,7 +505,7 @@ class StreakFeatureTest {
         val owner = InboxFixture88481(); val root = root(); enter(owner, root)
         shadowOf(Looper.getMainLooper()).idle(); assertTrue(records.isEmpty()); assertTrue(hosts.isEmpty())
         configuration.set(true); eventually { records.size == 1 }
-        assertFalse(records.single().buttonVisibleForTest); assertNotNull(selectButton(root))
+        assertFalse(records.single().buttonVisibleForTest); assertNoHostPicker(root)
         val old = records.single(); life(owner, "onPause"); configuration.setButtonVisible(true)
         assertFalse(old.buttonVisibleForTest); life(owner, "onResume"); eventually { records.size == 2 }
         assertTrue(records.last().buttonVisibleForTest); assertEquals(0, hosts.sumOf { it.senderRead })
@@ -403,7 +518,7 @@ class StreakFeatureTest {
             .filterIsInstance<io.github.meiyongai.toki.hook.streak.StreakFloatingButton>().single()
         assertTrue(hand.isShown); assertTrue(hand.isAttachedToWindow)
         assertTrue(hand.width > 0); assertFalse(hand.isUsed)
-        assertEquals("火花未就绪，请选择贴纸", hand.contentDescription.toString())
+        assertEquals("火花未就绪，请在模块设置中选择贴纸", hand.contentDescription.toString())
         assertFalse(hand.performClick()); assertTrue(records.isEmpty()); assertTrue(hosts.isEmpty())
         val now = android.os.SystemClock.uptimeMillis()
         val x = hand.x + hand.width / 2f; val y = hand.y + hand.height / 2f
@@ -413,39 +528,33 @@ class StreakFeatureTest {
         }
         assertTrue(records.isEmpty()); assertTrue(hosts.isEmpty())
         configuration.setButtonVisible(false); assertNull(hand.parent)
-        assertEquals(1, root.childCount); assertNotNull(selectButton(root))
+        assertEquals(0, root.childCount); assertNoHostPicker(root)
         configuration.setButtonVisible(true); layout()
         assertEquals(1, (0 until root.childCount).count {
             root.getChildAt(it) is io.github.meiyongai.toki.hook.streak.StreakFloatingButton })
         life(owner, "onPause"); assertEquals(0, root.childCount)
         life(owner, "onResume"); layout()
-        assertEquals(2, root.childCount); assertTrue(records.isEmpty())
+        assertEquals(1, root.childCount); assertTrue(records.isEmpty())
         life(owner, "onDestroyView"); assertEquals(0, root.childCount)
     }
     @Config(sdk = [28, 35])
     @Test fun stickerEntryUsesBottomSafeCornerAndTracksWindowResizeWithoutMovingHost88494() {
         openHost = { null }; install()
         val owner = InboxFixture88481(); val root = root()
-        val nativeTitle = View(activity)
-        val params = FrameLayout.LayoutParams(300, 56)
+        val nativeTitle = View(activity); val params = FrameLayout.LayoutParams(300, 56)
         root.addView(nativeTitle, params)
+        val nativeToolbar = View(activity); root.addView(nativeToolbar, FrameLayout.LayoutParams(300, 64, android.view.Gravity.BOTTOM))
         enter(owner, root); layout(); layout()
-        val entry = selectButton(root)
-        assertEquals("贴纸", entry.text.toString()); assertEquals(1, entry.maxLines)
-        assertTrue(entry.x >= 0); assertTrue(entry.x + entry.width <= root.width)
-        assertTrue("entry must not overlap the native title", entry.y >= nativeTitle.bottom)
-        assertTrue(entry.y + entry.height <= root.height - 64)
-        val oldY = entry.y
+        val button = hand(root)
+        assertNoHostPicker(root); assertEquals(3, root.childCount)
         root.layoutParams = (root.layoutParams as FrameLayout.LayoutParams).apply { height = 380; width = 220 }
-        entry.textSize = 30f; layout(); layout()
-        assertTrue(entry.y < oldY)
-        assertTrue(entry.x >= 0); assertTrue(entry.x + entry.width <= root.width)
-        assertTrue(entry.y >= nativeTitle.bottom)
-        assertTrue(entry.y + entry.height <= root.height - 64)
+        layout(); layout(); assertNoHostPicker(root)
+        assertTrue(button.x >= 0); assertTrue(button.x + button.width <= root.width)
+        assertTrue(button.y >= 0); assertTrue(button.y + button.height <= root.height)
         assertSame(params, nativeTitle.layoutParams); assertEquals(0, nativeTitle.left); assertEquals(0, nativeTitle.top)
-        assertEquals(1, (0 until root.childCount).count { root.getChildAt(it) === entry })
-        assertFalse(entry.isLongClickable); assertTrue(records.isEmpty())
-        life(owner, "onPause"); assertEquals(1, root.childCount); assertSame(nativeTitle, root.getChildAt(0))
+        assertSame(root, nativeToolbar.parent); assertEquals(3, root.childCount); assertTrue(records.isEmpty())
+        life(owner, "onPause"); assertEquals(2, root.childCount)
+        assertSame(nativeTitle, root.getChildAt(0)); assertSame(nativeToolbar, root.getChildAt(1))
     }
 
     @Config(sdk = [28, 35])
@@ -466,6 +575,115 @@ class StreakFeatureTest {
         assertEquals(listOf("account:account-A", "attach", "activate"), records.last().calls)
         assertTrue(hosts.all { it.senderRead == 0 && it.recipientsRead == 0 })
         life(owner, "onDestroyView"); assertTrue(records.none { it.calls.contains("logout") })
+    }
+
+    @Config(sdk = [28, 35])
+    @Test fun coldClockGetsExactlyOneDeferredReadOnlyRefreshPerAdoption88508() {
+        install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
+        eventually { records.size == 1 }; val record = records.single(); val listener = record.stateListenerForTest!!
+        listener(StreakRuntime.Readiness.CLOCK_UNAVAILABLE); listener(StreakRuntime.Readiness.CLOCK_UNAVAILABLE)
+        assertEquals(0, record.refreshCount) // No synchronous listener reentry.
+        shadowOf(Looper.getMainLooper()).idle(); assertEquals(1, record.refreshCount)
+        listener(StreakRuntime.Readiness.CLOCK_UNAVAILABLE); listener(StreakRuntime.Readiness.READY)
+        shadowOf(Looper.getMainLooper()).idle(); assertEquals(1, record.refreshCount)
+        assertEquals(listOf("account:account-A", "attach", "activate"), record.calls)
+        assertEquals(0, hosts.sumOf { it.senderRead + it.recipientsRead + it.verified + it.favoritesRead })
+        life(owner, "onPause"); life(owner, "onResume"); eventually { records.size == 2 }
+        val next = records.last(); next.stateListenerForTest!!(StreakRuntime.Readiness.CLOCK_UNAVAILABLE)
+        shadowOf(Looper.getMainLooper()).idle(); assertEquals(1, next.refreshCount)
+    }
+    @Config(sdk = [28, 35])
+    @Test fun pauseBeforeQueuedColdClockRefreshDropsReadOnlyWork88508() {
+        install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
+        eventually { records.size == 1 }; val record = records.single(); val listener = record.stateListenerForTest!!
+        listener(StreakRuntime.Readiness.CLOCK_UNAVAILABLE); life(owner, "onPause")
+        shadowOf(Looper.getMainLooper()).idle(); assertEquals(0, record.refreshCount)
+        listener(StreakRuntime.Readiness.CLOCK_UNAVAILABLE); shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(0, record.refreshCount); assertEquals(listOf("deactivate", "close"), record.calls.takeLast(2))
+        assertEquals(0, hosts.sumOf { it.senderRead + it.recipientsRead + it.verified + it.favoritesRead })
+    }
+    @Config(sdk = [28, 35])
+    @Test fun masterOffBeforeQueuedColdClockRefreshDropsReadOnlyWork88508() {
+        install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
+        eventually { records.size == 1 }; val record = records.single(); val listener = record.stateListenerForTest!!
+        listener(StreakRuntime.Readiness.CLOCK_UNAVAILABLE); configuration.set(false)
+        shadowOf(Looper.getMainLooper()).idle(); assertEquals(0, record.refreshCount)
+        listener(StreakRuntime.Readiness.CLOCK_UNAVAILABLE); shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(0, record.refreshCount); assertEquals(listOf("deactivate", "close"), record.calls.takeLast(2))
+        assertEquals(0, hosts.sumOf { it.senderRead + it.recipientsRead + it.verified + it.favoritesRead })
+    }
+    @Config(sdk = [28, 35])
+    @Test fun invalidationBeforeQueuedColdClockRefreshRejectsOldGeneration88508() {
+        install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
+        eventually { records.size == 1 }; val record = records.single()
+        record.stateListenerForTest!!(StreakRuntime.Readiness.CLOCK_UNAVAILABLE)
+        Thread { hosts.single().invalidate() }.apply { start(); join() }
+        shadowOf(Looper.getMainLooper()).idle(); assertEquals(0, record.refreshCount)
+        assertEquals(0, hosts.sumOf { it.senderRead + it.recipientsRead + it.verified + it.favoritesRead })
+    }
+    @Config(sdk = [28, 35])
+    @Test fun waitingHandDragIsPageLocalWithoutSessionOrSend88508() {
+        openHost = { null }; install()
+        val owner = InboxFixture88481(); val root = root(); enter(owner, root); layout()
+        val button = hand(root); val oldY = button.y
+        dragHand(root)
+        assertSame(button, hand(root)); assertEquals(8f, button.x, .01f); assertTrue(button.y > oldY)
+        layout(); assertEquals(8f, button.x, .01f); assertFalse(button.isUsed)
+        assertEquals("火花未就绪，请在模块设置中选择贴纸", button.contentDescription.toString())
+        assertFalse(button.performClick()); assertTrue(records.isEmpty()); assertTrue(hosts.isEmpty())
+        assertEquals(1, root.childCount); assertNoHostPicker(root)
+        life(owner, "onPause"); assertNull(button.parent)
+    }
+    @Config(sdk = [28, 35])
+    @Test fun waitingHandSwitchAndPauseCancelOldDrag88508() {
+        openHost = { null }; install()
+        val owner = InboxFixture88481(); val root = root(); enter(owner, root); layout()
+        val old = hand(root); val down = android.os.SystemClock.uptimeMillis()
+        handEvent(root, down, MotionEvent.ACTION_DOWN, old.x + 24, old.y + 24)
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(android.view.ViewConfiguration.getLongPressTimeout() + 1L))
+        handEvent(root, down, MotionEvent.ACTION_MOVE, 30f, root.height - 30f)
+        configuration.setButtonVisible(false); assertNull(old.parent); assertEquals(0, root.childCount)
+        configuration.setButtonVisible(true); layout()
+        val fresh = hand(root); assertNotSame(old, fresh)
+        val oldUp = MotionEvent.obtain(down, android.os.SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, 24f, 24f, 0)
+        try { old.dispatchTouchEvent(oldUp) } finally { oldUp.recycle() }
+        assertEquals(root.width - 56f, fresh.x, .01f)
+        dragHand(root); assertEquals(8f, fresh.x, .01f)
+        life(owner, "onPause"); assertNull(fresh.parent)
+        configuration.selectionChanged(); configuration.setButtonVisible(false); configuration.setButtonVisible(true)
+        assertEquals(0, root.childCount)
+        life(owner, "onResume"); layout(); val resumed = hand(root); assertNotSame(fresh, resumed)
+        assertEquals(root.width - 56f, resumed.x, .01f)
+        configuration.set(false); assertNull(resumed.parent); assertEquals(0, root.childCount)
+        configuration.selectionChanged(); assertTrue(records.isEmpty()); assertTrue(hosts.isEmpty())
+    }
+    @Config(sdk = [28, 35], shadows = [io.github.meiyongai.toki.hook.streak.StreakFloatingButtonTest.MillisecondSplitMotionEvent::class])
+    @Test fun waitingHandRootObserverCancelsSplitDragAndPreservesSibling88508() {
+        openHost = { null }; install()
+        val owner = InboxFixture88481(); val root = root(); val sibling = View(activity); var taps = 0
+        sibling.setOnClickListener { taps++ }; root.addView(sibling, FrameLayout.LayoutParams(120, 120))
+        enter(owner, root); layout(); val button = hand(root)
+        val down = android.os.SystemClock.uptimeMillis()
+        handEvent(root, down, MotionEvent.ACTION_DOWN, button.x + 24, button.y + 24)
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(android.view.ViewConfiguration.getLongPressTimeout() + 1L))
+        handEvent(root, down, MotionEvent.ACTION_MOVE, 30f, root.height - 30f)
+        fun multi(action: Int) {
+            val pp = Array(2) { MotionEvent.PointerProperties().apply { id = if (it == 0) 0 else 9 } }
+            val pc = Array(2) { n -> MotionEvent.PointerCoords().apply {
+                x = if (n == 0) button.x + 24 else 40f; y = if (n == 0) button.y + 24 else 50f
+            } }
+            val e = MotionEvent.obtain(down, android.os.SystemClock.uptimeMillis(),
+                action or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), 2, pp, pc, 0, 0, 1f, 1f, 0, 0, 0, 0)
+            try { assertTrue(dispatch(root, e) { root.dispatchTouchEvent(e) } as Boolean); assertEquals(2, e.pointerCount) }
+            finally { e.recycle() }
+        }
+        multi(MotionEvent.ACTION_POINTER_DOWN); multi(MotionEvent.ACTION_POINTER_UP)
+        handEvent(root, down, MotionEvent.ACTION_UP, button.x + 24, button.y + 24)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1, taps); assertTrue(root.isMotionEventSplittingEnabled)
+        assertEquals(root.width - 56f, button.x, .01f); assertFalse(button.performClick())
+        dragHand(root); assertEquals(8f, button.x, .01f)
+        assertTrue(records.isEmpty()); assertTrue(hosts.isEmpty()); assertNoHostPicker(root)
     }
 
     @After fun cleanup() {

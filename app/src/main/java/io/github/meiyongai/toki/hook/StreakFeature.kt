@@ -1,19 +1,10 @@
 package io.github.meiyongai.toki.hook
 
-import android.app.Activity
-import android.app.AlertDialog
 import android.content.Context
-import android.content.ContextWrapper
 import android.os.Handler
 import android.os.Looper
-import android.view.Gravity
-import android.view.View
-import android.view.ViewTreeObserver
-import android.graphics.Rect
-import android.text.TextUtils
 import io.github.meiyongai.toki.hook.streak.StreakFloatingButton
 import android.view.MotionEvent
-import android.widget.Button
 import android.widget.FrameLayout
 import io.github.libxposed.api.XposedModule
 import io.github.meiyongai.toki.hook.streak.StreakRuntime
@@ -148,11 +139,7 @@ object StreakFeature {
         }
         private val generation = AtomicLong()
         private var root = WeakReference<FrameLayout>(null)
-        private var entry = WeakReference<Button>(null)
         private var waitingHand: StreakFloatingButton? = null
-        private var entryObserver = WeakReference<ViewTreeObserver>(null)
-        private val entryLayout = ViewTreeObserver.OnPreDrawListener { positionEntry(); true }
-        private var dialog = WeakReference<AlertDialog>(null)
         private var binding: Binding? = null
         private var subscription: AutoCloseable? = null
         private var delegate: Delegate? = null
@@ -173,34 +160,37 @@ object StreakFeature {
         private val configurationWatch = configuration.subscribe { enabled ->
             ui()
             if (!closed) {
-                if (!enabled) { retire(); removeEntry(); StreakDiagnostics.set(StreakDiagnostics.Phase.PAUSED) }
-                else if (active) { root.get()?.let(::addEntry); load() }
+                if (!enabled) { retire(); StreakDiagnostics.set(StreakDiagnostics.Phase.PAUSED) }
+                else if (active) load()
             }
         }
         private fun ui() = check(Looper.myLooper() == Looper.getMainLooper())
         override fun attach(root: FrameLayout) {
             ui(); if (closed) return
-            if (this.root.get() !== root) { retire(); removeEntry(); this.root = WeakReference(root) }
-            addEntry(root)
+            if (this.root.get() !== root) { retire(); this.root = WeakReference(root) }
+            syncWaitingHand()
             if (active) load()
         }
-        override fun activate() { ui(); if (!closed) { active = true; root.get()?.let(::addEntry); syncWaitingHand(); load() } }
-        override fun deactivate() { ui(); active = false; retire(); removeEntry(); StreakDiagnostics.set(StreakDiagnostics.Phase.PAUSED) }
+        override fun activate() { ui(); if (!closed) { active = true; syncWaitingHand(); load() } }
+        override fun deactivate() { ui(); active = false; retire(); StreakDiagnostics.set(StreakDiagnostics.Phase.PAUSED) }
         override fun beforeRootDispatch(root: FrameLayout, event: MotionEvent) {
-            ui(); if (configuration.enabled && configuration.buttonVisible && active && !closed && root === this.root.get() && adopted == generation.get())
-                delegate?.beforeRootDispatch(root, event)
+            ui(); if (configuration.enabled && configuration.buttonVisible && active && !closed && root === this.root.get()) {
+                // Observe the original root stream even before a verified binding exists.
+                // Splitting remains owned by the host; a sibling pointer must cancel dragging.
+                waitingHand?.observeRootTouchEvent(event)
+                if (adopted == generation.get()) delegate?.beforeRootDispatch(root, event)
+            }
         }
         override fun close() {
             ui(); if (closed) return
             closed = true; active = false
-            configurationWatch.close(); selectionWatch.close(); buttonWatch.close(); retire(); removeEntry(); root.clear(); worker.shutdown()
+            configurationWatch.close(); selectionWatch.close(); buttonWatch.close(); retire(); root.clear(); worker.shutdown()
             StreakDiagnostics.set(StreakDiagnostics.Phase.CLOSED)
         }
         private var adopted = -1L
         private fun retire() {
             removeWaitingHand()
             generation.incrementAndGet(); loading = false; adopted = -1
-            dialog.get()?.dismiss(); dialog.clear()
             val watch = subscription; subscription = null
             val owner = binding; binding = null
             val old = delegate; delegate = null
@@ -265,8 +255,10 @@ object StreakFeature {
                 }
                 val next = create(app, guarded)
                 delegate = next
+                var clockResampleScheduled = false
                 next.setStateListener { reason ->
-                    if (usable(found, ticket) && delegate === next) StreakDiagnostics.set(when (reason) {
+                    if (usable(found, ticket) && delegate === next) {
+                        StreakDiagnostics.set(when (reason) {
                         StreakRuntime.Readiness.HOST_UNAVAILABLE -> StreakDiagnostics.Phase.HOST_UNAVAILABLE
                         StreakRuntime.Readiness.LOADING -> StreakDiagnostics.Phase.PAGE_MOUNTED_READING_FAVORITES
                         StreakRuntime.Readiness.NO_SELECTION -> StreakDiagnostics.Phase.NO_SELECTION
@@ -278,7 +270,16 @@ object StreakFeature {
                         StreakRuntime.Readiness.USED -> StreakDiagnostics.Phase.USED
                         StreakRuntime.Readiness.INACTIVE -> StreakDiagnostics.Phase.PAUSED
                         StreakRuntime.Readiness.CLOSED -> StreakDiagnostics.Phase.CLOSED
-                    })
+                        })
+                        // A new clock client needs two read samples for its baseline.
+                        // One extra read-only refresh per adoption, never a mutation retry.
+                        if (reason == StreakRuntime.Readiness.CLOCK_UNAVAILABLE && !clockResampleScheduled) {
+                            clockResampleScheduled = true
+                            main.post {
+                                if (usable(found, ticket) && delegate === next) next.refresh()
+                            }
+                        }
+                    }
                 }
                 next.setButtonVisible(configuration.buttonVisible)
                 next.changeAccount(found.session)
@@ -289,94 +290,20 @@ object StreakFeature {
                 retire(); syncWaitingHand(); StreakDiagnostics.set(StreakDiagnostics.Phase.HOST_UNAVAILABLE)
             }
         }
-        private fun addEntry(root: FrameLayout) {
-            if (!configuration.enabled || entry.get() != null) return
-            val button = Button(root.context).apply {
-                text = "贴纸"
-                contentDescription = "选择火花收藏，仅保存预设，不发送"
-                isSingleLine = true
-                ellipsize = TextUtils.TruncateAt.END
-                setOnClickListener { showSelection() }
-            }
-            root.addView(button, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.LEFT))
-            entry = WeakReference(button)
-            root.viewTreeObserver.let { entryObserver = WeakReference(it); it.addOnPreDrawListener(entryLayout) }
-            syncWaitingHand()
-        }
-        // Own child only: stay in the live window and above the inbox bottom toolbar.
-        // A bottom corner avoids both the status bar and the host search/overflow title row.
-        private fun positionEntry() {
-            val parent = root.get() ?: return
-            val button = entry.get() ?: return
-            if (button.parent !== parent || parent.width <= 0 || parent.height <= 0) return
-            val density = parent.resources.displayMetrics.density
-            val margin = (8 * density).toInt()
-            val toolbar = (64 * density).toInt()
-            val xy = IntArray(2); parent.getLocationOnScreen(xy)
-            val frame = Rect(); parent.getWindowVisibleDisplayFrame(frame)
-            val valid = frame.width() > 0 && frame.height() > 0
-            val left = maxOf(parent.paddingLeft, if (valid) frame.left - xy[0] else 0)
-            val top = maxOf(parent.paddingTop, if (valid) frame.top - xy[1] else 0)
-            val right = minOf(parent.width - parent.paddingRight, if (valid) frame.right - xy[0] else parent.width)
-            val bottom = minOf(parent.height - parent.paddingBottom, if (valid) frame.bottom - xy[1] else parent.height)
-            val width = (right - left - 2 * margin).coerceAtLeast(1)
-            val cap = minOf((120 * density).toInt(), width)
-            if (button.maxWidth != cap) button.maxWidth = cap
-            button.translationX = (right - margin - button.width).coerceAtLeast(left + margin).toFloat() - button.left
-            button.translationY = (bottom - toolbar - margin - button.height).coerceAtLeast(top + margin).toFloat() - button.top
-        }
         private fun syncWaitingHand() {
             val parent = root.get()
             if (!configuration.enabled || !configuration.buttonVisible || !active || closed || delegate != null || parent == null) {
                 removeWaitingHand(); return
             }
             if (waitingHand == null) waitingHand = StreakFloatingButton.attach(parent, null, null).also {
-                // Presentation only. No verified session, store, sender or claim is fabricated.
+                // Page-local movement only: no verified session, store, sender or claim.
+                // Presets remain exclusively in the existing module settings bridge.
                 it.setContext(0, 0, false)
-                it.contentDescription = "火花未就绪，请选择贴纸"
+                it.contentDescription = "火花未就绪，请在模块设置中选择贴纸"
             }
         }
         private fun removeWaitingHand() { waitingHand?.detach(); waitingHand = null }
-        private fun removeEntry() {
-            removeWaitingHand()
-            entryObserver.get()?.takeIf { it.isAlive }?.removeOnPreDrawListener(entryLayout)
-            entryObserver.clear()
-            entry.get()?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) }
-            entry.clear()
-        }
-        private var selectionRequest = 0L
-        private fun showSelection() {
-            ui(); if (!configuration.enabled || !active || closed) return
-            val owner = binding
-            if (owner == null) { entry.get()?.text = "重试"; load(); return }
-            val ticket = generation.get()
-            if (adopted != ticket) return
-            val request = ++selectionRequest
-            worker.execute {
-                val items = try {
-                    if (owner.ports.isCurrent(owner.session)) owner.favorites().toList() else emptyList()
-                } catch (_: Exception) { emptyList() }
-                main.post {
-                    if (!usable(owner, ticket) || request != selectionRequest) return@post
-                    val activity = activity(root.get()?.context) ?: return@post
-                    dialog.get()?.dismiss()
-                    dialog = WeakReference(StreakSelectionDialog.show(activity, items, { item ->
-                        if (usable(owner, ticket)) delegate?.presetSelection(item.stickerId, item.payload)
-                    }, { if (usable(owner, ticket)) delegate?.clearSelection() }))
-                }
-            }
-        }
         private fun usable(owner: Binding, ticket: Long) =
             configuration.enabled && !closed && active && binding === owner && adopted == ticket && generation.get() == ticket
-        private fun activity(context: Context?): Activity? {
-            var current = context
-            val seen = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Context, Boolean>())
-            while (current != null && seen.add(current)) {
-                if (current is Activity) return current
-                current = (current as? ContextWrapper)?.baseContext
-            }
-            return null
-        }
     }
 }
