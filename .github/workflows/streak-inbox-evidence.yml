@@ -1,0 +1,73 @@
+name: Streak Inbox layout evidence 88485
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: streak-inbox-layout-evidence-88485
+  cancel-in-progress: false
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: gradle/actions/wrapper-validation@0723195856401067f7a2779048b490ace7a47d7c # v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699 # v4
+        with:
+          packages: ""
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+      - name: Retrieve private 48.0.2 sample on runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p validation/feed
+          ASSET="repos/$GITHUB_REPOSITORY/releases/assets/801890243"
+          if gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"; then
+            echo 'Draft sample accessible with Actions token'
+          else
+            test -n "$SAMPLE_TOKEN"
+            export GH_TOKEN="$SAMPLE_TOKEN"
+            gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"
+            echo 'Draft sample requires existing sample secret'
+          fi
+          test "$(cat "$RUNNER_TEMP/sample-size")" = 490218939
+          gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.0.2.apk
+          test "$(wc -c < validation/feed/tiktok-global-48.0.2.apk)" -eq 490218939
+      - name: Inspect exact Inbox root XML only
+        run: |
+          mkdir -p evidence
+          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources validation/feed/tiktok-global-48.0.2.apk > "$RUNNER_TEMP/resources.txt"
+          python3 - <<'PY'
+          import os,re,subprocess,pathlib
+          text=pathlib.Path(os.environ['RUNNER_TEMP']+'/resources.txt').read_text()
+          out=[]
+          for ident in [2131559426,2131559421]:
+              pattern=r'(?m)^.*resource 0x%08x.*(?:\n(?!.*resource 0x).*)*'%ident
+              matches=list(re.finditer(pattern,text))
+              if not matches: raise RuntimeError('Missing exact Inbox layout '+str(ident))
+              for m in matches:
+                  out.append(m.group()[:16000])
+                  for path in sorted(set(re.findall(r'res/[^ ]+\.xml',m.group()))):
+                      p=subprocess.run([os.environ['ANDROID_HOME']+'/build-tools/37.0.0/aapt2','dump','xmltree','validation/feed/tiktok-global-48.0.2.apk','--file',path],capture_output=True,text=True,check=True)
+                      if len(p.stdout)>1000000: raise RuntimeError('Unexpected oversized layout')
+                      out.append('LAYOUT '+path+'\n'+p.stdout)
+          report='\n'.join(out)
+          pathlib.Path('evidence/inbox-layouts.txt').write_text(report)
+          print(report)
+          PY
+      - name: Upload text evidence only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: streak-inbox-layout-evidence-88485
+          path: evidence/inbox-layouts.txt
+          if-no-files-found: error
