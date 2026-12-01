@@ -160,8 +160,76 @@ public final class StreakHostDiscoveryTest {
         exact.add(line); exactBytes+=size;
     }
     // Exact next-hop queries from the prior bounded report; never execute host code.
+    // 88479 exact terminal roots; metadata only, no host execution.
+    static boolean terminalType(ClassDef c) {
+        String t=c.getType();
+        return Set.of("LX/0DT7;","LX/0CBW;","LX/0CBX;","LX/0BjV;","LX/0CBw;","LX/0BiE;",
+            "LX/0pTc;","LX/0FkV;","LX/0pJM;","LX/0BiJ;","LX/0C3d;","LX/0Gb5;","LX/0pKu;",
+            "LX/0pTg;","LX/0pLl;","LX/0pTX;","LX/0pTR;","LX/0Q0Y;","LX/0Q0Z;","LX/0Q0a;","LX/0Q0b;","LX/0Q0c;").contains(t)
+            || c.getInterfaces().contains("LX/0BjV;") || c.getInterfaces().contains("LX/0CBw;")
+            || c.getInterfaces().contains("LX/0C3d;") || c.getInterfaces().contains("LX/0Gb5;")
+            || "Lcom/ss/android/ugc/aweme/im/contacts/impl/data/base/IMContactDatabase;".equals(c.getSuperclass());
+    }
+    static boolean terminalMethod(ClassDef c,Method m) {
+        String t=c.getType(),n=m.getName(),sig=signature(m);
+        if(Set.of("LX/0DT7;","LX/0CBW;","LX/0CBX;","LX/0FkV;","LX/0pJM;",
+            "LX/0Q0Y;","LX/0Q0Z;","LX/0Q0a;","LX/0Q0b;","LX/0Q0c;","LX/0C3d;","LX/0Gb5;","LX/0pTX;","LX/0pTR;").contains(t))return true;
+        if(t.equals("LX/0pTc;") && Set.of("<init>","<clinit>","LIZ","LIZJ","LIZLLL","LJIIIZ").contains(n))return true;
+        if(t.equals("LX/0pTd;") && Set.of("LJIJ","LJIIJJI","LJI").contains(n))return true;
+        if(t.equals("LX/0BiJ;") && n.equals("LIZLLL"))return true;
+        if(t.equals("LX/0BjV;") || c.getInterfaces().contains("LX/0BjV;")) {
+            if(n.equals("<init>") || n.equals("LIZJ") && sig.endsWith("(LX/0pTc;)V"))return true;
+        }
+        if(t.equals("LX/0CBw;") || c.getInterfaces().contains("LX/0CBw;")) {
+            if(n.equals("<init>") || n.equals("LJJJJJ") && sig.endsWith("(LX/0E5Y;LX/0DJe;LX/0pJM;)V")
+                || n.equals("LJIIIZ") && sig.endsWith("(LX/0pJM;Ljava/util/List;)V"))return true;
+        }
+        if(c.getInterfaces().contains("LX/0C3d;") && (n.equals("<init>") || n.equals("LIZ")))return true;
+        if(c.getInterfaces().contains("LX/0Gb5;"))return true;
+        if("Lcom/ss/android/ugc/aweme/im/contacts/impl/data/base/IMContactDatabase;".equals(c.getSuperclass()) && Set.of("<init>","LIZ").contains(n))return true;
+        MethodImplementation b=m.getImplementation();
+        if(b!=null)for(Instruction i:b.getInstructions())for(Reference r:operands(i)) {
+            if(r instanceof MethodReference x) {
+                if(Set.of("LX/0pNE;","LX/0pNG;").contains(x.getDefiningClass()) && x.getName().equals("<init>"))return true;
+                if(Set.of("LX/051v;","LX/0536;").contains(x.getDefiningClass()) && x.getName().equals("LIZ") && signature(x).endsWith("()V"))return true;
+            }
+            if(r instanceof FieldReference x && (i.getOpcode().name().startsWith("IPUT") || i.getOpcode().name().startsWith("SPUT"))
+                && (x.getDefiningClass().equals("LX/0CBX;") && Set.of("LJI","LIZLLL","LIZIZ").contains(x.getName()) || x.getDefiningClass().equals("LX/0DT7;")))return true;
+        }
+        return false;
+    }
+    final List<String> staticContract=new ArrayList<>();
+    long staticContractBytes;
+    void staticContractLine(String line) {
+        long n=line.getBytes(StandardCharsets.UTF_8).length+1L;
+        if(staticContractBytes+n>16384)throw new AssertionError("Static schema contract budget exceeded");
+        staticContract.add(line);staticContractBytes+=n;
+    }
+    void staticContract(ClassDef c,Method m) {
+        String t=c.getType(),n=m.getName();
+        boolean sql=t.equals("LX/0Gka;") && signature(m).endsWith("->LJFF(Ljava/lang/String;Z)Ljava/util/List;");
+        boolean predicate=t.equals("LX/0NPx;") && n.equals("<clinit>");
+        boolean column=t.equals("Lcom/ss/android/ugc/aweme/im/contacts/impl/data/base/IMUserBaseInfo$Column;") && n.equals("<clinit>");
+        if(!sql && !predicate && !column)return;
+        MethodImplementation b=m.getImplementation();if(b==null)return;
+        int address=0;
+        for(Instruction i:b.getInstructions()) {
+            for(Reference r:operands(i))if(r instanceof StringReference x) {
+                String value=x.getString();
+                // Only fixed SQL schema templates/predicate constants; never runtime data.
+                boolean allowed=sql && (address==6 || address==14) || predicate && value.matches("[\\s=<>!0-9()]+")
+                    || column && value.toLowerCase(Locale.ROOT).contains("follow_status");
+                if(allowed) {
+                    if(value.length()>4096)throw new AssertionError("Static schema fragment exceeded");
+                    staticContractLine("STATIC_SCHEMA "+signature(m)+" address="+address+" value="+value.replace("\r"," ").replace("\n"," "));
+                }
+            }
+            address+=i.getCodeUnits();
+        }
+    }
     static boolean nextType(ClassDef c) {
         String t=c.getType();
+        if(terminalType(c))return true;
         if(Set.of("LX/0NYL;","LX/0pwY;","LX/0E6H;","LX/0DNd;","LX/0O3j;","LX/0NVA;","LX/0NVk;","Lcom/ss/android/ugc/aweme/im/contacts/impl/bytesync/IMContactInitTask;").contains(t) || c.getInterfaces().contains("LX/0pwY;") || c.getInterfaces().contains("LX/0DNd;"))return true;
         if(Set.of("LX/0GMl;","LX/0GTc;","LX/0atV;","LX/0E6L;","LX/1SiY;","LX/0DCj;","LX/0DK2;","LX/0NV8;","LX/0NVi;","LX/0a38;","LX/1N1n;","LX/1N1o;","LX/1N1y;").contains(t) || c.getInterfaces().contains("LX/0GTc;") || c.getInterfaces().contains("LX/1SiY;") || c.getInterfaces().contains("Lcom/ss/android/ugc/aweme/im/sticker/api/IMStickerApi;"))return true;
         if(Set.of("LX/051v;","LX/0NPx;","LX/0CCl;","LX/0ata;","LX/1N2N;","LX/0atk;","LX/1N2i;","LX/0Gf7;").contains(t) || c.getInterfaces().contains("LX/051v;") || c.getInterfaces().contains("Lcom/ss/android/ugc/aweme/im/contacts/api/IMContactApi;"))return true;
@@ -171,6 +239,7 @@ public final class StreakHostDiscoveryTest {
     }
     static boolean nextMethod(ClassDef c, Method m) {
         String t=c.getType(),n=m.getName();
+        if(terminalMethod(c,m))return true;
         // 88478 actual builder/DAO and precise callback invoke sites.
         if(t.equals("LX/0NYL;") && n.equals("LIZ"))return true;
         if((t.equals("LX/0pwY;") || c.getInterfaces().contains("LX/0pwY;")) && Set.of("<init>","<clinit>","LIZIZ","LJIIJ","LIZ").contains(n))return true;
@@ -409,7 +478,7 @@ public final class StreakHostDiscoveryTest {
         HostDexIndex.visit(paths, c -> {
             if (++classes > 500_000) throw new AssertionError("Class bound exceeded; no complete report");
             target(c);
-            for (Method m : c.getMethods()) exactMethod(c,m);
+            for (Method m : c.getMethods()) { staticContract(c,m); exactMethod(c,m); }
             for (Field ignored : c.getFields()) fields++;
             for (Method m : c.getMethods()) {
                 if (++methods > 5_000_000) throw new AssertionError("Method bound exceeded; no complete report");
@@ -552,6 +621,9 @@ public final class StreakHostDiscoveryTest {
             r.line("EXACT_INVENTORY methods="+exactMethods+" lines="+exact.size()+" bytes="+exactBytes+" omitted=0");
             for(String line:exact)r.line(line);
             r.line("EXACT_INVENTORY_END");
+            r.line("STATIC_CONTRACT_BEGIN bytes="+staticContractBytes+"; fixed schema fragments only; incomplete predicates remain unknown");
+            for(String line:staticContract)r.line(line);
+            r.line("STATIC_CONTRACT_END");
             for (int i = 0; i < buckets.length; i++) {
                 Bucket b = buckets[i];
                 r.line("ROLE " + ROLES[i] + " fullCandidates=" + b.count + " retained=" + b.kept.size() +

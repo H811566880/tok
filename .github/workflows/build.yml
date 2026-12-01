@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   discover:
-    if: ${{ github.ref == 'refs/heads/diagnostics/streak-discovery-20261201' }}
+    if: ${{ github.ref == 'refs/heads/diagnostics/streak-terminal-88479' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
