@@ -131,7 +131,7 @@ class StreakHostPorts private constructor() {
                 val key = request.day + "\u0000" + request.conversation
                 if (!attempted.add(key)) return unknown
                 if (!permit.acquire()) return unknown
-                if (cancelled.get() || !b.current()) return unknown
+                // permit=true is the host commit boundary; cancellation cannot retract host work.
                 // Only this immutable C5T is invoked. Events are NOT promoted to server ACK.
                 val result = try { send.invoke(g.sender, hostRequest, options, listener) } catch (_: Exception) { return unknown }
                 return if (result != null && r.zero(result, "LIZJ") == true) StreakBatchCoordinator.Outcome.FAILED else unknown
