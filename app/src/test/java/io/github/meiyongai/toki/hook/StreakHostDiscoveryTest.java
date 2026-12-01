@@ -129,6 +129,7 @@ public final class StreakHostDiscoveryTest {
             "Lcom/ss/android/ugc/aweme/inbox/v2/InboxFragmentV2;",
             "Lcom/ss/android/ugc/aweme/inbox/BaseInboxFragment;",
             "Lcom/ss/android/ugc/aweme/im/chatlist/impl/ui/MessageInboxWidget;").contains(c.getType());
+        boolean focused=focusedClass(c);
         boolean senderQuery=Set.of("LX/0rOn;","LX/0rPD;","LX/0rQ5;","LX/0rQ8;","LX/0rUC;","LX/0rRQ;","LX/0rSh;","LX/0EG6;","LX/0atZ;","LX/1AFV;","Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/assems/input/sendmsg/SendMessageVM;").contains(c.getType()) || c.getInterfaces().contains("LX/0rQ5;") || nextType(c) || Set.of("Lcom/bytedance/im/core/client/IMClient;","Lcom/bytedance/im/core/client/IMEnum;","Lcom/bytedance/im/core/model/ConversationListModel;","Lcom/bytedance/im/core/model/IConversationListModel;","Lcom/bytedance/im/core/conversation/api/IConversationListModel;","Lcom/ss/android/ugc/aweme/im/service/IIMService;","Lcom/bytedance/im/core/api/IConversationListModel;","Lcom/ss/android/ugc/aweme/im/service/service/IIMChatService;","Lcom/ss/android/ugc/aweme/newselector/template/streak/IMSelectConvContentTabDataSourceProtocol;").contains(c.getType()) || Set.of("LX/0JD2;","LX/0F89;","LX/0F8P;","LX/04Do;","LX/0a34;","LX/0a37;","LX/0atq;","Lcom/ss/android/ugc/aweme/im/sticker/api/viewmodel/IMStickerPanelEventViewModel;","Lcom/ss/android/ugc/aweme/im/streak/impl/datasource/StreakServerDataSource;").contains(c.getType());
         senderQuery |= Set.of("LX/0aaL;","LX/0IeH;","LX/04KS;","LX/03Qr;","LX/04KC;","LX/0Fk8;","LX/0GMU;","LX/0EG6;","LX/052v;","Lcom/ss/android/ugc/aweme/im/contacts/api/IMContactApi;","Lcom/ss/android/ugc/aweme/newselector/template/streak/IMSelectConvContentTabDataSourceProtocolFactory;").contains(c.getType()) || c.getInterfaces().contains("LX/0Fk8;") || Set.of("LX/04Dl;","LX/05lU;").contains(c.getType());
         for (Method m:c.getMethods()) for(CharSequence parameter:m.getParameterTypes())
@@ -138,7 +139,7 @@ public final class StreakHostDiscoveryTest {
             String methodName=m.getName().toLowerCase(Locale.ROOT);
             if(any(methodName,"getallconversation","getconversationlist","getallfriend","getfriendlist","loadmoreconversation"))conversationApi=true;
         }
-        if (!targetName(c.getType()) && !impl && !selected && !senderQuery && !conversationApi) return;
+        if (!targetName(c.getType()) && !impl && !selected && !focused && !senderQuery && !conversationApi) return;
         targetedClasses++;
         targetLine("TARGET_CLASS " + c.getType() + " super=" + c.getSuperclass() + " flags=" + c.getAccessFlags());
         for (String i : c.getInterfaces()) targetLine("  TARGET_INTERFACE " + i);
@@ -160,6 +161,22 @@ public final class StreakHostDiscoveryTest {
         exact.add(line); exactBytes+=size;
     }
     // 88480 only: owner resolver and actual completion; no retry/full-friend expansion.
+    // 88481 bounded selectors: owner/session choice, direct completion, and
+    // only the sticker-picker model metadata needed for stable selection.
+    static boolean focusedClass(ClassDef c) {
+        return Set.of(
+            "LX/0pNs;", "LX/0pOM;", "LX/0pAB;", "LX/0BTF;", "LX/0Blq;",
+            "Lcom/bytedance/ies/im/core/proxy/multi/DefaultIMClientProcessor;",
+            "LX/0Hic;", "LX/0Hib;",
+            "Lcom/ss/android/ugc/aweme/im/common/model/StickerItem;",
+            "LX/0HfW;", "LX/0CBk;"
+        ).contains(c.getType());
+    }
+    static boolean focusedMethod(ClassDef c, Method m) {
+        if (c.getType().equals("LX/0HfW;")) return m.getName().equals("LJI");
+        return focusedClass(c);
+    }
+
     static boolean boundOwnerType(ClassDef c) {
         return Set.of("LX/0Blq;","LX/0Blo;","LX/0C1j;","LX/0EHP;","LX/0CBk;","LX/0aCT;").contains(c.getType())
             || c.getInterfaces().contains("LX/0EHP;") || c.getInterfaces().contains("LX/0C1j;");
@@ -291,6 +308,7 @@ public final class StreakHostDiscoveryTest {
     }
     static boolean nextType(ClassDef c) {
         String t=c.getType();
+        if(focusedClass(c))return true;
         if(boundSessionType(c) || boundOwnerType(c) || terminalType(c) || terminalDeepType(c) || terminalOwnerType(c))return true;
         if(Set.of("LX/0NYL;","LX/0pwY;","LX/0E6H;","LX/0DNd;","LX/0O3j;","LX/0NVA;","LX/0NVk;","Lcom/ss/android/ugc/aweme/im/contacts/impl/bytesync/IMContactInitTask;").contains(t) || c.getInterfaces().contains("LX/0pwY;") || c.getInterfaces().contains("LX/0DNd;"))return true;
         if(Set.of("LX/0GMl;","LX/0GTc;","LX/0atV;","LX/0E6L;","LX/1SiY;","LX/0DCj;","LX/0DK2;","LX/0NV8;","LX/0NVi;","LX/0a38;","LX/1N1n;","LX/1N1o;","LX/1N1y;").contains(t) || c.getInterfaces().contains("LX/0GTc;") || c.getInterfaces().contains("LX/1SiY;") || c.getInterfaces().contains("Lcom/ss/android/ugc/aweme/im/sticker/api/IMStickerApi;"))return true;
@@ -301,6 +319,7 @@ public final class StreakHostDiscoveryTest {
     }
     static boolean nextMethod(ClassDef c, Method m) {
         String t=c.getType(),n=m.getName();
+        if(focusedMethod(c,m))return true;
         if(boundSessionMethod(c,m) || boundOwnerMethod(c,m) || terminalMethod(c,m) || terminalDeepMethod(c,m) || terminalOwnerMethod(c,m))return true;
         // 88478 actual builder/DAO and precise callback invoke sites.
         if(t.equals("LX/0NYL;") && n.equals("LIZ"))return true;
@@ -680,6 +699,7 @@ public final class StreakHostDiscoveryTest {
             r.line("TARGET_INVENTORY namedClasses=" + targetedClasses + " fields=" + targetedFields + " methods=" + targetedMethods + " retainedLines=" + targeted.size() + " omittedLines=" + targetedOmissions + " bytes=" + targetedBytes);
             for (String line : targeted) r.line(line);
             r.line("TARGET_INVENTORY_END");
+            r.line("FOCUSED_SELECTOR owner=0pNs+0pOM+DefaultIMClientProcessor+0Blq+0BTF; completion=0pAB+0CBk+existing-0aCT; sticker=0Hic+0Hib+StickerItem+0HfW.LJI; priorExactPreserved=true hostExecution=false");
             r.line("EXACT_INVENTORY methods="+exactMethods+" lines="+exact.size()+" bytes="+exactBytes+" omitted=0");
             for(String line:exact)r.line(line);
             r.line("EXACT_INVENTORY_END");
