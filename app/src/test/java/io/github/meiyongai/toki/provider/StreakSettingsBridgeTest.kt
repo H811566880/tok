@@ -211,6 +211,29 @@ class StreakSettingsBridgeTest {
             assertTrue(it.flags and Intent.FLAG_RECEIVER_REGISTERED_ONLY != 0)
         }
     }
+    @Test fun interactiveQuerySelectionAndClearUseForegroundPriorityWithoutRetriesOrLaunches() {
+        register(); backend.allowMutations = true
+        val first = client { StreakSettingsBridge.query(sender) }
+        assertEquals("ok", first.code)
+        assertEquals("ok", client { StreakSettingsBridge.select(sender, first.token!!, "1:77") }.code)
+        val current = client { StreakSettingsBridge.query(sender) }
+        assertEquals("1:77", current.selectedId)
+        assertEquals("ok", client { StreakSettingsBridge.clear(sender, current.token!!) }.code)
+        assertEquals(4, sender.intents.size)
+        sender.intents.forEach { intent ->
+            assertTrue("visible settings must not use the deferred background queue",
+                intent.flags and Intent.FLAG_RECEIVER_FOREGROUND != 0)
+            assertTrue(intent.flags and Intent.FLAG_RECEIVER_REGISTERED_ONLY != 0)
+            assertEquals(StreakSettingsBridge.HOST, intent.`package`)
+            assertEquals(StreakSettingsBridge.ACTION, intent.action)
+        }
+        assertEquals(listOf("query", "select", "query", "clear"), sender.intents.map { it.getStringExtra("command") })
+        assertEquals(2, backend.queries.get()); assertEquals(1, backend.selects.get()); assertEquals(1, backend.clears.get())
+        assertEquals(2, changes.get()); assertNull(backend.selected.get())
+        assertTrue(sender.permissions.all { it == null })
+        assertNull(shadowOf(app).nextStartedActivity); assertNull(shadowOf(app).nextStartedService)
+    }
+
     @Test fun absentHostRegistrationCannotReturnSuccessOrReachBackend() {
         assertTrue(shadowOf(app).registeredReceivers.none { it.intentFilter.hasAction(StreakSettingsBridge.ACTION) })
         assertEquals("host_not_running", client { StreakSettingsBridge.query(sender) }.code)

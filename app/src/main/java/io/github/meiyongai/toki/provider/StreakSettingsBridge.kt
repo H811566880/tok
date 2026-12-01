@@ -184,7 +184,7 @@ object StreakSettingsBridge {
                     putString("command", command); token?.let { putString("token", it) }; id?.let { putString("id", it) }
                 }
                 // Permission belongs on registerReceiver: the original TikTok UID does not hold our signature permission.
-                context.sendOrderedBroadcast(Intent(ACTION).setPackage(HOST).addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY)
+                context.sendOrderedBroadcast(Intent(ACTION).setPackage(HOST).addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY or Intent.FLAG_RECEIVER_FOREGROUND)
                     .putExtras(extras), null, receiver, main, 0, null, null)
             } catch (_: Exception) {
                 main.removeCallbacks(timeout)

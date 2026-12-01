@@ -2,10 +2,12 @@ package io.github.meiyongai.toki.provider
 
 import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.os.Bundle
 import android.os.Looper
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.*
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +33,36 @@ class HookDiagnosticsTest {
         assertEquals(0, snapshots)
         assertTrue(shadowOf(app).broadcastIntents.isEmpty())
         app.unregisterReceiver(receiver)
+    }
+
+    @Test fun visibleDiagnosticsRequestsUseForegroundPriorityAndRegisteredReceiversOnly() {
+        val app = RuntimeEnvironment.getApplication()
+        shadowOf(app).grantPermissions(HookDiagnostics.PERMISSION)
+        val sent = mutableListOf<Intent>()
+        val permissions = mutableListOf<String?>()
+        val context = object : ContextWrapper(app) {
+            override fun sendOrderedBroadcast(intent: Intent, receiverPermission: String?, resultReceiver: BroadcastReceiver?,
+                scheduler: android.os.Handler?, initialCode: Int, initialData: String?, initialExtras: Bundle?) {
+                sent.add(Intent(intent)); permissions.add(receiverPermission)
+                super.sendOrderedBroadcast(intent, receiverPermission, resultReceiver, scheduler, initialCode, initialData, initialExtras)
+            }
+        }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val result = scope.async(start = CoroutineStart.UNDISPATCHED) { HookDiagnostics.request(context) }
+            shadowOf(Looper.getMainLooper()).idle()
+            assertTrue("absent hosts must still finish without launching them", result.isCompleted)
+            assertTrue(runBlocking { result.await() }.isEmpty)
+            assertEquals(HookDiagnostics.hosts.toList(), sent.map { it.`package` })
+            assertEquals(2, sent.size)
+            sent.forEach {
+                assertEquals(HookDiagnostics.ACTION, it.action)
+                assertTrue(it.flags and Intent.FLAG_RECEIVER_FOREGROUND != 0)
+                assertTrue(it.flags and Intent.FLAG_RECEIVER_REGISTERED_ONLY != 0)
+            }
+            assertTrue(permissions.all { it == null })
+            assertNull(shadowOf(app).nextStartedActivity); assertNull(shadowOf(app).nextStartedService)
+        } finally { scope.cancel() }
     }
 
     /** 普通广播和非协议广播不能触发报告生成。@return Unit。Callers: JUnit。 */
