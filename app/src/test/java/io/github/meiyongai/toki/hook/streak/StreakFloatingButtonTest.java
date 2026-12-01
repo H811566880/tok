@@ -34,6 +34,8 @@ public final class StreakFloatingButtonTest {
     private StreakFloatingButton button;
     private int intents;
     private long down;
+    private static final String WINDOW_VISIBLE = "robolectric.areWindowsMarkedVisible";
+    private String previousWindowVisibility;
     private final MemoryStore store=new MemoryStore();
     private static final class MemoryStore implements StreakFloatingButton.PositionStore {
         StreakFloatingButton.Position position;
@@ -42,6 +44,9 @@ public final class StreakFloatingButtonTest {
         public void save(StreakFloatingButton.Position p) { position=p; saves++; }
     }
     @Before public void setup() {
+        // Same official window-delivery seam used by the Story window tests.
+        previousWindowVisibility=System.getProperty(WINDOW_VISIBLE);
+        System.setProperty(WINDOW_VISIBLE,"true");
         controller=Robolectric.buildActivity(Activity.class).setup().visible();
         root=new FrameLayout(controller.get());
         controller.get().setContentView(root,new android.view.ViewGroup.LayoutParams(360,640));
@@ -51,8 +56,20 @@ public final class StreakFloatingButtonTest {
         layout(360,640);
         assertTrue(button.isAttachedToWindow());
         assertTrue(button.isShown());
+        assertEquals(View.VISIBLE,button.getWindowVisibility());
     }
-    @After public void teardown() { button.detach(); controller.pause().stop().destroy(); }
+    @After public void teardown() {
+        try {
+            if (button!=null) button.detach();
+        } finally {
+            try {
+                if (controller!=null) controller.pause().stop().destroy();
+            } finally {
+                if (previousWindowVisibility==null) System.clearProperty(WINDOW_VISIBLE);
+                else System.setProperty(WINDOW_VISIBLE,previousWindowVisibility);
+            }
+        }
+    }
     private void layout(int width,int height) {
         root.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY));
@@ -172,6 +189,46 @@ public final class StreakFloatingButtonTest {
         MotionEvent e=MotionEvent.obtain(down,SystemClock.uptimeMillis(),MotionEvent.ACTION_UP,24,24,0);
         button.dispatchTouchEvent(e); e.recycle();
         assertEquals(0,intents); assertEquals(0,store.saves);
+    }
+    @Test public void hiddenWindowWithAttachedShownButtonCannotEmitIntent() {
+        ActivityController<Activity> hiddenController=Robolectric.buildActivity(Activity.class);
+        StreakFloatingButton hiddenButton=null;
+        MemoryStore hiddenStore=new MemoryStore();
+        int[] hiddenIntents={0};
+        String previous=System.getProperty(WINDOW_VISIBLE);
+        try {
+            System.setProperty(WINDOW_VISIBLE,"false");
+            Activity hiddenActivity=hiddenController.setup().visible().get();
+            FrameLayout hiddenRoot=new FrameLayout(hiddenActivity);
+            hiddenActivity.setContentView(hiddenRoot);
+            hiddenButton=StreakFloatingButton.attach(hiddenRoot,hiddenStore,
+                    (p,a)->hiddenIntents[0]++);
+            hiddenButton.setContext(1,1,true);
+            hiddenRoot.measure(View.MeasureSpec.makeMeasureSpec(360,View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(640,View.MeasureSpec.EXACTLY));
+            hiddenRoot.layout(0,0,360,640);
+            assertTrue(hiddenButton.isAttachedToWindow());
+            assertTrue(hiddenButton.isShown());
+            assertEquals(View.GONE,hiddenButton.getWindowVisibility());
+            long time=SystemClock.uptimeMillis();
+            float x=hiddenButton.getX()+24,y=hiddenButton.getY()+24;
+            for (int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}) {
+                MotionEvent event=MotionEvent.obtain(time,time,action,x,y,0);
+                try { assertTrue(hiddenRoot.dispatchTouchEvent(event)); }
+                finally { event.recycle(); }
+            }
+            assertFalse(hiddenButton.performClick());
+            assertEquals(0,hiddenIntents[0]);
+            assertEquals(0,hiddenStore.saves);
+        } finally {
+            try {
+                if (hiddenButton!=null) hiddenButton.detach();
+                hiddenController.pause().stop().destroy();
+            } finally {
+                if (previous==null) System.clearProperty(WINDOW_VISIBLE);
+                else System.setProperty(WINDOW_VISIBLE,previous);
+            }
+        }
     }
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test public void realDrawWritesReadyAndUsedPng() throws Exception {
