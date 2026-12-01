@@ -130,6 +130,7 @@ public final class StreakHostDiscoveryTest {
             "Lcom/ss/android/ugc/aweme/inbox/BaseInboxFragment;",
             "Lcom/ss/android/ugc/aweme/im/chatlist/impl/ui/MessageInboxWidget;").contains(c.getType());
         boolean senderQuery=Set.of("LX/0JD2;","LX/0F89;","LX/0F8P;","LX/04Do;","LX/0a34;","LX/0a37;","LX/0atq;","Lcom/ss/android/ugc/aweme/im/sticker/api/viewmodel/IMStickerPanelEventViewModel;","Lcom/ss/android/ugc/aweme/im/streak/impl/datasource/StreakServerDataSource;").contains(c.getType());
+        senderQuery |= Set.of("LX/0aaL;","LX/0IeH;","LX/04KS;","LX/03Qr;","LX/04KC;","LX/0Fk8;","LX/0GMU;","LX/0EG6;","LX/052v;","Lcom/ss/android/ugc/aweme/im/contacts/api/IMContactApi;","Lcom/ss/android/ugc/aweme/newselector/template/streak/IMSelectConvContentTabDataSourceProtocolFactory;").contains(c.getType()) || c.getInterfaces().contains("LX/0Fk8;") || Set.of("LX/04Dl;","LX/05lU;").contains(c.getType());
         for (Method m:c.getMethods()) for(CharSequence parameter:m.getParameterTypes())
             if(parameter.toString().equals("LX/0atq;")) senderQuery=true;
         if (!targetName(c.getType()) && !impl && !selected && !senderQuery) return;
@@ -155,6 +156,14 @@ public final class StreakHostDiscoveryTest {
     }
     boolean hot(ClassDef c, Method m) {
         String type=c.getType(), name=m.getName();
+        if (Set.of("LX/0aaL;","LX/0IeH;","LX/04KS;","LX/03Qr;","LX/04KC;","LX/0Fk8;","LX/0GMU;","LX/0EG6;","LX/052v;","Lcom/ss/android/ugc/aweme/im/contacts/api/IMContactApi;","Lcom/ss/android/ugc/aweme/newselector/template/streak/IMSelectConvContentTabDataSourceProtocolFactory;").contains(type)) return true;
+        if(type.equals("LX/04Dl;") && name.equals("LIZ")) return true;
+        if(type.equals("LX/05lU;") && Set.of("LIZJ","LIZLLL","LJII").contains(name)) return true;
+        if(c.getInterfaces().contains("LX/0Fk8;") && name.equals("LIZLLL")) return true;
+        for(CharSequence p:m.getParameterTypes()) if(p.toString().equals("LX/0IeH;")) return true;
+        MethodImplementation body=m.getImplementation();
+        if(body!=null) for(Instruction i:body.getInstructions()) for(Reference r:operands(i))
+            if(r instanceof MethodReference ref && ref.getDefiningClass().equals("LX/03Eo;") && ref.getName().equals("C0")) return true;
         if (Set.of("LX/0JD2;","LX/0F89;","LX/0F8P;","LX/04Do;","LX/0a34;","LX/0a37;","LX/0atq;","Lcom/ss/android/ugc/aweme/im/sticker/api/viewmodel/IMStickerPanelEventViewModel;","Lcom/ss/android/ugc/aweme/im/streak/impl/datasource/StreakServerDataSource;").contains(type)) return true;
         for (CharSequence parameter:m.getParameterTypes()) if (parameter.toString().equals("LX/0atq;")) return true;
         if (type.equals("Lcom/ss/android/ugc/aweme/im/streak/impl/StreakService;"))
