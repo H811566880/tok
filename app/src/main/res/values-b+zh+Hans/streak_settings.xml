@@ -1,25 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="streak_picker_choose">选择收藏贴纸</string>
-    <string name="streak_picker_current">当前预设：%1$s</string>
+    <string name="streak_picker_choose">选择贴纸</string>
+    <string name="streak_picker_current">贴纸：%1$s</string>
     <string name="streak_picker_none">未选择</string>
-    <string name="streak_picker_scope">仅支持 Global TikTok 48.0.2，最多显示当前前 40 项收藏，仅展示标签与 ID。选择不会发送消息。</string>
-    <string name="streak_picker_disabled">启用后请彻底重启 TikTok 并登录，再刷新。</string>
+    <string name="streak_picker_scope">仅支持 Global TikTok 48.0.2，最多显示 40 项收藏。选择或清除贴纸不会发送消息。</string>
+    <string name="streak_picker_disabled">已关闭，不会发送消息。</string>
     <string name="streak_picker_loading">正在读取…</string>
-    <string name="streak_picker_empty">未返回可选收藏。请在 TikTok 收藏贴纸后刷新。</string>
-    <string name="streak_picker_refresh">刷新</string>
+    <string name="streak_picker_empty">暂无贴纸，请在 TikTok 收藏后返回这里。</string>
+    <string name="streak_picker_refresh">重试</string>
     <string name="streak_picker_clear">清除预设</string>
     <string name="streak_picker_selected">当前已选</string>
     <string name="streak_picker_cancel">取消</string>
-    <string name="streak_picker_restart">宿主未运行或无响应。启用后请彻底重启 TikTok 并登录，再刷新。</string>
-    <string name="streak_picker_account">账号已变化或未就绪，请在 TikTok 登录后刷新。</string>
-    <string name="streak_picker_config">配置未就绪，请恢复模块框架连接后刷新。</string>
-    <string name="streak_picker_favorites_error">收藏不可用或已变化，请刷新后重新选择。</string>
-    <string name="streak_picker_storage_error">预设存储忙或不可用，请刷新重试；未确认成功。</string>
-    <string name="streak_picker_unknown">结果未确认，预设可能已改变，请先刷新再操作。</string>
-    <string name="streak_picker_busy">宿主忙，本次请求未排队，请稍后刷新。</string>
-    <string name="streak_picker_error">读取或保存预设失败，请刷新重试。</string>
-    <string name="streak_picker_unconfirmed">未确认，请刷新</string>
+    <string name="streak_picker_restart">TikTok 暂无响应，请重启后返回。</string>
+    <string name="streak_picker_account">连接未就绪，点此重试。</string>
+    <string name="streak_picker_config">请恢复模块框架连接后点此重试。</string>
+    <string name="streak_picker_favorites_error">收藏已变化，请打开贴纸选择重新选择。</string>
+    <string name="streak_picker_storage_error">未确认保存，请重新打开贴纸选择核对。</string>
+    <string name="streak_picker_unknown">更改未确认，请重新打开贴纸选择后再操作。</string>
+    <string name="streak_picker_busy">TikTok 正忙，请稍后重新打开贴纸选择。</string>
+    <string name="streak_picker_error">无法读取预设，请打开贴纸选择重试。</string>
+    <string name="streak_picker_unconfirmed">尚未读取，请打开贴纸选择查看。</string>
     <string name="streak_button_title">显示悬浮手指按钮</string>
     <string name="streak_button_summary">仅控制消息页手指按钮的显示；更改此设置不会发送消息。</string>
+    <string name="streak_settings_rule">每日每账号首次点击发送一次，后续不再发送；无贴纸或合格好友不消耗次数。</string>
+    <string name="streak_picker_saved">已选贴纸</string>
+    <string name="streak_picker_status_saved">已读到预设，发送状态以 TikTok 内为准。</string>
+    <string name="streak_picker_status_choose">选择贴纸后即可完成设置。</string>
+    <string name="streak_picker_sticker_number">贴纸 %1$d</string>
 </resources>

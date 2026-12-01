@@ -8,6 +8,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -91,7 +95,8 @@ class StreakSettingsCardTest {
     @Test fun defaultOffCompositionDoesNotWriteConfigurationOrEnableOtherFeatures() {
         compose.onNodeWithTag("streak-master-switch").assertIsOff()
         compose.onNodeWithText(context.getString(R.string.feature_streak)).assertExists()
-        compose.onNodeWithText(context.getString(R.string.feature_streak_summary)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.streak_settings_rule)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.feature_streak_summary)).assertDoesNotExist()
         compose.runOnIdle {
             assertFalse(ConfigClient.getBoolean("streak_enabled"))
             assertFalse(ConfigClient.snapshot().hasEnabledFeatures())
@@ -128,22 +133,32 @@ class StreakSettingsCardTest {
         var queries = 0; var selects = 0; var clears = 0; var selected: String? = null
         var response = "ok"
         var hold = false
+        var showLabel = true
+        var emptyFavorites = false
+        var tokenAvailable = true
+        var mutationResponse = "ok"
         var late: Continuation<StreakSettingsBridge.Result>? = null
-        private fun value() = StreakSettingsBridge.Result(response, "token-$queries", selected,
-            selected?.let { "Favorite label" }, listOf(StreakSettingsBridge.Favorite("1:77", "Favorite label")))
+        private fun value() = StreakSettingsBridge.Result(response, "token-$queries".takeIf { tokenAvailable }, selected,
+            selected?.takeIf { showLabel }?.let { "Favorite label" },
+            if (emptyFavorites) emptyList() else listOf(StreakSettingsBridge.Favorite("1:77", if (showLabel) "Favorite label" else "1:77")))
         override suspend fun query(context: Context): StreakSettingsBridge.Result {
             queries++
             if (hold) return suspendCancellableCoroutine { late = it }
             return value()
         }
         override suspend fun select(context: Context, token: String, id: String): StreakSettingsBridge.Result {
-            selects++; selected = id; return StreakSettingsBridge.Result("ok")
+            selects++; if (mutationResponse == "ok") selected = id
+            return StreakSettingsBridge.Result(mutationResponse)
         }
         override suspend fun clear(context: Context, token: String): StreakSettingsBridge.Result {
-            clears++; selected = null; return StreakSettingsBridge.Result("ok")
+            clears++; if (mutationResponse == "ok") selected = null
+            return StreakSettingsBridge.Result(mutationResponse)
         }
     }
-    private fun enable() { compose.runOnIdle { ConfigClient.replace(context, mapOf("streak_enabled" to true)) } }
+    private fun enable() {
+        compose.runOnIdle { ConfigClient.replace(context, mapOf("streak_enabled" to true)) }
+        compose.waitForIdle() // Enabling now performs its one automatic read before the next user action.
+    }
 
     @Test fun actualComposeEntrySelectsCurrentThenClearsAndRequeriesWithoutSendSurface() {
         enable()
@@ -151,9 +166,12 @@ class StreakSettingsCardTest {
         compose.onNodeWithText("Favorite label").performClick()
         compose.onNodeWithText(context.getString(R.string.streak_picker_current, "Favorite label")).assertExists()
         compose.runOnIdle { assertEquals(1, backend.selects); assertEquals("1:77", backend.selected) }
+        compose.onNodeWithTag("streak-picker-clear").assertDoesNotExist()
+        compose.onNodeWithTag("streak-picker-open").performClick()
         compose.onNodeWithTag("streak-picker-clear").performClick()
-        compose.onNodeWithText(context.getString(R.string.streak_picker_current,
-            context.getString(R.string.streak_picker_none))).assertExists()
+        compose.onNodeWithTag("streak-picker-open").assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_choose)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_current, "Favorite label")).assertDoesNotExist()
         compose.runOnIdle { assertEquals(1, backend.clears); assertTrue(backend.queries >= 4); assertNull(backend.selected) }
     }
     @Test fun actualComposeCancelNeverMutatesAndMarksSavedFavorite() {
@@ -165,21 +183,24 @@ class StreakSettingsCardTest {
     }
     @Test fun hostUnavailableShowsRestartAndLoginRatherThanEmptyFavorites() {
         backend.response = "host_not_running"
-        compose.onNodeWithTag("streak-picker-refresh").performClick()
+        enable()
+        compose.onNodeWithTag("streak-picker-error").assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.streak_picker_restart)).assertExists()
+        compose.onNodeWithTag("streak-picker-open").performClick()
+        compose.onNodeWithTag("streak-picker-refresh").assertIsEnabled()
         compose.onNodeWithText(context.getString(R.string.streak_picker_empty)).assertDoesNotExist()
         compose.runOnIdle { assertEquals(0, backend.selects); assertEquals(0, backend.clears) }
     }
     @Test fun disposedComposeIgnoresLateReplyAndNeverStartsMutation() {
-        backend.hold = true
-        compose.onNodeWithTag("streak-picker-refresh").performClick()
+        enable(); backend.hold = true
+        compose.onNodeWithTag("streak-picker-open").performClick()
         compose.runOnIdle { assertNotNull(backend.late); view.disposeComposition() }
         compose.runOnUiThread { backend.late!!.resume(StreakSettingsBridge.Result("ok", "late", "1:77", "Late preset")) }
         compose.runOnIdle { assertEquals(0, backend.selects); assertEquals(0, backend.clears) }
     }
     @Test fun disabledConfigInvalidatesInFlightQueryAndLateResultCannotRestoreCurrentPreset() {
         enable(); backend.hold = true
-        compose.onNodeWithTag("streak-picker-refresh").performClick()
+        compose.onNodeWithTag("streak-picker-open").performClick()
         compose.runOnIdle { ConfigClient.replace(context, emptyMap()) }
         compose.runOnUiThread { backend.late!!.resume(StreakSettingsBridge.Result("ok", "old", "1:77", "Late preset")) }
         compose.onNodeWithTag("streak-master-switch").assertIsOff()
@@ -215,7 +236,7 @@ class StreakSettingsCardTest {
         compose.onNodeWithTag("streak-master-switch").assertIsOn()
         compose.runOnIdle {
             assertTrue(ConfigClient.getBoolean("streak_enabled")); assertFalse(ConfigClient.getBoolean("streak_button_enabled"))
-            assertEquals(queries, backend.queries); assertEquals(0, backend.selects); assertEquals(0, backend.clears)
+            assertEquals(queries + 1, backend.queries); assertEquals(0, backend.selects); assertEquals(0, backend.clears)
         }
     }
     @Test fun importedButtonOptionUpdatesIndependentlyAndOmissionRestoresDefault() {
@@ -250,7 +271,7 @@ class StreakSettingsCardTest {
     }
     @Test fun buttonOptionChangeRejectsLatePickerResultWithoutStartingMutation() {
         enable(); backend.hold = true
-        compose.onNodeWithTag("streak-picker-refresh").performClick()
+        compose.onNodeWithTag("streak-picker-open").performClick()
         compose.runOnIdle { assertNotNull(backend.late) }
         compose.onNodeWithTag("streak-button-switch").performClick().assertIsOff()
         compose.onNodeWithTag("streak-master-switch").assertIsOn()
@@ -260,8 +281,7 @@ class StreakSettingsCardTest {
     }
 
     @Test fun nativeOptionsCardShowsAllThreeControlsAndKeepsPickerUsableWhenButtonHidden() {
-        enable(); backend.selected = "1:77"
-        compose.onNodeWithTag("streak-picker-refresh").performClick()
+        backend.selected = "1:77"; enable()
         compose.onNodeWithTag("streak-picker-open").assertIsEnabled().assertIsDisplayed()
         compose.onNodeWithTag("streak-master-switch").assertIsOn().assertIsDisplayed()
         compose.onNodeWithTag("streak-button-switch").assertIsOn().assertIsDisplayed()
@@ -275,6 +295,189 @@ class StreakSettingsCardTest {
         captureOptions("button-off.png")
         compose.runOnIdle { assertEquals("1:77", backend.selected); assertEquals(0, backend.selects); assertEquals(0, backend.clears) }
     }
+    @Test fun compactCardHasExactlyThreeControlsOnePresetAndNoTechnicalClutter() {
+        backend.selected = "1:77"; enable()
+        compose.onAllNodes(hasClickAction()).assertCountEquals(3)
+        compose.onNodeWithTag("streak-master-switch").assertIsOn().assertIsDisplayed()
+        compose.onNodeWithTag("streak-picker-open").assertIsEnabled().assertIsDisplayed()
+        compose.onNodeWithTag("streak-button-switch").assertIsOn().assertIsDisplayed()
+        compose.onAllNodesWithText(context.getString(R.string.streak_picker_current, "Favorite label")).assertCountEquals(1)
+        compose.onAllNodesWithText(context.getString(R.string.streak_settings_rule)).assertCountEquals(1)
+        compose.onNodeWithTag("streak-picker-status").assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_status_saved)).assertIsDisplayed()
+        compose.onNodeWithTag("streak-picker-refresh").assertDoesNotExist()
+        compose.onNodeWithTag("streak-picker-clear").assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_scope)).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.streak_button_summary)).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.feature_streak_summary)).assertDoesNotExist()
+        compose.onNodeWithText("1:77", substring = true).assertDoesNotExist()
+        captureOptions("simple-ui-88494-ready.png")
+        compose.runOnIdle { assertEquals(1, backend.queries); assertEquals(0, backend.selects); assertEquals(0, backend.clears) }
+    }
+
+    @Test fun disabledSimpleCardKeepsOnlyThreeControlsAndDoesNotContactHost() {
+        compose.onAllNodes(hasClickAction()).assertCountEquals(3)
+        compose.onNodeWithTag("streak-picker-open").assertIsNotEnabled()
+        compose.onNodeWithTag("streak-picker-status").assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_disabled)).assertIsDisplayed()
+        compose.onNodeWithTag("streak-picker-error").assertDoesNotExist()
+        compose.onNodeWithTag("streak-picker-refresh").assertDoesNotExist()
+        compose.onNodeWithTag("streak-picker-clear").assertDoesNotExist()
+        captureOptions("simple-ui-88494-disabled.png")
+        compose.runOnIdle { assertEquals(0, backend.queries); assertEquals(0, backend.selects); assertEquals(0, backend.clears) }
+    }
+
+    @Test fun missingLabelsNeverExposeIdsOnCardOrInStickerChooser() {
+        backend.selected = "1:77"; backend.showLabel = false; enable()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_current,
+            context.getString(R.string.streak_picker_saved))).assertIsDisplayed()
+        compose.onNodeWithText("1:77", substring = true).assertDoesNotExist()
+        compose.onNodeWithTag("streak-picker-open").performClick()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_sticker_number, 1)).assertIsDisplayed()
+        compose.onNodeWithText("1:77", substring = true).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_scope)).assertExists()
+        compose.onNodeWithTag("streak-picker-item-0").performClick()
+        compose.onNodeWithText("1:77", substring = true).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(1, backend.selects); assertEquals(0, backend.clears); assertEquals("1:77", backend.selected) }
+    }
+
+    @Test fun returningFromTikTokQueriesExactlyOnceWithoutPollingOrPresetMutation() {
+        enable()
+        val initial = backend.queries
+        compose.runOnUiThread { controller.pause().stop() }
+        compose.runOnIdle { assertEquals(initial, backend.queries) }
+        backend.selected = "1:77"
+        compose.runOnUiThread { controller.start().resume().visible() }
+        compose.onNodeWithText(context.getString(R.string.streak_picker_current, "Favorite label")).assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(60_000)
+        compose.waitForIdle()
+        compose.runOnIdle { assertEquals(initial + 1, backend.queries); assertEquals(0, backend.selects); assertEquals(0, backend.clears) }
+        compose.onNodeWithTag("streak-button-switch").performClick()
+        compose.runOnIdle { assertEquals(initial + 1, backend.queries) }
+    }
+
+    @Test fun timeoutKeepsHonestStatusAndRetryIsOnlyInsideChooser() {
+        backend.response = "timeout"; enable()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_restart)).assertIsDisplayed()
+        compose.onNodeWithTag("streak-picker-error").assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_status_saved)).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_empty)).assertDoesNotExist()
+        compose.onNodeWithTag("streak-picker-refresh").assertDoesNotExist()
+        captureOptions("simple-ui-88494-unavailable.png")
+        compose.onNodeWithTag("streak-picker-open").performClick()
+        compose.onNodeWithTag("streak-picker-dialog-error").assertIsDisplayed()
+        backend.response = "ok"; backend.selected = "1:77"
+        compose.onNodeWithTag("streak-picker-refresh").performClick()
+        compose.onNodeWithTag("streak-picker-dialog-error").assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_cancel)).performClick()
+        compose.onNodeWithTag("streak-picker-error").assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_status_saved)).assertIsDisplayed()
+        compose.runOnIdle { assertEquals(3, backend.queries); assertEquals(0, backend.selects); assertEquals(0, backend.clears) }
+    }
+
+    @Test fun unavailableFavoritesStayErrorsAndNeverBecomeAnEmptyOrReadyState() {
+        val cases = listOf(
+            "account_changed" to R.string.streak_picker_account,
+            "config_unavailable" to R.string.streak_picker_config,
+            "favorites_unavailable" to R.string.streak_picker_favorites_error,
+            "storage_unavailable" to R.string.streak_picker_storage_error,
+            "selection_unknown" to R.string.streak_picker_unknown,
+            "busy" to R.string.streak_picker_busy,
+            "unavailable" to R.string.streak_picker_error
+        )
+        for ((code, message) in cases) {
+            backend.response = code
+            enable()
+            compose.onNodeWithTag("streak-picker-open").performClick()
+            compose.onNodeWithTag("streak-picker-dialog-error").assertIsDisplayed().assertTextEquals(context.getString(message))
+            compose.onNodeWithText(context.getString(R.string.streak_picker_empty)).assertDoesNotExist()
+            compose.onNodeWithText(context.getString(R.string.streak_picker_status_saved)).assertDoesNotExist()
+            compose.onNodeWithText(context.getString(R.string.streak_picker_cancel)).performClick()
+            compose.onNodeWithTag("streak-picker-error").assertIsDisplayed()
+            compose.onNodeWithText(context.getString(message)).assertIsDisplayed()
+        }
+        compose.runOnIdle { assertEquals(0, backend.selects); assertEquals(0, backend.clears) }
+    }
+
+    @Test fun noFavoritesGivesOneActionableStatusWithoutPermanentRefresh() {
+        backend.emptyFavorites = true; enable()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_empty)).assertIsDisplayed()
+        compose.onNodeWithTag("streak-picker-refresh").assertDoesNotExist()
+        compose.onNodeWithTag("streak-picker-error").assertDoesNotExist()
+        compose.onAllNodes(hasClickAction()).assertCountEquals(3)
+        captureOptions("simple-ui-88494-empty.png")
+        compose.runOnIdle { assertEquals(0, backend.selects); assertEquals(0, backend.clears) }
+    }
+
+    @Test fun chooserWithoutTokenCannotSelectOrClearAndCancelNeverMutates() {
+        backend.selected = "1:77"; backend.tokenAvailable = false; enable()
+        compose.onNodeWithTag("streak-picker-clear").assertDoesNotExist()
+        compose.onNodeWithTag("streak-picker-open").performClick()
+        compose.onNodeWithTag("streak-picker-item-0").assertIsNotEnabled()
+        compose.onNodeWithTag("streak-picker-clear").assertIsNotEnabled()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_cancel)).performClick()
+        compose.runOnIdle { assertEquals(0, backend.selects); assertEquals(0, backend.clears); assertEquals("1:77", backend.selected) }
+    }
+
+    @Test fun unknownClearResultRequiresReadOnlyRecheckAndNeverRetriesMutation() {
+        backend.selected = "1:77"; enable()
+        compose.onNodeWithTag("streak-picker-open").performClick()
+        backend.mutationResponse = "selection_unknown"
+        compose.onNodeWithTag("streak-picker-clear").performClick()
+        compose.onNodeWithTag("streak-picker-dialog-error").assertIsDisplayed()
+            .assertTextEquals(context.getString(R.string.streak_picker_unknown))
+        compose.onNodeWithTag("streak-picker-item-0").assertDoesNotExist()
+        compose.onNodeWithTag("streak-picker-refresh").performClick()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_selected)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_cancel)).performClick()
+        compose.runOnIdle { assertEquals(0, backend.selects); assertEquals(1, backend.clears); assertEquals("1:77", backend.selected) }
+    }
+
+    @Test fun pausedChooserRejectsLateReplyAndResumesWithSingleFreshRead() {
+        enable(); backend.hold = true
+        compose.onNodeWithTag("streak-picker-open").performClick()
+        compose.runOnIdle { assertNotNull(backend.late) }
+        val pending = backend.late!!
+        val before = backend.queries
+        compose.runOnUiThread { controller.pause().stop() }
+        backend.hold = false
+        compose.runOnUiThread { controller.start().resume().visible() }
+        compose.runOnUiThread { pending.resume(StreakSettingsBridge.Result("ok", "old", "1:77", "Late preset")) }
+        compose.onNodeWithText(context.getString(R.string.streak_picker_current, "Late preset")).assertDoesNotExist()
+        compose.onNodeWithTag("streak-picker-open").assertIsEnabled()
+        compose.onNodeWithTag("streak-picker-item-0").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(before + 1, backend.queries); assertEquals(0, backend.selects); assertEquals(0, backend.clears) }
+    }
+
+    @Test fun connectionNotReadyStatusTapRechecksWithoutAssumingLogoutOrSending() {
+        backend.response = "account_unavailable"; enable()
+        compose.onNodeWithTag("streak-picker-error").assertIsDisplayed()
+            .assertTextEquals(context.getString(R.string.streak_picker_account))
+        compose.onNodeWithTag("streak-picker-refresh").assertDoesNotExist()
+        backend.response = "ok"; backend.selected = "1:77"
+        compose.onNodeWithTag("streak-picker-error").performClick()
+        compose.onNodeWithTag("streak-picker-error").assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_current, "Favorite label")).assertIsDisplayed()
+        compose.runOnIdle { assertEquals(2, backend.queries); assertEquals(0, backend.selects); assertEquals(0, backend.clears) }
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "zh-rCN-w320dp-h1000dp-mdpi")
+    fun simplifiedChineseCardRendersThreeControlsAndHonestConnectionState() {
+        backend.selected = "1:77"; enable()
+        compose.onAllNodes(hasClickAction()).assertCountEquals(3)
+        compose.onNodeWithText(context.getString(R.string.streak_settings_rule)).assertIsDisplayed()
+        compose.onNodeWithText("1:77", substring = true).assertDoesNotExist()
+        captureOptions("simple-ui-88494-zh-ready.png")
+        backend.response = "account_unavailable"
+        compose.runOnUiThread { controller.pause().stop(); controller.start().resume().visible() }
+        compose.onNodeWithTag("streak-picker-error").assertIsDisplayed()
+            .assertTextEquals(context.getString(R.string.streak_picker_account))
+        compose.onNodeWithText(context.getString(R.string.streak_picker_status_saved)).assertDoesNotExist()
+        captureOptions("simple-ui-88494-zh-connection.png")
+        compose.runOnIdle { assertEquals(0, backend.selects); assertEquals(0, backend.clears) }
+    }
+
     private fun captureOptions(name: String) {
         compose.waitForIdle()
         compose.runOnUiThread {
