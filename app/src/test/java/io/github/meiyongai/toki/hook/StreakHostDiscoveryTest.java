@@ -162,6 +162,7 @@ public final class StreakHostDiscoveryTest {
     // Exact next-hop queries from the prior bounded report; never execute host code.
     static boolean nextType(ClassDef c) {
         String t=c.getType();
+        if(Set.of("LX/0NYL;","LX/0pwY;","LX/0E6H;","LX/0DNd;","LX/0O3j;","LX/0NVA;","LX/0NVk;","Lcom/ss/android/ugc/aweme/im/contacts/impl/bytesync/IMContactInitTask;").contains(t) || c.getInterfaces().contains("LX/0pwY;") || c.getInterfaces().contains("LX/0DNd;"))return true;
         if(Set.of("LX/0GMl;","LX/0GTc;","LX/0atV;","LX/0E6L;","LX/1SiY;","LX/0DCj;","LX/0DK2;","LX/0NV8;","LX/0NVi;","LX/0a38;","LX/1N1n;","LX/1N1o;","LX/1N1y;").contains(t) || c.getInterfaces().contains("LX/0GTc;") || c.getInterfaces().contains("LX/1SiY;") || c.getInterfaces().contains("Lcom/ss/android/ugc/aweme/im/sticker/api/IMStickerApi;"))return true;
         if(Set.of("LX/051v;","LX/0NPx;","LX/0CCl;","LX/0ata;","LX/1N2N;","LX/0atk;","LX/1N2i;","LX/0Gf7;").contains(t) || c.getInterfaces().contains("LX/051v;") || c.getInterfaces().contains("Lcom/ss/android/ugc/aweme/im/contacts/api/IMContactApi;"))return true;
         if(Set.of("LX/0GbQ;","LX/0Cau;","LX/0DI7;","LX/1AOG;","LX/0Gft;","Lcom/ss/android/ugc/aweme/im/sticker/impl/ui/StickerGridAdapter;","Lcom/ss/android/ugc/aweme/im/contacts/api/model/IMUser;").contains(t))return true;
@@ -170,6 +171,17 @@ public final class StreakHostDiscoveryTest {
     }
     static boolean nextMethod(ClassDef c, Method m) {
         String t=c.getType(),n=m.getName();
+        // 88478 actual builder/DAO and precise callback invoke sites.
+        if(t.equals("LX/0NYL;") && n.equals("LIZ"))return true;
+        if((t.equals("LX/0pwY;") || c.getInterfaces().contains("LX/0pwY;")) && Set.of("<init>","<clinit>","LIZIZ","LJIIJ","LIZ").contains(n))return true;
+        if(Set.of("LX/0E6H;","LX/0O3j;","LX/0NVA;","LX/0NVk;","Lcom/ss/android/ugc/aweme/im/contacts/impl/bytesync/IMContactInitTask;").contains(t))return true;
+        if(t.equals("LX/0GMl;") && n.equals("LIZ"))return true;
+        if((t.equals("LX/0DNd;") || c.getInterfaces().contains("LX/0DNd;")) && Set.of("<init>","LJIIIZ").contains(n))return true;
+        if(t.equals("LX/0536;") && Set.of("LJI","LJII","LJIJI","LJIJJLI").contains(n))return true;
+        MethodImplementation callbackBody=m.getImplementation();
+        if(callbackBody!=null)for(Instruction i:callbackBody.getInstructions())for(Reference r:operands(i))
+            if(r instanceof MethodReference x && (x.getDefiningClass().equals("LX/0E6L;") && Set.of("LIZ","LIZLLL","LJ","LJFF").contains(x.getName()) || x.getDefiningClass().equals("LX/0E6H;") && Set.of("LIZIZ","LJIIIIZZ").contains(x.getName())))return true;
+
         // 88478: exact direct providers/callbacks and inbox view construction.
         if(t.equals("LX/0GMl;") && n.equals("LIZIZ"))return true;
         if((t.equals("LX/0GTc;") || c.getInterfaces().contains("LX/0GTc;")) && Set.of("LJFF","<init>","<clinit>").contains(n))return true;
