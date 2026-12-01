@@ -102,6 +102,37 @@ public final class StreakHostDiscoveryTest {
         for (int i = 0; i < found.length; i++) if (found[i]) j.add(WORDS[i]);
         return j.toString();
     }
+    // Second-stage named-type inventory. Names remain leads, never contracts.
+    final List<String> targeted = new ArrayList<>();
+    long targetedClasses, targetedFields, targetedMethods, targetedOmissions, targetedBytes;
+    boolean targetName(String type) {
+        String n = type.toLowerCase(Locale.ROOT);
+        return any(n, "/streak/", "streakdata", "chatroomstreak", "streakservice", "streakmodel",
+            "favoritesticker", "favouritesticker", "stickerfavorite", "stickerfavourite",
+            "favoriteemoji", "favouriteemoji", "/inboxfragment;", "/inboxassembly;",
+            "/accountproxyservice;", "/iaccountuserservice;", "/imuser;");
+    }
+    void targetLine(String line) {
+        long size = line.getBytes(StandardCharsets.UTF_8).length + 1L;
+        if (targetedBytes + size <= 3 * 1024 * 1024) {
+            targeted.add(line); targetedBytes += size;
+        } else targetedOmissions++;
+    }
+    void target(ClassDef c) {
+        if (!targetName(c.getType())) return;
+        targetedClasses++;
+        targetLine("TARGET_CLASS " + c.getType() + " super=" + c.getSuperclass() + " flags=" + c.getAccessFlags());
+        for (String i : c.getInterfaces()) targetLine("  TARGET_INTERFACE " + i);
+        for (Field f : c.getFields()) {
+            targetedFields++;
+            targetLine("  TARGET_FIELD " + f.getDefiningClass() + "->" + f.getName() + ":" + f.getType() + " flags=" + f.getAccessFlags());
+        }
+        for (Method m : c.getMethods()) {
+            targetedMethods++;
+            targetLine("  TARGET_METHOD " + signature(m) + " flags=" + m.getAccessFlags() + " hasBody=" + (m.getImplementation()!=null));
+        }
+        targetLine("TARGET_CLASS_END " + c.getType());
+    }
     long methods, classes, instructions, references, stringReferences, fields;
     final Bucket[] buckets = new Bucket[ROLES.length];
     final Bucket closure = new Bucket();
@@ -194,6 +225,7 @@ public final class StreakHostDiscoveryTest {
         for (int i = 0; i < buckets.length; i++) { buckets[i] = new Bucket(); closureRoles[i] = new Bucket(); }
         HostDexIndex.visit(paths, c -> {
             if (++classes > 500_000) throw new AssertionError("Class bound exceeded; no complete report");
+            target(c);
             for (Field ignored : c.getFields()) fields++;
             for (Method m : c.getMethods()) {
                 if (++methods > 5_000_000) throw new AssertionError("Method bound exceeded; no complete report");
@@ -330,6 +362,9 @@ public final class StreakHostDiscoveryTest {
             r.line("favorite-sticker-selection vs sticker-send-boundary requires selection persistence/payload and explicit-user-click call-chain review; no auto-send implemented.");
             r.line("inbox-lifecycle-anchor requires attach/detach/visibility and anchor ownership review; account-provider/account-callback requires stable ID/switch callback ordering review.");
             r.line("Closure: every method scanned per round for callers of retained signatures; outgoing targets limited to stored first 6 invoke refs. Polymorphic dispatch not resolved.");
+            r.line("TARGET_INVENTORY namedClasses=" + targetedClasses + " fields=" + targetedFields + " methods=" + targetedMethods + " retainedLines=" + targeted.size() + " omittedLines=" + targetedOmissions + " bytes=" + targetedBytes);
+            for (String line : targeted) r.line(line);
+            r.line("TARGET_INVENTORY_END");
             for (int i = 0; i < buckets.length; i++) {
                 Bucket b = buckets[i];
                 r.line("ROLE " + ROLES[i] + " fullCandidates=" + b.count + " retained=" + b.kept.size() +
