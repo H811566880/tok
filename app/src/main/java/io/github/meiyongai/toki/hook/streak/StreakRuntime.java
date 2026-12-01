@@ -153,7 +153,7 @@ public final class StreakRuntime {
  /** Dedicated persistent generation journal. No contacts, payloads or raw accounts.
   * Same verified logical session restores generation; every different session
   * advances it, even A-B-A. Existing-but-missing/corrupt/pending is fail-closed. */
- private static final class Generation {
+ static final class Generation {
   final File root; Generation(Context c)throws IOException{String p=c.getPackageName();if(!"com.zhiliaoapp.musically".equals(p)&&!"com.ss.android.ugc.trill".equals(p))throw new IOException();if(c.isDeviceProtectedStorage())throw new IOException();root=new File(c.getNoBackupFilesDir(),"toki-streak-v1");}
   static String hash(Session s)throws Exception{MessageDigest d=MessageDigest.getInstance("SHA-256");for(String p:new String[]{s.account,s.loginSession,Long.toString(s.epoch)}){byte[] b=p.getBytes(java.nio.charset.StandardCharsets.UTF_8);d.update(java.nio.ByteBuffer.allocate(4).putInt(b.length).array());d.update(b);}return Base64.getEncoder().encodeToString(d.digest());}
   static void sync(File d)throws IOException{try(FileChannel c=FileChannel.open(d.toPath(),StandardOpenOption.READ,LinkOption.NOFOLLOW_LINKS)){c.force(true);}}
