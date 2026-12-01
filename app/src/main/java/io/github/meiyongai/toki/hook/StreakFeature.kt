@@ -12,13 +12,16 @@ import android.widget.Button
 import android.widget.FrameLayout
 import io.github.libxposed.api.XposedModule
 import io.github.meiyongai.toki.hook.streak.StreakRuntime
+import io.github.meiyongai.toki.hook.streak.StreakDiagnostics
+import io.github.meiyongai.toki.provider.StreakSettingsBridge
 import java.lang.ref.WeakReference
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
 
 /** Final wiring; no host chat VM or alternate send route. */
 object StreakFeature {
-    @JvmStatic fun init(module: XposedModule, loader: ClassLoader) {
+    @JvmStatic fun init(module: XposedModule, loader: ClassLoader) = init(module, loader, null)
+    @JvmStatic fun init(module: XposedModule, loader: ClassLoader, host: Context?) {
         val gate = ConfigurationGate(false)
         install(module, loader, { app ->
             StreakHostBinding.open(app, loader)
@@ -26,6 +29,12 @@ object StreakFeature {
         HookRuntime.own(StreakInboxHook.FEATURE, gate)
         HookRuntime.subscribe(StreakInboxHook.FEATURE) { snapshot ->
             gate.set(snapshot?.boolean("streak_enabled") == true)
+        }
+        if (host != null && HookRuntime.scope(StreakInboxHook.FEATURE).active) {
+            val main = Handler(Looper.getMainLooper())
+            HookRuntime.own(StreakInboxHook.FEATURE, StreakSettingsBridge.registerHost(host, loader) {
+                main.post { if (gate.enabled && HookRuntime.scope(StreakInboxHook.FEATURE).active) gate.selectionChanged() }
+            })
         }
     }
 
@@ -39,6 +48,8 @@ object StreakFeature {
         fun changeAccount(session: StreakRuntime.Session?)
         fun presetSelection(id: String, payload: String)
         fun clearSelection()
+        fun refresh() { }
+        fun setStateListener(listener: ((StreakRuntime.Readiness) -> Unit)?) { }
     }
     internal fun install(module: XposedModule, loader: ClassLoader,
         open: (Context) -> Binding?, create: (Context, StreakRuntime.HostPorts) -> Delegate,
@@ -55,6 +66,11 @@ object StreakFeature {
         override fun beforeRootDispatch(root: FrameLayout, event: MotionEvent) = runtime.beforeRootDispatch(root, event)
         override fun presetSelection(id: String, payload: String) = runtime.presetSelection(id, payload)
         override fun clearSelection() = runtime.clearSelection()
+        override fun refresh() = runtime.refresh()
+        override fun setStateListener(listener: ((StreakRuntime.Readiness) -> Unit)?) {
+            if (listener == null) runtime.setStateListener(null)
+            else runtime.setStateListener { _, reason -> listener(reason) }
+        }
         override fun close() = runtime.close()
     }
     private class StreakHostBinding(private val host: io.github.meiyongai.toki.hook.streak.StreakHostPorts.Binding) : Binding {
@@ -72,6 +88,15 @@ object StreakFeature {
         @Volatile var enabled = initial
             private set
         private val listeners = java.util.concurrent.CopyOnWriteArrayList<(Boolean) -> Unit>()
+        private val selections = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
+        fun selectionChanged() {
+            check(Looper.myLooper() == Looper.getMainLooper())
+            if (enabled) selections.toList().forEach { it() }
+        }
+        fun onSelectionChanged(listener: () -> Unit): AutoCloseable {
+            selections.add(listener)
+            return AutoCloseable { selections.remove(listener) }
+        }
         fun set(value: Boolean) {
             check(Looper.myLooper() == Looper.getMainLooper())
             if (enabled == value) return
@@ -83,10 +108,10 @@ object StreakFeature {
             return AutoCloseable { listeners.remove(listener) }
         }
         override fun close() {
-            if (Looper.myLooper() == Looper.getMainLooper()) { set(false); listeners.clear() }
+            if (Looper.myLooper() == Looper.getMainLooper()) { set(false); listeners.clear(); selections.clear() }
             else {
                 enabled = false
-                Handler(Looper.getMainLooper()).post { listeners.toList().forEach { it(false) }; listeners.clear() }
+                Handler(Looper.getMainLooper()).post { listeners.toList().forEach { it(false) }; listeners.clear(); selections.clear() }
             }
         }
     }
@@ -108,10 +133,14 @@ object StreakFeature {
         private var active = false
         private var closed = false
         private var loading = false
+        private val selectionWatch = configuration.onSelectionChanged {
+            ui()
+            if (configuration.enabled && active && !closed) delegate?.refresh() ?: load()
+        }
         private val configurationWatch = configuration.subscribe { enabled ->
             ui()
             if (!closed) {
-                if (!enabled) { retire(); removeEntry() }
+                if (!enabled) { retire(); removeEntry(); StreakDiagnostics.set(StreakDiagnostics.Phase.PAUSED) }
                 else if (active) { root.get()?.let(::addEntry); load() }
             }
         }
@@ -123,7 +152,7 @@ object StreakFeature {
             if (active) load()
         }
         override fun activate() { ui(); if (!closed) { active = true; root.get()?.let(::addEntry); load() } }
-        override fun deactivate() { ui(); active = false; retire(); removeEntry() }
+        override fun deactivate() { ui(); active = false; retire(); removeEntry(); StreakDiagnostics.set(StreakDiagnostics.Phase.PAUSED) }
         override fun beforeRootDispatch(root: FrameLayout, event: MotionEvent) {
             ui(); if (configuration.enabled && active && !closed && root === this.root.get() && adopted == generation.get())
                 delegate?.beforeRootDispatch(root, event)
@@ -131,7 +160,8 @@ object StreakFeature {
         override fun close() {
             ui(); if (closed) return
             closed = true; active = false
-            configurationWatch.close(); retire(); removeEntry(); root.clear(); worker.shutdown()
+            configurationWatch.close(); selectionWatch.close(); retire(); removeEntry(); root.clear(); worker.shutdown()
+            StreakDiagnostics.set(StreakDiagnostics.Phase.CLOSED)
         }
         private var adopted = -1L
         private fun retire() {
@@ -151,6 +181,7 @@ object StreakFeature {
         private fun load() {
             ui(); if (!configuration.enabled || closed || !active || root.get() == null || loading || binding != null) return
             loading = true
+            StreakDiagnostics.set(StreakDiagnostics.Phase.PAGE_MOUNTED_READING_FAVORITES)
             val ticket = generation.get()
             worker.execute {
                 var candidate: Binding? = null
@@ -179,6 +210,7 @@ object StreakFeature {
                     } else {
                         loading = false
                         if (found != null) adopt(found, watch, ticket)
+                        else StreakDiagnostics.set(StreakDiagnostics.Phase.HOST_UNAVAILABLE)
                     }
                 }
             }
@@ -199,11 +231,26 @@ object StreakFeature {
                 }
                 val next = create(app, guarded)
                 delegate = next
+                next.setStateListener { reason ->
+                    if (usable(found, ticket) && delegate === next) StreakDiagnostics.set(when (reason) {
+                        StreakRuntime.Readiness.HOST_UNAVAILABLE -> StreakDiagnostics.Phase.HOST_UNAVAILABLE
+                        StreakRuntime.Readiness.LOADING -> StreakDiagnostics.Phase.PAGE_MOUNTED_READING_FAVORITES
+                        StreakRuntime.Readiness.NO_SELECTION -> StreakDiagnostics.Phase.NO_SELECTION
+                        StreakRuntime.Readiness.STICKER_UNAVAILABLE -> StreakDiagnostics.Phase.FAVORITES_NOT_READY
+                        StreakRuntime.Readiness.NO_RECIPIENTS -> StreakDiagnostics.Phase.NO_RECIPIENTS
+                        StreakRuntime.Readiness.CLOCK_UNAVAILABLE -> StreakDiagnostics.Phase.CLOCK_UNAVAILABLE
+                        StreakRuntime.Readiness.STORAGE_UNAVAILABLE -> StreakDiagnostics.Phase.STORAGE_UNAVAILABLE
+                        StreakRuntime.Readiness.READY -> StreakDiagnostics.Phase.READY
+                        StreakRuntime.Readiness.USED -> StreakDiagnostics.Phase.USED
+                        StreakRuntime.Readiness.INACTIVE -> StreakDiagnostics.Phase.PAUSED
+                        StreakRuntime.Readiness.CLOSED -> StreakDiagnostics.Phase.CLOSED
+                    })
+                }
                 next.changeAccount(found.session)
                 val actual = root.get() ?: return retire()
                 next.attach(actual)
                 if (generation.get() == ticket && active) next.activate() else retire()
-            } catch (_: Exception) { retire() }
+            } catch (_: Exception) { retire(); StreakDiagnostics.set(StreakDiagnostics.Phase.HOST_UNAVAILABLE) }
         }
         private fun addEntry(root: FrameLayout) {
             if (!configuration.enabled || entry.get() != null) return

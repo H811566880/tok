@@ -16,6 +16,8 @@ import java.util.concurrent.*;
  * All public entry points are main-thread; all ports, IPC and disk use one worker. */
 public final class StreakRuntime {
  public enum State { NOT_READY, LOADING, READY, USED, UNAVAILABLE, CLOSED }
+ public enum Readiness { HOST_UNAVAILABLE, LOADING, NO_SELECTION, STICKER_UNAVAILABLE, NO_RECIPIENTS, CLOCK_UNAVAILABLE, STORAGE_UNAVAILABLE, READY, USED, INACTIVE, CLOSED }
+ public interface StateListener { void changed(State state,Readiness readiness); }
  public static final class Session {
   public final String account,loginSession; public final long epoch;
   public Session(String a,long e,String l){if(!text(a)||!text(l)||e<0)throw new IllegalArgumentException();account=a;epoch=e;loginSession=l;}
@@ -45,7 +47,7 @@ public final class StreakRuntime {
  private final Object submissionFence=new Object();
  private volatile Token current; private volatile boolean closed;
  private long serial; private FrameLayout root; private StreakFloatingButton button;
- private State state=State.NOT_READY; private boolean active; private Session session;
+ private State state=State.NOT_READY; private Readiness readiness=Readiness.HOST_UNAVAILABLE; private StateListener stateListener; private boolean active; private Session session;
  private HostStreakStorage storage; private StreakClockClient clock; private Generation generations;
  private BoundSender owned; private boolean busy;
  private static final class Token {
@@ -69,27 +71,32 @@ public final class StreakRuntime {
  });}
  StreakRuntime(Context h,HostPorts p,Factory f){mainThread();host=Objects.requireNonNull(h);ports=p;factory=Objects.requireNonNull(f);}
  public State state(){mainThread();return state;}
+ public Readiness readiness(){mainThread();return readiness;}
+ /** Observes only the accepted main-thread runtime state; never performs I/O or sends. */
+ public void setStateListener(StateListener listener){mainThread();stateListener=listener;if(listener!=null)listener.changed(state,readiness);}
+ private void report(State next,Readiness reason){mainThread();state=next;readiness=reason;StateListener listener=stateListener;if(listener!=null)listener.changed(next,reason);}
  private boolean valid(Token t){background();try{return live(t)&&ports!=null&&ports.isCurrent(t.session);}catch(RuntimeException e){return false;}}
  private void enqueue(Runnable r){try{worker.execute(()->{background();try{r.run();}finally{Token t=current;if(closed||t==null)cancelOwned();}});}catch(RejectedExecutionException ignored){}}
  private void remove(){if(button!=null){button.detach();button=null;}}
- private Token invalidate(){synchronized(submissionFence){current=null;}remove();busy=false;state=closed?State.CLOSED:State.NOT_READY;return null;}
+ private Token invalidate(){synchronized(submissionFence){current=null;}remove();busy=false;report(closed?State.CLOSED:State.NOT_READY,closed?Readiness.CLOSED:Readiness.INACTIVE);return null;}
  public void attach(FrameLayout r){mainThread();if(closed)return;if(r==null)throw new IllegalArgumentException();if(root==r&&current!=null&&button!=null&&button.isAttachedToWindow())return;invalidate();root=r;if(active)refresh();}
  public void activate(){mainThread();if(closed)return;active=true;refresh();}
  public void deactivate(){mainThread();if(closed)return;active=false;invalidate();enqueue(this::cancelOwned);}
  public void changeAccount(Session s){mainThread();if(closed)return;invalidate();session=s;enqueue(()->{cancelOwned();try{if(initialize())generations.bind(s==null?new Session("$logout$",0,UUID.randomUUID().toString()):s);}catch(Exception ignored){}});if(active)refresh();}
  public void beforeRootDispatch(FrameLayout r,MotionEvent e){mainThread();if(!closed&&r==root&&button!=null)button.observeRootTouchEvent(e);}
- public void close(){mainThread();if(closed)return;closed=true;invalidate();root=null;session=null;enqueue(this::cancelOwned);worker.shutdown();}
+ public void close(){mainThread();if(closed)return;closed=true;invalidate();stateListener=null;root=null;session=null;enqueue(this::cancelOwned);worker.shutdown();}
  private void cancelOwned(){background();BoundSender s=owned;owned=null;if(s!=null)try{s.cancelUnsubmitted();}catch(RuntimeException ignored){}}
  public void refresh(){mainThread();if(closed)return;invalidate();if(!active||root==null||session==null||ports==null)return;
-  Token t=new Token(++serial,session);current=t;state=State.LOADING;enqueue(()->load(t));
+  Token t=new Token(++serial,session);current=t;report(State.LOADING,Readiness.LOADING);enqueue(()->load(t));
  }
- private void publish(Token t,State s){main.post(()->{if(!live(t))return;busy=false;state=s;render(t);});}
- private void render(Token t){mainThread();if(!live(t)||root==null)return;
+ private void publish(Token t,State s){publish(t,s,s==State.READY?Readiness.READY:s==State.USED?Readiness.USED:s==State.UNAVAILABLE?Readiness.STORAGE_UNAVAILABLE:Readiness.HOST_UNAVAILABLE);}
+ private void publish(Token t,State s,Readiness reason){main.post(()->{if(!live(t))return;busy=false;render(t,s);report(s,reason);});}
+ private void render(Token t,State rendering){mainThread();if(!live(t)||root==null)return;
   if(button==null)button=StreakFloatingButton.attach(root,new StreakFloatingButton.PositionStore(){
    public StreakFloatingButton.Position load(){mainThread();return t.position;}
    public void save(StreakFloatingButton.Position p){mainThread();if(!live(t))return;t.position=p;enqueue(()->{if(valid(t)&&storage!=null&&storage.savePosition(t.session.account,t.generation,p)!=HostStreakStorage.Status.READY)publish(t,State.UNAVAILABLE);});}
   },(p,a)->intent(t,p,a));
-  button.setUsed(t.used);button.setContext(t.page,t.generation,state==State.READY);
+  button.setUsed(t.used);button.setContext(t.page,t.generation,rendering==State.READY);
  }
  private boolean initialize() throws Exception {if(storage==null)storage=factory.storage(host);if(storage==null)return false;if(clock==null)clock=factory.clock(host);if(generations==null)generations=new Generation(host);return clock!=null;}
  private void load(Token t){try{
@@ -98,35 +105,38 @@ public final class StreakRuntime {
   if(!valid(t)){publish(t,State.NOT_READY);return;}HostStreakStorage.Snapshot s=storage.bind(t.session.account,t.generation);
   if(s.status!=HostStreakStorage.Status.READY){publish(t,State.UNAVAILABLE);return;}
   t.position=s.position;StreakClockClient.DeviceDay d=clock.read();
-  if(!valid(t)){publish(t,State.NOT_READY);return;}if(d==null||!d.isFresh(host)){publish(t,State.NOT_READY);return;}
+  if(!valid(t)){publish(t,State.NOT_READY);return;}if(d==null||!d.isFresh(host)){publish(t,State.NOT_READY,Readiness.CLOCK_UNAVAILABLE);return;}
   t.used=storage.dailyClaims().hasClaim(t.session.account,d.day.toString());
   if(t.used){publish(t,State.USED);return;}
   BoundSender sender=ports.sender(t.session);
   if(sender==null||!same(t.session,sender.owner())){if(sender!=null)sender.cancelUnsubmitted();publish(t,State.NOT_READY);return;}
   owned=sender;
-  if(!text(s.stickerId)||!text(s.payload)||!ports.verifiedSticker(t.session,s.stickerId,s.payload)||!hasCandidate(t,ports.eligibleRecipients(t.session))){publish(t,State.NOT_READY);return;}
+  if(!text(s.stickerId)||!text(s.payload)){publish(t,State.NOT_READY,Readiness.NO_SELECTION);return;}
+   if(!ports.verifiedSticker(t.session,s.stickerId,s.payload)){publish(t,State.NOT_READY,Readiness.STICKER_UNAVAILABLE);return;}
+   if(!hasCandidate(t,ports.eligibleRecipients(t.session))){publish(t,State.NOT_READY,Readiness.NO_RECIPIENTS);return;}
   if(valid(t))publish(t,State.READY);
  }catch(Exception failure){publish(t,State.UNAVAILABLE);}}
  private boolean hasCandidate(Token t,List<StreakBatchCoordinator.Recipient> rs){if(rs==null)return false;for(StreakBatchCoordinator.Recipient r:rs)if(r!=null&&t.session.account.equals(r.account)&&!t.session.account.equals(r.peer)&&text(r.peer)&&text(r.conversation)&&r.oneToOne&&r.friend&&r.active)return true;return false;}
  public void presetSelection(String id,String payload){mainThread();Token t=current;if(!live(t)||!text(id)||!text(payload))return;
-  state=State.LOADING;if(button!=null)button.setContext(t.page,t.generation,false);enqueue(()->{try{if(!valid(t)||storage==null||t.generation<0)return;
-   if(!ports.verifiedSticker(t.session,id,payload)){publish(t,State.NOT_READY);return;}
+  report(State.LOADING,Readiness.LOADING);if(button!=null)button.setContext(t.page,t.generation,false);enqueue(()->{try{if(!valid(t)||storage==null||t.generation<0)return;
+   if(!ports.verifiedSticker(t.session,id,payload)){publish(t,State.NOT_READY,Readiness.STICKER_UNAVAILABLE);return;}
    if(!valid(t)){publish(t,State.NOT_READY);return;}if(storage.selectSticker(t.session.account,t.generation,id,payload)!=HostStreakStorage.Status.READY){publish(t,State.UNAVAILABLE);return;}load(t);
   }catch(Exception e){publish(t,State.UNAVAILABLE);}});
  }
- public void clearSelection(){mainThread();Token t=current;if(!live(t))return;state=State.LOADING;if(button!=null)button.setContext(t.page,t.generation,false);enqueue(()->{if(valid(t)&&storage!=null){if(storage.clearSticker(t.session.account,t.generation)!=HostStreakStorage.Status.READY)publish(t,State.UNAVAILABLE);else load(t);}});}
+ public void clearSelection(){mainThread();Token t=current;if(!live(t))return;report(State.LOADING,Readiness.LOADING);if(button!=null)button.setContext(t.page,t.generation,false);enqueue(()->{if(valid(t)&&storage!=null){if(storage.clearSticker(t.session.account,t.generation)!=HostStreakStorage.Status.READY)publish(t,State.UNAVAILABLE);else load(t);}});}
  private void intent(Token t,long page,long generation){mainThread();if(!live(t)||page!=t.page||generation!=t.generation||busy||state!=State.READY||t.used)return;
-  busy=true;state=State.LOADING;button.setContext(t.page,t.generation,false);enqueue(()->runBatch(t));
+  busy=true;report(State.LOADING,Readiness.LOADING);button.setContext(t.page,t.generation,false);enqueue(()->runBatch(t));
  }
  private void runBatch(Token t){try{
   if(!valid(t)){publish(t,State.NOT_READY);return;}HostStreakStorage.Snapshot s=storage.snapshot(t.session.account,t.generation);
   if(s.status!=HostStreakStorage.Status.READY){publish(t,State.UNAVAILABLE);return;}
-  if(!text(s.stickerId)||!text(s.payload)||!ports.verifiedSticker(t.session,s.stickerId,s.payload)){publish(t,State.NOT_READY);return;}
+  if(!text(s.stickerId)||!text(s.payload)){publish(t,State.NOT_READY,Readiness.NO_SELECTION);return;}
+   if(!ports.verifiedSticker(t.session,s.stickerId,s.payload)){publish(t,State.NOT_READY,Readiness.STICKER_UNAVAILABLE);return;}
   final BoundSender sender=owned;if(sender==null||!same(t.session,sender.owner())){publish(t,State.NOT_READY);return;}
   List<StreakBatchCoordinator.Recipient> candidates=ports.eligibleRecipients(t.session);
-  if(!hasCandidate(t,candidates)){publish(t,State.NOT_READY);return;}
+  if(!hasCandidate(t,candidates)){publish(t,State.NOT_READY,Readiness.NO_RECIPIENTS);return;}
   StreakClockClient.DeviceDay d=clock.read();if(!valid(t)){publish(t,State.NOT_READY);return;}
-  if(d==null||!d.isFresh(host)){publish(t,State.NOT_READY);return;}
+  if(d==null||!d.isFresh(host)){publish(t,State.NOT_READY,Readiness.CLOCK_UNAVAILABLE);return;}
   final String day=d.day.toString();
   StreakBatchCoordinator.Guard guard=(a,e,key)->{if(!valid(t)||e!=t.session.epoch||!a.equals(t.session.account)||!day.equals(key))return false;StreakClockClient.DeviceDay fresh=clock.read();return valid(t)&&fresh!=null&&day.equals(fresh.day.toString())&&fresh.isFresh(host);};
   StreakBatchCoordinator.Result result=new StreakBatchCoordinator(storage.dailyClaims(),ports.continueRemainingRecipients()).run(t.session.account,t.session.epoch,day,s.stickerId,candidates,guard,request->{

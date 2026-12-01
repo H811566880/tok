@@ -143,7 +143,7 @@ class TokiModule : XposedModule() {
             "CommentTranslateHook" -> CommentTranslateHook.init(this, loader)
             "VideoTranslateHook" -> VideoTranslateHook.init(this, loader)
             "DmTranslateHook" -> DmTranslateHook.init(this, loader)
-            "StreakInboxHook" -> StreakFeature.init(this, loader)
+            "StreakInboxHook" -> StreakFeature.init(this, loader, hostApplication)
             "BackgroundAudioHook" -> BackgroundAudioHook.init(this, loader)
             "CommentCopyHook" -> CommentCopyHook.init(this, loader)
             "AuthorLocationHook" -> AuthorLocationHook.init(this, loader)
