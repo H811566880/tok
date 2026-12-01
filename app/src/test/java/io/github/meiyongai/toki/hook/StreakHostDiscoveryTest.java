@@ -129,7 +129,7 @@ public final class StreakHostDiscoveryTest {
             "Lcom/ss/android/ugc/aweme/inbox/v2/InboxFragmentV2;",
             "Lcom/ss/android/ugc/aweme/inbox/BaseInboxFragment;",
             "Lcom/ss/android/ugc/aweme/im/chatlist/impl/ui/MessageInboxWidget;").contains(c.getType());
-        boolean senderQuery=nextType(c) || Set.of("LX/0JD2;","LX/0F89;","LX/0F8P;","LX/04Do;","LX/0a34;","LX/0a37;","LX/0atq;","Lcom/ss/android/ugc/aweme/im/sticker/api/viewmodel/IMStickerPanelEventViewModel;","Lcom/ss/android/ugc/aweme/im/streak/impl/datasource/StreakServerDataSource;").contains(c.getType());
+        boolean senderQuery=nextType(c) || Set.of("Lcom/bytedance/im/core/client/IMClient;","Lcom/bytedance/im/core/client/IMEnum;","Lcom/bytedance/im/core/model/ConversationListModel;","Lcom/bytedance/im/core/model/IConversationListModel;","Lcom/bytedance/im/core/conversation/api/IConversationListModel;","Lcom/ss/android/ugc/aweme/im/service/IIMService;","Lcom/bytedance/im/core/api/IConversationListModel;","Lcom/ss/android/ugc/aweme/im/service/service/IIMChatService;","Lcom/ss/android/ugc/aweme/newselector/template/streak/IMSelectConvContentTabDataSourceProtocol;").contains(c.getType()) || Set.of("LX/0JD2;","LX/0F89;","LX/0F8P;","LX/04Do;","LX/0a34;","LX/0a37;","LX/0atq;","Lcom/ss/android/ugc/aweme/im/sticker/api/viewmodel/IMStickerPanelEventViewModel;","Lcom/ss/android/ugc/aweme/im/streak/impl/datasource/StreakServerDataSource;").contains(c.getType());
         senderQuery |= Set.of("LX/0aaL;","LX/0IeH;","LX/04KS;","LX/03Qr;","LX/04KC;","LX/0Fk8;","LX/0GMU;","LX/0EG6;","LX/052v;","Lcom/ss/android/ugc/aweme/im/contacts/api/IMContactApi;","Lcom/ss/android/ugc/aweme/newselector/template/streak/IMSelectConvContentTabDataSourceProtocolFactory;").contains(c.getType()) || c.getInterfaces().contains("LX/0Fk8;") || Set.of("LX/04Dl;","LX/05lU;").contains(c.getType());
         for (Method m:c.getMethods()) for(CharSequence parameter:m.getParameterTypes())
             if(parameter.toString().equals("LX/0atq;")) senderQuery=true;
@@ -162,7 +162,8 @@ public final class StreakHostDiscoveryTest {
     }
     static boolean nextMethod(ClassDef c, Method m) {
         String t=c.getType(),n=m.getName();
-        if(t.equals("LX/0DMg;") && Set.of("LIZ","LIZJ").contains(n))return true;
+        if(t.equals("LX/0DMg;") && Set.of("LIZ","LIZJ","LIZIZ").contains(n))return true;
+        if(t.equals("LX/1LeH;"))return true;
         if(t.equals("Lcom/ss/android/ugc/aweme/im/contacts/impl/data/base/IMContactDatabase;") && n.equals("LJFF"))return true;
         if(t.equals("Lkotlin/jvm/internal/AwS611S0100000_23_I1;")){
             if(n.equals("invoke$23") || n.equals("invoke") || n.equals("<init>") && signature(m).contains("Lcom/ss/android/ugc/aweme/im/quickchat/ui/assem/IMQuickMessagePanelContainerAssem;"))return true;
@@ -190,7 +191,10 @@ public final class StreakHostDiscoveryTest {
             if(r instanceof FieldReference x && x.getDefiningClass().equals("LX/1ANy;"))return true;
             if(r instanceof MethodReference x && x.getDefiningClass().equals("LX/1ANy;"))return true;
             if(r instanceof MethodReference x && x.getDefiningClass().equals("LX/03Qr;") && x.getName().equals("LIZIZ"))return true;
-            if(r instanceof FieldReference x && x.getDefiningClass().equals("LX/0IeH;") && x.getName().equals("LLJJJIL"))return true;
+            if(r instanceof FieldReference x && x.getDefiningClass().equals("LX/0IeH;") && Set.of("LLJJJIL","LLJJJJ").contains(x.getName()))return true;
+            if(r instanceof TypeReference x && x.getType().equals("LX/1LeH;"))return true;
+            if(r instanceof MethodReference x && x.getDefiningClass().equals("LX/1LeH;"))return true;
+            if(r instanceof FieldReference x && x.getDefiningClass().equals("LX/1LeH;"))return true;
             if(r instanceof FieldReference x && x.getDefiningClass().equals("LX/05lU;") && Set.of("LLJJJJ","LLJJJ","LLJJL").contains(x.getName()) && (i.getOpcode().name().startsWith("SPUT") || i.getOpcode().name().startsWith("IPUT")))return true;
         }
         return false;
@@ -241,7 +245,7 @@ public final class StreakHostDiscoveryTest {
                 if(r instanceof StringReference x){
                     String value=x.getString();
                     boolean dao=c.getInterfaces().contains("LX/0DOP;") && m.getName().equals("LIZLLL") && sig.endsWith("(IILjava/util/List;)Ljava/util/List;");
-                    if(dao && value.length()<=4096)d.append(" staticSql=").append(value.replace("\r"," ").replace("\n"," "));
+                    if((dao || c.getType().equals("LX/0DMg;") && m.getName().equals("LIZIZ")) && value.length()<=4096)d.append(" staticSql=").append(value.replace("\r"," ").replace("\n"," "));
                     else d.append(" string=<redacted>");
                 }
                 else if(r instanceof MethodReference x)d.append(" ref=").append(signature(x));
