@@ -495,4 +495,35 @@ class StreakSettingsCardTest {
             } finally { bitmap.recycle() }
         }
     }
+
+    private fun assertLoadingErrorAndRecovery88523() {
+        assertNotEquals(context.getString(R.string.streak_picker_favorite_changed), context.getString(R.string.streak_picker_favorites_error))
+        backend.response = "favorites_unavailable"; enable()
+        compose.onNodeWithTag("streak-picker-error").assertTextEquals(context.getString(R.string.streak_picker_favorites_error))
+        compose.onNodeWithTag("streak-picker-open").performClick()
+        compose.onNodeWithTag("streak-picker-dialog-error").assertTextEquals(context.getString(R.string.streak_picker_favorites_error))
+        compose.onNodeWithText(context.getString(R.string.streak_picker_favorite_changed)).assertDoesNotExist()
+        compose.onNodeWithTag("streak-picker-item-0").assertDoesNotExist()
+        captureOptions("picker-88523-loading.png")
+        backend.response = "ok"
+        compose.onNodeWithTag("streak-picker-refresh").performClick()
+        compose.onNodeWithTag("streak-picker-dialog-error").assertDoesNotExist()
+        compose.onNodeWithTag("streak-picker-item-0").assertIsDisplayed().performClick()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_current, "Favorite label")).assertIsDisplayed()
+        compose.runOnIdle { assertEquals(1, backend.selects); assertEquals(0, backend.clears) }
+        backend.mutationResponse = "favorite_unavailable"
+        compose.onNodeWithTag("streak-picker-open").performClick()
+        compose.onNodeWithTag("streak-picker-item-0").performClick()
+        compose.onNodeWithTag("streak-picker-dialog-error").assertTextEquals(context.getString(R.string.streak_picker_favorite_changed))
+        compose.runOnIdle { assertEquals(2, backend.selects); assertEquals(0, backend.clears) }
+    }
+    @Test fun loadingErrorIsDistinctAndReadyReplyStillAllowsSelection88523() {
+        assertLoadingErrorAndRecovery88523()
+    }
+    @Test
+    @Config(sdk = [35], qualifiers = "zh-rCN-w320dp-h1000dp-mdpi")
+    fun chineseLoadingErrorDoesNotClaimFavoritesChanged88523() {
+        assertLoadingErrorAndRecovery88523()
+    }
+
 }

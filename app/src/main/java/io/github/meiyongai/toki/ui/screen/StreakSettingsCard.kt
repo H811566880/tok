@@ -224,7 +224,8 @@ private fun pickerMessage(code: String): Int = when (code) {
     "account_unavailable", "account_changed" -> R.string.streak_picker_account
     "feature_off" -> R.string.streak_picker_disabled
     "config_unavailable" -> R.string.streak_picker_config
-    "favorites_unavailable", "favorite_unavailable" -> R.string.streak_picker_favorites_error
+    "favorites_unavailable" -> R.string.streak_picker_favorites_error
+    "favorite_unavailable" -> R.string.streak_picker_favorite_changed
     "storage_unavailable" -> R.string.streak_picker_storage_error
     "selection_unknown" -> R.string.streak_picker_unknown
     "busy" -> R.string.streak_picker_busy

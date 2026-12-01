@@ -14,7 +14,8 @@
     <string name="streak_picker_restart">No response from TikTok. Restart it, then return here.</string>
     <string name="streak_picker_account">Connection not ready. Tap to retry.</string>
     <string name="streak_picker_config">Reconnect the module framework, then tap here.</string>
-    <string name="streak_picker_favorites_error">Favorites changed. Open the sticker chooser and choose again.</string>
+    <string name="streak_picker_favorites_error">Could not load favorite stickers yet. Reopen the chooser shortly; this does not mean favorites changed.</string>
+    <string name="streak_picker_favorite_changed">Favorites changed. Open the sticker chooser and choose again.</string>
     <string name="streak_picker_storage_error">Save not confirmed. Reopen the sticker chooser to check.</string>
     <string name="streak_picker_unknown">Change not confirmed. Reopen the sticker chooser before retrying.</string>
     <string name="streak_picker_busy">TikTok is busy. Open the sticker chooser again shortly.</string>

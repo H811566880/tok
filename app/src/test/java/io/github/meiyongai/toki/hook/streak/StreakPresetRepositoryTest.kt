@@ -265,4 +265,212 @@ class StreakPresetRepositoryTest {
         }
     }
 
+    @Test fun refreshLoadingThenNextSamplePublishesRealFavorites88520() = work {
+        StreakHostPortsTest.Favorites.afterRefresh = { StreakHostPortsTest.Favorites.loading = true }
+        StreakHostPortsTest.Favorites.beforeValue = { sample ->
+            if (sample == 2) StreakHostPortsTest.Favorites.loading = false
+        }
+        val view = repository.query()
+        assertEquals("ok", view.code); assertNotNull(view.owner); assertNull(view.selectedId)
+        assertEquals("1:77", view.favorites.single().id)
+        assertEquals(2, StreakHostPortsTest.Favorites.flowReads)
+        assertEquals(1, StreakHostPortsTest.Favorites.loads); assertEquals(1, StreakHostPortsTest.TemplateService.calls)
+        assertEquals(0, StreakHostPortsTest.Facade.captures)
+    }
+
+    @Test fun persistentLoadingAndNullReadsAreBoundedWithoutOwnerOrStorage88520() = work {
+        StreakHostPortsTest.Favorites.loading = true
+        noOwner(repository.query(), "favorites_unavailable")
+        assertEquals(21, StreakHostPortsTest.Favorites.flowReads)
+        assertEquals(1, StreakHostPortsTest.Favorites.loads)
+        StreakHostPortsTest.Favorites.loading = false; StreakHostPortsTest.Favorites.nullState = true
+        StreakHostPortsTest.Favorites.flowReads = 0
+        noOwner(repository.query(), "favorites_unavailable")
+        assertEquals(21, StreakHostPortsTest.Favorites.flowReads)
+        assertEquals(2, StreakHostPortsTest.Favorites.loads)
+        StreakHostPortsTest.Favorites.nullState = false; StreakHostPortsTest.Favorites.nullFlow = true
+        StreakHostPortsTest.Favorites.flowReads = 0
+        noOwner(repository.query(), "favorites_unavailable")
+        assertEquals(0, StreakHostPortsTest.Favorites.flowReads)
+        assertEquals(3, StreakHostPortsTest.Favorites.loads)
+        assertEquals(0, StreakHostPortsTest.TemplateService.calls); assertEquals(0, StreakHostPortsTest.Facade.captures)
+        assertFalse("no Generation, preset, claim or selection token on timeout", File(home, "toki-streak-v1").exists())
+    }
+
+    @Test fun explicitEmptyFavoritesAreReadyWithoutAdditionalSamples88520() = work {
+        StreakHostPortsTest.Favorites.items.clear()
+        val view = repository.query()
+        assertEquals("ok", view.code); assertNotNull(view.owner); assertTrue(view.favorites.isEmpty())
+        assertNull(view.selectedId); assertEquals(1, StreakHostPortsTest.Favorites.flowReads)
+        assertEquals(1, StreakHostPortsTest.Favorites.loads); assertEquals(0, StreakHostPortsTest.TemplateService.calls)
+    }
+
+    @Test fun accountSwitchAndAbaOnLaterSampleNeverPublishOwner88520() = work {
+        StreakHostPortsTest.Favorites.loading = true
+        StreakHostPortsTest.Favorites.beforeValue = { sample ->
+            if (sample == 2) {
+                StreakHostPortsTest.Favorites.loading = false
+                StreakHostPortsTest.Account.uid = "33"; StreakHostPortsTest.Account.event()
+            }
+        }
+        noOwner(repository.query(), "account_changed")
+        assertEquals(2, StreakHostPortsTest.Favorites.flowReads)
+        assertEquals(1, StreakHostPortsTest.Favorites.loads)
+        assertFalse(File(home, "toki-streak-v1").exists())
+        StreakHostPortsTest.Account.uid = "11"; StreakHostPortsTest.Account.event()
+        StreakHostPortsTest.Favorites.loading = true; StreakHostPortsTest.Favorites.flowReads = 0
+        StreakHostPortsTest.Favorites.beforeValue = { sample ->
+            if (sample == 2) { StreakHostPortsTest.Favorites.loading = false; aba() }
+        }
+        noOwner(repository.query(), "account_changed")
+        assertEquals(2, StreakHostPortsTest.Favorites.flowReads)
+        assertEquals(2, StreakHostPortsTest.Favorites.loads)
+        assertEquals(0, StreakHostPortsTest.TemplateService.calls)
+        assertFalse(File(home, "toki-streak-v1").exists())
+    }
+
+    @Test fun repositoryOwnerChangeOnLaterSampleIsNotLoadingTimeout88520() = work {
+        StreakHostPortsTest.Favorites.loading = true
+        StreakHostPortsTest.Favorites.beforeValue = { sample ->
+            if (sample == 2) {
+                StreakHostPortsTest.Favorites.owner = "33"
+                StreakHostPortsTest.Favorites.loading = false
+            }
+        }
+        noOwner(repository.query(), "account_changed")
+        assertEquals(2, StreakHostPortsTest.Favorites.flowReads)
+        assertEquals(1, StreakHostPortsTest.Favorites.loads); assertEquals(0, StreakHostPortsTest.TemplateService.calls)
+        assertFalse(File(home, "toki-streak-v1").exists())
+    }
+
+    @Test fun repositoryOwnerChangeDuringRefreshRejectsWithoutSampling88520() = work {
+        StreakHostPortsTest.Favorites.afterRefresh = {
+            StreakHostPortsTest.Favorites.owner = "33"; StreakHostPortsTest.Favorites.loading = true
+        }
+        noOwner(repository.query(), "account_changed")
+        assertEquals(0, StreakHostPortsTest.Favorites.flowReads)
+        assertEquals(1, StreakHostPortsTest.Favorites.loads)
+        assertFalse(File(home, "toki-streak-v1").exists())
+    }
+
+    @Test fun configRevisionChangeOnLaterSampleNeverIssuesOwner88520() = work {
+        val field = ConfigClient::class.java.getDeclaredField("store").apply { isAccessible = true }
+        val store = field.get(null) as ConfigStore
+        val preferences = RuntimeEnvironment.getApplication().getSharedPreferences("account-selection-88494", Context.MODE_PRIVATE)
+        StreakHostPortsTest.Favorites.loading = true
+        StreakHostPortsTest.Favorites.beforeValue = { sample ->
+            if (sample == 2) {
+                assertTrue(preferences.edit().putLong(ConfigStore.REVISION, 2L).commit())
+                store.reloadHost(); StreakHostPortsTest.Favorites.loading = false
+            }
+        }
+        noOwner(repository.query(), "account_changed")
+        assertEquals(2L, ConfigClient.revision); assertEquals(2, StreakHostPortsTest.Favorites.flowReads)
+        assertEquals(1, StreakHostPortsTest.Favorites.loads); assertEquals(0, StreakHostPortsTest.TemplateService.calls)
+        assertFalse(File(home, "toki-streak-v1").exists())
+    }
+
+    @Test fun configBecomingUnavailableOnLaterSampleNeverIssuesOwner88520() = work {
+        StreakHostPortsTest.Favorites.loading = true
+        StreakHostPortsTest.Favorites.beforeValue = { sample ->
+            if (sample == 2) { resetConfig(); StreakHostPortsTest.Favorites.loading = false }
+        }
+        noOwner(repository.query(), "account_changed")
+        assertFalse(ConfigClient.isReady); assertEquals(2, StreakHostPortsTest.Favorites.flowReads)
+        assertEquals(1, StreakHostPortsTest.Favorites.loads); assertEquals(0, StreakHostPortsTest.TemplateService.calls)
+        assertFalse(File(home, "toki-streak-v1").exists())
+    }
+
+    @Test fun identicalConfigReloadOnLaterSampleIsNotAccountChange88520() = work {
+        val field = ConfigClient::class.java.getDeclaredField("store").apply { isAccessible = true }
+        val store = field.get(null) as ConfigStore
+        StreakHostPortsTest.Favorites.loading = true
+        StreakHostPortsTest.Favorites.beforeValue = { sample ->
+            if (sample == 2) { store.reloadHost(); StreakHostPortsTest.Favorites.loading = false }
+        }
+        val view = repository.query()
+        assertEquals("ok", view.code); assertNotNull(view.owner); assertEquals("1:77", view.favorites.single().id)
+        assertEquals(2, StreakHostPortsTest.Favorites.flowReads); assertEquals(1, StreakHostPortsTest.Favorites.loads)
+    }
+
+
+
+    @Test fun favoriteBecomingReadyOnLastBoundedSample88523() = work {
+        StreakHostPortsTest.Favorites.loading = true
+        StreakHostPortsTest.Favorites.beforeValue = { sample ->
+            if (sample == 21) StreakHostPortsTest.Favorites.loading = false
+        }
+        val view = repository.query()
+        assertEquals("ok", view.code); assertNotNull(view.owner)
+        assertEquals("1:77", view.favorites.single().id)
+        assertEquals(21, StreakHostPortsTest.Favorites.flowReads)
+        assertEquals(1, StreakHostPortsTest.Favorites.loads)
+    }
+
+    @Test fun firstRepositoryOwnerMustInitializeBeforeAnyCacheRead88523() = work {
+        StreakHostPortsTest.Favorites.owner = ""
+        var checks = 0
+        StreakHostPortsTest.Favorites.beforeOwner = {
+            assertTrue(Thread.holdsLock(StreakHostPortsTest.Favorites.LIZJ))
+            if (++checks == 4) StreakHostPortsTest.Favorites.owner = "11"
+        }
+        StreakHostPortsTest.Favorites.beforeValue = { assertEquals("11", StreakHostPortsTest.Favorites.owner) }
+        val view = repository.query()
+        assertEquals("ok", view.code); assertNotNull(view.owner)
+        assertEquals("1:77", view.favorites.single().id)
+        assertEquals(1, StreakHostPortsTest.Favorites.flowReads)
+        assertEquals(1, StreakHostPortsTest.Favorites.loads)
+    }
+
+    @Test fun uninitializedRepositoryOwnerCannotReadCacheOrIssueOwner88523() = work {
+        StreakHostPortsTest.Favorites.owner = ""
+        noOwner(repository.query(), "favorites_unavailable")
+        assertEquals(0, StreakHostPortsTest.Favorites.flowReads)
+        assertEquals(1, StreakHostPortsTest.Favorites.loads)
+        assertEquals(0, StreakHostPortsTest.TemplateService.calls)
+        assertFalse(File(home, "toki-streak-v1").exists())
+    }
+
+    @Test fun selectWaitsForReadinessButNeverRetriesSelectionOrSends88523() = work {
+        val first = repository.query(); assertEquals("ok", first.code)
+        StreakHostPortsTest.Favorites.flowReads = 0
+        StreakHostPortsTest.Favorites.afterRefresh = { StreakHostPortsTest.Favorites.loading = true }
+        StreakHostPortsTest.Favorites.beforeValue = { sample ->
+            if (sample == 2) StreakHostPortsTest.Favorites.loading = false
+        }
+        assertEquals("ok", repository.select("1:77", first.owner!!))
+        assertEquals(2, StreakHostPortsTest.Favorites.flowReads)
+        assertEquals(2, StreakHostPortsTest.Favorites.loads)
+        StreakHostPortsTest.Favorites.afterRefresh = null; StreakHostPortsTest.Favorites.beforeValue = null
+        assertEquals("1:77", repository.query().selectedId)
+        assertEquals(0, StreakHostPortsTest.SendService.calls)
+    }
+
+    @Test fun selectLoadingTimeoutIsNotFavoriteRemovalAndPreservesPreset88523() = work {
+        val first = repository.query()
+        assertEquals("ok", repository.select("1:77", first.owner!!))
+        val state = File(home, "toki-streak-v1/state").readBytes()
+        StreakHostPortsTest.Favorites.loading = true; StreakHostPortsTest.Favorites.flowReads = 0
+        assertEquals("favorites_unavailable", repository.select("1:77", first.owner!!))
+        assertEquals(21, StreakHostPortsTest.Favorites.flowReads)
+        assertArrayEquals(state, File(home, "toki-streak-v1/state").readBytes())
+        StreakHostPortsTest.Favorites.loading = false; StreakHostPortsTest.Favorites.items.clear()
+        assertEquals("favorite_unavailable", repository.select("1:77", first.owner!!))
+        assertArrayEquals(state, File(home, "toki-streak-v1/state").readBytes())
+    }
+
+    @Test fun ownerChangeDuringSelectWaitRejectsBeforeStorage88523() = work {
+        val first = repository.query()
+        assertEquals("ok", repository.select("1:77", first.owner!!))
+        val state = File(home, "toki-streak-v1/state").readBytes()
+        StreakHostPortsTest.Favorites.loading = true; StreakHostPortsTest.Favorites.flowReads = 0
+        StreakHostPortsTest.Favorites.beforeValue = { sample ->
+            if (sample == 2) { StreakHostPortsTest.Favorites.owner = "33"; StreakHostPortsTest.Favorites.loading = false }
+        }
+        assertEquals("account_changed", repository.select("1:77", first.owner!!))
+        assertEquals(2, StreakHostPortsTest.Favorites.flowReads)
+        assertArrayEquals(state, File(home, "toki-streak-v1/state").readBytes())
+        assertEquals(0, StreakHostPortsTest.SendService.calls)
+    }
+
 }

@@ -14,7 +14,8 @@
     <string name="streak_picker_restart">TikTok 暂无响应，请重启后返回。</string>
     <string name="streak_picker_account">连接未就绪，点此重试。</string>
     <string name="streak_picker_config">请恢复模块框架连接后点此重试。</string>
-    <string name="streak_picker_favorites_error">收藏已变化，请打开贴纸选择重新选择。</string>
+    <string name="streak_picker_favorites_error">暂时未能读到收藏贴纸，请稍后重新打开选择；这不表示收藏已变化。</string>
+    <string name="streak_picker_favorite_changed">收藏已变化，请打开贴纸选择重新选择。</string>
     <string name="streak_picker_storage_error">未确认保存，请重新打开贴纸选择核对。</string>
     <string name="streak_picker_unknown">更改未确认，请重新打开贴纸选择后再操作。</string>
     <string name="streak_picker_busy">TikTok 正忙，请稍后重新打开贴纸选择。</string>

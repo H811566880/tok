@@ -6,6 +6,7 @@ import android.util.AtomicFile
 import android.util.Base64
 import android.util.SparseArray
 import io.github.meiyongai.toki.model.streak.StreakBatchCoordinator
+import io.github.meiyongai.toki.provider.ConfigClient
 import java.io.*
 import java.lang.reflect.*
 import java.nio.channels.FileChannel
@@ -24,6 +25,8 @@ class StreakHostPorts private constructor() {
         DOMAIN_MISMATCH, GRAPH_NOT_LIVE, SESSION_JOURNAL }
     private class PortFailure(val failure: Failure) : Exception()
     data class Favorite(val id: String, val payload: String, val label: String)
+    internal class FavoriteReadChanged : Exception()
+    internal class FavoriteReadUnavailable : IllegalStateException()
     class Binding internal constructor(private val tracker: Tracker, val session: StreakRuntime.Session,
         private val graph: Graph) : AutoCloseable {
         private val invalid = AtomicBoolean()
@@ -63,7 +66,7 @@ class StreakHostPorts private constructor() {
         internal fun gate() = tracker.gate
         fun favorites(): List<Favorite> {
             worker()
-            return readRecords(tracker.r, tracker.app, session.account, true) { current() }.map { it.favorite }
+            return readRecords(tracker.r, tracker.app, session.account, true, await = true) { current() }.map { it.favorite }
                 .takeIf { current() } ?: emptyList()
         }
         override fun close() { closed.set(true) }
@@ -349,7 +352,53 @@ class StreakHostPorts private constructor() {
             "toString" -> "TokiStreakObserver"
             else -> null
         }
-        private fun readRecords(r: Reflect, app: Context, account: String, load: Boolean, current: () -> Boolean): List<Sticker> {
+        private const val FAVORITE_READ_SAMPLES = 21
+        private const val FAVORITE_READ_PAUSE_MS = 100L
+        /** Host 04wK is obfuscated: use only its proven getValue contract, not a guessed collect/cancel ABI. */
+        private fun favoriteItems(r: Reflect, repo: Any, ownerLock: Any, account: String,
+            initiallyOwned: Boolean, current: () -> Boolean, configCurrent: () -> Boolean): List<*> {
+            var owned = initiallyOwned
+            fun contextFence() {
+                if (!current() || !configCurrent()) throw FavoriteReadChanged()
+                if (r.static("X.0HfW", "LJI") !== repo) throw FavoriteReadChanged()
+            }
+            fun ownerFence(): Boolean {
+                val owner = r.zero(repo, "LIZJ") as? String
+                if (owner != account) {
+                    if (owned) throw FavoriteReadChanged()
+                    // A new host repository initializes its owner asynchronously. Never read
+                    // its cache until the host has assigned this account under its own lock.
+                    if (owner.isNullOrBlank()) return false
+                    throw IllegalStateException()
+                }
+                owned = true
+                return true
+            }
+            repeat(FAVORITE_READ_SAMPLES) { sample ->
+                contextFence()
+                val items = synchronized(ownerLock) {
+                    if (!ownerFence()) return@synchronized null
+                    val flow = r.zero(repo, "getFavouriteStickersFlow")
+                    val state = flow?.let { r.zero(it, "getValue") }
+                    val value = state?.let { r.requireType(it, "X.0Hib"); r.zero(it, "LIZ") }
+                    val copy = (value as? List<*>)?.toList()
+                    ownerFence() // A getter can reenter a host owner callback.
+                    copy
+                }
+                contextFence()
+                synchronized(ownerLock) { ownerFence() }
+                if (items != null) return items // An explicit empty list is ready, not loading.
+                if (sample + 1 < FAVORITE_READ_SAMPLES) {
+                    // Worker only; neither the host owner monitor nor the account gate is held here.
+                    try { Thread.sleep(FAVORITE_READ_PAUSE_MS) } catch (interrupted: InterruptedException) {
+                        Thread.currentThread().interrupt(); throw interrupted
+                    }
+                }
+            }
+            // Exhaustion is unavailable, never an invented account/selection change.
+            throw FavoriteReadUnavailable()
+        }
+        private fun readRecords(r: Reflect, app: Context, account: String, load: Boolean, await: Boolean = false, current: () -> Boolean): List<Sticker> {
             if (!current()) return emptyList()
             val repo = r.static("X.0HfW", "LJI") ?: throw IllegalStateException()
             // F 12347-12428: the real sticker base owns a monitor and UID.
@@ -357,10 +406,22 @@ class StreakHostPorts private constructor() {
             val ownerType = r.type("X.0a37")
             r.requireType(repo, "X.0a37")
             val ownerLock = r.field(ownerType, repo, "LIZJ") ?: throw IllegalStateException()
+            val configReady = await && ConfigClient.isReady
+            val configSnapshot = if (configReady) ConfigClient.snapshot() else null
+            fun configCurrent(): Boolean {
+                if (!await) return true
+                if (ConfigClient.isReady != configReady) return false
+                if (!configReady) return true
+                val expected = configSnapshot ?: return false
+                val now = try { ConfigClient.snapshot() } catch (_: Exception) { return false }
+                return now.revision == expected.revision && now.importRevision == expected.importRevision &&
+                    now.configuration() == expected.configuration()
+            }
+            val initiallyOwned = if (await) synchronized(ownerLock) { r.zero(repo, "LIZJ") == account } else false
             if (load) r.invoke(repo, "refreshFavouriteStickers", arrayOf(Boolean::class.javaPrimitiveType!!,
                 Boolean::class.javaPrimitiveType!!, String::class.java), false, false, "toki_streak")
             if (!current()) return emptyList()
-            val items = synchronized(ownerLock) {
+            val items = if (await) favoriteItems(r, repo, ownerLock, account, initiallyOwned, current, ::configCurrent) else synchronized(ownerLock) {
                 check(r.zero(repo, "LIZJ") == account)
                 val flow = r.zero(repo, "getFavouriteStickersFlow") ?: throw IllegalStateException()
                 val state = r.zero(flow, "getValue") ?: throw IllegalStateException()
@@ -397,6 +458,7 @@ class StreakHostPorts private constructor() {
                 } catch (_: ReflectiveOperationException) { }
             }
             val owned = synchronized(ownerLock) { r.zero(repo, "LIZJ") == account }
+            if (await && (!owned || !current() || !configCurrent() || r.static("X.0HfW", "LJI") !== repo)) throw FavoriteReadChanged()
             check(owned && current())
             return Collections.unmodifiableList(result.values.toList())
         }

@@ -36,6 +36,7 @@ class StreakHostPortsTest {
         Account.readUid = null; Account.denyObserver = false
         Facade.captures = 0; Facade.wrappedOwner = null
         Favorites.owner = "11"; Favorites.loading = false; Favorites.afterRefresh = null
+        Favorites.flowReads = 0; Favorites.beforeValue = null; Favorites.beforeOwner = null; Favorites.nullFlow = false; Favorites.nullState = false
         TemplateService.afterEncode = null
         Facade.provider = Provider(); Favorites.items = mutableListOf(Item())
         Contacts.users = mutableListOf(User("22", 2), User("33", 2), User("44", 1))
@@ -127,6 +128,30 @@ class StreakHostPortsTest {
         }
         assertNull(work { StreakHostPorts.open(app, alias) })
     }
+    @Test fun accountFavoriteReadWaitsForNextSampleWithoutRefreshingAgain88520() = work {
+        val tracker = StreakHostPorts.Tracker(app, StreakHostPorts.Reflect(types())).also { it.install() }
+        val account = tracker.openAccount()!!
+        Favorites.afterRefresh = { Favorites.loading = true }
+        Favorites.beforeValue = { sample ->
+            assertEquals("11", Favorites.owner); assertTrue(account.current())
+            assertTrue(Thread.holdsLock(Favorites.LIZJ))
+            if (sample == 2) Favorites.loading = false
+        }
+        assertEquals("1:77", account.favorites().single().id)
+        assertEquals(2, Favorites.flowReads); assertEquals(1, Favorites.loads)
+        assertEquals(1, TemplateService.calls); assertEquals(0, Facade.captures); assertEquals(0, SendService.calls)
+    }
+
+    @Test fun sendingFavoriteVerificationRemainsSingleSample88520() = work {
+        val b = binding(); val favorite = b.favorites().single()
+        Favorites.loading = true; Favorites.flowReads = 0
+        try {
+            b.ports.verifiedSticker(b.session, favorite.id, favorite.payload)
+            fail("sending verification must not wait or manufacture an empty list")
+        } catch (_: IllegalStateException) { }
+        assertEquals(1, Favorites.flowReads); assertEquals(1, Favorites.loads); assertEquals(0, SendService.calls)
+    }
+
     private fun request(b: StreakHostPorts.Binding, f: StreakHostPorts.Favorite): StreakBatchCoordinator.Request {
         val ctor = StreakBatchCoordinator.Request::class.java.declaredConstructors.single().also { it.isAccessible = true }
         return ctor.newInstance(b.session.account, b.session.epoch, "2026-12-01", f.id,
@@ -197,17 +222,25 @@ class StreakHostPortsTest {
     }
     class Base { @JvmField val id: Long = 77; @JvmField val stickerType: Int = 1 }
     class Item { @JvmField val stickerBase = Base() }
-    class Flow { fun getValue() = Value(if (Favorites.loading) null else Favorites.items.toList()) }
+    class Flow {
+        fun getValue(): Value? {
+            Favorites.flowReads++
+            Favorites.beforeValue?.invoke(Favorites.flowReads)
+            return if (Favorites.nullState) null else Value(if (Favorites.loading) null else Favorites.items.toList())
+        }
+    }
     class Value(private val value: Any?) { fun LIZ(): Any? = value }
     open class FavoriteOwner {
         @JvmField val LIZJ = Any()
-        fun LIZJ(): String = Favorites.owner
+        fun LIZJ(): String { Favorites.beforeOwner?.invoke(); return Favorites.owner }
     }
     object Favorites : FavoriteOwner() {
         var items = mutableListOf<Item>(); var loads = 0
         var owner = "11"; var loading = false; var afterRefresh: (() -> Unit)? = null
+        var flowReads = 0; var beforeValue: ((Int) -> Unit)? = null; var beforeOwner: (() -> Unit)? = null
+        var nullFlow = false; var nullState = false
         @JvmStatic fun LJI() = Favorites
-        fun getFavouriteStickersFlow() = Flow()
+        fun getFavouriteStickersFlow(): Flow? = if (nullFlow) null else Flow()
         fun refreshFavouriteStickers(first: Boolean, second: Boolean, source: String) { loads++; afterRefresh?.invoke() }
     }
     class Bytes(private val raw: ByteArray) { fun toByteArray() = raw.clone() }

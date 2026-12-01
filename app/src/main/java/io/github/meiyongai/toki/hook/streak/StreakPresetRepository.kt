@@ -29,7 +29,9 @@ internal class StreakPresetRepository(
         if (!ConfigClient.isReady) return View("config_unavailable")
         val b = current() ?: return View("account_unavailable")
         val identity = owner(b)
-        val favorites = try { b.favorites().take(40) } catch (_: Exception) {
+        val favorites = try { b.favorites().take(40) } catch (_: StreakHostPorts.FavoriteReadChanged) {
+            return View("account_changed")
+        } catch (_: Exception) {
             return View(if (!b.current() || !ConfigClient.isReady || identity != owner(b)) "account_changed" else "favorites_unavailable")
         }
         // Never bind a stale session's Generation after a favorite read changed owner.
@@ -60,6 +62,10 @@ internal class StreakPresetRepository(
         fun valid() = active() && enabled() && b.current() && owner(b) == expected
         if (!valid()) return "account_changed"
         val favorite = if (id == null) null else (try { b.favorites().singleOrNull { it.id == id } }
+            catch (_: StreakHostPorts.FavoriteReadChanged) { return "account_changed" }
+            catch (_: StreakHostPorts.FavoriteReadUnavailable) {
+                return if (valid()) "favorites_unavailable" else "account_changed"
+            }
             catch (_: Exception) { null } ?: return if (valid()) "favorite_unavailable" else "account_changed")
         if (!valid()) return "account_changed"
         val storage = HostStreakStorage.open(host) ?: return "storage_unavailable"
