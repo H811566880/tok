@@ -61,6 +61,36 @@ jobs:
                       p=subprocess.run([os.environ['ANDROID_HOME']+'/build-tools/37.0.0/aapt2','dump','xmltree','validation/feed/tiktok-global-48.0.2.apk','--file',path],capture_output=True,text=True,check=True)
                       if len(p.stdout)>1000000: raise RuntimeError('Unexpected oversized layout')
                       out.append('LAYOUT '+path+'\n'+p.stdout)
+          import zipfile,struct
+          targets={'LX/02JC;','LX/00F3;','Landroidx/constraintlayout/widget/ConstraintLayout;','Landroid/widget/FrameLayout;','Lcom/ss/android/ugc/aweme/im/common/model/StickerBase;','Lcom/ss/android/ugc/aweme/im/common/model/StickerUrlStruct;','Lcom/ss/android/ugc/aweme/base/model/UrlModel;'}
+          supers={};details=[]
+          with zipfile.ZipFile('validation/feed/tiktok-global-48.0.2.apk') as apk:
+              for dex in sorted(n for n in apk.namelist() if re.fullmatch(r'classes[0-9]*\.dex',n)):
+                  b=apk.read(dex)
+                  def u(off):return struct.unpack_from('<I',b,off)[0]
+                  ss,so,ts,to,cs,co=u(56),u(60),u(64),u(68),u(96),u(100)
+                  strings={}
+                  def st(i):
+                      if i not in strings:
+                          p=u(so+4*i)
+                          while b[p]&128:p+=1
+                          p+=1;strings[i]=b[p:b.index(0,p)].decode('utf-8','replace')
+                      return strings[i]
+                  def ty(i):return st(u(to+4*i))
+                  selected=set()
+                  for i in range(cs):
+                      off=co+32*i;ci=u(off);name=ty(ci);si=u(off+8)
+                      supers[name]=None if si==0xffffffff else ty(si)
+                      if name in targets:selected.add(ci);details.append('CLASS '+name+' SUPER '+str(supers[name])+' DEX '+dex)
+                  if selected:
+                      for i in range(u(80)):
+                          off=u(84)+i*8;cl,ft,ni=struct.unpack_from('<HHI',b,off)
+                          if cl in selected:details.append('FIELD '+ty(cl)+'->'+st(ni)+':'+ty(ft))
+          for target in sorted(targets):
+              chain=[];v=target
+              while v and v not in chain and len(chain)<20:chain.append(v);v=supers.get(v)
+              details.append('ANCESTRY '+' -> '.join(chain))
+          out.extend(details)
           report='\n'.join(out)
           pathlib.Path('evidence/inbox-layouts.txt').write_text(report)
           print(report)
