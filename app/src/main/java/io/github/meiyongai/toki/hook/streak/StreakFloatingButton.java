@@ -1,0 +1,265 @@
+package io.github.meiyongai.toki.hook.streak;
+
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.widget.FrameLayout;
+import io.github.meiyongai.toki.model.streak.StreakButtonGesture;
+
+/** Local child only; never claims, sends or creates a window.
+ * All APIs, storage and callbacks run on the main thread.
+ * Page/account generations must increase across transitions, including A-B-A.
+ */
+public final class StreakFloatingButton extends View {
+    public interface PositionStore {
+        Position load();
+        void save(Position position);
+    }
+    public interface OnIntentListener {
+        void onShortcutIntent(long pageGeneration, long accountGeneration);
+    }
+    public static final class Position {
+        public final float x, y;
+        public Position(float x, float y) {
+            if (!finite(x) || !finite(y) || x < 0 || x > 1 || y < 0 || y > 1)
+                throw new IllegalArgumentException("Position must be normalized");
+            this.x = x; this.y = y;
+        }
+    }
+    private static boolean finite(float n) {
+        return !Float.isNaN(n) && !Float.isInfinite(n);
+    }
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final StreakButtonGesture gesture;
+    private final int size, margin;
+    private FrameLayout root;
+    private PositionStore store;
+    private OnIntentListener listener;
+    private Position position = new Position(1, .5f);
+    private long page, account, lastEventTime;
+    private boolean active, used, tracking, dragging;
+    private int pointer = -1;
+    private float downX, downY, originX, originY, lastX, lastY;
+    private final OnLayoutChangeListener layoutListener = (v,l,t,r,b,ol,ot,or,ob) -> {
+        cancelGesture();
+        place();
+    };
+    private final Runnable longPress = this::onLongPress;
+    private void onLongPress() {
+        if (tracking && usable()) {
+            lastEventTime = Math.max(lastEventTime, SystemClock.uptimeMillis());
+            apply(gesture.onEvent(StreakButtonGesture.Event.MOVE, lastEventTime,
+                    pointer, page, account, lastX, lastY));
+        }
+    }
+    private StreakFloatingButton(FrameLayout parent, PositionStore storage,
+            OnIntentListener callback) {
+        super(parent.getContext());
+        requireMain();
+        float density = getResources().getDisplayMetrics().density;
+        size = Math.round(48 * density);
+        margin = Math.round(8 * density);
+        gesture = new StreakButtonGesture(ViewConfiguration.getLongPressTimeout(),
+                ViewConfiguration.get(getContext()).getScaledTouchSlop());
+        store = storage; listener = callback; root = parent;
+        setClickable(true); setFocusable(false);
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+        setContentDescription("Streak shortcut");
+        try { if (store != null) { Position p = store.load(); if (p != null) position = p; } }
+        catch (RuntimeException e) { report(e); }
+    }
+    /** Idempotent per root. Repeated attach keeps existing storage/listener.
+     * A detached instance is terminal; attach again creates a fresh child.
+     * Store/callback RuntimeExceptions are logged and isolated; no retry.
+     */
+    public static StreakFloatingButton attach(FrameLayout parent, PositionStore storage,
+            OnIntentListener callback) {
+        requireMain();
+        if (parent == null) throw new IllegalArgumentException("root is required");
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            if (parent.getChildAt(i) instanceof StreakFloatingButton) {
+                StreakFloatingButton existing=(StreakFloatingButton) parent.getChildAt(i);
+                if (existing.root==parent) return existing;
+                parent.removeView(existing); // A terminal child left by window detach.
+                break;
+            }
+        }
+        StreakFloatingButton button = new StreakFloatingButton(parent, storage, callback);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(button.size, button.size);
+        lp.gravity = Gravity.TOP | Gravity.LEFT;
+        parent.addView(button, lp);
+        parent.addOnLayoutChangeListener(button.layoutListener);
+        button.place();
+        return button;
+    }
+    public void setContext(long pageGeneration, long accountGeneration, boolean enabled) {
+        requireMain();
+        cancelGesture();
+        page = pageGeneration; account = accountGeneration; active = enabled;
+        apply(gesture.setContext(page, account, active && !used));
+    }
+    public void setUsed(boolean value) {
+        requireMain();
+        if (used == value) return;
+        cancelGesture(); used = value;
+        apply(gesture.setContext(page, account, active && !used));
+        setContentDescription(used ? "Used today" : "Streak shortcut");
+        invalidate();
+    }
+    public boolean isUsed() { requireMain(); return used; }
+    private static void requireMain() {
+        if (Looper.myLooper() != Looper.getMainLooper())
+            throw new IllegalStateException("StreakFloatingButton requires main thread");
+    }
+    private static void report(RuntimeException e) {
+        Log.w("StreakFloatingButton", "Storage or intent callback failed", e);
+    }
+    private float lowX, highX, lowY, highY;
+    private boolean clickAuthorized;
+    private void place() {
+        if (root == null || root.getWidth() <= 0 || root.getHeight() <= 0) return;
+        int iw = Math.max(0, root.getWidth()-root.getPaddingLeft()-root.getPaddingRight());
+        int ih = Math.max(0, root.getHeight()-root.getPaddingTop()-root.getPaddingBottom());
+        int w = Math.min(size, iw), h = Math.min(size, ih);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) getLayoutParams();
+        if (lp.width != w || lp.height != h) { lp.width=w; lp.height=h; setLayoutParams(lp); }
+        float mx = Math.min(margin, (iw-w)/2f), my = Math.min(margin, (ih-h)/2f);
+        lowX=root.getPaddingLeft()+mx; highX=root.getWidth()-root.getPaddingRight()-w-mx;
+        lowY=root.getPaddingTop()+my; highY=root.getHeight()-root.getPaddingBottom()-h-my;
+        setX(lowX+(highX-lowX)*position.x);
+        setY(lowY+(highY-lowY)*position.y);
+    }
+    private float clamp(float v, float lo, float hi) { return Math.max(lo, Math.min(hi,v)); }
+    private boolean usable() {
+        return root != null && getParent() == root && isAttachedToWindow()
+                && isShown() && getWindowVisibility() == VISIBLE && active && !used;
+    }
+    private void clearTouch() {
+        handler.removeCallbacks(longPress);
+        tracking=false; dragging=false; pointer=-1; setPressed(false);
+        if (root != null) root.requestDisallowInterceptTouchEvent(false);
+    }
+    private void cancelGesture() {
+        apply(gesture.onEvent(StreakButtonGesture.Event.CANCEL,
+                Math.max(lastEventTime, SystemClock.uptimeMillis()), 0, page, account, 0, 0));
+    }
+    private void apply(StreakButtonGesture.Result result) {
+        for (StreakButtonGesture.Action action : result.actions) {
+            switch (action) {
+                case DRAG_START:
+                    dragging=true; setPressed(true);
+                    if (root != null) root.requestDisallowInterceptTouchEvent(true);
+                    break;
+                case DRAG:
+                    moveTo((float) result.x, (float) result.y);
+                    break;
+                case SNAP:
+                    // A long press first discovered at UP emits SNAP without DRAG_START.
+                    moveTo((float) result.x, (float) result.y);
+                    setX(getX() <= (lowX+highX)/2 ? lowX : highX);
+                    position=new Position(highX==lowX ? 0 : clamp((getX()-lowX)/(highX-lowX),0,1),
+                            highY==lowY ? 0 : clamp((getY()-lowY)/(highY-lowY),0,1));
+                    clearTouch();
+                    try { if (store != null) store.save(position); }
+                    catch (RuntimeException e) { report(e); }
+                    break;
+                case CLICK:
+                    clearTouch();
+                    clickAuthorized=true;
+                    try { performClick(); } finally { clickAuthorized=false; }
+                    break;
+                case CANCEL:
+                    clearTouch(); place();
+                    break;
+                default: throw new AssertionError(action);
+            }
+        }
+    }
+    private void moveTo(float x, float y) {
+        if (root == null || !finite(x) || !finite(y)) return;
+        setX(clamp(originX+x-downX, lowX, highX));
+        setY(clamp(originY+y-downY, lowY, highY));
+    }
+    /** Only the gesture recognizer may authorize an intent; never a plain click. */
+    @Override public boolean performClick() {
+        requireMain();
+        if (!clickAuthorized || !usable()) return false;
+        clickAuthorized=false; // Consume before external code can reenter performClick.
+        try { if (listener != null) listener.onShortcutIntent(page, account); }
+        catch (RuntimeException e) { report(e); }
+        return true;
+    }
+    @Override public boolean onTouchEvent(MotionEvent event) {
+        requireMain();
+        int action=event.getActionMasked();
+        if (!usable()) { cancelGesture(); return true; }
+        lastEventTime=event.getEventTime();
+        StreakButtonGesture.Event mapped;
+        switch (action) {
+            case MotionEvent.ACTION_DOWN: mapped=StreakButtonGesture.Event.DOWN; break;
+            case MotionEvent.ACTION_MOVE: mapped=StreakButtonGesture.Event.MOVE; break;
+            case MotionEvent.ACTION_UP: mapped=StreakButtonGesture.Event.UP; break;
+            case MotionEvent.ACTION_POINTER_DOWN: mapped=StreakButtonGesture.Event.POINTER_DOWN; break;
+            case MotionEvent.ACTION_POINTER_UP: mapped=StreakButtonGesture.Event.POINTER_UP; break;
+            case MotionEvent.ACTION_CANCEL: mapped=StreakButtonGesture.Event.CANCEL; break;
+            default: cancelGesture(); return true;
+        }
+        if (event.getPointerCount()!=1 || action==MotionEvent.ACTION_POINTER_DOWN
+                || action==MotionEvent.ACTION_POINTER_UP) {
+            apply(gesture.onEvent(action==MotionEvent.ACTION_POINTER_UP
+                    ? StreakButtonGesture.Event.POINTER_UP : StreakButtonGesture.Event.POINTER_DOWN,
+                    lastEventTime,0,page,account,0,0));
+            clearTouch(); return true;
+        }
+        if (action==MotionEvent.ACTION_CANCEL) { cancelGesture(); return true; }
+        int index=event.findPointerIndex(action==MotionEvent.ACTION_DOWN
+                ? event.getPointerId(0) : pointer);
+        if (index<0) { cancelGesture(); return true; }
+        // Local pointer coordinates plus child position: no getRawX pointer ambiguity.
+        float x=event.getX(index)+getX(), y=event.getY(index)+getY();
+        if (action==MotionEvent.ACTION_DOWN) {
+            pointer=event.getPointerId(index); tracking=true; dragging=false;
+            downX=x; downY=y; originX=getX(); originY=getY(); setPressed(true);
+            handler.removeCallbacks(longPress);
+            handler.postAtTime(longPress, event.getEventTime()+ViewConfiguration.getLongPressTimeout());
+        }
+        lastX=x; lastY=y;
+        apply(gesture.onEvent(mapped,lastEventTime,event.getPointerId(index),page,account,x,y));
+        if (action==MotionEvent.ACTION_UP) clearTouch();
+        return true;
+    }
+    /** Removes only this child; terminal, create a new adapter after detach. */
+    public void detach() {
+        requireMain();
+        FrameLayout parent=root;
+        release();
+        if (parent!=null && getParent()==parent) parent.removeView(this);
+    }
+    private void release() {
+        cancelGesture(); active=false;
+        if (root!=null) root.removeOnLayoutChangeListener(layoutListener);
+        root=null; store=null; listener=null;
+    }
+    @Override protected void onDetachedFromWindow() {
+        release(); super.onDetachedFromWindow();
+    }
+    @Override protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+        float cx=getWidth()/2f, cy=getHeight()/2f;
+        paint.setColor(used ? Color.rgb(130,130,130) : Color.rgb(242,113,47));
+        canvas.drawCircle(cx,cy,Math.max(0,Math.min(cx,cy)-2),paint);
+        paint.setColor(Color.WHITE); paint.setTextAlign(Paint.Align.CENTER);
+        paint.setTextSize(20*getResources().getDisplayMetrics().scaledDensity);
+        Paint.FontMetrics metrics=paint.getFontMetrics();
+        canvas.drawText(used ? "✓" : "+",cx,cy-(metrics.ascent+metrics.descent)/2,paint);
+    }
+}
