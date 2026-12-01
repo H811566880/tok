@@ -119,4 +119,13 @@ public class StreakRuntimeTest {
   ready();outcome=StreakBatchCoordinator.Outcome.UNKNOWN;tap();drain();
   assertEquals(StreakRuntime.Readiness.USED,runtime.readiness());assertEquals(1,sends);assertTrue(button().isUsed());
  }
+ @Test public void runtimeDiagnosticsDistinguishHostAndStorageFailureWithoutSending()throws Exception{
+  ready();noSender=true;runtime.refresh();drain();
+  assertEquals(StreakRuntime.Readiness.HOST_UNAVAILABLE,runtime.readiness());
+  assertEquals(0,sends);assertFalse(disk.dailyClaims().hasClaim("a","2026-12-01"));
+  noSender=false;runtime.close();runtime.awaitTermination();
+  try(FileOutputStream o=new FileOutputStream(new File(parent,"toki-streak-v1/runtime-generation"))){o.write(new byte[]{1,2,3});}
+  runtime=make();runtime.changeAccount(a);runtime.attach(root);runtime.activate();drain();
+  assertEquals(StreakRuntime.Readiness.STORAGE_UNAVAILABLE,runtime.readiness());assertEquals(0,sends);
+ }
 }
