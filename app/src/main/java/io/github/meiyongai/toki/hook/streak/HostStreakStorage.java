@@ -26,8 +26,11 @@ public final class HostStreakStorage {
  /** Null means unavailable. Supply the HOST context, not a module/remote context. */
  public static HostStreakStorage open(Context host) {
   return open(host, directory -> {
-   java.io.FileDescriptor fd=Os.open(directory.getPath(),OsConstants.O_RDONLY|OsConstants.O_DIRECTORY,0);
-   try { Os.fsync(fd); } finally { Os.close(fd); }
+   java.io.FileDescriptor fd=Os.open(directory.getPath(),OsConstants.O_RDONLY|OsConstants.O_NOFOLLOW,0);
+   try {
+    if (!OsConstants.S_ISDIR(Os.fstat(fd).st_mode)) throw new IOException("Not a directory");
+    Os.fsync(fd);
+   } finally { Os.close(fd); }
   });
  }
  static HostStreakStorage open(Context host, DirectorySync sync) {
