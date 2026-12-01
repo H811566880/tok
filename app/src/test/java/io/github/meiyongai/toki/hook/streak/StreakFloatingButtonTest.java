@@ -387,13 +387,30 @@ public final class StreakFloatingButtonTest {
                     .append(':').append(event.getX()).append(',').append(event.getY())
                     .append(" result=").append(result).append(" root=").append(getWidth()).append('x').append(getHeight())
                     .append(" button=").append(observer==null?"none":observer.getX()+","+observer.getY())
-                    .append(';');
+                    .append(" state=").append(debugState(observer)).append(';');
             return result;
         }
         @Override public void requestDisallowInterceptTouchEvent(boolean disallow) {
             if (disallow) dragClaims++;
             super.requestDisallowInterceptTouchEvent(disallow);
         }
+    }
+    private static String debugState(StreakFloatingButton b) {
+        if (b==null) return "none";
+        try {
+            StringBuilder out=new StringBuilder();
+            for(String name:new String[]{"notBeforeUptime","rootMultiTouch","tracking","pointer","active","used"}) {
+                java.lang.reflect.Field f=StreakFloatingButton.class.getDeclaredField(name);
+                f.setAccessible(true); out.append(name).append('=').append(f.get(b)).append(',');
+            }
+            java.lang.reflect.Field f=StreakFloatingButton.class.getDeclaredField("gesture");
+            f.setAccessible(true); Object g=f.get(b);
+            for(String name:new String[]{"state","lastTime","downTime","pointer","enabled"}) {
+                f=g.getClass().getDeclaredField(name);f.setAccessible(true);
+                out.append(name).append('=').append(f.get(g)).append(',');
+            }
+            return out.toString();
+        } catch(ReflectiveOperationException ex) { throw new AssertionError(ex); }
     }
     private static final class TouchSibling extends View {
         int downs, ups, cancels, firstPointer=-1;
