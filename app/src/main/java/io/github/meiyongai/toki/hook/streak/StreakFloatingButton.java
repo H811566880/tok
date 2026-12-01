@@ -237,6 +237,19 @@ public final class StreakFloatingButton extends View {
         if (action==MotionEvent.ACTION_UP) clearTouch();
         return true;
     }
+    @Override protected void onVisibilityChanged(View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        // Visibility callbacks can arrive from the View constructor before initialization.
+        if (gesture != null && visibility != VISIBLE) cancelGesture();
+    }
+    @Override protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (gesture != null && visibility != VISIBLE) cancelGesture();
+    }
+    @Override public void onCancelPendingInputEvents() {
+        super.onCancelPendingInputEvents();
+        if (gesture != null) cancelGesture();
+    }
     /** Removes only this child; terminal, create a new adapter after detach. */
     public void detach() {
         requireMain();
