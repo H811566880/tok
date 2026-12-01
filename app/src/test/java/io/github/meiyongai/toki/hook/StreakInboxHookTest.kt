@@ -2,6 +2,11 @@ package io.github.meiyongai.toki.hook
 
 import android.app.Activity
 import android.app.Application
+import android.app.Fragment
+import android.os.SystemClock
+import android.widget.Button
+import io.github.meiyongai.toki.hook.streak.StreakFloatingButton
+import org.robolectric.Shadows.shadowOf
 import android.content.Context
 import android.os.Bundle
 import android.view.MotionEvent
@@ -45,7 +50,7 @@ class StreakInboxHookTest {
     class OverrideRoot88481(context: Context) : FrameLayout(context) {
         override fun dispatchTouchEvent(event: MotionEvent) = super.dispatchTouchEvent(event)
     }
-    private class Recorder : StreakInboxHook.Runtime {
+    private open class Recorder : StreakInboxHook.Runtime {
         val calls = mutableListOf<String>()
         var root = WeakReference<FrameLayout>(null)
         var event: MotionEvent? = null
@@ -113,11 +118,12 @@ class StreakInboxHookTest {
         Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { self, method, args ->
             if (method.name in setOf("setExceptionMode", "setPriority")) self else action(method, args)
         }
-    private fun install() {
+    private fun install(configuration: (((Boolean) -> Unit) -> AutoCloseable)? = null,
+        factory: () -> Recorder = { Recorder() }) {
         StreakInboxHook.init(module, loader, { context ->
             assertSame(activity.applicationContext, context)
-            Recorder().also { records += it }
-        }, InboxFixture88481::class.java)
+            factory().also { records += it }
+        }, InboxFixture88481::class.java, configuration)
     }
     private fun call(owner: Any, method: Method, args: List<Any?> = emptyList(),
         original: () -> Any?): Any? {
@@ -162,7 +168,7 @@ class StreakInboxHookTest {
         assertTrue(records.isEmpty() || records.last().calls.last() == "close")
         life(owner, "onResume")
     }
-    private fun dispatch(root: FrameLayout, event: MotionEvent, original: () -> Any? = { true }): Any? =
+    private fun dispatch(root: ViewGroup, event: MotionEvent, original: () -> Any? = { true }): Any? =
         call(root, root.javaClass.getMethod("dispatchTouchEvent", MotionEvent::class.java), listOf(event), original)
     private fun event(count: Int = 1, action: Int = MotionEvent.ACTION_DOWN): MotionEvent {
         val properties = Array(count) { n -> MotionEvent.PointerProperties().apply {
@@ -364,6 +370,316 @@ class StreakInboxHookTest {
             try { controller.pause().stop().destroy() }
             finally { System.setProperty(windowVisible, "true") }
         }
+    }
+    private class TouchRecorder88487 : Recorder() {
+        var button: StreakFloatingButton? = null
+        var intents = 0
+        override fun attach(root: FrameLayout) {
+            super.attach(root)
+            button = StreakFloatingButton.attach(root, null) { _, _ -> intents++ }
+        }
+        override fun activate() { super.activate(); button!!.setContext(1, 1, true) }
+        override fun beforeRootDispatch(root: FrameLayout, event: MotionEvent) {
+            super.beforeRootDispatch(root, event); button!!.observeRootTouchEvent(event)
+        }
+        override fun deactivate() { button?.setContext(2, 1, false); super.deactivate() }
+        override fun close() { button?.detach(); super.close() }
+    }
+    class ProvenRoot88487(context: Context) : ViewGroup(context) {
+        override fun generateDefaultLayoutParams(): ViewGroup.LayoutParams =
+            ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+            setMeasuredDimension(View.MeasureSpec.getSize(widthSpec), View.MeasureSpec.getSize(heightSpec))
+            for (i in 0 until childCount) measureChild(getChildAt(i), widthSpec, heightSpec)
+        }
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+            for (i in 0 until childCount) {
+                val child = getChildAt(i)
+                child.layout(paddingLeft, paddingTop, paddingLeft + child.measuredWidth,
+                    paddingTop + child.measuredHeight)
+            }
+        }
+    }
+    /** Host-loader shape fixture; no new AndroidX dependency and no source file alias. */
+    private fun hostRoots88487(): List<ViewGroup> {
+        val shape = ProvenRoot88487::class.java
+        val old = shape.name.replace('.', '/')
+        val original = shape.getResourceAsStream("/" + old + ".class")!!.use { it.readBytes() }
+        return listOf("androidx.constraintlayout.widget.ConstraintLayout", "X.02JC").map { name ->
+            val input = java.io.DataInputStream(java.io.ByteArrayInputStream(original))
+            val bytes = java.io.ByteArrayOutputStream()
+            val output = java.io.DataOutputStream(bytes)
+            output.writeInt(input.readInt()); output.writeShort(input.readUnsignedShort())
+            output.writeShort(input.readUnsignedShort())
+            val count = input.readUnsignedShort(); output.writeShort(count)
+            var index = 1
+            while (index < count) {
+                val tag = input.readUnsignedByte(); output.writeByte(tag)
+                if (tag == 1) output.writeUTF(input.readUTF().replace(old, name.replace('.', '/')))
+                else {
+                    val size = when (tag) {
+                        3, 4, 9, 10, 11, 12, 17, 18 -> 4
+                        5, 6 -> 8
+                        7, 8, 16, 19, 20 -> 2
+                        15 -> 3
+                        else -> error("class constant tag")
+                    }
+                    val constant = ByteArray(size); input.readFully(constant); output.write(constant)
+                    if (tag == 5 || tag == 6) index++
+                }
+                index++
+            }
+            output.write(input.readBytes())
+            val fixtureLoader = object : ClassLoader(loader) {
+                fun define(): Class<*> {
+                    val code = bytes.toByteArray()
+                    return defineClass(name, code, 0, code.size)
+                }
+            }
+            val type = fixtureLoader.define()
+            assertEquals(ViewGroup::class.java, type.superclass)
+            (type.getConstructor(Context::class.java).newInstance(activity) as ViewGroup).also {
+                assertNotSame(shape.classLoader, it.javaClass.classLoader)
+            }
+        }
+    }
+    private fun mount88487(root: ViewGroup) {
+        stage.addView(root, FrameLayout.LayoutParams(300, 500)); layout()
+    }
+    private fun touch88487(root: ViewGroup, action: Int, x: Float, y: Float) {
+        val now = SystemClock.uptimeMillis()
+        val event = MotionEvent.obtain(now, now, action, x, y, 0)
+        try { assertEquals(true, dispatch(root, event) { root.dispatchTouchEvent(event) }) }
+        finally { event.recycle() }
+    }
+    @Config(sdk = [28, 35])
+    @Test fun provenNonFrameRootsMountOrdinaryChildWithoutChangingHostTree88487() {
+        install()
+        for (root in hostRoots88487()) {
+            val owner = InboxFixture88481()
+            val hostList = View(activity)
+            val hostParams = ViewGroup.LayoutParams(241, 333)
+            root.addView(hostList, hostParams)
+            val title = FrameLayout(activity)
+            val titleParams = ViewGroup.LayoutParams(300, 44)
+            root.addView(title, titleParams)
+            mount88487(root)
+            val params = root.layoutParams
+            val split = root.isMotionEventSplittingEnabled
+            var hostLayouts = 0
+            root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> hostLayouts++ }
+            life(owner, "onViewCreated", root, null); layout()
+            assertEquals(2, root.childCount)
+            life(owner, "onHiddenChanged", false); assertEquals(2, root.childCount)
+            life(owner, "onResume"); layout()
+            val surface = records.last().root.get()!!
+            assertNotSame(root, surface); assertSame(root, surface.parent)
+            assertSame(surface, root.getChildAt(2)); assertEquals(3, root.childCount)
+            assertFalse(surface.isClickable); assertFalse(surface.isFocusable)
+            assertEquals(ViewGroup.LayoutParams::class.java, surface.layoutParams.javaClass)
+            assertEquals(root.width, surface.width); assertEquals(root.height, surface.height)
+            assertSame(stage, root.parent); assertSame(params, root.layoutParams)
+            assertSame(hostList, root.getChildAt(0)); assertSame(hostParams, hostList.layoutParams)
+            assertSame(title, root.getChildAt(1)); assertSame(titleParams, title.layoutParams)
+            assertEquals(44, title.height); assertEquals(split, root.isMotionEventSplittingEnabled)
+            root.setPadding(11, 13, 17, 19)
+            root.layoutParams.width = 250; root.layoutParams.height = 400; root.requestLayout(); layout()
+            assertTrue(hostLayouts > 0)
+            assertEquals(11, surface.left); assertEquals(13, surface.top)
+            assertEquals(root.width - 17, surface.right); assertEquals(root.height - 19, surface.bottom)
+            repeat(4) { layout() }; assertEquals(3, root.childCount)
+            life(owner, "onPause") { assertNull(surface.parent) }
+            assertEquals(2, root.childCount); assertSame(hostParams, hostList.layoutParams)
+            assertSame(titleParams, title.layoutParams); assertEquals(split, root.isMotionEventSplittingEnabled)
+            life(owner, "onDestroyView"); stage.removeView(root)
+        }
+    }
+    @Config(sdk = [28, 35])
+    @Test fun actualRootObserverUsesSurfaceIdentityAndRealFingerWhileBlankHitsHost88487() {
+        install(factory = { TouchRecorder88487() })
+        for (root in hostRoots88487()) {
+            var hostTaps = 0
+            val host = View(activity).apply { setOnClickListener { hostTaps++ } }
+            root.addView(host, ViewGroup.LayoutParams(300, 500)); mount88487(root)
+            val owner = InboxFixture88481(); life(owner, "onViewCreated", root, null); life(owner, "onResume"); layout()
+            val runtime = records.last() as TouchRecorder88487
+            val surface = runtime.root.get()!!
+            val method = root.javaClass.getMethod("dispatchTouchEvent", MotionEvent::class.java)
+            assertEquals(ViewGroup::class.java, method.declaringClass)
+            assertNotSame(root, surface)
+            touch88487(root, MotionEvent.ACTION_DOWN, 20f, 20f)
+            touch88487(root, MotionEvent.ACTION_UP, 20f, 20f)
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            assertEquals(1, hostTaps); assertEquals(0, runtime.intents)
+            val button = runtime.button!!
+            val x = surface.left + button.x + button.width / 2f
+            val y = surface.top + button.y + button.height / 2f
+            touch88487(root, MotionEvent.ACTION_DOWN, x, y)
+            touch88487(root, MotionEvent.ACTION_UP, x, y)
+            assertEquals(1, runtime.intents); assertEquals(1, hostTaps)
+            val multi = event(2, MotionEvent.ACTION_POINTER_DOWN or (1 shl 8))
+            try {
+                assertEquals(false, dispatch(root, multi) {
+                    assertSame(multi, runtime.event); assertEquals(2, runtime.pointers)
+                    assertEquals(MotionEvent.ACTION_POINTER_DOWN or (1 shl 8), multi.action); false
+                })
+            } finally { multi.recycle() }
+            touch88487(root, MotionEvent.ACTION_DOWN, x, y)
+            val down = event(2, MotionEvent.ACTION_POINTER_DOWN or (1 shl 8))
+            try { dispatch(root, down) { true } } finally { down.recycle() }
+            touch88487(root, MotionEvent.ACTION_UP, x, y); assertEquals(1, runtime.intents)
+            life(owner, "onPause"); assertNull(surface.parent)
+            val observed = runtime.calls.count { it == "observe" }
+            val stale = event()
+            try { dispatch(root, stale) { false } } finally { stale.recycle() }
+            assertEquals(observed, runtime.calls.count { it == "observe" })
+            assertFalse(button.performClick()); assertEquals(1, runtime.intents)
+            life(owner, "onDestroyView"); stage.removeView(root)
+        }
+    }
+    @Config(sdk = [28, 35])
+    @Test fun actualAdapterPresetEntryMountsWithoutHostBindingAndAcceptsNormalTap88487() {
+        StreakInboxHook.init(module, loader, { context ->
+            StreakFeature.Adapter(context, { null }, { _, _ -> error("no binding means no delegate") })
+        }, InboxFixture88481::class.java)
+        val root = hostRoots88487().first(); mount88487(root)
+        val owner = InboxFixture88481(); life(owner, "onViewCreated", root, null); life(owner, "onResume"); layout()
+        assertEquals(1, root.childCount)
+        val surface = root.getChildAt(0) as FrameLayout
+        val button = (0 until surface.childCount).map { surface.getChildAt(it) }.filterIsInstance<Button>().single()
+        assertEquals("预设火花收藏", button.text.toString())
+        val x = surface.left + button.x + button.width / 2f
+        val y = surface.top + button.y + button.height / 2f
+        touch88487(root, MotionEvent.ACTION_DOWN, x, y)
+        touch88487(root, MotionEvent.ACTION_UP, x, y)
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertEquals("收藏未就绪，点击重试", button.text.toString())
+        life(owner, "onPause"); assertNull(surface.parent); assertEquals(0, root.childCount)
+    }
+    @Config(sdk = [28, 35])
+    @Test fun nonFrameCleanupReentryAndConfigurationFenceBeforeHost88487() {
+        var notify: ((Boolean) -> Unit)? = null
+        var subscriptions = 0
+        install(configuration = { listener ->
+            notify = listener; subscriptions++; listener(true)
+            AutoCloseable { subscriptions-- }
+        })
+        val root = hostRoots88487().last(); mount88487(root)
+        val owner = InboxFixture88481(); life(owner, "onViewCreated", root, null); life(owner, "onResume"); layout()
+        var old = records.last(); var surface = old.root.get()!!
+        notify!!(false)
+        assertEquals("close", old.calls.last()); assertNull(surface.parent); assertEquals(0, root.childCount)
+        layout(); assertEquals(1, records.size)
+        notify!!(true); layout(); assertEquals(2, records.size)
+        old = records.last(); surface = old.root.get()!!
+        life(owner, "onHiddenChanged", true) { assertNull(surface.parent); assertEquals("close", old.calls.last()) }
+        layout(); assertEquals(2, records.size)
+        life(owner, "onHiddenChanged", false); layout(); assertEquals(3, records.size)
+        old = records.last(); surface = old.root.get()!!
+        stage.removeView(root); assertNull(surface.parent); assertEquals("close", old.calls.last())
+        stage.addView(root); layout(); assertEquals(4, records.size); assertEquals(1, root.childCount)
+        old = records.last(); surface = old.root.get()!!
+        life(owner, "onPause") { assertNull(surface.parent); assertEquals("close", old.calls.last()) }
+        repeat(3) { layout() }; assertEquals(4, records.size)
+        life(owner, "onResume"); layout(); assertEquals(5, records.size)
+        surface = records.last().root.get()!!
+        life(owner, "onDestroyView") { assertNull(surface.parent) }
+        stage.removeView(root); stage.addView(root); layout(); assertEquals(0, root.childCount)
+        notify!!(false); notify!!(true); assertEquals(5, records.size)
+        resetRuntime(); assertEquals(0, subscriptions)
+        notify!!(true); layout(); assertEquals(0, root.childCount)
+    }
+    @Config(sdk = [28, 35])
+    @Test fun unknownViewGroupRemainsRejectedAndFrameRootKeepsIdentity88487() {
+        install()
+        val owner = InboxFixture88481(); val unknown = ProvenRoot88487(activity); mount88487(unknown)
+        life(owner, "onViewCreated", unknown, null); life(owner, "onResume"); layout()
+        assertEquals(0, unknown.childCount); assertTrue(records.isEmpty()); assertEquals(5, hooks.size)
+        val frameOwner = InboxFixture88481(); val frame = root(); enter(frameOwner, frame)
+        assertSame(frame, records.single().root.get()); assertEquals(0, frame.childCount)
+    }
+    @Config(sdk = [28, 35])
+    @Test fun nonFrameFailureRollsBackOwnedSurfaceAndOriginalExceptionPropagates88487() {
+        install(factory = { Recorder().apply { failObserve = true; failDeactivate = true } })
+        val root = hostRoots88487().first(); mount88487(root)
+        val owner = InboxFixture88481(); life(owner, "onViewCreated", root, null); life(owner, "onResume"); layout()
+        val runtime = records.single(); val surface = runtime.root.get()!!
+        val event = event(2); val sentinel = IllegalStateException("host sentinel")
+        try {
+            try {
+                dispatch(root, event) {
+                    assertNull(surface.parent); assertEquals("close", runtime.calls.last()); throw sentinel
+                }
+                fail("host failure must escape")
+            } catch (actual: IllegalStateException) { assertSame(sentinel, actual) }
+            assertEquals(0, root.childCount); assertFalse(HookRuntime.scope(StreakInboxHook.FEATURE).active)
+        } finally { event.recycle() }
+    }
+    @Config(sdk = [28, 35])
+    @Test fun nonFrameDrawNeverInventsResumeOrStealsCurrentAndOldExitKeepsPhase88487() {
+        install()
+        val roots = hostRoots88487(); val a = InboxFixture88481(); val b = InboxFixture88481()
+        mount88487(roots[0]); mount88487(roots[1])
+        life(a, "onViewCreated", roots[0], null); layout(); assertTrue(records.isEmpty())
+        roots[0].alpha = 0f; life(a, "onResume"); assertTrue(records.isEmpty())
+        roots[0].alpha = 1f; layout(); assertEquals(1, records.size)
+        life(b, "onViewCreated", roots[1], null); life(b, "onResume"); layout()
+        assertEquals(2, records.size); assertEquals(0, roots[0].childCount)
+        io.github.meiyongai.toki.hook.streak.StreakDiagnostics.set(
+            io.github.meiyongai.toki.hook.streak.StreakDiagnostics.Phase.READY)
+        repeat(3) { layout() }
+        life(a, "onPause"); life(a, "onDestroyView"); stage.removeView(roots[0]); layout()
+        val features = field("features").get(null) as Bundle
+        assertEquals("READY", features.getBundle(StreakInboxHook.FEATURE)!!.getString("detail"))
+        assertEquals(2, records.size); assertEquals(1, roots[1].childCount)
+    }
+    class FrameworkFragment88487 : Fragment() {
+        var callback: ((String, List<Any?>, () -> Unit) -> Unit)? = null
+        var rootFactory: ((Context) -> View)? = null
+        override fun onCreateView(inflater: android.view.LayoutInflater, container: ViewGroup?, state: Bundle?): View =
+            rootFactory!!.invoke(inflater.context)
+        private fun lifecycle(name: String, args: List<Any?> = emptyList(), original: () -> Unit) {
+            val invoke = callback
+            if (invoke == null) original() else invoke(name, args, original)
+        }
+        override fun onViewCreated(view: View, state: Bundle?) = lifecycle("onViewCreated", listOf(view, state)) {
+            super.onViewCreated(view, state)
+        }
+        override fun onResume() = lifecycle("onResume") { super.onResume() }
+        override fun onPause() = lifecycle("onPause") { super.onPause() }
+        override fun onHiddenChanged(hidden: Boolean) = lifecycle("onHiddenChanged", listOf(hidden)) {
+            super.onHiddenChanged(hidden)
+        }
+        override fun onDestroyView() = lifecycle("onDestroyView") { super.onDestroyView() }
+    }
+    @Config(sdk = [28, 35])
+    @Test fun actualFrameworkFragmentManagerCallbacksUseInheritedStateAndFencePause88487() {
+        StreakInboxHook.init(module, loader, { Recorder().also { records += it } }, FrameworkFragment88487::class.java)
+        for (name in listOf("getView", "isResumed", "isHidden", "isAdded"))
+            assertEquals(Fragment::class.java, FrameworkFragment88487::class.java.getMethod(name).declaringClass)
+        val fragment = FrameworkFragment88487()
+        val proven = hostRoots88487().first()
+        fragment.rootFactory = { proven }
+        fragment.callback = { name, args, original ->
+            val method = FrameworkFragment88487::class.java.declaredMethods.single { it.name == name }
+            call(fragment, method, args) { original(); null }
+        }
+        val container = FrameLayout(activity).apply { id = View.generateViewId() }
+        stage.addView(container, FrameLayout.LayoutParams(300, 500)); layout()
+        val manager = activity.fragmentManager
+        manager.beginTransaction().add(container.id, fragment).commit()
+        manager.executePendingTransactions(); layout()
+        assertTrue(fragment.isAdded); assertTrue(fragment.isResumed)
+        assertSame(proven, fragment.view); assertEquals(1, records.size)
+        val one = records.last(); val surface = one.root.get()!!
+        assertNotSame(proven, surface); assertSame(proven, surface.parent)
+        manager.beginTransaction().hide(fragment).commit(); manager.executePendingTransactions(); layout()
+        assertTrue(fragment.isHidden); assertEquals("close", one.calls.last()); assertNull(surface.parent)
+        manager.beginTransaction().show(fragment).commit(); manager.executePendingTransactions(); layout()
+        assertFalse(fragment.isHidden); assertEquals(2, records.size)
+        val two = records.last(); assertNotSame(one, two)
+        manager.beginTransaction().remove(fragment).commit(); manager.executePendingTransactions()
+        assertNull(fragment.view); assertEquals("close", two.calls.last()); assertEquals(0, proven.childCount)
     }
     @After fun cleanup() {
         try { resetRuntime(); if (::activity.isInitialized) activity.finish() }
