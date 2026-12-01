@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streak_picker_choose">選擇收藏貼圖</string>
+    <string name="streak_picker_current">目前預設：%1$s</string>
+    <string name="streak_picker_none">未選擇</string>
+    <string name="streak_picker_scope">僅支援 Global TikTok 48.0.2，最多顯示目前前 40 項收藏，僅顯示標籤與 ID。選擇不會傳送訊息。</string>
+    <string name="streak_picker_disabled">啟用後請完全重新啟動 TikTok 並登入，再重新整理。</string>
+    <string name="streak_picker_loading">正在讀取…</string>
+    <string name="streak_picker_empty">未傳回可選收藏。請在 TikTok 收藏貼圖後重新整理。</string>
+    <string name="streak_picker_refresh">重新整理</string>
+    <string name="streak_picker_clear">清除預設</string>
+    <string name="streak_picker_selected">目前已選</string>
+    <string name="streak_picker_cancel">取消</string>
+    <string name="streak_picker_restart">宿主未執行或無回應。啟用後請完全重新啟動 TikTok 並登入，再重新整理。</string>
+    <string name="streak_picker_account">帳號已變更或尚未就緒，請在 TikTok 登入後重新整理。</string>
+    <string name="streak_picker_config">設定尚未就緒，請恢復模組框架連線後重新整理。</string>
+    <string name="streak_picker_favorites_error">收藏無法使用或已變更，請重新整理後重新選擇。</string>
+    <string name="streak_picker_storage_error">預設儲存忙碌或無法使用，請重新整理後重試；尚未確認成功。</string>
+    <string name="streak_picker_unknown">結果尚未確認，預設可能已變更，請先重新整理再操作。</string>
+    <string name="streak_picker_busy">宿主忙碌，本次請求未排入佇列，請稍後重新整理。</string>
+    <string name="streak_picker_error">讀取或儲存預設失敗，請重新整理後重試。</string>
+    <string name="streak_picker_unconfirmed">尚未確認，請重新整理</string>
+</resources>

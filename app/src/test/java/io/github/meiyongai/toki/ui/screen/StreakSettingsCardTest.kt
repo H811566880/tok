@@ -11,12 +11,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.performClick
 import io.github.meiyongai.toki.R
 import io.github.meiyongai.toki.provider.ConfigClient
 import io.github.meiyongai.toki.provider.ConfigStore
+import io.github.meiyongai.toki.provider.StreakSettingsBridge
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.resume
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -55,6 +60,8 @@ class StreakSettingsCardTest {
         for (name in listOf("isReady", "host")) field(ConfigStore::class.java, name).set(store, false)
     }
 
+    private val backend = PickerClient()
+
     @Before fun createHost() {
         resetConfig()
         context.getSharedPreferences(ConfigStore.LOCAL_NAME, Context.MODE_PRIVATE).edit().clear().commit()
@@ -63,7 +70,7 @@ class StreakSettingsCardTest {
         controller.get().setContentView(view)
         view.setContent {
             CompositionLocalProvider(LocalContext provides context) {
-                MaterialTheme { StreakSettingsCard() }
+                MaterialTheme { StreakSettingsCard(backend) }
             }
         }
         compose.waitForIdle()
@@ -111,5 +118,67 @@ class StreakSettingsCardTest {
             view.disposeComposition()
             assertTrue((field(ConfigClient::class.java, "stateListeners").get(null) as Collection<*>).isEmpty())
         }
+    }
+    private class PickerClient : StreakSettingsBridge.Client {
+        var queries = 0; var selects = 0; var clears = 0; var selected: String? = null
+        var response = "ok"
+        var hold = false
+        var late: Continuation<StreakSettingsBridge.Result>? = null
+        private fun value() = StreakSettingsBridge.Result(response, "token-$queries", selected,
+            selected?.let { "Favorite label" }, listOf(StreakSettingsBridge.Favorite("1:77", "Favorite label")))
+        override suspend fun query(context: Context): StreakSettingsBridge.Result {
+            queries++
+            if (hold) return suspendCancellableCoroutine { late = it }
+            return value()
+        }
+        override suspend fun select(context: Context, token: String, id: String): StreakSettingsBridge.Result {
+            selects++; selected = id; return StreakSettingsBridge.Result("ok")
+        }
+        override suspend fun clear(context: Context, token: String): StreakSettingsBridge.Result {
+            clears++; selected = null; return StreakSettingsBridge.Result("ok")
+        }
+    }
+    private fun enable() { compose.runOnIdle { ConfigClient.replace(context, mapOf("streak_enabled" to true)) } }
+
+    @Test fun actualComposeEntrySelectsCurrentThenClearsAndRequeriesWithoutSendSurface() {
+        enable()
+        compose.onNodeWithTag("streak-picker-open").performClick()
+        compose.onNodeWithText("Favorite label").performClick()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_current, "Favorite label")).assertExists()
+        compose.runOnIdle { assertEquals(1, backend.selects); assertEquals("1:77", backend.selected) }
+        compose.onNodeWithTag("streak-picker-clear").performClick()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_current,
+            context.getString(R.string.streak_picker_none))).assertExists()
+        compose.runOnIdle { assertEquals(1, backend.clears); assertTrue(backend.queries >= 4); assertNull(backend.selected) }
+    }
+    @Test fun actualComposeCancelNeverMutatesAndMarksSavedFavorite() {
+        enable(); backend.selected = "1:77"
+        compose.onNodeWithTag("streak-picker-open").performClick()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_selected)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_cancel)).performClick()
+        compose.runOnIdle { assertEquals(0, backend.selects); assertEquals(0, backend.clears); assertEquals("1:77", backend.selected) }
+    }
+    @Test fun hostUnavailableShowsRestartAndLoginRatherThanEmptyFavorites() {
+        backend.response = "host_not_running"
+        compose.onNodeWithTag("streak-picker-refresh").performClick()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_restart)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_empty)).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(0, backend.selects); assertEquals(0, backend.clears) }
+    }
+    @Test fun disposedComposeIgnoresLateReplyAndNeverStartsMutation() {
+        backend.hold = true
+        compose.onNodeWithTag("streak-picker-refresh").performClick()
+        compose.runOnIdle { assertNotNull(backend.late); view.disposeComposition() }
+        compose.runOnUiThread { backend.late!!.resume(StreakSettingsBridge.Result("ok", "late", "1:77", "Late preset")) }
+        compose.runOnIdle { assertEquals(0, backend.selects); assertEquals(0, backend.clears) }
+    }
+    @Test fun disabledConfigInvalidatesInFlightQueryAndLateResultCannotRestoreCurrentPreset() {
+        enable(); backend.hold = true
+        compose.onNodeWithTag("streak-picker-refresh").performClick()
+        compose.runOnIdle { ConfigClient.replace(context, emptyMap()) }
+        compose.runOnUiThread { backend.late!!.resume(StreakSettingsBridge.Result("ok", "old", "1:77", "Late preset")) }
+        compose.onNode(isToggleable()).assertIsOff()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_current, "Late preset")).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(0, backend.selects); assertEquals(0, backend.clears) }
     }
 }

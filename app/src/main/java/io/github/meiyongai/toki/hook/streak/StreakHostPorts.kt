@@ -75,7 +75,10 @@ class StreakHostPorts private constructor() {
                     val key = "$kind:$id"
                     val payload = "toki-template-v1:$messageType:" + digest(raw)
                     if (result.containsKey(key)) { result.remove(key); continue }
-                    result[key] = Sticker(Favorite(key, payload, "收藏贴纸 $id"), template, bytes, messageType)
+                    val title = try { r.field(base, "title") as? String } catch (_: Exception) { null }
+                    val description = try { r.field(item, "description") as? String } catch (_: Exception) { null }
+                    val label = sequenceOf(title, description).mapNotNull { it?.trim()?.takeIf(String::isNotEmpty) }.firstOrNull()?.filter { !it.isISOControl() }?.take(120)?.takeIf(String::isNotBlank) ?: key
+                    result[key] = Sticker(Favorite(key, payload, label), template, bytes, messageType)
                 } catch (_: ReflectiveOperationException) { }
             }
             return if (current()) Collections.unmodifiableList(result.values.toList()) else emptyList()

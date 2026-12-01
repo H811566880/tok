@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streak_picker_choose">Choose favorite sticker</string>
+    <string name="streak_picker_current">Current preset: %1$s</string>
+    <string name="streak_picker_none">Not selected</string>
+    <string name="streak_picker_scope">Global TikTok 48.0.2 only. Up to 40 current favorites; labels and IDs only. Selecting never sends a message.</string>
+    <string name="streak_picker_disabled">Enable the feature, fully restart TikTok and sign in, then refresh.</string>
+    <string name="streak_picker_loading">Loading…</string>
+    <string name="streak_picker_empty">No selectable favorites returned. Add a favorite in TikTok, then refresh.</string>
+    <string name="streak_picker_refresh">Refresh</string>
+    <string name="streak_picker_clear">Clear preset</string>
+    <string name="streak_picker_selected">Current selection</string>
+    <string name="streak_picker_cancel">Cancel</string>
+    <string name="streak_picker_restart">Host unavailable. After enabling, fully restart TikTok and sign in, then refresh.</string>
+    <string name="streak_picker_account">Account changed or not ready. Sign in to TikTok, then refresh.</string>
+    <string name="streak_picker_config">Configuration unavailable. Reconnect the module framework, then refresh.</string>
+    <string name="streak_picker_favorites_error">Favorite unavailable or changed. Refresh and choose again.</string>
+    <string name="streak_picker_storage_error">Preset storage busy or unavailable. Refresh to retry; no success confirmed.</string>
+    <string name="streak_picker_unknown">Result not confirmed; the preset may have changed. Refresh before retrying.</string>
+    <string name="streak_picker_busy">Host is busy. Refresh shortly; this request was not queued.</string>
+    <string name="streak_picker_error">Unable to read or save the preset. Refresh to retry.</string>
+    <string name="streak_picker_unconfirmed">Unconfirmed; refresh</string>
+</resources>
