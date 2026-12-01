@@ -230,6 +230,60 @@ public final class StreakFloatingButtonTest {
             }
         }
     }
+    @Test public void ancestorInvisibleRoundTripCancelsPendingTap() {
+        begin();
+        assertTrue(button.isPressed());
+        root.setVisibility(View.INVISIBLE);
+        assertFalse(button.isShown());
+        root.setVisibility(View.VISIBLE);
+        assertTrue(button.isShown());
+        end();
+        assertEquals(0,intents); assertEquals(0,store.saves);
+        begin(); end(); assertEquals(1,intents); assertEquals(0,store.saves);
+    }
+    @Test public void ancestorHiddenDuringDragCannotPersistOldPosition() {
+        begin(); hold(); event(MotionEvent.ACTION_MOVE,30,610);
+        assertEquals(0,store.saves);
+        root.setVisibility(View.INVISIBLE);
+        assertFalse(button.isShown());
+        root.setVisibility(View.VISIBLE);
+        end(); hold();
+        assertEquals(0,intents); assertEquals(0,store.saves);
+        begin(); end(); assertEquals(1,intents); assertEquals(0,store.saves);
+    }
+    @Test public void ownVisibilityRoundTripCancelsPendingTap() {
+        begin();
+        button.setVisibility(View.INVISIBLE);
+        assertFalse(button.isShown());
+        button.setVisibility(View.VISIBLE);
+        end();
+        assertEquals(0,intents); assertEquals(0,store.saves);
+        begin(); end(); assertEquals(1,intents); assertEquals(0,store.saves);
+    }
+    @Test public void windowVisibilityNotificationCancelsPendingTap() {
+        begin();
+        // Deliver the platform window-lifecycle notification through the tree.
+        // This verifies cancellation, not WindowManager visibility integration.
+        root.dispatchWindowVisibilityChanged(View.INVISIBLE);
+        root.dispatchWindowVisibilityChanged(View.VISIBLE);
+        end();
+        assertEquals(0,intents); assertEquals(0,store.saves);
+        begin(); end(); assertEquals(1,intents); assertEquals(0,store.saves);
+    }
+    @Test public void pendingInputCancellationCancelsPendingTap() {
+        begin();
+        button.cancelPendingInputEvents();
+        end(); hold();
+        assertEquals(0,intents); assertEquals(0,store.saves);
+        begin(); end(); assertEquals(1,intents); assertEquals(0,store.saves);
+    }
+    @Test public void pendingInputCancellationDuringDragCannotPersist() {
+        begin(); hold(); event(MotionEvent.ACTION_MOVE,30,610);
+        button.cancelPendingInputEvents();
+        end(); hold();
+        assertEquals(0,intents); assertEquals(0,store.saves);
+        begin(); end(); assertEquals(1,intents); assertEquals(0,store.saves);
+    }
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test public void realDrawWritesReadyAndUsedPng() throws Exception {
         assertEquals(48,button.getWidth()); assertEquals(48,button.getHeight());
