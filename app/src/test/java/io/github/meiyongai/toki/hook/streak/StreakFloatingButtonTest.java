@@ -615,6 +615,23 @@ public final class StreakFloatingButtonTest {
         assertTrue(file.length()>0);
     }
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test public void unavailableHandIsGrayButNeverLooksUsedOrSends88494() throws Exception {
+        button.setContext(2,2,false);
+        Bitmap waiting=Bitmap.createBitmap(48,48,Bitmap.Config.ARGB_8888);
+        try {
+            button.draw(new Canvas(waiting));
+            assertEquals(android.graphics.Color.rgb(130,130,130),waiting.getPixel(18,14));
+            assertEquals(android.graphics.Color.WHITE,waiting.getPixel(24,12));
+            assertFalse(button.isUsed()); assertFalse(button.performClick());
+            begin(); end(); assertEquals(0,intents); assertEquals(0,store.saves);
+            File directory=new File("build/reports/tests/streak-button");
+            assertTrue(directory.isDirectory() || directory.mkdirs());
+            try (FileOutputStream out=new FileOutputStream(new File(directory,"waiting.png"))) {
+                assertTrue(waiting.compress(Bitmap.CompressFormat.PNG,100,out));
+            }
+        } finally { waiting.recycle(); }
+    }
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test public void realDrawHasUprightHandNotPlusAndPreservesUsedCheck() throws Exception {
         assertEquals(48,button.getWidth()); assertEquals(48,button.getHeight());
         Bitmap ready=Bitmap.createBitmap(48,48,Bitmap.Config.ARGB_8888);
