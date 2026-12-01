@@ -1,4 +1,4 @@
-name: Streak host discovery (manual, read-only)
+name: Streak default nudge evidence (manual, read-only)
 
 on:
   workflow_dispatch:
@@ -7,12 +7,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: streak-discovery-${{ github.ref }}
+  group: streak-nudge-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   discover:
-    if: ${{ github.ref == 'refs/heads/diagnostics/streak-discovery-20261201' }}
+    if: ${{ github.ref == 'refs/heads/diagnostics/streak-nudge-88508' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -49,7 +49,7 @@ jobs:
           test "$(wc -c < "$sample.part")" -eq 490218939
           mv "$sample.part" "$sample"
       # Standalone JVM compilation avoids Gradle/Android SDK/app assembly entirely.
-      - name: Run only the offline Java discovery test
+      - name: Run only the offline Java nudge evidence test
         shell: bash
         run: |
           set -euo pipefail
@@ -71,18 +71,18 @@ jobs:
           javac --release 17 -cp "$deps/*" -d "$classes" \
             "$src/HostDexIndex.java" "$src/HostMethodRule.java" \
             "$src/HostSpeedIndex.java" "$src/HostCommentIndex.java" \
-            app/src/test/java/io/github/meiyongai/toki/hook/StreakHostDiscoveryTest.java
+            app/src/test/java/io/github/meiyongai/toki/hook/StreakNudgeEvidenceTest.java
           cd app
           java -Xmx4g -cp "$classes:$deps/*" org.junit.runner.JUnitCore \
-            io.github.meiyongai.toki.hook.StreakHostDiscoveryTest
-          test -f build/reports/streak-discovery/report.txt
-          test "$(wc -c < build/reports/streak-discovery/report.txt)" -le 8388608
-      - name: Upload only bounded metadata report
+            io.github.meiyongai.toki.hook.StreakNudgeEvidenceTest
+          test -f build/reports/streak-nudge/report.txt
+          test "$(wc -c < build/reports/streak-nudge/report.txt)" -le 2097152
+      - name: Upload only bounded text nudge evidence report
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: streak-host-discovery
-          path: app/build/reports/streak-discovery/report.txt
+          name: streak-nudge-evidence-88508
+          path: app/build/reports/streak-nudge/report.txt
           if-no-files-found: error
           retention-days: 3
       - name: Remove sample and transient JVM files
