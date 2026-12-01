@@ -159,6 +159,20 @@ public final class StreakHostDiscoveryTest {
         if (exactBytes+size > 3*1024*1024) throw new AssertionError("Exact method detail budget exceeded");
         exact.add(line); exactBytes+=size;
     }
+    // 88480 only: owner resolver and actual completion; no retry/full-friend expansion.
+    static boolean boundOwnerType(ClassDef c) {
+        return Set.of("LX/0Blq;","LX/0Blo;","LX/0C1j;","LX/0EHP;","LX/0CBk;","LX/0aCT;").contains(c.getType())
+            || c.getInterfaces().contains("LX/0EHP;") || c.getInterfaces().contains("LX/0C1j;");
+    }
+    static boolean boundOwnerMethod(ClassDef c,Method m) {
+        String t=c.getType(),n=m.getName();
+        if(t.equals("LX/0BiM;") && Set.of("LJJIFFI","LJIIIZ").contains(n))return true;
+        if(t.equals("LX/0Blq;") && Set.of("<init>","LIZLLL","getUid","getSecUid","login","logout","destroy").contains(n))return true;
+        if(Set.of("LX/0Blo;","LX/0CBk;","LX/0aCT;").contains(t))return true;
+        if((t.equals("LX/0C1j;") || c.getInterfaces().contains("LX/0C1j;")) && Set.of("<init>","LJ").contains(n))return true;
+        if((t.equals("LX/0EHP;") || c.getInterfaces().contains("LX/0EHP;")) && Set.of("<init>","LJIL").contains(n))return true;
+        return t.equals("LX/0C2X;") && Set.of("LJIJ","LJIIJ").contains(n);
+    }
     // Exact next-hop queries from the prior bounded report; never execute host code.
     static boolean terminalOwnerType(ClassDef c) {
         return Set.of("LX/0Bke;","LX/0Bi4;","LX/0GQG;","LX/0BiN;","LX/0Bej;","LX/0pRM;","LX/0pTg;","LX/0pTi;","LX/0C5V;","LX/0C2X;").contains(c.getType())
@@ -269,7 +283,7 @@ public final class StreakHostDiscoveryTest {
     }
     static boolean nextType(ClassDef c) {
         String t=c.getType();
-        if(terminalType(c) || terminalDeepType(c) || terminalOwnerType(c))return true;
+        if(boundOwnerType(c) || terminalType(c) || terminalDeepType(c) || terminalOwnerType(c))return true;
         if(Set.of("LX/0NYL;","LX/0pwY;","LX/0E6H;","LX/0DNd;","LX/0O3j;","LX/0NVA;","LX/0NVk;","Lcom/ss/android/ugc/aweme/im/contacts/impl/bytesync/IMContactInitTask;").contains(t) || c.getInterfaces().contains("LX/0pwY;") || c.getInterfaces().contains("LX/0DNd;"))return true;
         if(Set.of("LX/0GMl;","LX/0GTc;","LX/0atV;","LX/0E6L;","LX/1SiY;","LX/0DCj;","LX/0DK2;","LX/0NV8;","LX/0NVi;","LX/0a38;","LX/1N1n;","LX/1N1o;","LX/1N1y;").contains(t) || c.getInterfaces().contains("LX/0GTc;") || c.getInterfaces().contains("LX/1SiY;") || c.getInterfaces().contains("Lcom/ss/android/ugc/aweme/im/sticker/api/IMStickerApi;"))return true;
         if(Set.of("LX/051v;","LX/0NPx;","LX/0CCl;","LX/0ata;","LX/1N2N;","LX/0atk;","LX/1N2i;","LX/0Gf7;").contains(t) || c.getInterfaces().contains("LX/051v;") || c.getInterfaces().contains("Lcom/ss/android/ugc/aweme/im/contacts/api/IMContactApi;"))return true;
@@ -279,7 +293,7 @@ public final class StreakHostDiscoveryTest {
     }
     static boolean nextMethod(ClassDef c, Method m) {
         String t=c.getType(),n=m.getName();
-        if(terminalMethod(c,m) || terminalDeepMethod(c,m) || terminalOwnerMethod(c,m))return true;
+        if(boundOwnerMethod(c,m) || terminalMethod(c,m) || terminalDeepMethod(c,m) || terminalOwnerMethod(c,m))return true;
         // 88478 actual builder/DAO and precise callback invoke sites.
         if(t.equals("LX/0NYL;") && n.equals("LIZ"))return true;
         if((t.equals("LX/0pwY;") || c.getInterfaces().contains("LX/0pwY;")) && Set.of("<init>","<clinit>","LIZIZ","LJIIJ","LIZ").contains(n))return true;
