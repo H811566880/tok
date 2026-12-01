@@ -1,0 +1,367 @@
+package io.github.meiyongai.toki.hook;
+
+import org.junit.Test;
+import static org.junit.Assert.*;
+import org.jf.dexlib2.iface.*;
+import org.jf.dexlib2.iface.instruction.*;
+import org.jf.dexlib2.iface.reference.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+import java.util.zip.*;
+
+/** Offline metadata discovery only: never load, instantiate or invoke host code. */
+public final class StreakHostDiscoveryTest {
+    static final long SAMPLE_BYTES = 490218939L;
+    static final String IDENTITY =
+        "b5704f5f97715fd4664f5b2a0969b6000657c2cdf6382439edb7a3fd15c2a68a";
+    static final int MAX_REPORT = 8 * 1024 * 1024;
+    static final int KEEP = 24, CLOSURE_KEEP = 72, REF_KEEP = 8;
+    static final int CLOSURE_PER_ROLE = 8, CALL_KEEP = 6, EDGE_KEEP = 4;
+    static final int SIG_MAX = 1024, HIERARCHY_KEEP = 4, DEPTH = 2;
+    static final long MAX_INSNS = 300_000_000L;
+    static final String[] ROLES = {"streak-state", "state-update-not-ack",
+        "send-ack-not-state", "confirmed-friend-candidates",
+        "favorite-sticker-selection", "sticker-send-boundary",
+        "inbox-lifecycle-anchor", "account-provider", "account-callback"};
+    record Ref(int offset, String opcode, String value, String call, boolean evidence, long charsOmitted) {}
+    record Edge(String target, int mask) {}
+    static final class Node {
+        String key, signature, parent;
+        int flags, registers, mask, declarationMask, closureMask;
+        long instructions, references, metadataCharsOmitted, interfaceOmissions;
+        long invocations, stringReferences;
+        final List<String> calls = new ArrayList<>();
+        final List<Edge> inbound = new ArrayList<>();
+        long inboundRefs;
+        final List<String> interfaces = new ArrayList<>();
+        final List<Ref> refs = new ArrayList<>();
+    }
+    static final class Bucket {
+        long count;
+        final List<Node> kept = new ArrayList<>();
+        void add(Node n, int limit) { count++; if (kept.size() < limit) kept.add(n); }
+    }
+    static boolean any(String s, String... words) {
+        for (String w : words) if (s.contains(w)) return true;
+        return false;
+    }
+    // Lexical search predicates, NOT validated host contracts or behavior proofs.
+    static int signals(String raw) {
+        String s = raw.toLowerCase(Locale.ROOT);
+        boolean streak = any(s, "streak", "consecutive_days", "consecutivedays", "chatflame", "continuous_chat", "chat_streak", "consecutive");
+        boolean update = any(s, "update", "refresh", "state", "status", "sync", "store");
+        boolean ack = any(s, "ack", "onsuccess", "onfailure", "onresult", "callback", "receipt");
+        boolean im = any(s, "/im/", "message", "conversation", "sticker", "chat");
+        boolean sticker = any(s, "sticker", "emoji", "emoticon");
+        boolean favorite = any(s, "favorite", "favourite", "collect", "collection");
+        boolean selection = any(s, "select", "choose", "picker", "panel", "favorite", "collect");
+        boolean account = any(s, "account", "currentuser", "login", "logout", "passport");
+        int m = 0;
+        if (streak) m |= 1;
+        if (streak && update) m |= 2;
+        if (im && ack) m |= 4;
+        if (any(s, "friend", "mutual", "relation") &&
+                any(s, "confirm", "mutual", "followstatus", "relationstatus")) m |= 8;
+        if (sticker && favorite && selection) m |= 16;
+        if (sticker && any(s, "send", "dispatch", "enqueue", "transmit")) m |= 32;
+        if (any(s, "inbox", "messagetab", "messagelist") && any(s,
+                "oncreate", "onresume", "onpause", "ondestroy", "view", "attach", "anchor", "fragment", "assem")) m |= 64;
+        if (account && any(s, "provider", "service", "current", "getuser", "getuid", "repository")) m |= 128;
+        if (account && any(s, "callback", "listener", "switch", "changed", "login", "logout")) m |= 256;
+        return m;
+    }
+    static String signature(MethodReference m) {
+        StringBuilder b = new StringBuilder(m.getDefiningClass()).append("->").append(m.getName()).append("(");
+        for (CharSequence p : m.getParameterTypes()) b.append(p);
+        String s = b.append(")").append(m.getReturnType()).toString();
+        if (s.length() > 4096) throw new AssertionError("Signature safety bound exceeded");
+        return s;
+    }
+    static String clip(String s) {
+        if (s == null) return "-";
+        return s.substring(0, Math.min(SIG_MAX, s.length()));
+    }
+    static final String[] WORDS = ("streak continuous_chat chat_streak consecutive consecutive_days consecutivedays chatflame update refresh state status sync store " +
+        "ack onsuccess onfailure onresult callback receipt /im/ message conversation sticker chat emoji emoticon " +
+        "favorite favourite collect collection select choose picker panel send dispatch enqueue transmit friend " +
+        "mutual relation confirm followstatus relationstatus inbox messagetab messagelist oncreate onresume " +
+        "onpause ondestroy view attach anchor fragment assem account currentuser login logout passport " +
+        "provider service current getuser getuid repository listener switch changed").split(" ");
+    static void observe(boolean[] found, String value) {
+        String s = value.toLowerCase(Locale.ROOT);
+        if (s.length() > 1_048_576) throw new AssertionError("Metadata safety bound exceeded");
+        for (int i = 0; i < WORDS.length; i++) if (s.contains(WORDS[i])) found[i] = true;
+    }
+    static String vocabulary(boolean[] found) {
+        StringJoiner j = new StringJoiner(" ");
+        for (int i = 0; i < found.length; i++) if (found[i]) j.add(WORDS[i]);
+        return j.toString();
+    }
+    long methods, classes, instructions, references, stringReferences, fields;
+    final Bucket[] buckets = new Bucket[ROLES.length];
+    final Bucket closure = new Bucket();
+    final Bucket[] closureRoles = new Bucket[ROLES.length];
+    final Set<String> retained = new HashSet<>();
+    final List<String> rounds = new ArrayList<>();
+    static Node inspect(ClassDef c, Method m, boolean classify, Map<String, Integer> callersOf) {
+        Node n = new Node();
+        n.key = signature(m); n.signature = clip(n.key);
+        n.metadataCharsOmitted = n.key.length() - n.signature.length();
+        n.flags = m.getAccessFlags(); n.parent = clip(c.getSuperclass());
+        if (n.key.length() > SIG_MAX || (c.getSuperclass() != null && c.getSuperclass().length() > SIG_MAX))
+            throw new AssertionError("Signature display bound exceeded; no ambiguous partial signature report");
+        if (c.getSuperclass() != null) n.metadataCharsOmitted += Math.max(0, c.getSuperclass().length() - SIG_MAX);
+        for (String s : c.getInterfaces()) {
+            if (n.interfaces.size() < HIERARCHY_KEEP) {
+                n.interfaces.add(clip(s)); n.metadataCharsOmitted += Math.max(0, s.length() - SIG_MAX);
+            } else n.interfaceOmissions++;
+        }
+        boolean[] words = new boolean[WORDS.length];
+        if (classify) { observe(words, n.key); observe(words, String.valueOf(c.getSuperclass()));
+            for (String s : c.getInterfaces()) observe(words, s);
+            for (Field f : c.getFields()) {
+                observe(words, f.getName()); observe(words, f.getType());
+            }
+            n.declarationMask = signals(vocabulary(words));
+        }
+        MethodImplementation body = m.getImplementation();
+        if (body == null) { n.mask = n.declarationMask; return n; }
+        n.registers = body.getRegisterCount();
+        int offset = 0;
+        for (Instruction instruction : body.getInstructions()) {
+            if (++n.instructions > 2_000_000) throw new AssertionError("Per-method instruction bound");
+            for (Reference ref : operands(instruction)) {
+                n.references++;
+                if (classify) {
+                    if (ref instanceof StringReference s) observe(words, s.getString());
+                    else if (ref instanceof MethodReference r) observe(words, signature(r));
+                    else if (ref instanceof FieldReference r) observe(words, r.getDefiningClass() + "->" + r.getName() + ":" + r.getType());
+                    else if (ref instanceof TypeReference r) observe(words, r.getType());
+                }
+                if (ref instanceof MethodReference r && instruction.getOpcode().name().startsWith("INVOKE_") && callersOf != null && callersOf.containsKey(signature(r))) {
+                    int mask = callersOf.get(signature(r)); n.closureMask |= mask; n.inboundRefs++;
+                    if (n.inbound.size() < EDGE_KEEP) n.inbound.add(new Edge(signature(r), mask));
+                }
+            }
+            offset += instruction.getCodeUnits();
+        }
+        if (classify) n.mask = signals(vocabulary(words));
+        return n;
+    }
+    static void details(Node n, Method m) {
+        MethodImplementation body = m.getImplementation();
+        if (body == null) return;
+        int offset = 0;
+        for (Instruction i : body.getInstructions()) {
+            for (Reference r : operands(i)) {
+                String value, call = null;
+                if (r instanceof MethodReference x) {
+                    value = signature(x);
+                    if (i.getOpcode().name().startsWith("INVOKE_")) {
+                        call = value; n.invocations++;
+                        if (n.calls.size() < CALL_KEEP) { n.calls.add(call); n.metadataCharsOmitted += Math.max(0, call.length()-SIG_MAX); }
+                    }
+                } else if (r instanceof FieldReference x) {
+                    value = x.getDefiningClass() + "->" + x.getName() + ":" + x.getType();
+                } else if (r instanceof TypeReference x) value = x.getType();
+                else if (r instanceof StringReference x) {
+                    n.stringReferences++; // Never retain/output literal text, even SDK strings.
+                    value = "<string-redacted>";
+                } else value = "<non-member-reference-redacted>";
+                boolean evidence = signals(value) != 0;
+                if (r instanceof StringReference x) evidence = signals(x.getString()) != 0;
+                if (n.refs.size() == REF_KEEP && evidence) {
+                    for (int j = n.refs.size()-1; j >= 0; j--) if (!n.refs.get(j).evidence()) { n.refs.remove(j); break; }
+                }
+                if (n.refs.size() < REF_KEEP) {
+                    n.refs.add(new Ref(offset, i.getOpcode().name(), clip(value), call == null ? null : clip(call), evidence, Math.max(0, value.length()-SIG_MAX)));
+                }
+            }
+            offset += i.getCodeUnits();
+        }
+    }
+    static List<Reference> operands(Instruction i) {
+        if (i instanceof DualReferenceInstruction d) return List.of(d.getReference(), d.getReference2());
+        if (i instanceof ReferenceInstruction r) return List.of(r.getReference());
+        return List.of();
+    }
+    void scan(List<String> paths) throws Exception {
+        for (int i = 0; i < buckets.length; i++) { buckets[i] = new Bucket(); closureRoles[i] = new Bucket(); }
+        HostDexIndex.visit(paths, c -> {
+            if (++classes > 500_000) throw new AssertionError("Class bound exceeded; no complete report");
+            for (Field ignored : c.getFields()) fields++;
+            for (Method m : c.getMethods()) {
+                if (++methods > 5_000_000) throw new AssertionError("Method bound exceeded; no complete report");
+                Node n = inspect(c, m, true, null);
+                if ((n.mask & 1) != 0) n.mask |= 4; // Review all streak methods for ACK-vs-state ambiguity.
+                instructions += n.instructions; references += n.references;
+                if (instructions > MAX_INSNS) throw new AssertionError("Instruction bound exceeded; no complete report");
+                boolean keep = false;
+                for (int i = 0; i < buckets.length; i++) {
+                    if ((n.mask & (1 << i)) != 0 && buckets[i].kept.size() < KEEP) keep = true;
+                }
+                if (keep) { details(n, m); retained.add(n.key); }
+                for (int i = 0; i < buckets.length; i++)
+                    if ((n.mask & (1 << i)) != 0) buckets[i].add(n, KEEP);
+            }
+        });
+        System.out.println("Primary static scan complete: classes=" + classes + " methods=" + methods);
+        for (int depth = 1; depth <= DEPTH; depth++) {
+            System.out.println("Starting closure depth " + depth); expand(paths, depth);
+        }
+    }
+    List<Node> allKept() {
+        Map<String, Node> result = new LinkedHashMap<>();
+        for (Bucket b : buckets) for (Node n : b.kept) result.put(n.key, n);
+        for (Node n : closure.kept) result.put(n.key, n);
+        return new ArrayList<>(result.values());
+    }
+    void expand(List<String> paths, int depth) throws Exception {
+        Set<String> frozen = Set.copyOf(retained);
+        Map<String, Integer> roles = new HashMap<>(), targets = new TreeMap<>();
+        long callRefs = 0, keptCalls = 0;
+        for (Node n : allKept()) {
+            int mask = n.mask | n.closureMask;
+            roles.merge(n.key, mask, (a, b) -> a | b);
+            for (String call : n.calls) targets.merge(call, mask, (a, b) -> a | b);
+            callRefs += n.invocations; keptCalls += n.calls.size();
+        }
+        Set<String> defined = new HashSet<>();
+        long[] count = {0, 0, 0, 0, 0};
+        HostDexIndex.visit(paths, c -> {
+            for (Method m : c.getMethods()) {
+                String key = signature(m);
+                if (targets.containsKey(key)) { defined.add(key); count[2]++; }
+                Node n = inspect(c, m, false, roles);
+                count[4] += n.instructions;
+                if (count[4] > MAX_INSNS) throw new AssertionError("Closure instruction bound exceeded");
+                if (n.closureMask != 0) count[1]++;
+                n.closureMask |= targets.getOrDefault(key, 0);
+                if (n.closureMask == 0 || frozen.contains(key)) continue;
+                count[0]++; closure.count++;
+                boolean keep = false;
+                for (int i = 0; i < ROLES.length; i++)
+                    if ((n.closureMask & (1 << i)) != 0 && closureRoles[i].kept.size() < CLOSURE_PER_ROLE) keep = true;
+                if (keep) {
+                    details(n, m); closure.kept.add(n); retained.add(key); count[3]++;
+                }
+                for (int i = 0; i < ROLES.length; i++)
+                    if ((n.closureMask & (1 << i)) != 0) closureRoles[i].add(n, CLOSURE_PER_ROLE);
+            }
+        });
+        if (closure.kept.size() > CLOSURE_KEEP) throw new AssertionError("Closure retention bound");
+        rounds.add("depth=" + depth + " unionNewCandidates=" + count[0] + " callerMethods=" + count[1] +
+            " referencedDefinitions=" + count[2] + " retained=" + count[3] + " omitted=" + (count[0]-count[3]) +
+            " selectedCallRefs=" + keptCalls + " omittedCallRefs=" + (callRefs-keptCalls) +
+            " distinctCallTargets=" + targets.size() + " unresolvedOrExternalTargets=" + (targets.size()-defined.size()) +
+            " visitedInstructions=" + count[4]);
+    }
+    static int verifyArchive(Path sample) throws Exception {
+        assertTrue("Exact sample required; never skipped", Files.isRegularFile(sample));
+        assertEquals("Wrong sample size", SAMPLE_BYTES, Files.size(sample));
+        int dex = 0; long total = 0;
+        Set<String> names = new HashSet<>();
+        try (ZipFile z = new ZipFile(sample.toFile())) {
+            var entries = z.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry e = entries.nextElement();
+                if (!e.getName().matches("classes(?:[2-9]|[1-9][0-9]+)?\\.dex")) continue;
+                assertTrue("Duplicate DEX", names.add(e.getName()));
+                assertTrue("DEX count bound", ++dex <= 128);
+                assertTrue("DEX byte bound", e.getSize() >= 112 && e.getSize() <= 256L * 1024 * 1024);
+                total += e.getSize(); assertTrue("Aggregate DEX byte bound", total <= 2L * 1024 * 1024 * 1024);
+            }
+        }
+        assertTrue("No DEX", dex > 0);
+        assertEquals("Wrong HostDexIndex code identity (not APK SHA256)", IDENTITY,
+            HostDexIndex.identity(List.of(sample.toString())));
+        return dex;
+    }
+    static final class Report implements AutoCloseable {
+        final OutputStream out;
+        long bytes;
+        Report(Path path) throws Exception {
+            Files.createDirectories(path.getParent());
+            out = Files.newOutputStream(path, StandardOpenOption.CREATE_NEW);
+        }
+        void line(String s) throws Exception {
+            String safe = s.replace("\r", "<CR>").replace("\n", "<LF>").replace("\t", "<TAB>");
+            byte[] b = (safe + "\n").getBytes(StandardCharsets.UTF_8);
+            if (bytes + b.length > MAX_REPORT) throw new AssertionError("Report exceeds 8 MiB; incomplete report not published");
+            out.write(b); bytes += b.length;
+        }
+        public void close() throws IOException { out.close(); }
+    }
+    static void emitNode(Report r, Node n) throws Exception {
+        r.line("METHOD " + n.signature + " flags=" + n.flags + " declarationMask=" + n.declarationMask +
+            " evidenceMask=" + n.mask + " closureRoleMask=" + n.closureMask + " registers=" + n.registers + " instructions=" + n.instructions +
+            " instructionRefs=" + n.references + " refsShown=" + n.refs.size() +
+            " refsOmitted=" + (n.references-n.refs.size()) + " stringRefsRedacted=" + n.stringReferences +
+            " invokeRefs=" + n.invocations + " closureCallsKept=" + n.calls.size() +
+            " closureCallRefsOmitted=" + (n.invocations-n.calls.size()));
+        r.line("  SUPER " + n.parent + " INTERFACES " + n.interfaces + " interfacesOmitted=" + n.interfaceOmissions +
+            " displayedMetadataCharsOmitted=" + (n.metadataCharsOmitted + n.refs.stream().mapToLong(Ref::charsOmitted).sum()));
+        List<Ref> ordered = new ArrayList<>(n.refs); ordered.sort(Comparator.comparingInt(Ref::offset));
+        for (Ref ref : ordered) r.line("  REF codeUnitOffset=" + ref.offset() + " opcode=" + ref.opcode() + " " + ref.value());
+        for (String call : n.calls) r.line("  CLOSURE_INVOKE_TARGET " + clip(call));
+        r.line("  CALLER_EVIDENCE refs=" + n.inboundRefs + " shown=" + n.inbound.size() + " omitted=" + (n.inboundRefs-n.inbound.size()));
+        for (Edge e : n.inbound) r.line("  REFERENCES_RETAINED_METHOD roles=" + e.mask() + " target=" + clip(e.target()) + " charsOmitted=" + Math.max(0,e.target().length()-SIG_MAX));
+    }
+    void report(Path path, int dexCount) throws Exception {
+        try (Report r = new Report(path)) {
+            r.line("TOKI STREAK OFFLINE DISCOVERY v1 -- CANDIDATES ONLY; ZERO HOST EXECUTION");
+            r.line("sampleBytes=" + SAMPLE_BYTES + " codeIdentity=" + IDENTITY + " dex=" + dexCount);
+            r.line("completePrimaryScan=true classes=" + classes + " fields=" + fields + " methods=" + methods +
+                " instructions=" + instructions + " instructionRefs=" + references);
+            r.line("Limits: report<=8388608 bytes; roleKeep=24; closureKeep=72 (8 per role); depth=2; refsPerMethod=8; callRefsPerMethod=6; inboundEdgesPerMethod=4");
+            r.line("Mask legend: 1 streak; 2 state-update; 4 ACK; 8 friend; 16 sticker-selection; 32 sticker-send; 64 inbox; 128 account-provider; 256 account-callback.");
+            r.line("Counts are method-definition matches across ALL sample DEX, not first N hits. Roles overlap; counts are not summed as unique.");
+            r.line("Role predicates combine declaration/field-type/instruction member vocabulary and redacted literal vocabulary. No annotation/static field values read.");
+            r.line("Names/strings/refs suggest candidates only; NEVER prove behavior. Obfuscated-only or other vocabularies may be missed; semantic coverage unknown.");
+            r.line("Instruction refs prioritize lexical hints within the cap, then show code-unit offsets/opcodes only, NOT register/data-flow proof. Non-reference instructions not dumped. All literal strings redacted.");
+            r.line("No APK/DEX/source artifacts, account/friend/message values, runtime inspection, reflection, network calls, hooks or sends produced by this test.");
+            r.line("streak-state/state-update-not-ack/send-ack-not-state are separate search buckets (ACK also includes every streak candidate), NOT mutually exclusive or confirmed state-vs-ACK contracts.");
+            r.line("confirmed-friend-candidates does NOT prove mutual/confirmed friendship, exclude groups or ordinary friends; requires relation flag and recipient-filter data flow review.");
+            r.line("favorite-sticker-selection vs sticker-send-boundary requires selection persistence/payload and explicit-user-click call-chain review; no auto-send implemented.");
+            r.line("inbox-lifecycle-anchor requires attach/detach/visibility and anchor ownership review; account-provider/account-callback requires stable ID/switch callback ordering review.");
+            r.line("Closure: every method scanned per round for callers of retained signatures; outgoing targets limited to stored first 6 invoke refs. Polymorphic dispatch not resolved.");
+            for (int i = 0; i < buckets.length; i++) {
+                Bucket b = buckets[i];
+                r.line("ROLE " + ROLES[i] + " fullCandidates=" + b.count + " retained=" + b.kept.size() +
+                    " omitted=" + (b.count-b.kept.size()) + " signaturesTruncated=" +
+                    b.kept.stream().filter(n -> n.key.length() > SIG_MAX).count());
+                for (Node n : b.kept) emitNode(r, n);
+            }
+            r.line("CLOSURE unionCandidateOccurrences=" + closure.count + " retained=" + closure.kept.size() +
+                " omittedOccurrences=" + (closure.count-closure.kept.size()) + " rounds=" + DEPTH +
+                " deeperCandidatesNotScanned=unknown (depth bound; not zero)");
+            for (int i = 0; i < ROLES.length; i++) r.line("CLOSURE_ROLE " + ROLES[i] +
+                " candidateOccurrences=" + closureRoles[i].count + " retained=" + closureRoles[i].kept.size() +
+                " omittedOccurrences=" + (closureRoles[i].count-closureRoles[i].kept.size()));
+            for (String round : rounds) r.line("ROUND " + round);
+            for (Node n : closure.kept) emitNode(r, n);
+            r.line("END complete=true reportWideOmittedLines=0; per-bucket/per-method omissions above; no claim of complete semantic closure.");
+        }
+    }
+    @Test(timeout = 1_200_000L)
+    public void discoverReadOnlyStreakHostCandidates() throws Exception {
+        Path dir = Path.of("build/reports/streak-discovery");
+        Files.createDirectories(dir);
+        Path tmp = dir.resolve("report.partial"), done = dir.resolve("report.txt");
+        Files.deleteIfExists(tmp); Files.deleteIfExists(done);
+        Path sample = Path.of(System.getProperty("toki.streak.sample",
+            "../validation/feed/tiktok-global-48.0.2.apk"));
+        int dex = verifyArchive(sample);
+        scan(List.of(sample.toString()));
+        try {
+            report(tmp, dex);
+            assertTrue("Report byte cap", Files.size(tmp) <= MAX_REPORT);
+            Files.move(tmp, done, StandardCopyOption.ATOMIC_MOVE);
+        } catch (Exception | AssertionError e) {
+            Files.deleteIfExists(tmp); Files.deleteIfExists(done); throw e;
+        }
+        System.out.println("Read-only candidate report: build/reports/streak-discovery/report.txt; bytes=" + Files.size(done));
+    }
+}
