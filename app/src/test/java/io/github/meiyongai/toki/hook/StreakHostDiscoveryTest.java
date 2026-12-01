@@ -76,7 +76,10 @@ public final class StreakHostDiscoveryTest {
         StringBuilder b = new StringBuilder(m.getDefiningClass()).append("->").append(m.getName()).append("(");
         for (CharSequence p : m.getParameterTypes()) b.append(p);
         String s = b.append(")").append(m.getReturnType()).toString();
-        if (s.length() > 4096) throw new AssertionError("Signature safety bound exceeded");
+        // Descriptor lengths are not a compatibility contract. Apply the same
+        // raw metadata processing bound as observe(); output is independently
+        // clipped with omissions for refs, and the entire report stays <=8 MiB.
+        if (s.length() > 1_048_576) throw new AssertionError("Raw metadata safety bound exceeded");
         return s;
     }
     static String clip(String s) {
