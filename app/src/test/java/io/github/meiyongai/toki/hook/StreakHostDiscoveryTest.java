@@ -129,7 +129,7 @@ public final class StreakHostDiscoveryTest {
             "Lcom/ss/android/ugc/aweme/inbox/v2/InboxFragmentV2;",
             "Lcom/ss/android/ugc/aweme/inbox/BaseInboxFragment;",
             "Lcom/ss/android/ugc/aweme/im/chatlist/impl/ui/MessageInboxWidget;").contains(c.getType());
-        boolean senderQuery=Set.of("LX/0JD2;","LX/0F89;","LX/0F8P;","LX/04Do;","LX/0a34;","LX/0a37;","LX/0atq;","Lcom/ss/android/ugc/aweme/im/sticker/api/viewmodel/IMStickerPanelEventViewModel;","Lcom/ss/android/ugc/aweme/im/streak/impl/datasource/StreakServerDataSource;").contains(c.getType());
+        boolean senderQuery=nextType(c) || Set.of("LX/0JD2;","LX/0F89;","LX/0F8P;","LX/04Do;","LX/0a34;","LX/0a37;","LX/0atq;","Lcom/ss/android/ugc/aweme/im/sticker/api/viewmodel/IMStickerPanelEventViewModel;","Lcom/ss/android/ugc/aweme/im/streak/impl/datasource/StreakServerDataSource;").contains(c.getType());
         senderQuery |= Set.of("LX/0aaL;","LX/0IeH;","LX/04KS;","LX/03Qr;","LX/04KC;","LX/0Fk8;","LX/0GMU;","LX/0EG6;","LX/052v;","Lcom/ss/android/ugc/aweme/im/contacts/api/IMContactApi;","Lcom/ss/android/ugc/aweme/newselector/template/streak/IMSelectConvContentTabDataSourceProtocolFactory;").contains(c.getType()) || c.getInterfaces().contains("LX/0Fk8;") || Set.of("LX/04Dl;","LX/05lU;").contains(c.getType());
         for (Method m:c.getMethods()) for(CharSequence parameter:m.getParameterTypes())
             if(parameter.toString().equals("LX/0atq;")) senderQuery=true;
@@ -154,7 +154,29 @@ public final class StreakHostDiscoveryTest {
         if (exactBytes+size > 3*1024*1024) throw new AssertionError("Exact method detail budget exceeded");
         exact.add(line); exactBytes+=size;
     }
+    // Exact next-hop queries from the prior bounded report; never execute host code.
+    static boolean nextType(ClassDef c) {
+        String t=c.getType();
+        return Set.of("LX/0G9T;","LX/0G9i;","LX/0FkB;","LX/05lU;","LX/04KS;").contains(t)
+            || c.getInterfaces().contains("LX/0G9i;") || c.getInterfaces().contains("LX/04KS;");
+    }
+    static boolean nextMethod(ClassDef c, Method m) {
+        String t=c.getType(),n=m.getName();
+        if(Set.of("LX/0G9T;","LX/0G9i;").contains(t))return true;
+        if(c.getInterfaces().contains("LX/0G9i;") && Set.of("<init>","<clinit>","LIZLLL").contains(n))return true;
+        if(c.getInterfaces().contains("LX/04KS;") && (n.equals("<init>") || n.toLowerCase(Locale.ROOT).contains("user") || m.getReturnType().toString().equals("Ljava/lang/String;")))return true;
+        if(t.equals("LX/05lU;") && Set.of("<clinit>","LJ").contains(n))return true;
+        MethodImplementation b=m.getImplementation();
+        if(b==null)return false;
+        for(Instruction i:b.getInstructions())for(Reference r:operands(i)){
+            if(r instanceof MethodReference x && x.getDefiningClass().equals("LX/03Qr;") && x.getName().equals("LIZIZ"))return true;
+            if(r instanceof FieldReference x && x.getDefiningClass().equals("LX/0IeH;") && x.getName().equals("LLJJJIL"))return true;
+            if(r instanceof FieldReference x && x.getDefiningClass().equals("LX/05lU;") && Set.of("LLJJJJ","LLJJJ","LLJJL").contains(x.getName()) && (i.getOpcode().name().startsWith("SPUT") || i.getOpcode().name().startsWith("IPUT")))return true;
+        }
+        return false;
+    }
     boolean hot(ClassDef c, Method m) {
+        if(nextMethod(c,m))return true;
         String type=c.getType(), name=m.getName();
         if (Set.of("LX/0aaL;","LX/0IeH;","LX/04KS;","LX/03Qr;","LX/04KC;","LX/0Fk8;","LX/0GMU;","LX/0EG6;","LX/052v;","Lcom/ss/android/ugc/aweme/im/contacts/api/IMContactApi;","Lcom/ss/android/ugc/aweme/newselector/template/streak/IMSelectConvContentTabDataSourceProtocolFactory;").contains(type)) return true;
         if(type.equals("LX/04Dl;") && name.equals("LIZ")) return true;
