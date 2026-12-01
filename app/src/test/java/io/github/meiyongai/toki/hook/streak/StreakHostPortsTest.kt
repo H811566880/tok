@@ -254,4 +254,58 @@ class StreakHostPortsTest {
             "com.bytedance.im.core.proto.ReferenceInfo" to Ref::class.java)
         return StreakHostPorts.Types { names[it] ?: throw ClassNotFoundException(it) }
     }
+    @Test fun realPresetRepositoryPersistsOnlyTrustedFavoriteAndRejectsAbaWithoutSending88488() {
+        val client = io.github.meiyongai.toki.provider.ConfigClient
+        val storeType = io.github.meiyongai.toki.provider.ConfigStore::class.java
+        fun field(type: Class<*>, name: String) = type.getDeclaredField(name).apply { isAccessible = true }
+        fun reset() {
+            (field(client.javaClass, "main").get(null) as android.os.Handler).removeCallbacksAndMessages(null)
+            for (name in listOf("listeners", "stateListeners"))
+                (field(client.javaClass, name).get(null) as MutableCollection<*>).clear()
+            for (name in listOf("initialized", "host")) field(client.javaClass, name).set(null, false)
+            for (name in listOf("connectionChanged", "hostSessionTransform", "effectiveCache")) field(client.javaClass, name).set(null, null)
+            val store = field(client.javaClass, "store").get(null)
+            for (name in listOf("current", "syncError", "local", "remote")) field(storeType, name).set(store, null)
+            for (name in listOf("isReady", "host")) field(storeType, name).set(store, false)
+        }
+        reset()
+        try {
+            val preferences = org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("preset-88488", Context.MODE_PRIVATE)
+            preferences.edit().clear().putInt(io.github.meiyongai.toki.provider.ConfigStore.PROTOCOL, 1)
+                .putLong(io.github.meiyongai.toki.provider.ConfigStore.REVISION, 1L).putBoolean("streak_enabled", true).commit()
+            assertTrue(client.initHost({ preferences }) {})
+            work {
+                val repository = StreakPresetRepository(app, javaClass.classLoader!!) { StreakHostPorts.openForTest(app, types()).second }
+                try {
+                    val first = repository.query()
+                    assertEquals("ok", first.code); assertNull(first.selectedId)
+                    val favorite = first.favorites.single()
+                    assertEquals("1:77", favorite.id)
+                    val firstOwner = requireNotNull(first.owner)
+                    assertEquals("favorite_unavailable", repository.select("untrusted-payload", firstOwner))
+                    assertEquals("ok", repository.select(favorite.id, firstOwner))
+                    val saved = repository.query()
+                    assertEquals(favorite.id, saved.selectedId)
+                    assertEquals(favorite.id, repository.query().selectedId)
+                    val savedOwner = requireNotNull(saved.owner)
+                    assertEquals("account_changed", repository.clear(savedOwner) { false })
+                    assertEquals(favorite.id, repository.query().selectedId)
+                    assertEquals("ok", repository.clear(savedOwner))
+                    assertNull(repository.query().selectedId)
+                    val old = repository.query()
+                    Account.uid = "33"; Account.event()
+                    assertFalse(repository.query().code == "ok")
+                    Account.uid = "11"; Account.event()
+                    val fresh = repository.query()
+                    assertEquals("ok", fresh.code); assertNotEquals(old.owner, fresh.owner)
+                    assertEquals("account_changed", repository.select(favorite.id, old.owner!!))
+                    assertNull(repository.query().selectedId)
+                    assertEquals(0, SendService.calls)
+                    val claims = File(home, "toki-streak-v1/claims")
+                    assertTrue(claims.isDirectory); assertTrue(claims.listFiles()!!.isEmpty())
+                } finally { repository.close() }
+            }
+        } finally { reset() }
+    }
+
 }
