@@ -107,11 +107,11 @@ public final class StreakHostDiscoveryTest {
     final List<String> rounds = new ArrayList<>();
     static Node inspect(ClassDef c, Method m, boolean classify, Map<String, Integer> callersOf) {
         Node n = new Node();
-        n.key = signature(m); n.signature = clip(n.key);
-        n.metadataCharsOmitted = n.key.length() - n.signature.length();
+        // A descriptor is an exact selector, not display metadata. Long generated
+        // host signatures must not be clipped or reject unrelated scan entries.
+        // signature() still enforces its independent 4096-character safety cap.
+        n.key = signature(m); n.signature = n.key;
         n.flags = m.getAccessFlags(); n.parent = clip(c.getSuperclass());
-        if (n.key.length() > SIG_MAX || (c.getSuperclass() != null && c.getSuperclass().length() > SIG_MAX))
-            throw new AssertionError("Signature display bound exceeded; no ambiguous partial signature report");
         if (c.getSuperclass() != null) n.metadataCharsOmitted += Math.max(0, c.getSuperclass().length() - SIG_MAX);
         for (String s : c.getInterfaces()) {
             if (n.interfaces.size() < HIERARCHY_KEEP) {
@@ -331,7 +331,7 @@ public final class StreakHostDiscoveryTest {
                 Bucket b = buckets[i];
                 r.line("ROLE " + ROLES[i] + " fullCandidates=" + b.count + " retained=" + b.kept.size() +
                     " omitted=" + (b.count-b.kept.size()) + " signaturesTruncated=" +
-                    b.kept.stream().filter(n -> n.key.length() > SIG_MAX).count());
+                    b.kept.stream().filter(n -> !n.key.equals(n.signature)).count());
                 for (Node n : b.kept) emitNode(r, n);
             }
             r.line("CLOSURE unionCandidateOccurrences=" + closure.count + " retained=" + closure.kept.size() +
