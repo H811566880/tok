@@ -1,0 +1,16 @@
+<resources>
+    <string name="streak_status_waiting_inbox">等待收件匣頁面</string>
+    <string name="streak_status_page_root_unsupported">收件匣頁面根視圖不受支援</string>
+    <string name="streak_status_page_mounted_reading_favorites">頁面已掛載，正在讀取收藏貼圖</string>
+    <string name="streak_status_account_not_ready">帳號尚未就緒</string>
+    <string name="streak_status_host_unavailable">宿主連線無法使用</string>
+    <string name="streak_status_favorites_not_ready">收藏貼圖尚未就緒</string>
+    <string name="streak_status_no_selection">未選擇貼圖</string>
+    <string name="streak_status_no_recipients">沒有符合條件的收件人</string>
+    <string name="streak_status_ready">已就緒</string>
+    <string name="streak_status_used">今日已使用</string>
+    <string name="streak_status_clock_unavailable">時鐘無法使用</string>
+    <string name="streak_status_storage_unavailable">儲存空間無法使用</string>
+    <string name="streak_status_paused">已暫停</string>
+    <string name="streak_status_closed">已關閉</string>
+</resources>

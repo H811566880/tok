@@ -59,6 +59,7 @@ internal data class HookFeatureReport(
     val appliedEnabled: Boolean? = null,
     val appliedRevision: Long? = null,
     val restartRequired: Boolean = false,
+    val detail: String? = null,
 ) {
     val hasError = !error.isNullOrBlank() || !errorStatus.isNullOrBlank() || state == "注册失败，已撤销"
 }
@@ -83,18 +84,46 @@ internal data class HookFeatureStatus(
     private val menuEnabled = definition.id == "PlaybackSpeedHook" && speedMenu?.enabled == true
     private val menuIssue = definition.id == "PlaybackSpeedHook" && (speedMenu?.hasError == true ||
         (menuEnabled && speedMenu?.state == "倍速菜单数据源未唯一解析；固定倍速独立注册"))
+    private val streak = definition.id == "StreakInboxHook"
+    private val streakIssue = report?.detail in setOf("PAGE_ROOT_UNSUPPORTED", "HOST_UNAVAILABLE", "CLOCK_UNAVAILABLE", "STORAGE_UNAVAILABLE")
+    private val streakPhase = when (report?.detail) {
+        "WAITING_INBOX" -> R.string.streak_status_waiting_inbox
+        "PAGE_ROOT_UNSUPPORTED" -> R.string.streak_status_page_root_unsupported
+        "PAGE_MOUNTED_READING_FAVORITES" -> R.string.streak_status_page_mounted_reading_favorites
+        "ACCOUNT_NOT_READY" -> R.string.streak_status_account_not_ready
+        "HOST_UNAVAILABLE" -> R.string.streak_status_host_unavailable
+        "FAVORITES_NOT_READY" -> R.string.streak_status_favorites_not_ready
+        "NO_SELECTION" -> R.string.streak_status_no_selection
+        "NO_RECIPIENTS" -> R.string.streak_status_no_recipients
+        "READY" -> R.string.streak_status_ready
+        "USED" -> R.string.streak_status_used
+        "CLOCK_UNAVAILABLE" -> R.string.streak_status_clock_unavailable
+        "STORAGE_UNAVAILABLE" -> R.string.streak_status_storage_unavailable
+        "PAUSED" -> R.string.streak_status_paused
+        "CLOSED" -> R.string.streak_status_closed
+        else -> R.string.streak_status_waiting_inbox
+    }
+    private val registrationReady = report?.appliedEnabled == true && report.state == "已注册" && report.registered > 0
     val state = when {
         report?.hasError == true || menuIssue -> HookVisualState.ISSUE
         report?.restartRequired == true || speedMenu?.restartRequired == true -> HookVisualState.PENDING
         report?.enabled == null -> HookVisualState.PENDING
         report?.appliedEnabled == false -> HookVisualState.DISABLED
         menuEnabled && speedMenu?.state != "菜单数据源已注册；调用次数计入播放倍速" -> HookVisualState.PENDING
-        report?.appliedEnabled == true && report.state == "已注册" && report.registered > 0 -> HookVisualState.NORMAL
+        streak && registrationReady && report?.enabled == true -> when {
+            streakIssue -> HookVisualState.ISSUE
+            report.detail in setOf("READY", "USED") -> HookVisualState.NORMAL
+            else -> HookVisualState.PENDING
+        }
+        streak -> HookVisualState.PENDING
+        registrationReady -> HookVisualState.NORMAL
         else -> HookVisualState.PENDING
     }
     @get:StringRes
     val problem: Int? = when {
         state == HookVisualState.PENDING && (report?.restartRequired == true || speedMenu?.restartRequired == true) -> R.string.restart_tiktok
+        streak && report?.hasError != true && report?.appliedEnabled == true && report.enabled == true &&
+            report.state == "已注册" && report.registered > 0 -> streakPhase
         state != HookVisualState.ISSUE -> null
         report?.enabled == false -> R.string.status_problem_disabled
         report?.hasError == true -> if (report.state == "注册失败，已撤销") R.string.status_problem_unavailable else R.string.status_problem_runtime
