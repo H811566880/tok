@@ -22,6 +22,8 @@ public final class StreakRuntime {
  }
  public interface HostPorts {
   boolean isCurrent(Session expected);
+  /** Opt in to visit each distinct recipient once after FAILED/UNKNOWN. Never retry. */
+  default boolean continueRemainingRecipients(){return false;}
   List<StreakBatchCoordinator.Recipient> eligibleRecipients(Session expected) throws Exception;
   boolean verifiedSticker(Session expected,String id,String payload) throws Exception;
   BoundSender sender(Session expected) throws Exception;
@@ -127,7 +129,7 @@ public final class StreakRuntime {
   if(d==null||!d.isFresh(host)){publish(t,State.NOT_READY);return;}
   final String day=d.day.toString();
   StreakBatchCoordinator.Guard guard=(a,e,key)->{if(!valid(t)||e!=t.session.epoch||!a.equals(t.session.account)||!day.equals(key))return false;StreakClockClient.DeviceDay fresh=clock.read();return valid(t)&&fresh!=null&&day.equals(fresh.day.toString())&&fresh.isFresh(host);};
-  StreakBatchCoordinator.Result result=new StreakBatchCoordinator(storage.dailyClaims()).run(t.session.account,t.session.epoch,day,s.stickerId,candidates,guard,request->{
+  StreakBatchCoordinator.Result result=new StreakBatchCoordinator(storage.dailyClaims(),ports.continueRemainingRecipients()).run(t.session.account,t.session.epoch,day,s.stickerId,candidates,guard,request->{
    if(!valid(t)||!same(t.session,sender.owner()))return StreakBatchCoordinator.Outcome.UNKNOWN;
    StreakClockClient.DeviceDay last=clock.read();if(!valid(t)||last==null||!day.equals(last.day.toString())||!last.isFresh(host))return StreakBatchCoordinator.Outcome.UNKNOWN;
    CommitPermit permit=new CommitPermit(t,day);try{StreakBatchCoordinator.Outcome outcome=sender.submitIfCurrent(request,s.payload,permit);return !permit.acquired||outcome==null?StreakBatchCoordinator.Outcome.UNKNOWN:outcome;}finally{permit.expired=true;}

@@ -26,12 +26,14 @@ public class StreakRuntimeTest {
  StreakRuntime.Session a=new StreakRuntime.Session("a",10,"verified-login-a");
  StreakRuntime.Session current=a; HostStreakStorage disk;String previous;
  int pulls,sends,cancels;boolean missing,noSender,badSticker,ownerMismatch;
+ boolean continueRemaining;
  List<StreakBatchCoordinator.Recipient> recipients=new ArrayList<>();
  StreakBatchCoordinator.Outcome outcome=StreakBatchCoordinator.Outcome.ACKNOWLEDGED;
  CountDownLatch entered,release;boolean blockAtSubmit;
  StreakRuntime.Submission retained;
  private void bg(){assertNotSame(Looper.getMainLooper(),Looper.myLooper());}
  final StreakRuntime.HostPorts ports=new StreakRuntime.HostPorts(){
+  public boolean continueRemainingRecipients(){bg();return continueRemaining;}
   public boolean isCurrent(StreakRuntime.Session s){bg();return current!=null&&s.account.equals(current.account)&&s.epoch==current.epoch&&s.loginSession.equals(current.loginSession);}
   public List<StreakBatchCoordinator.Recipient> eligibleRecipients(StreakRuntime.Session s){bg();return new ArrayList<>(recipients);}
   public boolean verifiedSticker(StreakRuntime.Session s,String id,String payload){bg();return !badSticker;}
@@ -91,4 +93,6 @@ public class StreakRuntimeTest {
  @Test public void corruptGenerationNeverReopensAsFreshSession()throws Exception{ready();runtime.close();runtime.awaitTermination();try(FileOutputStream o=new FileOutputStream(new File(parent,"toki-streak-v1/runtime-generation"))){o.write(new byte[]{1,2,3});}runtime=make();runtime.changeAccount(a);runtime.attach(root);runtime.activate();drain();assertEquals(StreakRuntime.State.UNAVAILABLE,runtime.state());assertEquals(0,sends);}
  @Test public void persistedGenerationBitFlipCannotAuthorizeRestoredSession()throws Exception{ready();runtime.close();runtime.awaitTermination();File f=new File(parent,"toki-streak-v1/runtime-generation");try(RandomAccessFile o=new RandomAccessFile(f,"rw")){o.seek(11);int b=o.read();o.seek(11);o.write(b^1);}runtime=make();runtime.changeAccount(a);runtime.attach(root);runtime.activate();drain();assertEquals(StreakRuntime.State.UNAVAILABLE,runtime.state());assertEquals(0,sends);}
  @Test public void productionFactoryWithoutVerifiedPortsCannotSend()throws Exception{StreakRuntime locked=StreakRuntime.create(host,null);try{locked.changeAccount(a);locked.attach(root);locked.activate();assertEquals(StreakRuntime.State.NOT_READY,locked.state());}finally{locked.close();locked.awaitTermination();}assertEquals(0,sends);}
+ @Test public void optedInUnknownVisitsRemainingPeersOnceAndKeepsUsedNotSuccess()throws Exception{continueRemaining=true;ready();recipients.add(recipient("c2","friend2"));outcome=StreakBatchCoordinator.Outcome.UNKNOWN;tap();drain();assertEquals(2,sends);assertTrue(button().isUsed());assertEquals(StreakRuntime.State.USED,runtime.state());tap();drain();assertEquals(2,sends);}
+ @Test public void optedInFailureNeverRetriesButVisitsEveryEligiblePeer()throws Exception{continueRemaining=true;ready();recipients.add(recipient("c2","friend2"));outcome=StreakBatchCoordinator.Outcome.FAILED;tap();drain();assertEquals(2,sends);assertEquals(StreakRuntime.State.USED,runtime.state());tap();drain();assertEquals(2,sends);}
 }

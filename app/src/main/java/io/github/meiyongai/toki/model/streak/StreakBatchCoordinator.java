@@ -22,7 +22,10 @@ public final class StreakBatchCoordinator {
   Result(Status s,int n,int a){status=s;attempted=n;acknowledged=a;}
  }
  private final DailyClaimStore store;
- public StreakBatchCoordinator(DailyClaimStore s){store=Objects.requireNonNull(s);}
+ private final boolean continueRemaining;
+ public StreakBatchCoordinator(DailyClaimStore s){this(s,false);}
+ /** Continue only to distinct remaining recipients, never retry an attempted one. */
+ public StreakBatchCoordinator(DailyClaimStore s,boolean continueRemaining){store=Objects.requireNonNull(s);this.continueRemaining=continueRemaining;}
  private static boolean text(String s){return s!=null&&!s.trim().isEmpty();}
  private static boolean valid(Guard g,String a,long e,String d){try{return g!=null&&g.current(a,e,d);}catch(RuntimeException ex){return false;}}
  private static List<Recipient> eligible(String a,List<Recipient> input) {
@@ -46,7 +49,7 @@ public final class StreakBatchCoordinator {
   int count=0,ack=0;
   for(Recipient r:selected){if(!valid(guard,account,epoch,day))return new Result(Status.CANCELLED,count,ack);
    count++;Outcome o;try{o=transport.send(new Request(account,epoch,day,sticker,r));}catch(Exception ex){o=Outcome.UNKNOWN;}
-   if(o!=Outcome.ACKNOWLEDGED)break;ack++;
+   if(o==Outcome.ACKNOWLEDGED)ack++;else if(!continueRemaining)break;
   }
   return new Result(Status.ATTEMPTED,count,ack);
  }
