@@ -57,6 +57,7 @@ jobs:
           java -cp "$classes:$deps/*" CoreJUnitRunner \
             io.github.meiyongai.toki.model.streak.DailyClaimStoreTest \
             io.github.meiyongai.toki.model.streak.StreakBatchCoordinatorTest \
+            io.github.meiyongai.toki.model.streak.StreakButtonGestureTest \
             2>&1 | tee core-results/junit.log
       - name: Upload exact test evidence even on failure
         if: always()
