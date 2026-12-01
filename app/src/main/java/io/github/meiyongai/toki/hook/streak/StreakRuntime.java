@@ -49,7 +49,7 @@ public final class StreakRuntime {
  private long serial; private FrameLayout root; private StreakFloatingButton button;
  private State state=State.NOT_READY; private Readiness readiness=Readiness.HOST_UNAVAILABLE; private StateListener stateListener; private boolean active; private Session session;
  private HostStreakStorage storage; private StreakClockClient clock; private Generation generations;
- private BoundSender owned; private boolean busy;
+ private BoundSender owned; private boolean busy; private boolean buttonVisible=true;
  private static final class Token {
   final long page; final Session session; volatile long generation=-1;
   volatile StreakFloatingButton.Position position; volatile boolean used;
@@ -83,6 +83,8 @@ public final class StreakRuntime {
  public void activate(){mainThread();if(closed)return;active=true;refresh();}
  public void deactivate(){mainThread();if(closed)return;active=false;invalidate();enqueue(this::cancelOwned);}
  public void changeAccount(Session s){mainThread();if(closed)return;invalidate();session=s;enqueue(()->{cancelOwned();try{if(initialize())generations.bind(s==null?new Session("$logout$",0,UUID.randomUUID().toString()):s);}catch(Exception ignored){}});if(active)refresh();}
+ /** Presentation only: hiding removes old gesture state; it never submits or changes a preset/claim. */
+ public void setButtonVisible(boolean visible){mainThread();if(closed||buttonVisible==visible)return;buttonVisible=visible;if(!visible)remove();else{Token t=current;if(live(t)&&!busy)render(t,state);}}
  public void beforeRootDispatch(FrameLayout r,MotionEvent e){mainThread();if(!closed&&r==root&&button!=null)button.observeRootTouchEvent(e);}
  public void close(){mainThread();if(closed)return;closed=true;invalidate();stateListener=null;root=null;session=null;enqueue(this::cancelOwned);worker.shutdown();}
  private void cancelOwned(){background();BoundSender s=owned;owned=null;if(s!=null)try{s.cancelUnsubmitted();}catch(RuntimeException ignored){}}
@@ -91,7 +93,7 @@ public final class StreakRuntime {
  }
  private void publish(Token t,State s){publish(t,s,s==State.READY?Readiness.READY:s==State.USED?Readiness.USED:s==State.UNAVAILABLE?Readiness.STORAGE_UNAVAILABLE:Readiness.HOST_UNAVAILABLE);}
  private void publish(Token t,State s,Readiness reason){main.post(()->{if(!live(t))return;busy=false;render(t,s);report(s,reason);});}
- private void render(Token t,State rendering){mainThread();if(!live(t)||root==null)return;
+ private void render(Token t,State rendering){mainThread();if(!live(t)||root==null||!buttonVisible)return;
   if(button==null)button=StreakFloatingButton.attach(root,new StreakFloatingButton.PositionStore(){
    public StreakFloatingButton.Position load(){mainThread();return t.position;}
    public void save(StreakFloatingButton.Position p){mainThread();if(!live(t))return;t.position=p;enqueue(()->{if(valid(t)&&storage!=null&&storage.savePosition(t.session.account,t.generation,p)!=HostStreakStorage.Status.READY)publish(t,State.UNAVAILABLE);});}
@@ -124,7 +126,7 @@ public final class StreakRuntime {
   }catch(Exception e){publish(t,State.UNAVAILABLE);}});
  }
  public void clearSelection(){mainThread();Token t=current;if(!live(t))return;report(State.LOADING,Readiness.LOADING);if(button!=null)button.setContext(t.page,t.generation,false);enqueue(()->{if(valid(t)&&storage!=null){if(storage.clearSticker(t.session.account,t.generation)!=HostStreakStorage.Status.READY)publish(t,State.UNAVAILABLE);else load(t);}});}
- private void intent(Token t,long page,long generation){mainThread();if(!live(t)||page!=t.page||generation!=t.generation||busy||state!=State.READY||t.used)return;
+ private void intent(Token t,long page,long generation){mainThread();if(!live(t)||!buttonVisible||button==null||page!=t.page||generation!=t.generation||busy||state!=State.READY||t.used)return;
   busy=true;report(State.LOADING,Readiness.LOADING);button.setContext(t.page,t.generation,false);enqueue(()->runBatch(t));
  }
  private void runBatch(Token t){try{

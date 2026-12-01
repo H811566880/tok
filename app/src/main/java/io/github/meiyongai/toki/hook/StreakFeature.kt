@@ -29,6 +29,7 @@ object StreakFeature {
         HookRuntime.own(StreakInboxHook.FEATURE, gate)
         HookRuntime.subscribe(StreakInboxHook.FEATURE) { snapshot ->
             gate.set(snapshot?.boolean("streak_enabled") == true)
+            gate.setButtonVisible(snapshot?.boolean("streak_button_enabled") ?: true)
         }
         if (host != null && HookRuntime.scope(StreakInboxHook.FEATURE).active) {
             val main = Handler(Looper.getMainLooper())
@@ -51,6 +52,7 @@ object StreakFeature {
         fun presetSelection(id: String, payload: String)
         fun clearSelection()
         fun refresh() { }
+        fun setButtonVisible(visible: Boolean) { }
         fun setStateListener(listener: ((StreakRuntime.Readiness) -> Unit)?) { }
     }
     internal fun install(module: XposedModule, loader: ClassLoader,
@@ -69,6 +71,7 @@ object StreakFeature {
         override fun presetSelection(id: String, payload: String) = runtime.presetSelection(id, payload)
         override fun clearSelection() = runtime.clearSelection()
         override fun refresh() = runtime.refresh()
+        override fun setButtonVisible(visible: Boolean) = runtime.setButtonVisible(visible)
         override fun setStateListener(listener: ((StreakRuntime.Readiness) -> Unit)?) {
             if (listener == null) runtime.setStateListener(null)
             else runtime.setStateListener { _, reason -> listener(reason) }
@@ -91,6 +94,19 @@ object StreakFeature {
             private set
         private val listeners = java.util.concurrent.CopyOnWriteArrayList<(Boolean) -> Unit>()
         private val selections = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
+        private var showButton = true
+        val buttonVisible get() = showButton
+        private val buttons = java.util.concurrent.CopyOnWriteArrayList<(Boolean) -> Unit>()
+        fun setButtonVisible(value: Boolean) {
+            check(Looper.myLooper() == Looper.getMainLooper())
+            if (showButton == value) return
+            showButton = value
+            buttons.toList().forEach { it(value) }
+        }
+        fun onButtonVisibility(listener: (Boolean) -> Unit): AutoCloseable {
+            buttons.add(listener)
+            return AutoCloseable { buttons.remove(listener) }
+        }
         fun selectionChanged() {
             check(Looper.myLooper() == Looper.getMainLooper())
             if (enabled) selections.toList().forEach { it() }
@@ -110,10 +126,10 @@ object StreakFeature {
             return AutoCloseable { listeners.remove(listener) }
         }
         override fun close() {
-            if (Looper.myLooper() == Looper.getMainLooper()) { set(false); listeners.clear(); selections.clear() }
+            if (Looper.myLooper() == Looper.getMainLooper()) { set(false); listeners.clear(); selections.clear(); buttons.clear() }
             else {
                 enabled = false
-                Handler(Looper.getMainLooper()).post { listeners.toList().forEach { it(false) }; listeners.clear(); selections.clear() }
+                Handler(Looper.getMainLooper()).post { listeners.toList().forEach { it(false) }; listeners.clear(); selections.clear(); buttons.clear() }
             }
         }
     }
@@ -139,6 +155,10 @@ object StreakFeature {
             ui()
             if (configuration.enabled && active && !closed) delegate?.refresh() ?: load()
         }
+        private val buttonWatch = configuration.onButtonVisibility { visible ->
+            ui()
+            if (!closed) delegate?.setButtonVisible(visible)
+        }
         private val configurationWatch = configuration.subscribe { enabled ->
             ui()
             if (!closed) {
@@ -156,13 +176,13 @@ object StreakFeature {
         override fun activate() { ui(); if (!closed) { active = true; root.get()?.let(::addEntry); load() } }
         override fun deactivate() { ui(); active = false; retire(); removeEntry(); StreakDiagnostics.set(StreakDiagnostics.Phase.PAUSED) }
         override fun beforeRootDispatch(root: FrameLayout, event: MotionEvent) {
-            ui(); if (configuration.enabled && active && !closed && root === this.root.get() && adopted == generation.get())
+            ui(); if (configuration.enabled && configuration.buttonVisible && active && !closed && root === this.root.get() && adopted == generation.get())
                 delegate?.beforeRootDispatch(root, event)
         }
         override fun close() {
             ui(); if (closed) return
             closed = true; active = false
-            configurationWatch.close(); selectionWatch.close(); retire(); removeEntry(); root.clear(); worker.shutdown()
+            configurationWatch.close(); selectionWatch.close(); buttonWatch.close(); retire(); removeEntry(); root.clear(); worker.shutdown()
             StreakDiagnostics.set(StreakDiagnostics.Phase.CLOSED)
         }
         private var adopted = -1L
@@ -248,6 +268,7 @@ object StreakFeature {
                         StreakRuntime.Readiness.CLOSED -> StreakDiagnostics.Phase.CLOSED
                     })
                 }
+                next.setButtonVisible(configuration.buttonVisible)
                 next.changeAccount(found.session)
                 val actual = root.get() ?: return retire()
                 next.attach(actual)

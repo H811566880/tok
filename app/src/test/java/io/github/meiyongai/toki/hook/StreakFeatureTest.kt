@@ -53,6 +53,8 @@ class StreakFeatureTest {
     private class Recorder : StreakFeature.Delegate {
         val calls = mutableListOf<String>()
         var refreshCount = 0
+        var buttonVisibleForTest = true
+        override fun setButtonVisible(visible: Boolean) { ui(); buttonVisibleForTest = visible }
         var stateListenerForTest: ((StreakRuntime.Readiness) -> Unit)? = null
         override fun refresh() { ui(); refreshCount++ }
         override fun setStateListener(listener: ((StreakRuntime.Readiness) -> Unit)?) { ui(); stateListenerForTest = listener }
@@ -371,6 +373,27 @@ class StreakFeatureTest {
         assertTrue(paused in listOf("PAUSED", "CLOSED"))
         listener(StreakRuntime.Readiness.READY); assertEquals(paused, detail())
         assertEquals(0, hosts.single().senderRead)
+    }
+    @Test fun buttonOptionForwardsToCurrentRuntimeWithoutRetiringPresetOrSending() {
+        install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
+        eventually { records.size == 1 }; val record = records.single(); val calls = record.calls.toList()
+        configuration.setButtonVisible(false); assertFalse(record.buttonVisibleForTest)
+        assertEquals(calls, record.calls); assertEquals(1, hosts.size)
+        val e = event(); try { dispatch(root, e) { true } } finally { e.recycle() }
+        assertFalse(record.calls.contains("observe")); assertNotNull(selectButton(root))
+        configuration.setButtonVisible(true); assertTrue(record.buttonVisibleForTest)
+        val host = hosts.single(); assertEquals(0, host.senderRead); assertEquals(0, host.recipientsRead)
+        assertEquals(0, record.refreshCount)
+    }
+    @Test fun newRuntimeInheritsHiddenButtonOptionButMasterStillControlsInstallation() {
+        configuration.setButtonVisible(false); configuration.set(false); install()
+        val owner = InboxFixture88481(); val root = root(); enter(owner, root)
+        shadowOf(Looper.getMainLooper()).idle(); assertTrue(records.isEmpty()); assertTrue(hosts.isEmpty())
+        configuration.set(true); eventually { records.size == 1 }
+        assertFalse(records.single().buttonVisibleForTest); assertNotNull(selectButton(root))
+        val old = records.single(); life(owner, "onPause"); configuration.setButtonVisible(true)
+        assertFalse(old.buttonVisibleForTest); life(owner, "onResume"); eventually { records.size == 2 }
+        assertTrue(records.last().buttonVisibleForTest); assertEquals(0, hosts.sumOf { it.senderRead })
     }
     @After fun cleanup() {
         try { resetRuntime(); if (::activity.isInitialized) activity.finish() }

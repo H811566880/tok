@@ -135,4 +135,27 @@ public class StreakRuntimeTest {
   assertEquals(HostStreakStorage.Status.READY,disk.snapshot("a",1).status);
   assertEquals(0,sends);assertFalse(disk.dailyClaims().hasClaim("a","2026-12-01"));
  }
+
+ @Test public void hiddenButtonKeepsPresetAndDailyQuotaWithoutSubmitting()throws Exception{
+  ready();StreakFloatingButton old=button();View sibling=new View(activity.get());root.addView(sibling,0,new FrameLayout.LayoutParams(10,10));
+  runtime.setButtonVisible(false);assertNull(button());assertNull(old.getParent());assertSame(root,sibling.getParent());
+  runtime.refresh();drain();assertNull(button());assertEquals(StreakRuntime.State.READY,runtime.state());
+  assertEquals("sticker",disk.snapshot("a",1).stickerId);assertEquals(0,sends);assertFalse(disk.dailyClaims().hasClaim("a","2026-12-01"));
+  runtime.setButtonVisible(true);layout();assertNotNull(button());assertNotSame(old,button());assertEquals(0,sends);
+  tap();drain();assertEquals(1,sends);assertTrue(button().isUsed());
+ }
+ @Test public void visibilityToggleCannotResumeDetachedOldTap()throws Exception{
+  ready();StreakFloatingButton old=button();long t=SystemClock.uptimeMillis();
+  MotionEvent down=MotionEvent.obtain(t,t,MotionEvent.ACTION_DOWN,24,24,0);old.dispatchTouchEvent(down);down.recycle();
+  runtime.setButtonVisible(false);runtime.setButtonVisible(true);layout();
+  MotionEvent up=MotionEvent.obtain(t,t+1,MotionEvent.ACTION_UP,24,24,0);old.dispatchTouchEvent(up);up.recycle();drain();
+  assertNotSame(old,button());assertEquals(0,sends);assertFalse(disk.dailyClaims().hasClaim("a","2026-12-01"));
+  runtime.setButtonVisible(false);runtime.deactivate();runtime.setButtonVisible(true);assertNull(button());
+ }
+ @Test public void buttonVisibilityAfterUseRetainsGrayCheckAndNeverResetsQuota()throws Exception{
+  ready();tap();drain();assertEquals(1,sends);
+  runtime.setButtonVisible(false);assertNull(button());runtime.refresh();drain();assertNull(button());
+  assertEquals(StreakRuntime.State.USED,runtime.state());runtime.setButtonVisible(true);layout();
+  assertTrue(button().isUsed());tap();drain();assertEquals(1,sends);assertTrue(disk.dailyClaims().hasClaim("a","2026-12-01"));
+ }
 }
