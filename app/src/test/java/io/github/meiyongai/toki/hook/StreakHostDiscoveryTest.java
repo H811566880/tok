@@ -162,11 +162,21 @@ public final class StreakHostDiscoveryTest {
     // Exact next-hop queries from the prior bounded report; never execute host code.
     static boolean nextType(ClassDef c) {
         String t=c.getType();
+        if(Set.of("LX/0GbQ;","LX/0Cau;","LX/0DI7;","LX/1AOG;","LX/0Gft;","Lcom/ss/android/ugc/aweme/im/sticker/impl/ui/StickerGridAdapter;","Lcom/ss/android/ugc/aweme/im/contacts/api/model/IMUser;").contains(t))return true;
         return Set.of("Lkotlin/jvm/internal/AwS611S0100000_23_I1;","LX/0DMg;","Lcom/ss/android/ugc/aweme/im/contacts/impl/data/base/IMContactDatabase;","LX/0G9U;","LX/0DOP;","LX/1ANy;","LX/0G9T;","LX/0G9i;","LX/0FkB;","LX/05lU;","LX/04KS;").contains(t) || c.getInterfaces().contains("LX/0DOP;")
             || c.getInterfaces().contains("LX/0G9i;") || c.getInterfaces().contains("LX/04KS;");
     }
     static boolean nextMethod(ClassDef c, Method m) {
         String t=c.getType(),n=m.getName();
+        // 88477 bounded next hops: completeness/relationship, replacement selection callback,
+        // account reset, and exact queued-send flow readers. Never run host methods.
+        if(Set.of("LX/0GbQ;","LX/0Cau;","LX/0DI7;").contains(t) &&
+                Set.of("getAllFriends","getData","LJIJJLI").contains(n))return true;
+        if(t.equals("Lcom/ss/android/ugc/aweme/im/contacts/api/model/IMUser;") && n.equals("getRelationship"))return true;
+        if(t.equals("Lcom/ss/android/ugc/aweme/im/sticker/impl/ui/StickerGridAdapter;"))return true;
+        if(t.equals("LX/1AOG;"))return true;
+        if(t.equals("LX/0Gft;") && n.equals("C0"))return true;
+        if(t.equals("LX/0a2v;") && n.equals("LIZIZ"))return true;
         if(t.equals("LX/0DMg;") && Set.of("LIZ","LIZJ","LIZIZ").contains(n))return true;
         if(Set.of("LX/1LeH;","LX/0rOn;","LX/0rPD;","LX/0rQ5;","LX/0rQ8;","LX/0rUC;","LX/0rRQ;","LX/0rSh;","LX/0EG6;","LX/0atZ;","LX/1AFV;").contains(t))return true;
         if(t.equals("Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/assems/input/sendmsg/SendMessageVM;") && Set.of("n41","<init>").contains(n))return true;
@@ -188,6 +198,8 @@ public final class StreakHostDiscoveryTest {
         MethodImplementation b=m.getImplementation();
         if(b==null)return false;
         for(Instruction i:b.getInstructions())for(Reference r:operands(i)){
+            if(r instanceof MethodReference x && x.getDefiningClass().equals("LX/1AOG;") && x.getName().equals("Ut"))return true;
+            if(r instanceof FieldReference x && x.getDefiningClass().equals("Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/assems/input/sendmsg/SendMessageVM;") && x.getName().equals("LLJJL") && x.getType().equals("LX/03dG;"))return true;
             if(r instanceof FieldReference x && (i.getOpcode().name().startsWith("SPUT") || i.getOpcode().name().startsWith("IPUT"))){
                 if(x.getDefiningClass().equals("LX/0G9T;") && x.getName().equals("LIZ"))return true;
                 if(x.getDefiningClass().equals("Lcom/ss/android/ugc/aweme/im/contacts/impl/data/base/IMContactDatabase;") && Set.of("LLJJIJI","LLJJIJIIJIL").contains(x.getName()))return true;
