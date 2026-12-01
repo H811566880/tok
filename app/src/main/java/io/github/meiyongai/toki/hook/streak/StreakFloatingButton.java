@@ -104,6 +104,7 @@ public final class StreakFloatingButton extends View {
         cancelGesture();
         page = pageGeneration; account = accountGeneration; active = enabled;
         apply(gesture.setContext(page, account, active && !used));
+        invalidate();
     }
     public void setUsed(boolean value) {
         requireMain();
@@ -307,7 +308,7 @@ public final class StreakFloatingButton extends View {
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         float cx=getWidth()/2f, cy=getHeight()/2f;
-        paint.setColor(used ? Color.rgb(130,130,130) : Color.rgb(242,113,47));
+        paint.setColor(used || !active ? Color.rgb(130,130,130) : Color.rgb(242,113,47));
         canvas.drawCircle(cx,cy,Math.max(0,Math.min(cx,cy)-2),paint);
         if (!used) { drawReadyHand(canvas); return; }
         paint.setColor(Color.WHITE); paint.setTextAlign(Paint.Align.CENTER);

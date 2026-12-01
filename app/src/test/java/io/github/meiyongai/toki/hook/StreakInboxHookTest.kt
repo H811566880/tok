@@ -547,13 +547,13 @@ class StreakInboxHookTest {
         assertEquals(1, root.childCount)
         val surface = root.getChildAt(0) as FrameLayout
         val button = (0 until surface.childCount).map { surface.getChildAt(it) }.filterIsInstance<Button>().single()
-        assertEquals("预设火花收藏", button.text.toString())
+        assertEquals("贴纸", button.text.toString())
         val x = surface.left + button.x + button.width / 2f
         val y = surface.top + button.y + button.height / 2f
         touch88487(root, MotionEvent.ACTION_DOWN, x, y)
         touch88487(root, MotionEvent.ACTION_UP, x, y)
         shadowOf(android.os.Looper.getMainLooper()).idle()
-        assertEquals("收藏未就绪，点击重试", button.text.toString())
+        assertEquals("重试", button.text.toString())
         life(owner, "onPause"); assertNull(surface.parent); assertEquals(0, root.childCount)
         val phases = field("features").get(null) as Bundle
         assertEquals("PAUSED", phases.getBundle(StreakInboxHook.FEATURE)!!.getString("detail"))
