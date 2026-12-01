@@ -157,11 +157,22 @@ public final class StreakHostDiscoveryTest {
     // Exact next-hop queries from the prior bounded report; never execute host code.
     static boolean nextType(ClassDef c) {
         String t=c.getType();
-        return Set.of("LX/0G9U;","LX/0DOP;","LX/1ANy;","LX/0G9T;","LX/0G9i;","LX/0FkB;","LX/05lU;","LX/04KS;").contains(t) || c.getInterfaces().contains("LX/0DOP;")
+        return Set.of("Lkotlin/jvm/internal/AwS611S0100000_23_I1;","LX/0DMg;","Lcom/ss/android/ugc/aweme/im/contacts/impl/data/base/IMContactDatabase;","LX/0G9U;","LX/0DOP;","LX/1ANy;","LX/0G9T;","LX/0G9i;","LX/0FkB;","LX/05lU;","LX/04KS;").contains(t) || c.getInterfaces().contains("LX/0DOP;")
             || c.getInterfaces().contains("LX/0G9i;") || c.getInterfaces().contains("LX/04KS;");
     }
     static boolean nextMethod(ClassDef c, Method m) {
         String t=c.getType(),n=m.getName();
+        if(t.equals("LX/0DMg;") && n.equals("LIZJ"))return true;
+        if(t.equals("Lcom/ss/android/ugc/aweme/im/contacts/impl/data/base/IMContactDatabase;") && n.equals("LJFF"))return true;
+        if(t.equals("Lkotlin/jvm/internal/AwS611S0100000_23_I1;")){
+            if(n.equals("invoke") || n.equals("<init>") && signature(m).contains("Lcom/ss/android/ugc/aweme/im/quickchat/ui/assem/IMQuickMessagePanelContainerAssem;"))return true;
+            MethodImplementation body=m.getImplementation();
+            if(body!=null)for(Instruction i:body.getInstructions())for(Reference r:operands(i)){
+                if(r instanceof MethodReference x && x.getDefiningClass().equals("Lcom/ss/android/ugc/aweme/im/quickchat/ui/assem/IMQuickMessagePanelContainerAssem;"))return true;
+                if(r instanceof FieldReference x && x.getDefiningClass().equals("Lcom/ss/android/ugc/aweme/im/quickchat/ui/assem/IMQuickMessagePanelContainerAssem;"))return true;
+            }
+        }
+
         if(Set.of("LX/0G9U;","LX/0DOP;","LX/1ANy;","LX/0G9T;","LX/0G9i;").contains(t))return true;
         if(c.getInterfaces().contains("LX/0DOP;") && n.equals("LIZLLL") && signature(m).endsWith("(IILjava/util/List;)Ljava/util/List;"))return true;
         if(c.getInterfaces().contains("LX/0G9i;") && Set.of("<init>","<clinit>","LIZLLL").contains(n))return true;
@@ -225,7 +236,7 @@ public final class StreakHostDiscoveryTest {
                 if(r instanceof StringReference x){
                     String value=x.getString();
                     boolean dao=c.getInterfaces().contains("LX/0DOP;") && m.getName().equals("LIZLLL") && sig.endsWith("(IILjava/util/List;)Ljava/util/List;");
-                    if(dao && value.length()<=4096 && value.trim().toUpperCase(Locale.ROOT).startsWith("SELECT "))d.append(" staticSql=").append(value.replace("\r"," ").replace("\n"," "));
+                    if(dao && value.length()<=4096)d.append(" staticSql=").append(value.replace("\r"," ").replace("\n"," "));
                     else d.append(" string=<redacted>");
                 }
                 else if(r instanceof MethodReference x)d.append(" ref=").append(signature(x));
@@ -465,7 +476,7 @@ public final class StreakHostDiscoveryTest {
             r.line("Counts are method-definition matches across ALL sample DEX, not first N hits. Roles overlap; counts are not summed as unique.");
             r.line("Role predicates combine declaration/field-type/instruction member vocabulary and redacted literal vocabulary. No annotation/static field values read.");
             r.line("Names/strings/refs suggest candidates only; NEVER prove behavior. Obfuscated-only or other vocabularies may be missed; semantic coverage unknown.");
-            r.line("Instruction refs prioritize lexical hints within the cap, then show code-unit offsets/opcodes only, NOT register/data-flow proof. Non-reference instructions not dumped. Literal strings redacted except <=4096-char SELECT schema in exact 0DOP DAO query.");
+            r.line("Instruction refs prioritize lexical hints within the cap, then show code-unit offsets/opcodes only, NOT register/data-flow proof. Non-reference instructions not dumped. Literal strings redacted except <=4096-char static SQL schema fragments in exact 0DOP DAO query.");
             r.line("No APK/DEX/source artifacts, account/friend/message values, runtime inspection, reflection, network calls, hooks or sends produced by this test.");
             r.line("streak-state/state-update-not-ack/send-ack-not-state are separate search buckets (ACK also includes every streak candidate), NOT mutually exclusive or confirmed state-vs-ACK contracts.");
             r.line("confirmed-friend-candidates does NOT prove mutual/confirmed friendship, exclude groups or ordinary friends; requires relation flag and recipient-filter data flow review.");
