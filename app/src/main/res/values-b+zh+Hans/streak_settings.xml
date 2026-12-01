@@ -20,4 +20,6 @@
     <string name="streak_picker_busy">宿主忙，本次请求未排队，请稍后刷新。</string>
     <string name="streak_picker_error">读取或保存预设失败，请刷新重试。</string>
     <string name="streak_picker_unconfirmed">未确认，请刷新</string>
+    <string name="streak_button_title">显示悬浮手指按钮</string>
+    <string name="streak_button_summary">仅控制消息页手指按钮的显示；更改此设置不会发送消息。</string>
 </resources>
