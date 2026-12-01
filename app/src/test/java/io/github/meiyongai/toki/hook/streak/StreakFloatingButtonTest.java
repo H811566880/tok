@@ -18,6 +18,12 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.Shadows;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
+import org.robolectric.annotation.RealObject;
+import org.robolectric.shadows.ShadowMotionEvent;
+import org.robolectric.util.ReflectionHelpers;
+import org.robolectric.util.ReflectionHelpers.ClassParameter;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
@@ -357,9 +363,11 @@ public final class StreakFloatingButtonTest {
         assertEquals(0,intents); assertEquals(0,store.saves);
         begin(); end(); assertEquals(1,intents); assertEquals(0,store.saves);
     }
+    @Config(shadows=MillisecondSplitMotionEvent.class)
     @Test public void rootPreSplitObserverCancelsTapButSiblingGetsSecondPointer() {
         splitSiblingCancels(false);
     }
+    @Config(shadows=MillisecondSplitMotionEvent.class)
     @Test public void rootPreSplitObserverCancelsDragButSiblingGetsSecondPointer() {
         splitSiblingCancels(true);
     }
@@ -370,6 +378,62 @@ public final class StreakFloatingButtonTest {
         assertTrue(directory.isDirectory() || directory.mkdirs());
         drawPng(new File(directory,"ready.png"));
         button.setUsed(true); drawPng(new File(directory,"used.png"));
+    }
+    /** Robolectric 4.17/API35 only: ShadowMotionEvent.split delegates to
+     * NativeInput.nativeSplit, which feeds nanoseconds to millisecond obtain.
+     * Preserve the AOSP sample-copy contract for this millisecond fixture;
+     * never rewrite production time, skip dispatch, or change root splitting.
+     * SDK28 retains its original framework split implementation.
+     */
+    @Implements(MotionEvent.class)
+    public static class MillisecondSplitMotionEvent extends ShadowMotionEvent {
+        @RealObject private MotionEvent sourceEvent;
+        static int splitCalls;
+        @Implementation(minSdk=35, maxSdk=35, methodName="split")
+        protected MotionEvent splitWithRawSampleTimes(int idBits) {
+            splitCalls++;
+            int available=0;
+            for (int i=0;i<sourceEvent.getPointerCount();i++)
+                available |= 1 << sourceEvent.getPointerId(i);
+            if (idBits==0 || (available & idBits)!=idBits)
+                throw new IllegalArgumentException("idBits must be a non-empty subset");
+            int count=Integer.bitCount(idBits), action=sourceEvent.getAction();
+            int masked=sourceEvent.getActionMasked(), changed=-1, next=0;
+            int[] indices=new int[count];
+            MotionEvent.PointerProperties[] properties=new MotionEvent.PointerProperties[count];
+            MotionEvent.PointerCoords[] coords=new MotionEvent.PointerCoords[count];
+            for (int i=0;i<sourceEvent.getPointerCount();i++) {
+                if ((idBits & (1 << sourceEvent.getPointerId(i)))==0) continue;
+                if (i==sourceEvent.getActionIndex()) changed=next;
+                indices[next]=i;
+                properties[next]=new MotionEvent.PointerProperties();
+                sourceEvent.getPointerProperties(i,properties[next]);
+                coords[next++]=new MotionEvent.PointerCoords();
+            }
+            if (masked==MotionEvent.ACTION_POINTER_DOWN || masked==MotionEvent.ACTION_POINTER_UP) {
+                if (changed<0) action=MotionEvent.ACTION_MOVE;
+                else if (count>1) action=masked | (changed << MotionEvent.ACTION_POINTER_INDEX_SHIFT);
+                else action=masked==MotionEvent.ACTION_POINTER_DOWN ? MotionEvent.ACTION_DOWN
+                        : (sourceEvent.getFlags() & MotionEvent.FLAG_CANCELED)!=0
+                                ? MotionEvent.ACTION_CANCEL : MotionEvent.ACTION_UP;
+            }
+            MotionEvent result=null;
+            int history=sourceEvent.getHistorySize();
+            for (int h=0;h<=history;h++) {
+                for (int i=0;i<count;i++) {
+                    if (h<history) sourceEvent.getHistoricalPointerCoords(indices[i],h,coords[i]);
+                    else sourceEvent.getPointerCoords(indices[i],coords[i]);
+                }
+                long time=h<history ? sourceEvent.getHistoricalEventTime(h) : sourceEvent.getEventTime();
+                if (result==null) {
+                    result=MotionEvent.obtain(sourceEvent.getDownTime(),time,action,count,properties,
+                            coords,sourceEvent.getMetaState(),sourceEvent.getButtonState(),
+                            sourceEvent.getXPrecision(),sourceEvent.getYPrecision(),sourceEvent.getDeviceId(),
+                            sourceEvent.getEdgeFlags(),sourceEvent.getSource(),sourceEvent.getFlags());
+                } else result.addBatch(time,coords,sourceEvent.getMetaState());
+            }
+            return result;
+        }
     }
     // Test-only host seam: the real host is NOT hooked by this component.
     private static final class ObservingRoot extends FrameLayout {
@@ -440,7 +504,74 @@ public final class StreakFloatingButtonTest {
                 new MotionEvent.PointerCoords[]{c0,c1},0,0,1,1,0,0,0,0);
         try { assertTrue(root.dispatchTouchEvent(e)); } finally { e.recycle(); }
     }
+    private MotionEvent splitForContract(MotionEvent event,int idBits) {
+        return ReflectionHelpers.callInstanceMethod(event,"split",ClassParameter.from(int.class,idBits));
+    }
+    private void assertSplitSampleContract() {
+        MotionEvent.PointerProperties[] pp={new MotionEvent.PointerProperties(),new MotionEvent.PointerProperties()};
+        pp[0].id=0; pp[1].id=9;
+        pp[0].toolType=MotionEvent.TOOL_TYPE_FINGER; pp[1].toolType=MotionEvent.TOOL_TYPE_STYLUS;
+        MotionEvent.PointerCoords[] pc={new MotionEvent.PointerCoords(),new MotionEvent.PointerCoords()};
+        pc[0].x=13; pc[0].y=17; pc[0].pressure=.4f;
+        pc[1].x=41; pc[1].y=53; pc[1].pressure=.7f;
+        for (int action:new int[]{MotionEvent.ACTION_POINTER_DOWN,MotionEvent.ACTION_POINTER_UP,MotionEvent.ACTION_MOVE}) {
+            int encoded=action==MotionEvent.ACTION_MOVE ? action : action | (1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT);
+            MotionEvent original=MotionEvent.obtain(37,41,encoded,2,pp,pc,0,0,1,1,0,0,0,0);
+            try {
+                if (action==MotionEvent.ACTION_MOVE) {
+                    pc[0].x=19; pc[1].x=47;
+                    original.addBatch(43,pc,0);
+                    pc[0].x=23; pc[1].x=61;
+                    original.addBatch(47,pc,0);
+                }
+                for (int bits:new int[]{1,1<<9,1|(1<<9)}) {
+                    MotionEvent split=splitForContract(original,bits);
+                    try {
+                        int expected=bits==(1|(1<<9)) ? encoded : bits==1 || action==MotionEvent.ACTION_MOVE
+                                ? MotionEvent.ACTION_MOVE : action==MotionEvent.ACTION_POINTER_DOWN
+                                        ? MotionEvent.ACTION_DOWN : MotionEvent.ACTION_UP;
+                        assertEquals(expected,split.getAction());
+                        assertEquals(original.getDownTime(),split.getDownTime());
+                        assertEquals(original.getEventTime(),split.getEventTime());
+                        assertEquals(original.getHistorySize(),split.getHistorySize());
+                        assertEquals(Integer.bitCount(bits),split.getPointerCount());
+                        for (int i=0;i<split.getPointerCount();i++) {
+                            int id=bits==1 ? 0 : bits==(1<<9) ? 9 : i==0 ? 0 : 9;
+                            assertEquals(id,split.getPointerId(i));
+                            int old=original.findPointerIndex(id);
+                            assertEquals(original.getToolType(old),split.getToolType(i));
+                            assertEquals(original.getX(old),split.getX(i),0);
+                            assertEquals(original.getY(old),split.getY(i),0);
+                            assertEquals(original.getPressure(old),split.getPressure(i),0);
+                            for (int h=0;h<original.getHistorySize();h++) {
+                                assertEquals(original.getHistoricalEventTime(h),split.getHistoricalEventTime(h));
+                                assertEquals(original.getHistoricalX(old,h),split.getHistoricalX(i,h),0);
+                                assertEquals(original.getHistoricalY(old,h),split.getHistoricalY(i,h),0);
+                            }
+                        }
+                    } finally { split.recycle(); }
+                    assertEquals(encoded,original.getAction());
+                    assertEquals(2,original.getPointerCount());
+                    assertEquals(0,original.getPointerId(0)); assertEquals(9,original.getPointerId(1));
+                    assertEquals(37,original.getDownTime());
+                    assertEquals(action==MotionEvent.ACTION_MOVE ? 47 : 41,original.getEventTime());
+                    assertEquals(action==MotionEvent.ACTION_MOVE ? 2 : 0,original.getHistorySize());
+                    assertEquals(pc[0].x,original.getX(0),0);
+                    assertEquals(pc[1].x,original.getX(1),0);
+                    assertEquals(17,original.getY(0),0); assertEquals(53,original.getY(1),0);
+                    if (action==MotionEvent.ACTION_MOVE) {
+                        assertEquals(41,original.getHistoricalEventTime(0));
+                        assertEquals(43,original.getHistoricalEventTime(1));
+                        assertEquals(13,original.getHistoricalX(0,0),0);
+                        assertEquals(47,original.getHistoricalX(1,1),0);
+                    }
+                }
+            } finally { original.recycle(); }
+        }
+    }
     private void splitSiblingCancels(boolean drag) {
+        assertSplitSampleContract();
+        int splitsBefore=MillisecondSplitMotionEvent.splitCalls;
         ObservingRoot observed=(ObservingRoot)root; observed.observer=button;
         assertTrue(root.isMotionEventSplittingEnabled());
         int[] taps={0};
@@ -453,6 +584,8 @@ public final class StreakFloatingButtonTest {
         float x=button.getX()+24,y=button.getY()+24;
         pointerSample(MotionEvent.ACTION_POINTER_DOWN,x,y);
         assertEquals(1,sibling.downs); assertEquals(9,sibling.firstPointer);
+        assertEquals(android.os.Build.VERSION.SDK_INT==35,
+                MillisecondSplitMotionEvent.splitCalls>splitsBefore);
         pointerSample(MotionEvent.ACTION_POINTER_UP,x,y);
         event(MotionEvent.ACTION_UP,x,y);
         Shadows.shadowOf(Looper.getMainLooper()).idle();
