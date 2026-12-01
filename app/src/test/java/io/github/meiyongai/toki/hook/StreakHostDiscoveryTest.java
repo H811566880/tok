@@ -166,6 +166,8 @@ public final class StreakHostDiscoveryTest {
     static boolean focusedClass(ClassDef c) {
         return Set.of(
             "LX/0pNs;", "LX/0pOM;", "LX/0pAB;", "LX/0BTF;", "LX/0Blq;",
+            "LX/0BqQ;", "LX/0pO7;", "LX/0pKu;", "LX/0p6h;", "LX/0p6i;",
+            "LX/0Hiv;", "LX/0a31;",
             "Lcom/bytedance/ies/im/core/proxy/multi/DefaultIMClientProcessor;",
             "LX/0Hic;", "LX/0Hib;",
             "Lcom/ss/android/ugc/aweme/im/common/model/StickerItem;",
