@@ -73,7 +73,11 @@ class StreakInboxHookTest {
     private lateinit var module: TokiModule
     private var failRegistration: String? = null
     private val loader get() = javaClass.classLoader!!
+    private val windowVisible = "robolectric.areWindowsMarkedVisible"
+    private var previousWindowVisible: String? = null
     @Before fun setup() {
+        previousWindowVisible = System.getProperty(windowVisible)
+        System.setProperty(windowVisible, "true")
         resetRuntime()
         HookRuntime.start("inbox-88481-fixture") { _, _ -> }
         activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
@@ -150,6 +154,8 @@ class StreakInboxHookTest {
     private fun root(custom: Boolean = false): FrameLayout =
         (if (custom) OverrideRoot88481(activity) else FrameLayout(activity)).also {
             stage.addView(it, FrameLayout.LayoutParams(300, 500)); layout()
+            assertTrue(it.isAttachedToWindow); assertTrue(it.isShown)
+            assertEquals(View.VISIBLE, it.windowVisibility)
         }
     private fun enter(owner: InboxFixture88481, root: View) {
         life(owner, "onViewCreated", root, null)
@@ -335,7 +341,37 @@ class StreakInboxHookTest {
         assertTrue(hooks.isEmpty()); assertTrue(records.isEmpty())
         assertFalse(HookRuntime.scope(StreakInboxHook.FEATURE).active)
     }
-    @After fun cleanup() { resetRuntime(); activity.finish() }
+    @Test fun attachedShownButHiddenWindowNeverCreatesRuntimeOrDispatchHook() {
+        System.setProperty(windowVisible, "false")
+        val controller = Robolectric.buildActivity(Activity::class.java)
+        try {
+            val hidden = controller.setup().visible().get()
+            val root = FrameLayout(hidden)
+            hidden.setContentView(root)
+            val decor = hidden.window.decorView
+            decor.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY))
+            decor.layout(0, 0, 400, 800)
+            assertTrue(root.isAttachedToWindow); assertTrue(root.isShown)
+            assertEquals(View.GONE, root.windowVisibility)
+            install(); val owner = InboxFixture88481()
+            enter(owner, root)
+            decor.viewTreeObserver.dispatchOnPreDraw()
+            assertTrue(records.isEmpty())
+            assertEquals(5, hooks.size)
+            assertTrue(HookRuntime.scope(StreakInboxHook.FEATURE).active)
+        } finally {
+            try { controller.pause().stop().destroy() }
+            finally { System.setProperty(windowVisible, "true") }
+        }
+    }
+    @After fun cleanup() {
+        try { resetRuntime(); if (::activity.isInitialized) activity.finish() }
+        finally {
+            if (previousWindowVisible == null) System.clearProperty(windowVisible)
+            else System.setProperty(windowVisible, previousWindowVisible!!)
+        }
+    }
     private fun field(name: String) = HookRuntime::class.java.getDeclaredField(name).apply { isAccessible = true }
     private fun resetRuntime() {
         val resources = field("resources").get(null) as MutableMap<*, *>
