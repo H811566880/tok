@@ -20,6 +20,16 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Toki">
 
+        <!-- Read-only clock in a private, unhooked module process. No URI grants or permissions. -->
+        <provider
+            android:name=".hook.streak.StreakClockProvider"
+            android:authorities="${applicationId}.streak.clock"
+            android:process=":streak_clock"
+            android:exported="true"
+            android:grantUriPermissions="false"
+            android:multiprocess="false"
+            android:directBootAware="false" />
+
         <!-- LSPosed 模块标识与兼容性声明 -->
         <meta-data
             android:name="xposedmodule"
