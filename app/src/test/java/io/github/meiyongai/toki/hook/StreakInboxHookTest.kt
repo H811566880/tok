@@ -546,14 +546,21 @@ class StreakInboxHookTest {
         val owner = InboxFixture88481(); life(owner, "onViewCreated", root, null); life(owner, "onResume"); layout()
         assertEquals(1, root.childCount)
         val surface = root.getChildAt(0) as FrameLayout
-        val button = (0 until surface.childCount).map { surface.getChildAt(it) }.filterIsInstance<Button>().single()
-        assertEquals("贴纸", button.text.toString())
+        // The real non-Frame Inbox surface now owns only the gray hand.
+        // Preset choice is exclusively the module settings bridge, never a host Button.
+        assertTrue((0 until surface.childCount).none { surface.getChildAt(it) is Button })
+        val button = (0 until surface.childCount).map { surface.getChildAt(it) }.filterIsInstance<StreakFloatingButton>().single()
+        assertFalse(button.isUsed)
+        assertFalse(button.performClick())
         val x = surface.left + button.x + button.width / 2f
         val y = surface.top + button.y + button.height / 2f
         touch88487(root, MotionEvent.ACTION_DOWN, x, y)
         touch88487(root, MotionEvent.ACTION_UP, x, y)
         shadowOf(android.os.Looper.getMainLooper()).idle()
-        assertEquals("重试", button.text.toString())
+        assertFalse(button.isUsed)
+        assertFalse(button.performClick())
+        assertEquals(1, surface.childCount)
+        assertTrue(org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()?.isShowing != true)
         life(owner, "onPause"); assertNull(surface.parent); assertEquals(0, root.childCount)
         val phases = field("features").get(null) as Bundle
         assertEquals("PAUSED", phases.getBundle(StreakInboxHook.FEATURE)!!.getString("detail"))

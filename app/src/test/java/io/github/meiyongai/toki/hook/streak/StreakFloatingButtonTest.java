@@ -141,10 +141,111 @@ public final class StreakFloatingButtonTest {
         begin(); end(); assertEquals(1,intents);
     }
     @Test public void usedIsSilentAndShowsUsedDescription() {
-        button.setUsed(true); begin(); hold(); end();
+        button.setUsed(true); begin(); end();
         assertEquals(0,intents); assertEquals(0,store.saves);
+        assertFalse(button.performClick());
         assertEquals("Used today",button.getContentDescription().toString());
         button.setUsed(false); begin(); end(); assertEquals(1,intents);
+    }
+    @Test public void grayDragSavesAndRestoresWithoutShortcutIntent88508() {
+        button.setContext(2,2,false);
+        begin(); hold(); event(MotionEvent.ACTION_MOVE,30,610);
+        assertEquals(0,store.saves); event(MotionEvent.ACTION_UP,30,610);
+        assertEquals(0,intents); assertEquals(1,store.saves); assertFalse(button.isUsed());
+        assertEquals(0,store.position.x,0); assertEquals(8,button.getX(),.01);
+        float y=button.getY(); button.detach();
+        button=StreakFloatingButton.attach(root,store,(p,a)->intents++);
+        button.setContext(3,2,false); layout(360,640);
+        assertEquals(8,button.getX(),.01); assertEquals(y,button.getY(),.01);
+        begin(); end(); assertFalse(button.performClick()); assertEquals(0,intents);
+        assertEquals(1,store.saves);
+    }
+    @Test public void usedDragSavesAndRestoresWithoutShortcutIntent88508() {
+        button.setUsed(true);
+        begin(); hold(); event(MotionEvent.ACTION_MOVE,30,610);
+        assertEquals(0,store.saves); event(MotionEvent.ACTION_UP,30,610);
+        assertEquals(0,intents); assertEquals(1,store.saves); assertTrue(button.isUsed());
+        assertEquals(0,store.position.x,0); float y=button.getY(); button.detach();
+        button=StreakFloatingButton.attach(root,store,(p,a)->intents++);
+        button.setUsed(true); button.setContext(2,1,false); layout(360,640);
+        assertEquals(8,button.getX(),.01); assertEquals(y,button.getY(),.01);
+        begin(); end(); assertFalse(button.performClick()); assertEquals(0,intents);
+        assertEquals(1,store.saves); assertEquals("Used today",button.getContentDescription().toString());
+    }
+    @Test public void grayAndUsedTapsNeverAuthorizeIntentOrPersistence88508() {
+        button.setContext(2,2,false); begin(); end();
+        assertFalse(button.performClick()); assertEquals(0,intents); assertEquals(0,store.saves);
+        button.setContext(3,2,true); button.setUsed(true); begin(); end();
+        assertFalse(button.performClick()); assertEquals(0,intents); assertEquals(0,store.saves);
+        button.setUsed(false); begin(); end(); assertEquals(1,intents); assertEquals(0,store.saves);
+    }
+    @Test public void readinessAndUsedTransitionsCancelInFlightDrag88508() {
+        begin(); hold(); event(MotionEvent.ACTION_MOVE,30,610);
+        button.setContext(2,1,false); end(); assertEquals(0,intents); assertEquals(0,store.saves);
+        begin(); hold(); event(MotionEvent.ACTION_MOVE,30,610);
+        button.setUsed(true); end(); assertEquals(0,intents); assertEquals(0,store.saves);
+        begin(); hold(); event(MotionEvent.ACTION_MOVE,30,610); event(MotionEvent.ACTION_UP,30,610);
+        assertEquals(1,store.saves); assertEquals(0,intents);
+    }
+    @Test public void grayAndUsedVisibilityAndPendingInputFencesStillCancelDrag88508() {
+        for (boolean used:new boolean[]{false,true}) {
+            button.setUsed(used); button.setContext(used?3:2,2,false);
+            begin(); hold(); event(MotionEvent.ACTION_MOVE,30,610);
+            root.setVisibility(View.INVISIBLE); root.setVisibility(View.VISIBLE); end();
+            begin(); hold(); event(MotionEvent.ACTION_MOVE,30,610);
+            root.dispatchWindowVisibilityChanged(View.INVISIBLE);
+            root.dispatchWindowVisibilityChanged(View.VISIBLE); end();
+            begin(); hold(); event(MotionEvent.ACTION_MOVE,30,610);
+            button.cancelPendingInputEvents(); end();
+            assertEquals(0,intents); assertEquals(0,store.saves);
+        }
+    }
+    @Test public void grayAndUsedDetachedChildrenCannotMoveOrSave88508() {
+        for (boolean used:new boolean[]{false,true}) {
+            button.setUsed(used); button.setContext(2,2,false);
+            begin(); hold(); event(MotionEvent.ACTION_MOVE,30,610);
+            button.detach(); float x=button.getX(),y=button.getY();
+            button.setContext(3,2,false);
+            long now=SystemClock.uptimeMillis();
+            for (int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_MOVE,MotionEvent.ACTION_UP}) {
+                MotionEvent e=MotionEvent.obtain(now,now+ViewConfiguration.getLongPressTimeout()+1,
+                        action,24,24,0);
+                try { button.dispatchTouchEvent(e); } finally { e.recycle(); }
+            }
+            hold(); assertEquals(x,button.getX(),0); assertEquals(y,button.getY(),0);
+            assertEquals(0,store.saves); assertEquals(0,intents); assertFalse(button.performClick());
+            button=StreakFloatingButton.attach(root,store,(p,a)->intents++); layout(360,640);
+        }
+    }
+    @Test public void grayAndUsedQueuedOldContextGroupsCannotDragOrSave88508() {
+        for (boolean used:new boolean[]{false,true}) {
+            button.setUsed(used); button.setContext(used?5:2,used?3:2,false);
+            down=SystemClock.uptimeMillis(); long old=down;
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ViewConfiguration.getLongPressTimeout()+5));
+            button.setContext(used?6:3,used?3:2,false);
+            float x=button.getX()+24,y=button.getY()+24;
+            sample(MotionEvent.ACTION_DOWN,old,x,y);
+            sample(MotionEvent.ACTION_MOVE,old+ViewConfiguration.getLongPressTimeout(),30,610);
+            sample(MotionEvent.ACTION_UP,old+ViewConfiguration.getLongPressTimeout()+1,30,610);
+            assertEquals(0,intents); assertEquals(0,store.saves);
+        }
+        begin(); hold(); event(MotionEvent.ACTION_MOVE,30,610); event(MotionEvent.ACTION_UP,30,610);
+        assertEquals(0,intents); assertEquals(1,store.saves);
+    }
+    @Test public void regressedContextCannotDragOrSaveEvenWhileGray88508() {
+        button.setContext(3,3,false); button.setContext(2,2,false);
+        begin(); hold(); event(MotionEvent.ACTION_MOVE,30,610); event(MotionEvent.ACTION_UP,30,610);
+        assertEquals(0,intents); assertEquals(0,store.saves);
+        button.setContext(4,3,false); begin(); hold(); event(MotionEvent.ACTION_MOVE,30,610);
+        event(MotionEvent.ACTION_UP,30,610); assertEquals(0,intents); assertEquals(1,store.saves);
+    }
+    @Config(shadows=MillisecondSplitMotionEvent.class)
+    @Test public void grayAndUsedSplitRootMultitouchCancelsDragWithoutStealingSibling88508() {
+        button.setContext(2,2,false); splitSiblingCancels(true,0);
+    }
+    @Config(shadows=MillisecondSplitMotionEvent.class)
+    @Test public void usedSplitRootMultitouchCancelsDragWithoutStealingSibling88508() {
+        button.setUsed(true); splitSiblingCancels(true,0);
     }
     @Test public void pageSwitchDuringPressCancelsOldIntent() {
         begin(); button.setContext(2,1,true); end();
@@ -569,7 +670,8 @@ public final class StreakFloatingButtonTest {
             } finally { original.recycle(); }
         }
     }
-    private void splitSiblingCancels(boolean drag) {
+    private void splitSiblingCancels(boolean drag) { splitSiblingCancels(drag,1); }
+    private void splitSiblingCancels(boolean drag,int expectedFreshIntents) {
         assertSplitSampleContract();
         int splitsBefore=MillisecondSplitMotionEvent.splitCalls;
         ObservingRoot observed=(ObservingRoot)root; observed.observer=button;
@@ -598,13 +700,13 @@ public final class StreakFloatingButtonTest {
                 +" button="+button.getX()+","+button.getY()+" size="+button.getWidth()+"x"+button.getHeight()
                 +" attached="+button.isAttachedToWindow()+" shown="+button.isShown()
                 +" window="+button.getWindowVisibility()+" used="+button.isUsed()
-                +" events="+observed.trace,1,intents);
+                +" events="+observed.trace,expectedFreshIntents,intents);
         assertEquals(0,store.saves);
         down=SystemClock.uptimeMillis();
         event(MotionEvent.ACTION_DOWN,40,50); event(MotionEvent.ACTION_UP,40,50);
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals(2,taps[0]); assertEquals(2,sibling.downs); assertEquals(2,sibling.ups);
-        assertEquals(1,intents); assertEquals(0,store.saves);
+        assertEquals(expectedFreshIntents,intents); assertEquals(0,store.saves);
     }
     private void drawPng(File file) throws Exception {
         Bitmap bitmap=Bitmap.createBitmap(button.getWidth(),button.getHeight(),Bitmap.Config.ARGB_8888);
