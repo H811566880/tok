@@ -169,6 +169,7 @@ public final class StreakHostDiscoveryTest {
             "LX/0BqQ;", "LX/0pO7;", "LX/0pKu;", "LX/0p6h;", "LX/0p6i;",
             "LX/0Hiv;", "LX/0a31;",
             "LX/0C0t;", "LX/0mTr;", "LX/0pLd;", "LX/0pL9;", "LX/0pL3;",
+            "LX/0mTq;", "LX/0pLp;", "LX/0Bir;",
             "Lcom/bytedance/ies/im/core/proxy/multi/DefaultIMClientProcessor;",
             "LX/0Hic;", "LX/0Hib;",
             "Lcom/ss/android/ugc/aweme/im/common/model/StickerItem;",
