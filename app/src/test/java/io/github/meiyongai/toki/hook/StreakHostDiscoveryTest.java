@@ -119,8 +119,14 @@ public final class StreakHostDiscoveryTest {
         } else targetedOmissions++;
     }
     void target(ClassDef c) {
-        boolean impl=c.getInterfaces().contains("Lcom/ss/android/ugc/aweme/IAccountUserService;");
-        if (!targetName(c.getType()) && !impl) return;
+        boolean impl=c.getInterfaces().contains("Lcom/ss/android/ugc/aweme/IAccountUserService;")
+            || c.getInterfaces().contains("LX/0HfX;") || c.getInterfaces().contains("LX/03Eo;")
+            || "LX/04vm;".equals(c.getSuperclass());
+        String n=c.getType().toLowerCase(Locale.ROOT);
+        if ((n.contains("/im/") || n.contains("/inbox/")) && any(n,"inbox","sessionlist","conversationlist"))
+            targetLine("NAME_CANDIDATE "+c.getType()+" super="+c.getSuperclass());
+        boolean selected=Set.of("LX/0JC5;","LX/0JCB;","LX/0F87;","LX/0FNh;","LX/0FNX;","LX/0HfX;","LX/1N25;","LX/1N26;","LX/03Eo;","LX/04vm;").contains(c.getType());
+        if (!targetName(c.getType()) && !impl && !selected) return;
         targetedClasses++;
         targetLine("TARGET_CLASS " + c.getType() + " super=" + c.getSuperclass() + " flags=" + c.getAccessFlags());
         for (String i : c.getInterfaces()) targetLine("  TARGET_INTERFACE " + i);
@@ -147,6 +153,9 @@ public final class StreakHostDiscoveryTest {
             return Set.of("K3","L3","S2","T2","I3","P2","A3","LIZLLL","j3","d3").contains(name);
         if (type.equals("Lcom/ss/android/ugc/aweme/im/streak/impl/psp/StreakPSPContextProvider;"))
             return Set.of("LIZ","LIZJ","LJFF","LIZIZ").contains(name);
+        if (Set.of("LX/0JC5;","LX/0F87;","LX/0FNh;").contains(type)) return true;
+        if (Set.of("LX/0HfX;","LX/1N25;","LX/1N26;","LX/0FNX;","LX/03Eo;","LX/04vm;").contains(type))
+            return !name.equals("<clinit>");
         return type.equals("Lcom/ss/android/ugc/aweme/im/sticker/basic/panel/BasicFavouriteStickerPageCell;");
     }
     void exactMethod(ClassDef c, Method m) {
