@@ -20,4 +20,6 @@
     <string name="streak_picker_busy">Host is busy. Refresh shortly; this request was not queued.</string>
     <string name="streak_picker_error">Unable to read or save the preset. Refresh to retry.</string>
     <string name="streak_picker_unconfirmed">Unconfirmed; refresh</string>
+    <string name="streak_button_title">Show floating nudge button</string>
+    <string name="streak_button_summary">Only controls the finger button on the messages page. Changing this setting never sends a message.</string>
 </resources>

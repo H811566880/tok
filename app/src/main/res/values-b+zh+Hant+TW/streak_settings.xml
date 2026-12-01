@@ -20,4 +20,6 @@
     <string name="streak_picker_busy">宿主忙碌，本次請求未排入佇列，請稍後重新整理。</string>
     <string name="streak_picker_error">讀取或儲存預設失敗，請重新整理後重試。</string>
     <string name="streak_picker_unconfirmed">尚未確認，請重新整理</string>
+    <string name="streak_button_title">顯示懸浮手指按鈕</string>
+    <string name="streak_button_summary">僅控制訊息頁手指按鈕的顯示；變更此設定不會傳送訊息。</string>
 </resources>
