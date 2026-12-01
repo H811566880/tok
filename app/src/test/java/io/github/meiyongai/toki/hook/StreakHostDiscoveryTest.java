@@ -129,7 +129,10 @@ public final class StreakHostDiscoveryTest {
             "Lcom/ss/android/ugc/aweme/inbox/v2/InboxFragmentV2;",
             "Lcom/ss/android/ugc/aweme/inbox/BaseInboxFragment;",
             "Lcom/ss/android/ugc/aweme/im/chatlist/impl/ui/MessageInboxWidget;").contains(c.getType());
-        if (!targetName(c.getType()) && !impl && !selected) return;
+        boolean senderQuery=Set.of("LX/0JD2;","LX/0F89;","LX/0F8P;","LX/04Do;","LX/0a34;","LX/0a37;","LX/0atq;","Lcom/ss/android/ugc/aweme/im/sticker/api/viewmodel/IMStickerPanelEventViewModel;","Lcom/ss/android/ugc/aweme/im/streak/impl/datasource/StreakServerDataSource;").contains(c.getType());
+        for (Method m:c.getMethods()) for(CharSequence parameter:m.getParameterTypes())
+            if(parameter.toString().equals("LX/0atq;")) senderQuery=true;
+        if (!targetName(c.getType()) && !impl && !selected && !senderQuery) return;
         targetedClasses++;
         targetLine("TARGET_CLASS " + c.getType() + " super=" + c.getSuperclass() + " flags=" + c.getAccessFlags());
         for (String i : c.getInterfaces()) targetLine("  TARGET_INTERFACE " + i);
@@ -152,11 +155,14 @@ public final class StreakHostDiscoveryTest {
     }
     boolean hot(ClassDef c, Method m) {
         String type=c.getType(), name=m.getName();
+        if (Set.of("LX/0JD2;","LX/0F89;","LX/0F8P;","LX/04Do;","LX/0a34;","LX/0a37;","LX/0atq;","Lcom/ss/android/ugc/aweme/im/sticker/api/viewmodel/IMStickerPanelEventViewModel;","Lcom/ss/android/ugc/aweme/im/streak/impl/datasource/StreakServerDataSource;").contains(type)) return true;
+        for (CharSequence parameter:m.getParameterTypes()) if (parameter.toString().equals("LX/0atq;")) return true;
         if (type.equals("Lcom/ss/android/ugc/aweme/im/streak/impl/StreakService;"))
             return Set.of("K3","L3","S2","T2","I3","P2","A3","LIZLLL","j3","d3").contains(name);
         if (type.equals("Lcom/ss/android/ugc/aweme/im/streak/impl/psp/StreakPSPContextProvider;"))
             return Set.of("LIZ","LIZJ","LJFF","LIZIZ").contains(name);
         if (Set.of("LX/0JC5;","LX/0F87;","LX/0FNh;","LX/0JCw;","LX/1AGN;","LX/1N1S;").contains(type)) return true;
+        if(type.equals("LX/0a2v;") && Set.of("<init>","loadMoreFavouriteStickers","refreshFavouriteStickers").contains(name)) return true;
         if (Set.of("LX/0HfY;","LX/0HiW;","LX/0a2v;","Lcom/ss/android/ugc/aweme/AccountUserService;").contains(type))
             return Set.of("getFavouriteStickersFlow","getFavouriteSticker","getCurUserId","isLogin","LJIIZILJ","LJJIII").contains(name);
         if (Set.of("LX/0HfX;","LX/1N25;","LX/1N26;","LX/0FNX;","LX/03Eo;","LX/04vm;").contains(type))
