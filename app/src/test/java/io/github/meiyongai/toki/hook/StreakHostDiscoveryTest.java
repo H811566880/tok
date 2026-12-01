@@ -162,12 +162,24 @@ public final class StreakHostDiscoveryTest {
     // Exact next-hop queries from the prior bounded report; never execute host code.
     static boolean nextType(ClassDef c) {
         String t=c.getType();
+        if(Set.of("LX/051v;","LX/0NPx;","LX/0CCl;","LX/0ata;","LX/1N2N;","LX/0atk;","LX/1N2i;","LX/0Gf7;").contains(t) || c.getInterfaces().contains("LX/051v;") || c.getInterfaces().contains("Lcom/ss/android/ugc/aweme/im/contacts/api/IMContactApi;"))return true;
         if(Set.of("LX/0GbQ;","LX/0Cau;","LX/0DI7;","LX/1AOG;","LX/0Gft;","Lcom/ss/android/ugc/aweme/im/sticker/impl/ui/StickerGridAdapter;","Lcom/ss/android/ugc/aweme/im/contacts/api/model/IMUser;").contains(t))return true;
         return Set.of("Lkotlin/jvm/internal/AwS611S0100000_23_I1;","LX/0DMg;","Lcom/ss/android/ugc/aweme/im/contacts/impl/data/base/IMContactDatabase;","LX/0G9U;","LX/0DOP;","LX/1ANy;","LX/0G9T;","LX/0G9i;","LX/0FkB;","LX/05lU;","LX/04KS;").contains(t) || c.getInterfaces().contains("LX/0DOP;")
             || c.getInterfaces().contains("LX/0G9i;") || c.getInterfaces().contains("LX/04KS;");
     }
     static boolean nextMethod(ClassDef c, Method m) {
         String t=c.getType(),n=m.getName();
+        // Exact completeness, independent callback, send consumer, and inbox lifecycle next hops.
+        if(t.equals("LX/051v;") || c.getInterfaces().contains("LX/051v;")) {
+            if(Set.of("LJFF","<init>","<clinit>").contains(n))return true;
+        }
+        if(c.getInterfaces().contains("Lcom/ss/android/ugc/aweme/im/contacts/api/IMContactApi;") && n.equals("LIZJ"))return true;
+        if(t.equals("LX/0NPx;") && n.equals("<clinit>"))return true;
+        if(t.equals("LX/0CCl;") && Set.of("getUserScopeObject","<init>").contains(n))return true;
+        if(Set.of("LX/0ata;","LX/0atk;","LX/1N2i;","LX/0Gf7;").contains(t))return true;
+        if(t.equals("LX/1N2N;") && Set.of("LLLI","<init>","LLLIIII").contains(n))return true;
+        if(Set.of("Lcom/ss/android/ugc/aweme/inbox/v2/InboxFragmentV2;","Lcom/ss/android/ugc/aweme/inbox/BaseInboxFragment;","Lcom/ss/android/ugc/aweme/im/chatlist/impl/ui/MessageInboxWidget;").contains(t)
+            && Set.of("onCreateView","onViewCreated","onResume","onPause","onDestroyView","onHiddenChanged","getView").contains(n))return true;
         // 88477 bounded next hops: completeness/relationship, replacement selection callback,
         // account reset, and exact queued-send flow readers. Never run host methods.
         if(Set.of("LX/0GbQ;","LX/0Cau;","LX/0DI7;").contains(t) &&
