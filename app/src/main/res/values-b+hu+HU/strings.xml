@@ -321,4 +321,7 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Be: csak a fogadott üzenetek fordítása. Ki: minden üzenet fordítása, a sajátjaidat is beleértve."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <!-- Explicit English fallback for this additive feature where no translation is available. -->
+    <string name="feature_streak" formatted="false">"One-tap streak"</string>
+    <string name="feature_streak_summary" formatted="false">"After enabling, preset a favorite sticker on the Inbox page. The first tap per account each day sends once; later taps silently show a gray check. No sticker or eligible friends means no daily allowance is used."</string>
 </resources>

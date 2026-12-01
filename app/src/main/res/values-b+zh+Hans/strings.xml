@@ -321,4 +321,6 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"勾选后只自动翻译对方发来的消息；不勾选则翻译会话内全部私信，包括自己发送的消息。"</string>
     <string name="layout_left">"左侧"</string>
     <string name="layout_right">"右侧"</string>
+    <string name="feature_streak" formatted="false">"一键续火花"</string>
+    <string name="feature_streak_summary" formatted="false">"开启后在消息页预设收藏贴纸；每天每账号首次点击发送一次，后续静默灰勾。无贴纸或无合格好友不消耗。"</string>
 </resources>

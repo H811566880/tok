@@ -669,6 +669,7 @@ fun DashboardScreen(
                     ConfigClient.putBoolean(context, "dm_translate_received_only", state)
                 }
             )
+            StreakSettingsCard()
             SwitchPreferenceItem(
                 shape = getGroupedShape(9, 10),
                 title = strings.getString(R.string.feature_background_audio),
