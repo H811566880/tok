@@ -265,7 +265,15 @@ object StreakInboxHook {
             try {
                 if (live && current.get() === p) StreakDiagnostics.set(phase)
                 if (runtime != null) try { runtime.deactivate() } finally { runtime.close() }
-            } finally { surface?.close() }
+            } finally {
+                try { surface?.close() } finally {
+                    // Lifecycle owns the terminal phase after Adapter.close reports CLOSED.
+                    // A reentrant activation must keep its newer runtime/phase.
+                    if ((live || phase == StreakDiagnostics.Phase.CLOSED) && current.get() === p &&
+                        p.runtime == null && p.surface == null)
+                        StreakDiagnostics.set(phase)
+                }
+            }
         }
         fun release(p: Page) {
             try { retire(p, StreakDiagnostics.Phase.CLOSED) } finally {

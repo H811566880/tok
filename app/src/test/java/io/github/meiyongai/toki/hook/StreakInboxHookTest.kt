@@ -555,6 +555,10 @@ class StreakInboxHookTest {
         shadowOf(android.os.Looper.getMainLooper()).idle()
         assertEquals("收藏未就绪，点击重试", button.text.toString())
         life(owner, "onPause"); assertNull(surface.parent); assertEquals(0, root.childCount)
+        val phases = field("features").get(null) as Bundle
+        assertEquals("PAUSED", phases.getBundle(StreakInboxHook.FEATURE)!!.getString("detail"))
+        life(owner, "onDestroyView")
+        assertEquals("CLOSED", phases.getBundle(StreakInboxHook.FEATURE)!!.getString("detail"))
     }
     @Config(sdk = [28, 35])
     @Test fun nonFrameCleanupReentryAndConfigurationFenceBeforeHost88487() {
