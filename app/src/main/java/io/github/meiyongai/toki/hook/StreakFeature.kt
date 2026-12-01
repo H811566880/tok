@@ -32,9 +32,11 @@ object StreakFeature {
         }
         if (host != null && HookRuntime.scope(StreakInboxHook.FEATURE).active) {
             val main = Handler(Looper.getMainLooper())
-            HookRuntime.own(StreakInboxHook.FEATURE, StreakSettingsBridge.registerHost(host, loader) {
-                main.post { if (gate.enabled && HookRuntime.scope(StreakInboxHook.FEATURE).active) gate.selectionChanged() }
-            })
+            HookRuntime.configure(StreakInboxHook.FEATURE) {
+                HookRuntime.own(StreakInboxHook.FEATURE, StreakSettingsBridge.registerHost(host, loader) {
+                    main.post { if (gate.enabled && HookRuntime.scope(StreakInboxHook.FEATURE).active) gate.selectionChanged() }
+                })
+            }
         }
     }
 
