@@ -13,9 +13,16 @@ import java.nio.file.*
 import java.security.MessageDigest
 import java.util.*
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 /** Exact 48.0.2 reflection adapter. No host bytecode or global send resolver is queued. */
 class StreakHostPorts private constructor() {
+    /** Fixed stages only; no account, token, payload or exception text is retained. */
+    enum class Failure { NONE, HOST_CONTEXT, ACCOUNT_SERVICE, ACCOUNT_OBSERVER, ACCOUNT_NOT_READY,
+        UID_INVALID, ACCOUNT_CHANGED, GRAPH_UNAVAILABLE, WRAPPER_UNAVAILABLE, OWNER_NOT_SESSION_SCOPED,
+        MANAGER_UNAVAILABLE, CLIENT_UNAVAILABLE, CLIENT_OWNER_MISMATCH, SENDER_COMPONENT_MISMATCH,
+        DOMAIN_MISMATCH, GRAPH_NOT_LIVE, SESSION_JOURNAL }
+    private class PortFailure(val failure: Failure) : Exception()
     data class Favorite(val id: String, val payload: String, val label: String)
     class Binding internal constructor(private val tracker: Tracker, val session: StreakRuntime.Session,
         private val graph: Graph) : AutoCloseable {
@@ -45,44 +52,21 @@ class StreakHostPorts private constructor() {
             return records(true).map { it.favorite }.takeIf { current() } ?: emptyList()
         }
         internal fun records(load: Boolean): List<Sticker> {
-            if (!current()) return emptyList()
-            val r = r()
-            val repo = r.static("X.0HfW", "LJI") ?: return emptyList()
-            if (load) r.invoke(repo, "refreshFavouriteStickers", arrayOf(Boolean::class.javaPrimitiveType!!,
-                Boolean::class.javaPrimitiveType!!, String::class.java), false, false, "toki_streak")
-            val flow = r.zero(repo, "getFavouriteStickersFlow") ?: return emptyList()
-            val state = r.zero(flow, "getValue") ?: return emptyList()
-            r.requireType(state, "X.0Hib")
-            val items = r.zero(state, "LIZ") as? List<*> ?: return emptyList()
-            val service = r.type("X.1SiX").getDeclaredConstructor().newInstance()
-            val result = LinkedHashMap<String, Sticker>()
-            for (item in items.toList()) {
-                if (item == null || !current()) continue
-                try {
-                    r.requireType(item, "com.ss.android.ugc.aweme.im.common.model.StickerItem")
-                    val base = r.field(item, "stickerBase") ?: continue
-                    val id = (r.field(base, "id") as? Number)?.toLong()?.takeIf { it > 0 } ?: continue
-                    val kind = (r.field(base, "stickerType") as? Number)?.toInt() ?: continue
-                    val template = r.invoke(service, "LJIILIIL", arrayOf(r.type("com.ss.android.ugc.aweme.im.common.model.StickerItem"),
-                        Context::class.java, r.type("com.ss.android.ugc.aweme.im.message.template.component.AttachmentComponent"),
-                        String::class.java, r.type("com.ss.android.ugc.aweme.im.message.template.component.BaseHeaderComponent")),
-                        item, app(), null, "", null) ?: continue
-                    val bytes = r.zero(template, "encode") ?: continue
-                    r.requireType(bytes, "okio.ByteString")
-                    val raw = r.zero(bytes, "toByteArray") as? ByteArray ?: continue
-                    if (raw.isEmpty() || raw.size > 1048576) continue
-                    val messageType = r.zero(template, "getMessageType") as? Int ?: continue
-                    val key = "$kind:$id"
-                    val payload = "toki-template-v1:$messageType:" + digest(raw)
-                    if (result.containsKey(key)) { result.remove(key); continue }
-                    val title = try { r.field(base, "title") as? String } catch (_: Exception) { null }
-                    val description = try { r.field(item, "description") as? String } catch (_: Exception) { null }
-                    val label = sequenceOf(title, description).mapNotNull { it?.trim()?.takeIf(String::isNotEmpty) }.firstOrNull()?.filter { !it.isISOControl() }?.take(120)?.takeIf(String::isNotBlank) ?: key
-                    result[key] = Sticker(Favorite(key, payload, label), template, bytes, messageType)
-                } catch (_: ReflectiveOperationException) { }
-            }
-            return if (current()) Collections.unmodifiableList(result.values.toList()) else emptyList()
+            return readRecords(r(), app(), session.account, load) { current() }
         }
+    }
+    /** Account capability only: no ports, sender, candidates or Graph capture. */
+    class AccountBinding internal constructor(private val tracker: Tracker,
+        val session: StreakRuntime.Session) : AutoCloseable {
+        private val closed = AtomicBoolean()
+        internal fun current() = !closed.get() && tracker.accountCurrent(session) && !closed.get()
+        internal fun gate() = tracker.gate
+        fun favorites(): List<Favorite> {
+            worker()
+            return readRecords(tracker.r, tracker.app, session.account, true) { current() }.map { it.favorite }
+                .takeIf { current() } ?: emptyList()
+        }
+        override fun close() { closed.set(true) }
     }
     internal data class Sticker(val favorite: Favorite, val template: Any, val bytes: Any, val type: Int)
     internal class Ports(private val b: Binding) : StreakRuntime.HostPorts {
@@ -145,6 +129,9 @@ class StreakHostPorts private constructor() {
     }
     internal class Graph(val r: Reflect, val provider: Any, val manager: Any, val hostLock: Any,
         val client: Any, val sender: Any, val components: Any, val domain: Any, val terminal: Any) {
+        fun sameOwner(other: Graph) = provider === other.provider && manager === other.manager &&
+            hostLock === other.hostLock && client === other.client && sender === other.sender &&
+            components === other.components && domain === other.domain && terminal === other.terminal
         fun live(uid: String): Boolean = try {
             r.field(manager, "LJII") === client && r.zero(client, "getUid").toString() == uid &&
                 r.zero(client, "isLogin") == true && r.zero(client, "LIZLLL") === sender &&
@@ -154,28 +141,43 @@ class StreakHostPorts private constructor() {
         } catch (_: Exception) { false }
         companion object {
             fun capture(r: Reflect, uid: String): Graph? {
-                val scene = r.type("X.0BPd").getField("TIKTOK_SOCIAL_IM").get(null)
-                val facade = r.static("X.0Bke", "LIZ", arrayOf(r.type("X.0BPd")), scene) ?: return null
-                val provider = r.zero(facade, "LJ") ?: return null
-                val wrapper = r.zero(provider, "LJIIIZ") ?: return null
-                r.requireType(wrapper, "X.0Blq")
-                val parent = r.field(wrapper, "LIZ") ?: return null
-                r.requireExact(parent, "X.0pOJ") // Legacy dynamically-owned BqI is never used.
-                val manager = r.field(parent, "LJFF") ?: return null
-                r.requireExact(manager, "X.0pOM")
-                val lock = r.field(manager, "LJI") ?: return null
+                val provider = phase(Failure.GRAPH_UNAVAILABLE) {
+                    val scene = r.type("X.0BPd").getField("TIKTOK_SOCIAL_IM").get(null)
+                    val facade = r.static("X.0Bke", "LIZ", arrayOf(r.type("X.0BPd")), scene)
+                        ?: reject(Failure.GRAPH_UNAVAILABLE)
+                    r.zero(facade, "LJ") ?: reject(Failure.GRAPH_UNAVAILABLE)
+                }
+                val wrapper = phase(Failure.WRAPPER_UNAVAILABLE) {
+                    (r.zero(provider, "LJIIIZ") ?: reject(Failure.WRAPPER_UNAVAILABLE)).also { r.requireType(it, "X.0Blq") }
+                }
+                val parent = phase(Failure.OWNER_NOT_SESSION_SCOPED) {
+                    (r.field(wrapper, "LIZ") ?: reject(Failure.OWNER_NOT_SESSION_SCOPED)).also {
+                        r.requireExact(it, "X.0pOJ") // Legacy dynamically-owned BqI is never used.
+                    }
+                }
+                val manager = phase(Failure.MANAGER_UNAVAILABLE) {
+                    (r.field(parent, "LJFF") ?: reject(Failure.MANAGER_UNAVAILABLE)).also { r.requireExact(it, "X.0pOM") }
+                }
+                val lock = phase(Failure.MANAGER_UNAVAILABLE) { r.field(manager, "LJI") ?: reject(Failure.MANAGER_UNAVAILABLE) }
                 synchronized(lock) {
-                    val client = r.field(manager, "LJII") ?: return null
-                    r.requireExact(client, "X.0pNs")
-                    if (r.field(client, "LIZIZ") !== parent) return null
-                    val sender = r.zero(client, "LIZLLL") ?: return null
-                    val components = r.zero(client, "LJIIZILJ") ?: return null
-                    r.requireExact(sender, "X.0C5T"); r.requireExact(components, "X.0BqQ")
-                    val domain = r.zero(components, "getDomain") ?: return null
-                    r.requireExact(domain, "X.0C24")
-                    val terminal = r.zero(domain, "LJ") ?: return null
-                    r.requireExact(terminal, "X.0EHQ")
-                    return Graph(r, provider, manager, lock, client, sender, components, domain, terminal).takeIf { it.live(uid) }
+                    val client = phase(Failure.CLIENT_UNAVAILABLE) {
+                        (r.field(manager, "LJII") ?: reject(Failure.CLIENT_UNAVAILABLE)).also { r.requireExact(it, "X.0pNs") }
+                    }
+                    phase(Failure.CLIENT_OWNER_MISMATCH) { if (r.field(client, "LIZIZ") !== parent) reject(Failure.CLIENT_OWNER_MISMATCH) }
+                    val sender = phase(Failure.SENDER_COMPONENT_MISMATCH) {
+                        (r.zero(client, "LIZLLL") ?: reject(Failure.SENDER_COMPONENT_MISMATCH)).also { r.requireExact(it, "X.0C5T") }
+                    }
+                    val components = phase(Failure.SENDER_COMPONENT_MISMATCH) {
+                        (r.zero(client, "LJIIZILJ") ?: reject(Failure.SENDER_COMPONENT_MISMATCH)).also { r.requireExact(it, "X.0BqQ") }
+                    }
+                    val domain = phase(Failure.DOMAIN_MISMATCH) {
+                        (r.zero(components, "getDomain") ?: reject(Failure.DOMAIN_MISMATCH)).also { r.requireExact(it, "X.0C24") }
+                    }
+                    val terminal = phase(Failure.DOMAIN_MISMATCH) {
+                        (r.zero(domain, "LJ") ?: reject(Failure.DOMAIN_MISMATCH)).also { r.requireExact(it, "X.0EHQ") }
+                    }
+                    return Graph(r, provider, manager, lock, client, sender, components, domain, terminal)
+                        .takeIf { it.live(uid) } ?: reject(Failure.GRAPH_NOT_LIVE)
                 }
             }
         }
@@ -193,6 +195,9 @@ class StreakHostPorts private constructor() {
         fun static(owner: String, name: String, params: Array<Class<*>> = emptyArray(), vararg args: Any?): Any? {
             val m = method(type(owner), name, params); require(Modifier.isStatic(m.modifiers)); return m.invoke(null, *args)
         }
+        fun field(owner: Class<*>, value: Any, name: String): Any? {
+            val f = owner.getDeclaredField(name); f.isAccessible = true; return f.get(value)
+        }
         fun field(value: Any, name: String): Any? {
             val f = value.javaClass.getDeclaredField(name); f.isAccessible = true; return f.get(value)
         }
@@ -201,22 +206,28 @@ class StreakHostPorts private constructor() {
         val gate = Any()
         val bindings = LinkedHashSet<Binding>()
         private var session: StreakRuntime.Session? = null
-        private var client: Any? = null
         private var service: Any? = null
         private var observer: Any? = null
-        private var generation = 0L
-        private fun uid(): String? {
-            val s = service ?: return null
-            if (r.zero(s, "isLogin") != true) return null
-            val u = r.zero(s, "getCurUserId") as? String ?: return null
-            return u.takeIf { it.toLongOrNull()?.let { n -> n > 0 && n.toString() == it } == true }
+        private val generation = AtomicLong()
+        private var sessionGeneration = -1L
+        private var accountFailure = Failure.ACCOUNT_NOT_READY
+        private fun uid(): String? = phase(Failure.ACCOUNT_SERVICE) {
+            accountFailure = Failure.ACCOUNT_NOT_READY
+            val s = service ?: return@phase null
+            if (r.zero(s, "isLogin") != true) return@phase null
+            accountFailure = Failure.UID_INVALID
+            val u = r.zero(s, "getCurUserId") as? String ?: return@phase null
+            u.takeIf { it.toLongOrNull()?.let { n -> n > 0 && n.toString() == it } == true }
         }
-        fun transition() { synchronized(gate) {
-            generation++; session = null; client = null
+        fun transition() {
+            generation.incrementAndGet()
+            synchronized(gate) {
+            session = null
             val old = bindings.toList(); bindings.clear(); old.forEach { it.invalidate() }
         } }
         fun install() {
-            service = r.static("X.04Do", "LJFF") ?: throw IllegalStateException("account service unavailable")
+            service = phase(Failure.ACCOUNT_SERVICE) { r.static("X.04Do", "LJFF") ?: reject(Failure.ACCOUNT_SERVICE) }
+            phase(Failure.ACCOUNT_OBSERVER) {
             val listener = r.type("X.03Eo")
             r.method(listener, "C0", arrayOf(Int::class.javaPrimitiveType!!,
                 r.type("com.ss.android.ugc.aweme.profile.model.User"), r.type("com.ss.android.ugc.aweme.profile.model.User")))
@@ -225,47 +236,108 @@ class StreakHostPorts private constructor() {
             }
             r.invoke(service!!, "LJIIZILJ", arrayOf(listener), callback)
             observer = callback // Process-lifetime observer: closing a page must not miss A-B-A.
-        }
-        fun current(b: Binding): Boolean = synchronized(gate) {
-            if (!b.live() || !same(session, b.session)) return false
-            val ok = try { uid() == b.session.account && b.graph().live(b.session.account) } catch (_: Exception) { false }
-            if (!ok) transition()
-            ok && b.live()
-        }
-        fun open(): Binding? = synchronized(gate) {
-            val account = uid() ?: run { transition(); return null }
-            val version = generation
-            val graph = Graph.capture(r, account) ?: return null
-            if (uid() != account || version != generation) return null
-            if (session == null || session!!.account != account || client !== graph.client) {
-                transition()
-                val stamp = Journal(app).next()
-                session = StreakRuntime.Session(account, stamp.first, stamp.second)
-                client = graph.client
             }
-            val binding = Binding(this, session!!, graph)
-            bindings.add(binding)
-            if (!current(binding) || !graph.live(account)) { binding.close(); return null }
+        }
+        // UID reads may reenter the 03Eo callback, including A-B-A. Compare both
+        // the logical session and callback generation after the complete read.
+        fun accountCurrent(expected: StreakRuntime.Session): Boolean = synchronized(gate) {
+            val version = generation.get()
+            if (version != sessionGeneration || !same(session, expected)) return false
+            val ok = try { uid() == expected.account } catch (_: Exception) { false }
+            if (version != generation.get() || !same(session, expected)) return false
+            if (!ok) transition()
+            ok && version == generation.get() && sessionGeneration == version && same(session, expected)
+        }
+        private fun invalidateSending(b: Binding) { bindings.remove(b); b.invalidate() }
+        fun current(b: Binding): Boolean = synchronized(gate) {
+            if (!b.live() || !accountCurrent(b.session)) return false
+            val version = generation.get()
+            val ok = b.graph().live(b.session.account)
+            if (!ok || version != generation.get() || version != sessionGeneration || !same(session, b.session)) {
+                invalidateSending(b); return false
+            }
+            b.live() && version == generation.get() && version == sessionGeneration
+        }
+        fun openAccount(): AccountBinding? = synchronized(gate) {
+            val before = generation.get()
+            val account = try { uid() } catch (failure: Exception) { transition(); throw failure }
+            if (before != generation.get()) reject(Failure.ACCOUNT_CHANGED)
+            if (account == null) { transition(); reject(accountFailure) }
+            if (session != null && (session!!.account != account || sessionGeneration != generation.get())) transition()
+            val version = generation.get()
+            if (session == null) {
+                // The only allocator for BOTH capabilities. A graph change must
+                // never rotate this journal or erase a same-account preset.
+                val stamp = phase(Failure.SESSION_JOURNAL) { Journal(app).next() }
+                if (version != generation.get() || uid() != account || version != generation.get()) reject(Failure.ACCOUNT_CHANGED)
+                session = StreakRuntime.Session(account, stamp.first, stamp.second)
+                sessionGeneration = version
+            }
+            val binding = AccountBinding(this, session!!)
+            if (!binding.current()) { binding.close(); reject(Failure.ACCOUNT_CHANGED) }
             binding
         }
+        fun open(): Binding? = try { synchronized(gate) {
+            val account = openAccount() ?: return null
+            try {
+                val graph = try { Graph.capture(r, account.session.account) } catch (failure: Exception) {
+                    bindings.toList().forEach { invalidateSending(it) }; throw failure
+                }
+                if (graph == null) {
+                    bindings.toList().forEach { invalidateSending(it) }
+                    reject(Failure.GRAPH_UNAVAILABLE)
+                }
+                if (!account.current()) reject(Failure.ACCOUNT_CHANGED)
+                if (!graph.live(account.session.account)) reject(Failure.GRAPH_NOT_LIVE)
+                // Observed graph replacement retires only sending bindings. The
+                // account lease/token and Runtime.Generation keep the SAME owner.
+                bindings.toList().forEach {
+                    if (!it.graph().sameOwner(graph)) invalidateSending(it) else current(it)
+                }
+                if (!account.current()) reject(Failure.ACCOUNT_CHANGED)
+                val binding = Binding(this, account.session, graph)
+                bindings.add(binding)
+                if (!current(binding)) { binding.close(); reject(Failure.GRAPH_NOT_LIVE) }
+                lastOpenFailure = Failure.NONE
+                binding
+            } finally { account.close() }
+        } } catch (failure: PortFailure) { lastOpenFailure = failure.failure; null }
+          catch (_: Exception) { lastOpenFailure = Failure.GRAPH_UNAVAILABLE; null }
     }
     companion object {
+        @Volatile private var lastOpenFailure = Failure.NONE
+        /** Last strict sending-open result, deliberately unaffected by selection-only queries. */
+        @JvmStatic fun lastFailure(): Failure = lastOpenFailure
+        private fun reject(failure: Failure): Nothing = throw PortFailure(failure)
+        private fun <T> phase(failure: Failure, action: () -> T): T = try { action() }
+            catch (known: PortFailure) { throw known }
+            catch (_: Exception) { reject(failure) }
         private val trackers = IdentityHashMap<ClassLoader, MutableMap<String, Tracker>>()
-        @JvmStatic fun open(app: Context, loader: ClassLoader): Binding? {
+        @JvmStatic fun open(app: Context, loader: ClassLoader): Binding? = withTracker(app, loader, true) { it.open() }
+        @JvmStatic fun openAccount(app: Context, loader: ClassLoader): AccountBinding? =
+            withTracker(app, loader, false) { it.openAccount() }
+        private fun <T> withTracker(app: Context, loader: ClassLoader, sending: Boolean, open: (Tracker) -> T?): T? {
             worker()
+            return try { phase(Failure.HOST_CONTEXT) {
             val context = app.applicationContext ?: app
-            if (context.packageName !in setOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill") || context.isDeviceProtectedStorage) return null
-            return try { synchronized(trackers) {
+            if (context.packageName !in setOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill") || context.isDeviceProtectedStorage) reject(Failure.HOST_CONTEXT)
+            synchronized(trackers) {
                 val perLoader = trackers.getOrPut(loader) { HashMap() }
                 val key = context.noBackupFilesDir.canonicalPath
                 val tracker = perLoader[key] ?: Tracker(context, Reflect(Types { name ->
                     Class.forName(name, false, loader).also { require(it.name == name) }
                 })).also { it.install(); perLoader[key] = it }
-                tracker.open()
-            } } catch (_: Exception) { null }
+                open(tracker)
+            } } } catch (failure: PortFailure) {
+                if (sending) lastOpenFailure = failure.failure
+                null
+            } catch (_: Exception) { if (sending) lastOpenFailure = Failure.HOST_CONTEXT; null }
         }
         internal fun openForTest(app: Context, types: Types): Pair<Tracker, Binding?> {
-            worker(); val tracker = Tracker(app, Reflect(types)); tracker.install(); return tracker to tracker.open()
+            worker()
+            val tracker = Tracker(app, Reflect(types))
+            return try { tracker.install(); tracker to tracker.open() }
+            catch (failure: PortFailure) { lastOpenFailure = failure.failure; tracker to null }
         }
         private fun worker() { check(Looper.myLooper() != Looper.getMainLooper()) { "Host ports require worker" } }
         private fun same(a: StreakRuntime.Session?, b: StreakRuntime.Session?) = a != null && b != null &&
@@ -276,6 +348,57 @@ class StreakHostPorts private constructor() {
             "hashCode" -> System.identityHashCode(proxy)
             "toString" -> "TokiStreakObserver"
             else -> null
+        }
+        private fun readRecords(r: Reflect, app: Context, account: String, load: Boolean, current: () -> Boolean): List<Sticker> {
+            if (!current()) return emptyList()
+            val repo = r.static("X.0HfW", "LJI") ?: throw IllegalStateException()
+            // F 12347-12428: the real sticker base owns a monitor and UID.
+            // Never label a global provider's cached list with an unverified owner.
+            val ownerType = r.type("X.0a37")
+            r.requireType(repo, "X.0a37")
+            val ownerLock = r.field(ownerType, repo, "LIZJ") ?: throw IllegalStateException()
+            if (load) r.invoke(repo, "refreshFavouriteStickers", arrayOf(Boolean::class.javaPrimitiveType!!,
+                Boolean::class.javaPrimitiveType!!, String::class.java), false, false, "toki_streak")
+            if (!current()) return emptyList()
+            val items = synchronized(ownerLock) {
+                check(r.zero(repo, "LIZJ") == account)
+                val flow = r.zero(repo, "getFavouriteStickersFlow") ?: throw IllegalStateException()
+                val state = r.zero(flow, "getValue") ?: throw IllegalStateException()
+                r.requireType(state, "X.0Hib")
+                // Refresh is asynchronous: loading/unknown is not a known empty list.
+                (r.zero(state, "LIZ") as? List<*>)?.toList() ?: throw IllegalStateException()
+            }
+            if (!current()) return emptyList()
+            val service = r.type("X.1SiX").getDeclaredConstructor().newInstance()
+            val result = LinkedHashMap<String, Sticker>()
+            for (item in items.toList()) {
+                if (item == null || !current()) continue
+                try {
+                    r.requireType(item, "com.ss.android.ugc.aweme.im.common.model.StickerItem")
+                    val base = r.field(item, "stickerBase") ?: continue
+                    val id = (r.field(base, "id") as? Number)?.toLong()?.takeIf { it > 0 } ?: continue
+                    val kind = (r.field(base, "stickerType") as? Number)?.toInt() ?: continue
+                    val template = r.invoke(service, "LJIILIIL", arrayOf(r.type("com.ss.android.ugc.aweme.im.common.model.StickerItem"),
+                        Context::class.java, r.type("com.ss.android.ugc.aweme.im.message.template.component.AttachmentComponent"),
+                        String::class.java, r.type("com.ss.android.ugc.aweme.im.message.template.component.BaseHeaderComponent")),
+                        item, app, null, "", null) ?: continue
+                    val bytes = r.zero(template, "encode") ?: continue
+                    r.requireType(bytes, "okio.ByteString")
+                    val raw = r.zero(bytes, "toByteArray") as? ByteArray ?: continue
+                    if (raw.isEmpty() || raw.size > 1048576) continue
+                    val messageType = r.zero(template, "getMessageType") as? Int ?: continue
+                    val key = "$kind:$id"
+                    val payload = "toki-template-v1:$messageType:" + digest(raw)
+                    if (result.containsKey(key)) { result.remove(key); continue }
+                    val title = try { r.field(base, "title") as? String } catch (_: Exception) { null }
+                    val description = try { r.field(item, "description") as? String } catch (_: Exception) { null }
+                    val label = sequenceOf(title, description).mapNotNull { it?.trim()?.takeIf(String::isNotEmpty) }.firstOrNull()?.filter { !it.isISOControl() }?.take(120)?.takeIf(String::isNotBlank) ?: key
+                    result[key] = Sticker(Favorite(key, payload, label), template, bytes, messageType)
+                } catch (_: ReflectiveOperationException) { }
+            }
+            val owned = synchronized(ownerLock) { r.zero(repo, "LIZJ") == account }
+            check(owned && current())
+            return Collections.unmodifiableList(result.values.toList())
         }
         private fun candidates(b: Binding): List<StreakBatchCoordinator.Recipient> {
             if (!b.current()) return emptyList()

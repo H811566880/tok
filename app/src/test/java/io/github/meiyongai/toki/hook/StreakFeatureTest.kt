@@ -255,7 +255,7 @@ class StreakFeatureTest {
     @Test fun pauseFencesBeforeHostAndReentryUsesFreshRuntime() {
         install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
         eventually { records.size == 1 }; val first = records.single()
-        life(owner, "onPause") { assertEquals(listOf("logout", "deactivate", "close"), first.calls.takeLast(3)) }
+        life(owner, "onPause") { assertEquals(listOf("deactivate", "close"), first.calls.takeLast(2)) }
         assertEquals(0, root.childCount)
         life(owner, "onResume"); eventually { records.size == 2 }
         assertNotSame(first, records.last()); assertEquals(2, hosts.size)
@@ -288,10 +288,10 @@ class StreakFeatureTest {
     @Test fun unknownHostNeverCreatesNullPortsRuntimeAndEntryIsExplicitRetry() {
         openHost = { null }; install()
         val owner = InboxFixture88481(); val root = root(); enter(owner, root)
-        eventually { root.childCount == 1 }
+        eventually { root.childCount == 2 }
         selectButton(root).performClick(); shadowOf(Looper.getMainLooper()).idle()
         assertTrue(records.isEmpty())
-        assertEquals("收藏未就绪，点击重试", selectButton(root).text.toString())
+        assertEquals("重试", selectButton(root).text.toString())
         life(owner, "onPause")
     }
     @Test fun actualEntryLoadsReadOnlyFavoritesAndSelectionNeverTouchesSendPorts() {
@@ -324,7 +324,7 @@ class StreakFeatureTest {
         enter(owner, root); eventually { records.size == 1 }
         val original = records.single()
         configuration.set(false)
-        assertEquals(listOf("logout", "deactivate", "close"), original.calls.takeLast(3))
+        assertEquals(listOf("deactivate", "close"), original.calls.takeLast(2))
         assertEquals(1, root.childCount); assertSame(sibling, root.getChildAt(0))
         val e = event(); try { dispatch(root, e) { true } } finally { e.recycle() }
         assertFalse(original.calls.contains("observe"))
@@ -395,6 +395,79 @@ class StreakFeatureTest {
         assertFalse(old.buttonVisibleForTest); life(owner, "onResume"); eventually { records.size == 2 }
         assertTrue(records.last().buttonVisibleForTest); assertEquals(0, hosts.sumOf { it.senderRead })
     }
+    @Config(sdk = [28, 35])
+    @Test fun unavailableHostStillShowsInertHandAndButtonOptionNeverCreatesRuntime88494() {
+        openHost = { null }; install()
+        val owner = InboxFixture88481(); val root = root(); enter(owner, root); layout()
+        val hand = (0 until root.childCount).map { root.getChildAt(it) }
+            .filterIsInstance<io.github.meiyongai.toki.hook.streak.StreakFloatingButton>().single()
+        assertTrue(hand.isShown); assertTrue(hand.isAttachedToWindow)
+        assertTrue(hand.width > 0); assertFalse(hand.isUsed)
+        assertEquals("火花未就绪，请选择贴纸", hand.contentDescription.toString())
+        assertFalse(hand.performClick()); assertTrue(records.isEmpty()); assertTrue(hosts.isEmpty())
+        val now = android.os.SystemClock.uptimeMillis()
+        val x = hand.x + hand.width / 2f; val y = hand.y + hand.height / 2f
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val e = MotionEvent.obtain(now, now, action, x, y, 0)
+            try { assertTrue(root.dispatchTouchEvent(e)) } finally { e.recycle() }
+        }
+        assertTrue(records.isEmpty()); assertTrue(hosts.isEmpty())
+        configuration.setButtonVisible(false); assertNull(hand.parent)
+        assertEquals(1, root.childCount); assertNotNull(selectButton(root))
+        configuration.setButtonVisible(true); layout()
+        assertEquals(1, (0 until root.childCount).count {
+            root.getChildAt(it) is io.github.meiyongai.toki.hook.streak.StreakFloatingButton })
+        life(owner, "onPause"); assertEquals(0, root.childCount)
+        life(owner, "onResume"); layout()
+        assertEquals(2, root.childCount); assertTrue(records.isEmpty())
+        life(owner, "onDestroyView"); assertEquals(0, root.childCount)
+    }
+    @Config(sdk = [28, 35])
+    @Test fun stickerEntryUsesBottomSafeCornerAndTracksWindowResizeWithoutMovingHost88494() {
+        openHost = { null }; install()
+        val owner = InboxFixture88481(); val root = root()
+        val nativeTitle = View(activity)
+        val params = FrameLayout.LayoutParams(300, 56)
+        root.addView(nativeTitle, params)
+        enter(owner, root); layout(); layout()
+        val entry = selectButton(root)
+        assertEquals("贴纸", entry.text.toString()); assertEquals(1, entry.maxLines)
+        assertTrue(entry.x >= 0); assertTrue(entry.x + entry.width <= root.width)
+        assertTrue("entry must not overlap the native title", entry.y >= nativeTitle.bottom)
+        assertTrue(entry.y + entry.height <= root.height - 64)
+        val oldY = entry.y
+        root.layoutParams = (root.layoutParams as FrameLayout.LayoutParams).apply { height = 380; width = 220 }
+        entry.textSize = 30f; layout(); layout()
+        assertTrue(entry.y < oldY)
+        assertTrue(entry.x >= 0); assertTrue(entry.x + entry.width <= root.width)
+        assertTrue(entry.y >= nativeTitle.bottom)
+        assertTrue(entry.y + entry.height <= root.height - 64)
+        assertSame(params, nativeTitle.layoutParams); assertEquals(0, nativeTitle.left); assertEquals(0, nativeTitle.top)
+        assertEquals(1, (0 until root.childCount).count { root.getChildAt(it) === entry })
+        assertFalse(entry.isLongClickable); assertTrue(records.isEmpty())
+        life(owner, "onPause"); assertEquals(1, root.childCount); assertSame(nativeTitle, root.getChildAt(0))
+    }
+
+    @Config(sdk = [28, 35])
+    @Test fun pageAndGraphRetirementFenceWithoutForgingLogoutOrChangingVerifiedAccount88494() {
+        install(); val owner = InboxFixture88481(); val root = root(); enter(owner, root)
+        eventually { records.size == 1 }; val first = records.single()
+        life(owner, "onPause") {
+            assertEquals(listOf("account:account-A", "attach", "activate", "deactivate", "close"), first.calls)
+            assertFalse(first.calls.contains("logout")); assertNull(first.root.get())
+        }
+        life(owner, "onResume"); eventually { records.size == 2 }
+        assertEquals(listOf("account:account-A", "attach", "activate"), records.last().calls)
+        val second = records.last()
+        Thread { hosts.last().invalidate() }.apply { start(); join() }
+        eventually { records.size == 3 }
+        assertEquals(listOf("deactivate", "close"), second.calls.takeLast(2))
+        assertFalse(second.calls.contains("logout")); assertNull(second.root.get())
+        assertEquals(listOf("account:account-A", "attach", "activate"), records.last().calls)
+        assertTrue(hosts.all { it.senderRead == 0 && it.recipientsRead == 0 })
+        life(owner, "onDestroyView"); assertTrue(records.none { it.calls.contains("logout") })
+    }
+
     @After fun cleanup() {
         try { resetRuntime(); if (::activity.isInitialized) activity.finish() }
         finally {

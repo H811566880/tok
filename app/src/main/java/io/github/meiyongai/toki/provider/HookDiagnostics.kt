@@ -68,7 +68,7 @@ internal object HookDiagnostics {
                 if (continuation.isActive) continuation.resume(result)
             }
         }
-        context.sendOrderedBroadcast(Intent(ACTION).setPackage(host).addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY),
+        context.sendOrderedBroadcast(Intent(ACTION).setPackage(host).addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY or Intent.FLAG_RECEIVER_FOREGROUND),
             null, resultReceiver, null, 0, null, null)
     }
 }

@@ -8,18 +8,19 @@ import java.security.MessageDigest
 /** Selection only: safe session bootstrap; never changes a current preset/position or claims. */
 internal class StreakPresetRepository(
     private val host: Context, private val loader: ClassLoader,
-    private val openBinding: () -> StreakHostPorts.Binding? = { StreakHostPorts.open(host, loader) }
+    private val openBinding: () -> StreakHostPorts.AccountBinding? = { StreakHostPorts.openAccount(host, loader) }
 ) : AutoCloseable {
     data class View(val code: String, val owner: String? = null, val selectedId: String? = null,
         val selectedLabel: String? = null, val favorites: List<StreakHostPorts.Favorite> = emptyList())
-    private var binding: StreakHostPorts.Binding? = null
+    private var binding: StreakHostPorts.AccountBinding? = null
     private fun worker() { check(Looper.myLooper() != Looper.getMainLooper()) }
     private fun enabled() = ConfigClient.isReady && ConfigClient.snapshot().boolean("streak_enabled")
-    private fun current(): StreakHostPorts.Binding? {
+    private fun current(): StreakHostPorts.AccountBinding? {
         binding?.let { if (it.current()) return it; it.close() }
-        return openBinding()?.also { binding = it }
+        binding = null
+        return (try { openBinding() } catch (_: Exception) { null })?.also { binding = it }
     }
-    private fun owner(b: StreakHostPorts.Binding): String = digest(
+    private fun owner(b: StreakHostPorts.AccountBinding): String = digest(
         "${b.session.account}\u0000${b.session.epoch}\u0000${b.session.loginSession}\u0000${ConfigClient.revision}".toByteArray())
     private fun digest(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes)
         .joinToString("") { "%02x".format(it) }
@@ -28,16 +29,22 @@ internal class StreakPresetRepository(
         if (!ConfigClient.isReady) return View("config_unavailable")
         val b = current() ?: return View("account_unavailable")
         val identity = owner(b)
-        val favorites = try { b.favorites().take(40) } catch (_: Exception) { return View("favorites_unavailable") }
+        val favorites = try { b.favorites().take(40) } catch (_: Exception) {
+            return View(if (!b.current() || !ConfigClient.isReady || identity != owner(b)) "account_changed" else "favorites_unavailable")
+        }
+        // Never bind a stale session's Generation after a favorite read changed owner.
+        if (!b.current() || !ConfigClient.isReady || identity != owner(b)) return View("account_changed")
         // Safe bootstrap only: bind preserves a same-session preset/position and never opens claims.
-        val id = try {
+        val id = try { synchronized(b.gate()) {
+            if (!b.current() || !ConfigClient.isReady || identity != owner(b)) return View("account_changed")
             val storage = HostStreakStorage.open(host) ?: return View("storage_unavailable")
+            if (!b.current() || !ConfigClient.isReady || identity != owner(b)) return View("account_changed")
             val generation = StreakRuntime.Generation(host).bind(b.session)
             if (!b.current() || identity != owner(b)) return View("account_changed")
             val snapshot = storage.bind(b.session.account, generation)
             if (snapshot.status != HostStreakStorage.Status.READY) return View("storage_unavailable")
             snapshot.stickerId
-        } catch (_: Exception) { return View("storage_unavailable") }
+        } } catch (_: Exception) { return View("storage_unavailable") }
         if (!b.current() || !ConfigClient.isReady || identity != owner(b)) return View("account_changed")
         return View("ok", identity, id, favorites.firstOrNull { it.id == id }?.label ?: id, favorites)
     }
@@ -53,10 +60,11 @@ internal class StreakPresetRepository(
         fun valid() = active() && enabled() && b.current() && owner(b) == expected
         if (!valid()) return "account_changed"
         val favorite = if (id == null) null else (try { b.favorites().singleOrNull { it.id == id } }
-            catch (_: Exception) { null } ?: return "favorite_unavailable")
+            catch (_: Exception) { null } ?: return if (valid()) "favorite_unavailable" else "account_changed")
         if (!valid()) return "account_changed"
         val storage = HostStreakStorage.open(host) ?: return "storage_unavailable"
-        return try {
+        return try { synchronized(b.gate()) {
+            if (!valid()) return "account_changed"
             val generation = StreakRuntime.Generation(host).bind(b.session)
             if (!valid() || generation < 0) return "account_changed"
             if (storage.bind(b.session.account, generation).status != HostStreakStorage.Status.READY || !valid()) return "storage_unavailable"
@@ -66,7 +74,7 @@ internal class StreakPresetRepository(
             val saved = storage.snapshot(b.session.account, generation)
             if (!valid() || saved.status != HostStreakStorage.Status.READY || saved.stickerId != favorite?.id || saved.payload != favorite?.payload)
                 "selection_unknown" else "ok"
-        } catch (_: Exception) { "selection_unknown" }
+        } } catch (_: Exception) { "selection_unknown" }
     }
     override fun close() { binding?.close(); binding = null }
 }

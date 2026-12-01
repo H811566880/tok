@@ -1,25 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="streak_picker_choose">Choose favorite sticker</string>
-    <string name="streak_picker_current">Current preset: %1$s</string>
+    <string name="streak_picker_choose">Choose sticker</string>
+    <string name="streak_picker_current">Sticker: %1$s</string>
     <string name="streak_picker_none">Not selected</string>
-    <string name="streak_picker_scope">Global TikTok 48.0.2 only. Up to 40 current favorites; labels and IDs only. Selecting never sends a message.</string>
-    <string name="streak_picker_disabled">Enable the feature, fully restart TikTok and sign in, then refresh.</string>
+    <string name="streak_picker_scope">Global TikTok 48.0.2 only; up to 40 favorites. Choosing or clearing a sticker never sends a message.</string>
+    <string name="streak_picker_disabled">Off — no messages will be sent.</string>
     <string name="streak_picker_loading">Loading…</string>
-    <string name="streak_picker_empty">No selectable favorites returned. Add a favorite in TikTok, then refresh.</string>
-    <string name="streak_picker_refresh">Refresh</string>
+    <string name="streak_picker_empty">No stickers found. Favorite one in TikTok, then return here.</string>
+    <string name="streak_picker_refresh">Try again</string>
     <string name="streak_picker_clear">Clear preset</string>
     <string name="streak_picker_selected">Current selection</string>
     <string name="streak_picker_cancel">Cancel</string>
-    <string name="streak_picker_restart">Host unavailable. After enabling, fully restart TikTok and sign in, then refresh.</string>
-    <string name="streak_picker_account">Account changed or not ready. Sign in to TikTok, then refresh.</string>
-    <string name="streak_picker_config">Configuration unavailable. Reconnect the module framework, then refresh.</string>
-    <string name="streak_picker_favorites_error">Favorite unavailable or changed. Refresh and choose again.</string>
-    <string name="streak_picker_storage_error">Preset storage busy or unavailable. Refresh to retry; no success confirmed.</string>
-    <string name="streak_picker_unknown">Result not confirmed; the preset may have changed. Refresh before retrying.</string>
-    <string name="streak_picker_busy">Host is busy. Refresh shortly; this request was not queued.</string>
-    <string name="streak_picker_error">Unable to read or save the preset. Refresh to retry.</string>
-    <string name="streak_picker_unconfirmed">Unconfirmed; refresh</string>
+    <string name="streak_picker_restart">No response from TikTok. Restart it, then return here.</string>
+    <string name="streak_picker_account">Connection not ready. Tap to retry.</string>
+    <string name="streak_picker_config">Reconnect the module framework, then tap here.</string>
+    <string name="streak_picker_favorites_error">Favorites changed. Open the sticker chooser and choose again.</string>
+    <string name="streak_picker_storage_error">Save not confirmed. Reopen the sticker chooser to check.</string>
+    <string name="streak_picker_unknown">Change not confirmed. Reopen the sticker chooser before retrying.</string>
+    <string name="streak_picker_busy">TikTok is busy. Open the sticker chooser again shortly.</string>
+    <string name="streak_picker_error">Could not read the preset. Open the sticker chooser to try again.</string>
+    <string name="streak_picker_unconfirmed">Not checked yet. Open the sticker chooser to check.</string>
     <string name="streak_button_title">Show floating nudge button</string>
     <string name="streak_button_summary">Only controls the finger button on the messages page. Changing this setting never sends a message.</string>
+    <string name="streak_settings_rule">The first tap per account each day sends once; later taps do not. No sticker or eligible friends uses no allowance.</string>
+    <string name="streak_picker_saved">Selected sticker</string>
+    <string name="streak_picker_status_saved">Preset read; check sending status in TikTok.</string>
+    <string name="streak_picker_status_choose">Choose a sticker to finish setup.</string>
+    <string name="streak_picker_sticker_number">Sticker %1$d</string>
 </resources>
