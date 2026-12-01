@@ -1,0 +1,16 @@
+<resources>
+    <string name="streak_status_waiting_inbox">等待收件箱页面</string>
+    <string name="streak_status_page_root_unsupported">收件箱页面根视图不受支持</string>
+    <string name="streak_status_page_mounted_reading_favorites">页面已挂载，正在读取收藏贴纸</string>
+    <string name="streak_status_account_not_ready">账号尚未就绪</string>
+    <string name="streak_status_host_unavailable">宿主连接不可用</string>
+    <string name="streak_status_favorites_not_ready">收藏贴纸尚未就绪</string>
+    <string name="streak_status_no_selection">未选择贴纸</string>
+    <string name="streak_status_no_recipients">没有符合条件的收件人</string>
+    <string name="streak_status_ready">已就绪</string>
+    <string name="streak_status_used">今日已使用</string>
+    <string name="streak_status_clock_unavailable">时钟不可用</string>
+    <string name="streak_status_storage_unavailable">存储不可用</string>
+    <string name="streak_status_paused">已暂停</string>
+    <string name="streak_status_closed">已关闭</string>
+</resources>

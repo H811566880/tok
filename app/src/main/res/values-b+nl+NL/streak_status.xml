@@ -1,0 +1,16 @@
+<resources>
+    <string name="streak_status_waiting_inbox">Waiting for Inbox</string>
+    <string name="streak_status_page_root_unsupported">Inbox page root is not supported</string>
+    <string name="streak_status_page_mounted_reading_favorites">Inbox page mounted; reading favorite stickers</string>
+    <string name="streak_status_account_not_ready">Account is not ready</string>
+    <string name="streak_status_host_unavailable">Host connection is unavailable</string>
+    <string name="streak_status_favorites_not_ready">Favorite stickers are not ready</string>
+    <string name="streak_status_no_selection">No sticker selected</string>
+    <string name="streak_status_no_recipients">No eligible recipients</string>
+    <string name="streak_status_ready">Ready</string>
+    <string name="streak_status_used">Already used today</string>
+    <string name="streak_status_clock_unavailable">Clock is unavailable</string>
+    <string name="streak_status_storage_unavailable">Storage is unavailable</string>
+    <string name="streak_status_paused">Paused</string>
+    <string name="streak_status_closed">Closed</string>
+</resources>
