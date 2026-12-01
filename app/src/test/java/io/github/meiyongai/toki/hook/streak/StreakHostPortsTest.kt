@@ -19,8 +19,8 @@ import java.util.concurrent.Executors
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28, 35], application = Application::class)
 class StreakHostPortsTest {
-    private lateinit var app: Context
-    private lateinit var home: File
+    internal lateinit var app: Context
+    internal lateinit var home: File
     private fun <T> work(block: () -> T): T {
         val executor = Executors.newSingleThreadExecutor()
         return try { executor.submit<T> { block() }.get() } finally { executor.shutdownNow() }
@@ -33,6 +33,10 @@ class StreakHostPortsTest {
             override fun getApplicationContext(): Context = this
         }
         Account.uid = "11"; Account.logged = true; Account.listeners.clear()
+        Account.readUid = null; Account.denyObserver = false
+        Facade.captures = 0; Facade.wrappedOwner = null
+        Favorites.owner = "11"; Favorites.loading = false; Favorites.afterRefresh = null
+        TemplateService.afterEncode = null
         Facade.provider = Provider(); Favorites.items = mutableListOf(Item())
         Contacts.users = mutableListOf(User("22", 2), User("33", 2), User("44", 1))
         Streaks.states = mutableMapOf("dm:22" to Data(State.ACTIVE), "dm:33" to Data(State.EXPIRED), "dm:44" to Data(State.ACTIVE))
@@ -133,19 +137,21 @@ class StreakHostPortsTest {
     object Account {
         var uid = "11"; var logged = true; val listeners = mutableListOf<Listener>()
         fun isLogin() = logged
-        fun getCurUserId() = uid
-        fun LJIIZILJ(listener: Listener) { listeners.add(listener) }
+        var readUid: (() -> Unit)? = null; var denyObserver = false
+        fun getCurUserId(): String { readUid?.also { readUid = null; it() }; return uid }
+        fun LJIIZILJ(listener: Listener) { check(!denyObserver); listeners.add(listener) }
         fun event() { listeners.toList().forEach { it.C0(1, null, null) } }
     }
     object Accounts { @JvmStatic fun LJFF(): Any = Account }
     enum class Scene { TIKTOK_SOCIAL_IM }
     object Facade {
         lateinit var provider: Provider
-        @JvmStatic fun LIZ(scene: Scene): Facade = this
+        var captures = 0; var wrappedOwner: Any? = null
+        @JvmStatic fun LIZ(scene: Scene): Facade { captures++; return this }
         fun LJ() = provider
     }
-    class Provider { @JvmField val LJFF = Manager(); init { LJFF.LJII!!.LIZIZ = this }; fun LJIIIZ() = Wrapper(this) }
-    class Wrapper(provider: Provider) { @JvmField val LIZ = provider }
+    class Provider { @JvmField val LJFF = Manager(); init { LJFF.LJII!!.LIZIZ = this }; fun LJIIIZ() = Wrapper(Facade.wrappedOwner ?: this) }
+    class Wrapper(provider: Any) { @JvmField val LIZ = provider }
     class Manager { @JvmField val LJI = Any(); @JvmField var LJII: Client? = Client() }
     class Client {
         @JvmField var LIZIZ: Provider? = null
@@ -191,21 +197,26 @@ class StreakHostPortsTest {
     }
     class Base { @JvmField val id: Long = 77; @JvmField val stickerType: Int = 1 }
     class Item { @JvmField val stickerBase = Base() }
-    class Flow { fun getValue() = Value(Favorites.items.toList()) }
-    class Value(private val value: Any) { fun LIZ(): Any = value }
-    object Favorites {
+    class Flow { fun getValue() = Value(if (Favorites.loading) null else Favorites.items.toList()) }
+    class Value(private val value: Any?) { fun LIZ(): Any? = value }
+    open class FavoriteOwner {
+        @JvmField val LIZJ = Any()
+        fun LIZJ(): String = Favorites.owner
+    }
+    object Favorites : FavoriteOwner() {
         var items = mutableListOf<Item>(); var loads = 0
+        var owner = "11"; var loading = false; var afterRefresh: (() -> Unit)? = null
         @JvmStatic fun LJI() = Favorites
         fun getFavouriteStickersFlow() = Flow()
-        fun refreshFavouriteStickers(first: Boolean, second: Boolean, source: String) { loads++ }
+        fun refreshFavouriteStickers(first: Boolean, second: Boolean, source: String) { loads++; afterRefresh?.invoke() }
     }
     class Bytes(private val raw: ByteArray) { fun toByteArray() = raw.clone() }
     class Template { fun encode() = Bytes(byteArrayOf(1, 2, 3)); fun getMessageType() = 700 }
     class Attachment
     class Header
     class TemplateService {
-        companion object { var calls = 0 }
-        fun LJIILIIL(item: Item, app: Context, a: Attachment?, source: String, h: Header?): Template { calls++; return Template() }
+        companion object { var calls = 0; var afterEncode: (() -> Unit)? = null }
+        fun LJIILIIL(item: Item, app: Context, a: Attachment?, source: String, h: Header?): Template { calls++; afterEncode?.invoke(); return Template() }
     }
     class Ref
     interface Locator { fun isValid(): Boolean }
@@ -227,7 +238,7 @@ class StreakHostPortsTest {
             return Result()
         }
     }
-    private fun types(): StreakHostPorts.Types {
+    internal fun types(): StreakHostPorts.Types {
         val names = mapOf(
             "X.04Do" to Accounts::class.java, "X.03Eo" to Listener::class.java,
             "com.ss.android.ugc.aweme.profile.model.User" to Profile::class.java,
@@ -241,7 +252,7 @@ class StreakHostPortsTest {
             "com.bytedance.im.core.conversation.core.model.Conversation" to Conv::class.java,
             "X.0Esm" to Peer::class.java, "X.0F87" to Streaks::class.java, "X.0JC5" to Streaks::class.java,
             "com.ss.android.ugc.aweme.im.streak.api.StreakData" to Data::class.java,
-            "X.0HfW" to Favorites::class.java, "X.0Hib" to Value::class.java,
+            "X.0HfW" to Favorites::class.java, "X.0Hib" to Value::class.java, "X.0a37" to FavoriteOwner::class.java,
             "com.ss.android.ugc.aweme.im.common.model.StickerItem" to Item::class.java,
             "X.1SiX" to TemplateService::class.java,
             "com.ss.android.ugc.aweme.im.message.template.component.AttachmentComponent" to Attachment::class.java,
@@ -275,7 +286,8 @@ class StreakHostPortsTest {
                 .putLong(io.github.meiyongai.toki.provider.ConfigStore.REVISION, 1L).putBoolean("streak_enabled", true).commit()
             assertTrue(client.initHost({ preferences }) {})
             work {
-                val repository = StreakPresetRepository(app, javaClass.classLoader!!) { StreakHostPorts.openForTest(app, types()).second }
+                val tracker = StreakHostPorts.Tracker(app, StreakHostPorts.Reflect(types())).also { it.install() }
+                val repository = StreakPresetRepository(app, javaClass.classLoader!!) { tracker.openAccount() }
                 try {
                     val first = repository.query()
                     assertEquals("ok", first.code); assertNull(first.selectedId)
@@ -294,7 +306,10 @@ class StreakHostPortsTest {
                     assertNull(repository.query().selectedId)
                     val old = repository.query()
                     Account.uid = "33"; Account.event()
-                    assertFalse(repository.query().code == "ok")
+                    // Account B is logged in, but this deliberately stale provider
+                    // still declares owner A. Do not relabel its cached favorites.
+                    val stale = repository.query()
+                    assertEquals("favorites_unavailable", stale.code); assertNull(stale.owner)
                     Account.uid = "11"; Account.event()
                     val fresh = repository.query()
                     assertEquals("ok", fresh.code); assertNotEquals(old.owner, fresh.owner)
@@ -306,6 +321,103 @@ class StreakHostPortsTest {
                 } finally { repository.close() }
             }
         } finally { reset() }
+    }
+
+    @Test fun accountLeaseDoesNotCaptureGraphAndReentrantUidAbaCannotOpen88494() = work {
+        val tracker = StreakHostPorts.Tracker(app, StreakHostPorts.Reflect(types())).also { it.install() }
+        val account = tracker.openAccount()!!
+        assertEquals(0, Facade.captures)
+        assertEquals("1:77", account.favorites().single().id)
+        Account.readUid = { Account.uid = "33"; Account.event(); Account.uid = "11"; Account.event() }
+        assertFalse(account.current())
+        val fresh = tracker.openAccount()!!
+        assertTrue(fresh.session.epoch > account.session.epoch)
+        assertNotEquals(fresh.session.loginSession, account.session.loginSession)
+        Account.readUid = { Account.uid = "33"; Account.event(); Account.uid = "11"; Account.event() }
+        try { tracker.openAccount(); fail("UID read reentered A-B-A") } catch (_: Exception) { }
+        assertEquals(0, Facade.captures); assertEquals(0, SendService.calls)
+    }
+    @Test fun graphReplacementInvalidatesOnlySendingLeaseAndKeepsAccountJournal88494() = work {
+        val tracker = StreakHostPorts.Tracker(app, StreakHostPorts.Reflect(types())).also { it.install() }
+        val account = tracker.openAccount()!!
+        val first = tracker.open()!!
+        val journal = File(home, "toki-streak-host-v1/session").readBytes()
+        var invalidated = 0; first.onInvalidated { invalidated++ }
+        Facade.provider = Provider()
+        val next = tracker.open()!!
+        assertEquals(1, invalidated); assertFalse(first.ports.isCurrent(first.session))
+        assertNull(first.ports.sender(first.session)); assertTrue(account.current())
+        assertSame(account.session, next.session); assertSame(first.session, next.session)
+        assertArrayEquals(journal, File(home, "toki-streak-host-v1/session").readBytes())
+        assertEquals(0, SendService.calls)
+    }
+    @Test fun strictOpenReportsFixedFailureStagesWithoutAcceptingLegacy88494() = work {
+        fun tracker(mapping: StreakHostPorts.Types = types()) = StreakHostPorts.Tracker(app, StreakHostPorts.Reflect(mapping)).also { it.install() }
+        val t = tracker()
+        Facade.wrappedOwner = Any()
+        assertNull(t.open()); assertEquals(StreakHostPorts.Failure.OWNER_NOT_SESSION_SCOPED, StreakHostPorts.lastFailure())
+        assertEquals("1:77", t.openAccount()!!.favorites().single().id)
+        assertEquals(StreakHostPorts.Failure.OWNER_NOT_SESSION_SCOPED, StreakHostPorts.lastFailure())
+        Facade.wrappedOwner = null; Facade.provider.LJFF.LJII = null
+        assertNull(t.open()); assertEquals(StreakHostPorts.Failure.CLIENT_UNAVAILABLE, StreakHostPorts.lastFailure())
+        Facade.provider = Provider()
+        val base = types()
+        val domain = tracker(StreakHostPorts.Types { if (it == "X.0C24") Any::class.java else base.load(it) })
+        assertNull(domain.open()); assertEquals(StreakHostPorts.Failure.DOMAIN_MISMATCH, StreakHostPorts.lastFailure())
+        val missing = tracker(StreakHostPorts.Types { if (it == "X.0BPd") throw ClassNotFoundException() else base.load(it) })
+        assertNull(missing.open()); assertEquals(StreakHostPorts.Failure.GRAPH_UNAVAILABLE, StreakHostPorts.lastFailure())
+        Account.logged = false
+        assertNull(t.open()); assertEquals(StreakHostPorts.Failure.ACCOUNT_NOT_READY, StreakHostPorts.lastFailure())
+        Account.logged = true; Account.uid = "011"
+        assertNull(t.open()); assertEquals(StreakHostPorts.Failure.UID_INVALID, StreakHostPorts.lastFailure())
+        Account.uid = "11"
+        File(home, "toki-streak-host-v1/session.pending").writeBytes(byteArrayOf(1))
+        assertNull(tracker().open()); assertEquals(StreakHostPorts.Failure.SESSION_JOURNAL, StreakHostPorts.lastFailure())
+        assertEquals(0, SendService.calls)
+    }
+    @Test fun productionAccountEntryRequiresObserverAndRejectsAlias88494() {
+        try { StreakHostPorts.openAccount(app, javaClass.classLoader!!); fail("main thread") } catch (_: IllegalStateException) { }
+        val alias = object : ClassLoader(javaClass.classLoader) {
+            override fun loadClass(name: String): Class<*> = if (name == "X.04Do") Accounts::class.java else super.loadClass(name)
+        }
+        assertNull(work { StreakHostPorts.openAccount(app, alias) })
+        assertNull(work { StreakHostPorts.open(app, alias) })
+        assertEquals(StreakHostPorts.Failure.ACCOUNT_SERVICE, StreakHostPorts.lastFailure())
+        val base = types()
+        assertNull(work { StreakHostPorts.openForTest(app, StreakHostPorts.Types {
+            if (it == "X.03Eo") throw ClassNotFoundException() else base.load(it)
+        }).second })
+        assertEquals(StreakHostPorts.Failure.ACCOUNT_OBSERVER, StreakHostPorts.lastFailure())
+        Account.denyObserver = true
+        work {
+            assertNull(StreakHostPorts.openForTest(app, types()).second)
+            assertEquals(StreakHostPorts.Failure.ACCOUNT_OBSERVER, StreakHostPorts.lastFailure())
+        }
+        assertFalse(File(home, "toki-streak-host-v1").exists()); assertEquals(0, SendService.calls)
+    }
+
+    @Test fun deliveredCallbackCannotHideBehindAccountCommitGate88494() = work {
+        val tracker = StreakHostPorts.Tracker(app, StreakHostPorts.Reflect(types())).also { it.install() }
+        val account = tracker.openAccount()!!
+        val entered = java.util.concurrent.CountDownLatch(1)
+        val finished = java.util.concurrent.CountDownLatch(1)
+        Account.listeners.add(0, object : Listener {
+            override fun C0(code: Int, old: Profile?, new: Profile?) { entered.countDown() }
+        })
+        val callback = Thread({ try { Account.event() } finally { finished.countDown() } }, "account-callback-test")
+        try {
+            synchronized(tracker.gate) {
+                callback.start()
+                assertTrue(entered.await(2, java.util.concurrent.TimeUnit.SECONDS))
+                val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(2)
+                while (callback.state != Thread.State.BLOCKED && System.nanoTime() < deadline) Thread.yield()
+                assertEquals(Thread.State.BLOCKED, callback.state)
+                assertFalse("the callback sequence must advance before waiting for disk/commit", account.current())
+            }
+        } finally { assertTrue(finished.await(2, java.util.concurrent.TimeUnit.SECONDS)); callback.join(2000) }
+        assertFalse(callback.isAlive); assertFalse(account.current())
+        assertNotEquals(account.session.loginSession, tracker.openAccount()!!.session.loginSession)
+        assertEquals(0, Facade.captures); assertEquals(0, SendService.calls)
     }
 
 }
