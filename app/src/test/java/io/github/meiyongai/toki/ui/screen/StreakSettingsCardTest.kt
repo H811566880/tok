@@ -8,14 +8,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.performClick
 import io.github.meiyongai.toki.R
+import io.github.meiyongai.toki.provider.ConfigArchive
+import io.github.meiyongai.toki.provider.ConfigSchema
+import io.github.meiyongai.toki.provider.ConfigSnapshot
 import io.github.meiyongai.toki.provider.ConfigClient
 import io.github.meiyongai.toki.provider.ConfigStore
 import io.github.meiyongai.toki.provider.StreakSettingsBridge
@@ -84,7 +89,7 @@ class StreakSettingsCardTest {
     }
 
     @Test fun defaultOffCompositionDoesNotWriteConfigurationOrEnableOtherFeatures() {
-        compose.onNode(isToggleable()).assertIsOff()
+        compose.onNodeWithTag("streak-master-switch").assertIsOff()
         compose.onNodeWithText(context.getString(R.string.feature_streak)).assertExists()
         compose.onNodeWithText(context.getString(R.string.feature_streak_summary)).assertExists()
         compose.runOnIdle {
@@ -95,21 +100,21 @@ class StreakSettingsCardTest {
     }
 
     @Test fun realSwitchPersistsBothDirectionsAndExternalImportRefreshesIt() {
-        compose.onNode(isToggleable()).performClick()
-        compose.onNode(isToggleable()).assertIsOn()
+        compose.onNodeWithTag("streak-master-switch").performClick()
+        compose.onNodeWithTag("streak-master-switch").assertIsOn()
         compose.runOnIdle {
             assertTrue(ConfigClient.getBoolean("streak_enabled"))
             assertFalse(ConfigClient.getBoolean("dm_translate_enabled"))
         }
-        compose.onNode(isToggleable()).performClick()
-        compose.onNode(isToggleable()).assertIsOff()
+        compose.onNodeWithTag("streak-master-switch").performClick()
+        compose.onNodeWithTag("streak-master-switch").assertIsOff()
         compose.runOnIdle {
             assertFalse(ConfigClient.getBoolean("streak_enabled"))
             ConfigClient.replace(context, mapOf("streak_enabled" to true))
         }
-        compose.onNode(isToggleable()).assertIsOn()
+        compose.onNodeWithTag("streak-master-switch").assertIsOn()
         compose.runOnIdle { ConfigClient.replace(context, emptyMap()) }
-        compose.onNode(isToggleable()).assertIsOff()
+        compose.onNodeWithTag("streak-master-switch").assertIsOff()
     }
 
     @Test fun compositionDisposalReleasesItsConfigurationSubscription() {
@@ -177,8 +182,114 @@ class StreakSettingsCardTest {
         compose.onNodeWithTag("streak-picker-refresh").performClick()
         compose.runOnIdle { ConfigClient.replace(context, emptyMap()) }
         compose.runOnUiThread { backend.late!!.resume(StreakSettingsBridge.Result("ok", "old", "1:77", "Late preset")) }
-        compose.onNode(isToggleable()).assertIsOff()
+        compose.onNodeWithTag("streak-master-switch").assertIsOff()
         compose.onNodeWithText(context.getString(R.string.streak_picker_current, "Late preset")).assertDoesNotExist()
         compose.runOnIdle { assertEquals(0, backend.selects); assertEquals(0, backend.clears) }
+    }
+
+    @Test fun visibleButtonDefaultNeverEnablesMasterOrWritesASetting() {
+        compose.onNodeWithTag("streak-master-switch").assertIsOff()
+        compose.onNodeWithTag("streak-button-switch").assertIsOn()
+        compose.onNodeWithTag("streak-picker-open").assertIsNotEnabled()
+        compose.runOnIdle {
+            assertTrue(ConfigClient.getBoolean("streak_button_enabled"))
+            assertFalse(ConfigClient.getBoolean("streak_enabled"))
+            assertFalse(ConfigClient.snapshot().hasEnabledFeatures())
+            assertFalse(ConfigSchema.featureSwitches.values.flatten().contains("streak_button_enabled"))
+            assertFalse(context.getSharedPreferences(ConfigStore.LOCAL_NAME, Context.MODE_PRIVATE).contains("streak_button_enabled"))
+            assertEquals(0, backend.selects); assertEquals(0, backend.clears)
+        }
+    }
+    @Test fun buttonSwitchPersistsWithoutChangingMasterOrMutatingPreset() {
+        val queries = backend.queries
+        compose.onNodeWithTag("streak-button-switch").performClick().assertIsOff()
+        compose.onNodeWithTag("streak-master-switch").assertIsOff()
+        compose.runOnIdle {
+            assertFalse(ConfigClient.getBoolean("streak_button_enabled"))
+            assertFalse(context.getSharedPreferences(ConfigStore.LOCAL_NAME, Context.MODE_PRIVATE).getBoolean("streak_button_enabled", true))
+            assertFalse(ConfigClient.snapshot().hasEnabledFeatures())
+        }
+        compose.onNodeWithTag("streak-button-switch").performClick().assertIsOn()
+        compose.onNodeWithTag("streak-master-switch").performClick().assertIsOn()
+        compose.onNodeWithTag("streak-button-switch").performClick().assertIsOff()
+        compose.onNodeWithTag("streak-master-switch").assertIsOn()
+        compose.runOnIdle {
+            assertTrue(ConfigClient.getBoolean("streak_enabled")); assertFalse(ConfigClient.getBoolean("streak_button_enabled"))
+            assertEquals(queries, backend.queries); assertEquals(0, backend.selects); assertEquals(0, backend.clears)
+        }
+    }
+    @Test fun importedButtonOptionUpdatesIndependentlyAndOmissionRestoresDefault() {
+        compose.runOnIdle { ConfigClient.replace(context, mapOf("streak_button_enabled" to false)) }
+        compose.onNodeWithTag("streak-button-switch").assertIsOff()
+        compose.onNodeWithTag("streak-master-switch").assertIsOff()
+        compose.runOnIdle { ConfigClient.replace(context, mapOf("streak_enabled" to true, "streak_button_enabled" to false)) }
+        compose.onNodeWithTag("streak-master-switch").assertIsOn()
+        compose.onNodeWithTag("streak-button-switch").assertIsOff()
+        compose.runOnIdle { ConfigClient.replace(context, mapOf("streak_enabled" to true)) }
+        compose.onNodeWithTag("streak-master-switch").assertIsOn()
+        compose.onNodeWithTag("streak-button-switch").assertIsOn()
+        compose.runOnIdle { ConfigClient.replace(context, emptyMap()) }
+        compose.onNodeWithTag("streak-master-switch").assertIsOff()
+        compose.onNodeWithTag("streak-button-switch").assertIsOn()
+    }
+    @Test fun buttonOptionArchiveRoundTripAndTypeChecksCannotEnableMaster() {
+        for (visible in listOf(false, true)) {
+            val values = mapOf<String, Any>("streak_button_enabled" to visible)
+            val decoded = ConfigArchive.decode(ConfigArchive.encode(values).toString(Charsets.UTF_8))
+            assertEquals(values, decoded); assertFalse(ConfigSnapshot(decoded).hasEnabledFeatures())
+            compose.runOnIdle { ConfigClient.replace(context, decoded) }
+            if (visible) compose.onNodeWithTag("streak-button-switch").assertIsOn()
+            else compose.onNodeWithTag("streak-button-switch").assertIsOff()
+            compose.onNodeWithTag("streak-master-switch").assertIsOff()
+        }
+        for (bad in listOf<Any>("true", 1, "false")) {
+            try { ConfigSchema.validate(mapOf("streak_button_enabled" to bad)); fail("non-boolean button option") }
+            catch (_: IllegalArgumentException) { }
+        }
+        compose.runOnIdle { assertEquals(0, backend.selects); assertEquals(0, backend.clears) }
+    }
+    @Test fun buttonOptionChangeRejectsLatePickerResultWithoutStartingMutation() {
+        enable(); backend.hold = true
+        compose.onNodeWithTag("streak-picker-refresh").performClick()
+        compose.runOnIdle { assertNotNull(backend.late) }
+        compose.onNodeWithTag("streak-button-switch").performClick().assertIsOff()
+        compose.onNodeWithTag("streak-master-switch").assertIsOn()
+        compose.runOnUiThread { backend.late!!.resume(StreakSettingsBridge.Result("ok", "old", "1:77", "Late preset")) }
+        compose.onNodeWithText(context.getString(R.string.streak_picker_current, "Late preset")).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(0, backend.selects); assertEquals(0, backend.clears) }
+    }
+
+    @Test fun nativeOptionsCardShowsAllThreeControlsAndKeepsPickerUsableWhenButtonHidden() {
+        enable(); backend.selected = "1:77"
+        compose.onNodeWithTag("streak-picker-refresh").performClick()
+        compose.onNodeWithTag("streak-picker-open").assertIsEnabled().assertIsDisplayed()
+        compose.onNodeWithTag("streak-master-switch").assertIsOn().assertIsDisplayed()
+        compose.onNodeWithTag("streak-button-switch").assertIsOn().assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_current, "Favorite label")).assertIsDisplayed()
+        captureOptions("button-on.png")
+        compose.onNodeWithTag("streak-button-switch").performClick().assertIsOff()
+        compose.onNodeWithTag("streak-master-switch").assertIsOn()
+        compose.onNodeWithTag("streak-picker-open").performClick()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_selected)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.streak_picker_cancel)).performClick()
+        captureOptions("button-off.png")
+        compose.runOnIdle { assertEquals("1:77", backend.selected); assertEquals(0, backend.selects); assertEquals(0, backend.clears) }
+    }
+    private fun captureOptions(name: String) {
+        compose.waitForIdle()
+        compose.runOnUiThread {
+            assertTrue("real Compose card must be visible and measured", view.width > 0 && view.height > 0 && view.isShown)
+            val bitmap = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+            try {
+                view.draw(android.graphics.Canvas(bitmap))
+                val pixels = IntArray(bitmap.width * bitmap.height)
+                bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                assertTrue("native screenshot must contain real rendered controls", pixels.toSet().size > 16)
+                val file = java.io.File("build/reports/tests/streak-options-88490", name)
+                file.parentFile!!.mkdirs()
+                file.outputStream().use { assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)) }
+                assertTrue(file.length() > 1024)
+            } finally { bitmap.recycle() }
+        }
     }
 }
