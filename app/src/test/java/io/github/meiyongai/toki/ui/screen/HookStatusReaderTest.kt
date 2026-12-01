@@ -58,7 +58,7 @@ class HookStatusReaderTest {
         }
         val process = readHookSessions(snapshot(features)).single()
         assertEquals(1000L, process.updated)
-        assertEquals(HookFeatureReport(false, "已注册", 4, "java.lang.IllegalStateException", "模块回调异常"),
+        assertEquals(HookFeatureReport(false, "已注册", 4, "java.lang.IllegalStateException", "模块回调异常", detail = "测试诊断"),
             process.reports["FeedFilterHook"])
         assertNull(process.reports.getValue("HostSymbols").enabled)
     }
@@ -162,4 +162,17 @@ class HookStatusReaderTest {
      * Callers: 本测试类的解析与错误类型测试。
      */
     private fun snapshot(features: Bundle) = Bundle().apply { putBundle("com.zhiliaoapp.musically", session(features)) }
+    @Test fun streakCanonicalPhaseRoundTripAndWrongTypeRejection88488() {
+        val source = Bundle().apply { putString("detail", "READY") }
+        val features = Bundle().apply { putBundle("StreakInboxHook", source) }
+        val parsed = readHookSessions(snapshot(features)).single().reports.getValue("StreakInboxHook")
+        assertEquals("READY", parsed.detail)
+        source.putString("detail", "USED")
+        assertEquals("READY", parsed.detail)
+        source.remove("detail")
+        assertNull(readHookSessions(snapshot(features)).single().reports.getValue("StreakInboxHook").detail)
+        source.putInt("detail", 4)
+        assertThrows(IllegalArgumentException::class.java) { readHookSessions(snapshot(features)) }
+    }
+
 }

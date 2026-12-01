@@ -253,4 +253,37 @@ class HookStatusModelTest {
      */
     private fun process(reports: Map<String, HookFeatureReport>) =
         HookProcessReport("com.zhiliaoapp.musically", 1000, reports)
+    @Test fun streakRegistrationAloneNeverClaimsBusinessReadiness88488() {
+        val definition = HookStatusCatalog.features.single { it.id == "StreakInboxHook" }
+        val base = HookFeatureReport(true, "已注册", 5, appliedEnabled = true)
+        for (phase in listOf(null, "private-account-and-sticker", "WAITING_INBOX", "PAGE_MOUNTED_READING_FAVORITES",
+            "ACCOUNT_NOT_READY", "FAVORITES_NOT_READY", "NO_SELECTION", "NO_RECIPIENTS", "PAUSED", "CLOSED")) {
+            val current = HookFeatureStatus(definition, base.copy(detail = phase))
+            assertEquals(phase, HookVisualState.PENDING, current.state)
+            assertNotNull(current.problem)
+        }
+        for (phase in listOf("READY", "USED")) {
+            val current = HookFeatureStatus(definition, base.copy(detail = phase))
+            assertEquals(HookVisualState.NORMAL, current.state)
+            assertEquals(if (phase == "READY") R.string.streak_status_ready else R.string.streak_status_used, current.problem)
+        }
+        for (phase in listOf("PAGE_ROOT_UNSUPPORTED", "HOST_UNAVAILABLE", "CLOCK_UNAVAILABLE", "STORAGE_UNAVAILABLE"))
+            assertEquals(HookVisualState.ISSUE, HookFeatureStatus(definition, base.copy(detail = phase)).state)
+        assertEquals(R.string.streak_status_waiting_inbox, HookFeatureStatus(definition, base.copy(detail = "private-account-and-sticker")).problem)
+        assertEquals(HookVisualState.NORMAL, status(base.copy(detail = "HOST_UNAVAILABLE")).state)
+        assertNull(status(base.copy(detail = "HOST_UNAVAILABLE")).problem)
+    }
+    @Test fun streakReadyCannotHideErrorsUninstalledHooksOrRestart88488() {
+        val definition = HookStatusCatalog.features.single { it.id == "StreakInboxHook" }
+        val ready = HookFeatureReport(true, "已注册", 5, appliedEnabled = true, detail = "READY")
+        assertEquals(HookVisualState.ISSUE, HookFeatureStatus(definition, ready.copy(error = "failure")).state)
+        assertEquals(HookVisualState.ISSUE, HookFeatureStatus(definition, ready.copy(state = "注册失败，已撤销")).state)
+        assertEquals(HookVisualState.PENDING, HookFeatureStatus(definition, ready.copy(registered = 0)).state)
+        assertEquals(HookVisualState.DISABLED, HookFeatureStatus(definition, ready.copy(appliedEnabled = false)).state)
+        assertEquals(HookVisualState.PENDING, HookFeatureStatus(definition, ready.copy(enabled = null)).state)
+        val restart = HookFeatureStatus(definition, ready.copy(restartRequired = true))
+        assertEquals(HookVisualState.PENDING, restart.state)
+        assertEquals(R.string.restart_tiktok, restart.problem)
+    }
+
 }
