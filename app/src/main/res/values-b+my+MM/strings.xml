@@ -201,6 +201,8 @@
     <string name="status_feature_video_translate" formatted="false">"စာတန်းထိုးနှင့် ဘာသာပြန် မီနူး"</string>
     <string name="status_feature_comment_copy" formatted="false">"မှတ်ချက်ကူးခြင်း"</string>
     <string name="status_feature_author" formatted="false">"ဖန်တီးသူ၏ဒေသ"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
+    <string name="status_feature_interaction_counts" formatted="false">"Interaction counts"</string>
     <string name="status_feature_download" formatted="false">"ဗီဒီယိုသိမ်းခြင်း"</string>
     <string name="status_feature_music" formatted="false">"အသံကန့်သတ်မှုများ"</string>
     <string name="status_feature_sim" formatted="false">"SIM နှင့် နိုင်ငံ"</string>
@@ -317,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"မှတ်ချက်များကဲ့သို့ စကားပြောခန်းတစ်ခုလုံးကို အလိုအလျောက် ဘာသာပြန်သည်"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"လက်ခံရရှိသော မက်ဆေ့ချ်များသာ"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"ဖွင့် − လက်ခံရရှိသော မက်ဆေ့ချ်များကိုသာ ဘာသာပြန်သည်။ ပိတ် − သင့်မက်ဆေ့ချ်များအပါအဝင် အားလုံး ဘာသာပြန်သည်။"</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

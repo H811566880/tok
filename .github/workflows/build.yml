@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      diagnostics:
+        description: Verbose publication DEX and resource discovery
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,6 +35,44 @@ jobs:
           packages: ""
       - name: Install Android SDK
         run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+      - name: Retrieve private 48.0.2 sample on runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p validation/feed
+          ASSET="repos/$GITHUB_REPOSITORY/releases/assets/801890243"
+          if gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"; then
+            echo 'Draft sample accessible with Actions token'
+          else
+            test -n "$SAMPLE_TOKEN"
+            export GH_TOKEN="$SAMPLE_TOKEN"
+            gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"
+            echo 'Draft sample requires existing sample secret'
+          fi
+          test "$(cat "$RUNNER_TEMP/sample-size")" = 490218939
+          gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.0.2.apk
+          test "$(wc -c < validation/feed/tiktok-global-48.0.2.apk)" -eq 490218939
+      - name: Inspect description resource layout
+        if: inputs.diagnostics == true
+        run: |
+          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources validation/feed/tiktok-global-48.0.2.apk > "$RUNNER_TEMP/resources.txt"
+          python3 - <<'PY'
+          import os,re,subprocess
+          text=open(os.environ['RUNNER_TEMP']+'/resources.txt').read()
+          for ident in [2131560827,2131560839,2131368691,2131370170,2131397052,2131400082]:
+              pattern=r'(?m)^.*resource 0x%08x.*(?:\n(?!.*resource 0x).*)*'%ident
+              for m in re.finditer(pattern,text):
+                  print(m.group()[:8000])
+                  for path in set(re.findall(r'res/[^ ]+\.xml',m.group())):
+                      subprocess.run([os.environ['ANDROID_HOME']+'/build-tools/37.0.0/aapt2','dump','xmltree','validation/feed/tiktok-global-48.0.2.apk','--file',path])
+          PY
+      - name: Diagnose publication model and description bindings
+        if: inputs.diagnostics == true
+        run: |
+          ./gradlew :app:testDebugUnitTest --tests '*PublishMetadataDexTest' --tests '*InteractionCountsDexTest' --console=plain
+          cat app/build/test-results/testDebugUnitTest/TEST-*PublishMetadataDexTest.xml app/build/test-results/testDebugUnitTest/TEST-*InteractionCountsDexTest.xml
       - name: Verify and build unsigned release
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
       - name: Sign release with original certificate
@@ -41,9 +84,9 @@ jobs:
           ACTUAL=$(openssl x509 -in "$RUNNER_TEMP/testkey.x509.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')
           test "$ACTUAL" = "A40DA80A59D170CAA950CF15C18C454D47A39B26989D8B640ECD745BA71BF5DC"
           SDK="$ANDROID_HOME/build-tools/37.0.0"
-          "$SDK/apksigner" sign --key "$RUNNER_TEMP/testkey.pk8" --cert "$RUNNER_TEMP/testkey.x509.pem" --out app/build/outputs/apk/release/toki-1.0.15.apk app/build/outputs/apk/release/app-release-unsigned.apk
-          "$SDK/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/toki-1.0.15.apk
-          sha256sum app/build/outputs/apk/release/toki-1.0.15.apk
+          "$SDK/apksigner" sign --key "$RUNNER_TEMP/testkey.pk8" --cert "$RUNNER_TEMP/testkey.x509.pem" --out app/build/outputs/apk/release/toki-1.0.16.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$SDK/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/toki-1.0.16.apk
+          sha256sum app/build/outputs/apk/release/toki-1.0.16.apk
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

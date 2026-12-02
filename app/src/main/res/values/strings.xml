@@ -201,6 +201,8 @@
     <string name="status_feature_video_translate" formatted="false">"Captions and translation menu"</string>
     <string name="status_feature_comment_copy" formatted="false">"Comment copying"</string>
     <string name="status_feature_author" formatted="false">"Creator region"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
+    <string name="status_feature_interaction_counts" formatted="false">"Right-side interaction counts"</string>
     <string name="status_feature_download" formatted="false">"Video saving"</string>
     <string name="status_feature_music" formatted="false">"Audio restrictions"</string>
     <string name="status_feature_sim" formatted="false">"Region &amp; SIM"</string>
@@ -317,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Translate the whole chat automatically, like comments"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Received messages only"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"On: translate received messages only. Off: translate every message in the chat, including yours."</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

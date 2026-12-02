@@ -201,6 +201,8 @@
     <string name="status_feature_video_translate" formatted="false">"자막 및 번역 메뉴"</string>
     <string name="status_feature_comment_copy" formatted="false">"댓글 복사"</string>
     <string name="status_feature_author" formatted="false">"작성자 지역"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
+    <string name="status_feature_interaction_counts" formatted="false">"Interaction counts"</string>
     <string name="status_feature_download" formatted="false">"동영상 저장"</string>
     <string name="status_feature_music" formatted="false">"오디오 제한"</string>
     <string name="status_feature_sim" formatted="false">"SIM 및 국가"</string>
@@ -317,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"댓글처럼 채팅 전체를 자동으로 번역합니다"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"받은 메시지만"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"켜기: 받은 메시지만 번역합니다. 끄기: 내가 보낸 메시지를 포함해 모두 번역합니다."</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

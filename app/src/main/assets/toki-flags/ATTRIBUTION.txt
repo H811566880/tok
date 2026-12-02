@@ -1,0 +1,41 @@
+Twemoji country and region flag graphics (offline bundle)
+
+Title: Twemoji / Twitter Emoji graphics
+Creators and attribution: Twitter, Inc.; Jason Sofonia; Justine De Caires;
+and the Twemoji contributors (https://github.com/jdecked/twemoji/graphs/contributors).
+Upstream copyright notices, preserved from upstream LICENSE:
+Copyright (c) 2022–present Jason Sofonia & Justine De Caires
+Copyright (c) 2014–2021 Twitter
+
+Source repository: https://github.com/jdecked/twemoji
+Pinned source commit: b6b55fef1e8636b540a6d016a4729ca8cdf2e60b
+Source selection: every assets/72x72/1f1??-1f1??.png whose two code points
+are regional indicators U+1F1E6..U+1F1FF: 259 country/region flag PNGs.
+Map each pair to its uppercase two-letter code; see manifest.json for the
+exact source path, source blob SHA, SHA-256, and byte size of every image.
+
+Graphics license: Creative Commons Attribution 4.0 International (CC-BY-4.0)
+https://creativecommons.org/licenses/by/4.0/
+Full, unchanged upstream LICENSE-GRAPHICS is bundled as
+LICENSE-TWEMOJI-GRAPHICS-CC-BY-4.0.txt.
+Upstream README distinguishes the graphics' CC-BY-4.0 license from the MIT
+license for upstream code. LICENSE-TWEMOJI-CODE-MIT.txt preserves upstream
+LICENSE and its copyright notices; no Twemoji code is included here.
+License and attribution references at the pinned revision:
+https://github.com/jdecked/twemoji/blob/b6b55fef1e8636b540a6d016a4729ca8cdf2e60b/LICENSE-GRAPHICS
+https://github.com/jdecked/twemoji/blob/b6b55fef1e8636b540a6d016a4729ca8cdf2e60b/README.md#attribution-requirements
+
+Changes: no image design, pixel data, format, resolution, or PNG bytes were
+modified. Files were selected and renamed to UPPERCASE_CODE.png only.
+These original 72 x 72 PNGs are packaged for offline use. No runtime network
+fetch, generic substitute, generated flag, or emoji font rendering is used
+by this resource bundle. Asset paths for Android are toki-flags/CODE.png.
+
+The graphics are provided AS IS, without warranties, including as to accuracy.
+Twemoji does not guarantee that each design is the latest legally prescribed
+flag or that country/region names, codes, or political descriptions are current
+or authoritative. Inclusion is an upstream technical mapping, not a statement
+about sovereignty, recognition, territorial status, or endorsement. Designs
+have not been independently changed to express a political classification.
+The CC license grants no trademark, patent, or official-endorsement rights;
+other applicable laws and rights may also restrict a particular use.

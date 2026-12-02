@@ -201,6 +201,8 @@
     <string name="status_feature_video_translate" formatted="false">"منوی زیرنویس و ترجمه"</string>
     <string name="status_feature_comment_copy" formatted="false">"کپی نظرات"</string>
     <string name="status_feature_author" formatted="false">"منطقه سازنده"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
+    <string name="status_feature_interaction_counts" formatted="false">"Interaction counts"</string>
     <string name="status_feature_download" formatted="false">"ذخیره ویدئو"</string>
     <string name="status_feature_music" formatted="false">"محدودیت‌های صدا"</string>
     <string name="status_feature_sim" formatted="false">"SIM و کشور"</string>
@@ -317,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"کل گفتگو را مانند نظرات به‌صورت خودکار ترجمه می‌کند"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"فقط پیام‌های دریافتی"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"روشن: فقط پیام‌های دریافتی ترجمه می‌شوند. خاموش: همه پیام‌ها، از جمله پیام‌های شما، ترجمه می‌شوند."</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

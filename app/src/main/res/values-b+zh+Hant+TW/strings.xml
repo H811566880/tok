@@ -201,6 +201,8 @@
     <string name="status_feature_video_translate" formatted="false">"字幕和翻譯入口"</string>
     <string name="status_feature_comment_copy" formatted="false">"留言複製"</string>
     <string name="status_feature_author" formatted="false">"作者地區"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"發布資訊"</string>
+    <string name="status_feature_interaction_counts" formatted="false">"右側互動數量"</string>
     <string name="status_feature_download" formatted="false">"影片儲存"</string>
     <string name="status_feature_music" formatted="false">"音訊限制"</string>
     <string name="status_feature_sim" formatted="false">"SIM 與國家代碼"</string>
@@ -317,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"開啟私訊對話後整段自動翻譯對方訊息，和留言翻譯一致"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"只翻譯對方訊息"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"勾選後只自動翻譯對方傳來的訊息；不勾選則翻譯對話內全部私訊，包含自己傳送的訊息。"</string>
+    <string name="layout_left">"左側"</string>
+    <string name="layout_right">"右側"</string>
 </resources>

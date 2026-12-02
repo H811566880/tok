@@ -518,6 +518,10 @@ fun DashboardScreen(
                 }
             )
 
+            PublishMetadataCard()
+
+            InteractionCountsCard()
+
             VideoDisplayCard(
                 shape = getGroupedShape(3, 7),
                 enabled = isImmersiveFullScreenEnabled,

@@ -20,8 +20,8 @@ android {
         applicationId = "io.github.meiyongai.toki"
         minSdk = 28
         targetSdk = 35
-        versionCode = 16
-        versionName = "1.0.15"
+        versionCode = 19
+        versionName = "1.0.16"
     }
 
     signingConfigs {
@@ -70,6 +70,10 @@ android {
     // 语言测试直接验证编译后的Android资源选择，而非只比较XML键名。
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.systemProperties["robolectric.dependency.repo.url"] = "https://repo.maven.apache.org/maven2"
+            // repo1 intermittently returns 404 for Robolectric checksum files.
+        }
     }
 }
 

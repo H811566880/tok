@@ -201,6 +201,8 @@
     <string name="status_feature_video_translate" formatted="false">"Меню субтитрів і перекладу"</string>
     <string name="status_feature_comment_copy" formatted="false">"Копіювання коментарів"</string>
     <string name="status_feature_author" formatted="false">"Регіон автора"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
+    <string name="status_feature_interaction_counts" formatted="false">"Interaction counts"</string>
     <string name="status_feature_download" formatted="false">"Збереження відео"</string>
     <string name="status_feature_music" formatted="false">"Обмеження аудіо"</string>
     <string name="status_feature_sim" formatted="false">"SIM і країна"</string>
@@ -317,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Автоматично перекладає весь чат, як коментарі"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Лише отримані повідомлення"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Увімкнено: перекладаються лише отримані повідомлення. Вимкнено: перекладаються всі повідомлення, включно з вашими."</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

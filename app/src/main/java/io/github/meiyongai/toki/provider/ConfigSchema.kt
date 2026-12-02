@@ -17,10 +17,13 @@ object ConfigSchema {
         "BackgroundAudioHook" to listOf("background_audio_unlock"),
         "CommentCopyHook" to listOf("copy_comment_text_only"),
         "AuthorLocationHook" to listOf("show_author_location"),
+        "PublishMetadataHook" to listOf("publish_metadata_enabled"),
+        "InteractionCountHook" to listOf("interaction_counts_enabled"),
         "ProgressBarHook" to listOf("always_show_progress_bar", "clean_mode_show_progress_bar"),
         "AutoCleanModeHook" to listOf("clean_mode_on_play"),
         "LayoutCleanupHook" to io.github.meiyongai.toki.model.LayoutElement.entries.map { it.key } +
-            io.github.meiyongai.toki.model.LayoutGroup.entries.map { it.opacityEnabledKey },
+            io.github.meiyongai.toki.model.LayoutGroup.entries.map { it.opacityEnabledKey } +
+            listOf("publish_metadata_opacity_required"),
         "ImmersiveFullScreenHook" to listOf("immersive_full_screen"),
         "AutoScrollHook" to listOf("auto_scroll_unlock"),
         "DownloadHook" to listOf("download_force_no_watermark", "download_path_enabled"),
@@ -33,15 +36,22 @@ object ConfigSchema {
             "feed_remove_topic_recommendations", "feed_remove_creator_recommendations")
     )
     val booleanDefaults: Map<String, Boolean> = featureSwitches.values.flatten().associateWith { false } +
-        listOf("language_follow_region", "timezone_follow_region", "gps_follow_region").associateWith { true }
+        listOf("language_follow_region", "timezone_follow_region", "gps_follow_region").associateWith { true } + mapOf("publish_metadata_rainbow" to false,
+            "layout_opacity_left_enabled" to false, "layout_opacity_right_enabled" to false)
     private val rangePrefixes = listOf("feed_filter_views", "feed_filter_likes", "feed_filter_duration")
     private val stringKeys = setOf("target_region", "sim_operator_code", "sim_operator_name",
         "custom_language", "custom_timezone", "custom_latitude", "custom_longitude",
         "fixed_speed_value", "speed_expand_list", "download_video_path", "download_image_path",
-        "video_duration_alert_threshold", "feed_filter_keywords_json", "video_fit_mode") +
+        "video_duration_alert_threshold", "feed_filter_keywords_json", "video_fit_mode",
+        "publish_time_color", "publish_location_color", "publish_metadata_opacity", "publish_metadata_locale") +
         rangePrefixes.flatMap { listOf("${it}_min", "${it}_max") } +
-        io.github.meiyongai.toki.model.LayoutGroup.entries.map { it.opacityKey }
+        io.github.meiyongai.toki.model.LayoutOpacityRegion.entries.map { it.opacityKey } +
+        listOf(io.github.meiyongai.toki.model.LayoutGroup.SIDE.opacityKey)
     val keys: Set<String> = booleanDefaults.keys + stringKeys
+    val layoutOpacityKeys: Set<String> =
+        io.github.meiyongai.toki.model.LayoutOpacityRegion.entries.flatMap {
+            listOf(it.opacityKey, it.opacityEnabledKey)
+        }.toSet() + setOf("layout_opacity_side", "layout_opacity_side_enabled", "publish_metadata_opacity_required")
 
     /**
      * 返回唯一的布尔默认值，未知键立即报告以避免拼写错误被解释为关闭。
@@ -65,11 +75,14 @@ object ConfigSchema {
                 continue
             }
             require(value is String) { "$key 必须为字符串" }
-            if (io.github.meiyongai.toki.model.LayoutGroup.entries.any { it.opacityKey == key }) {
+            if (key in layoutOpacityKeys && key !in booleanDefaults) {
                 require(value.toIntOrNull() in 0..100) { "$key 必须为 0 至 100 的整数" }
             }
             require(value.length <= if (key == "feed_filter_keywords_json") 131072 else 4096) { "$key 内容过长" }
             when (key) {
+                "publish_time_color", "publish_location_color" -> require(value.matches(Regex("#[0-9a-fA-F]{6}"))) { "颜色必须为 #RRGGBB" }
+                "publish_metadata_opacity" -> require(value.toIntOrNull() in 0..100) { "透明度必须为 0 至 100" }
+                "publish_metadata_locale" -> require(value == "system" || value.matches(Regex("[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*"))) { "界面语言标识无效" }
                 "video_fit_mode" -> require(value in setOf("center", "smart")) { "视频显示模式无效" }
                 "target_region" -> require(value.matches(Regex("[A-Za-z]{2}"))) { "国家代码必须为两个英文字母" }
                 "sim_operator_code" -> require(value.matches(Regex("[0-9]{5,6}"))) { "运营商代码必须为五至六位数字" }
@@ -104,7 +117,14 @@ object ConfigSchema {
                 require(min <= Long.MAX_VALUE / 1000 && max <= Long.MAX_VALUE / 1000) { "视频时长超出支持范围" }
             }
         }
-        return values.toMap()
+        // The old LEFT/RIGHT switches remain readable archive data, never feature gates.
+        // A separate installation hint lets description opacity install without enabling metadata.
+        // HostFeaturePlan may explicitly clear this hint after rejecting layout installation;
+        // it must not be regenerated from the percentage in that effective session snapshot.
+        return values.toMutableMap().apply {
+            if ("publish_metadata_opacity_required" !in this && "publish_metadata_opacity" in this)
+                put("publish_metadata_opacity_required", (getValue("publish_metadata_opacity") as String).toInt() != 100)
+        }.toMap()
     }
 
     /**

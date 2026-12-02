@@ -201,6 +201,8 @@
     <string name="status_feature_video_translate" formatted="false">"字幕和翻译入口"</string>
     <string name="status_feature_comment_copy" formatted="false">"评论复制"</string>
     <string name="status_feature_author" formatted="false">"作者地区"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"发布信息"</string>
+    <string name="status_feature_interaction_counts" formatted="false">"右侧互动数量"</string>
     <string name="status_feature_download" formatted="false">"视频保存"</string>
     <string name="status_feature_music" formatted="false">"音频限制"</string>
     <string name="status_feature_sim" formatted="false">"SIM 与国家代码"</string>
@@ -317,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"打开私信会话后整段自动翻译对方消息，和评论翻译一致"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"只翻译对方消息"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"勾选后只自动翻译对方发来的消息；不勾选则翻译会话内全部私信，包括自己发送的消息。"</string>
+    <string name="layout_left">"左侧"</string>
+    <string name="layout_right">"右侧"</string>
 </resources>

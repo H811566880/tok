@@ -36,3 +36,34 @@ for details.
 
 The Apache License 2.0 text is available at
 <https://www.apache.org/licenses/LICENSE-2.0>.
+
+
+## Offline Twemoji country/region flags
+
+- Component: Twemoji (Twitter Emoji) graphics, by Twitter, Inc., Jason Sofonia,
+  Justine De Caires, and the Twemoji contributors.
+- Source: <https://github.com/jdecked/twemoji>, pinned commit
+  `b6b55fef1e8636b540a6d016a4729ca8cdf2e60b`.
+- Included: all 259 regional-indicator-pair country/region PNGs from
+  `assets/72x72/1f1??-1f1??.png`, packaged offline as
+  `app/src/main/assets/toki-flags/{UPPERCASE_CODE}.png` (72 x 72).
+- Graphics license: **Creative Commons Attribution 4.0 International
+  (CC-BY-4.0)**, <https://creativecommons.org/licenses/by/4.0/>. The upstream
+  README and `LICENSE-GRAPHICS` explicitly apply this license to graphics;
+  the upstream code's MIT license does not replace the graphics license.
+- Upstream copyright notices: Copyright (c) 2022–present Jason Sofonia &
+  Justine De Caires; Copyright (c) 2014–2021 Twitter.
+- Attribution and full license texts are bundled under
+  `app/src/main/assets/toki-flags/`: `ATTRIBUTION.txt`,
+  `LICENSE-TWEMOJI-GRAPHICS-CC-BY-4.0.txt`, and
+  `LICENSE-TWEMOJI-CODE-MIT.txt` (upstream copyright/code-license reference;
+  no Twemoji code is included). `manifest.json` records every code's exact
+  source path, pinned revision, original Git blob SHA, SHA-256, and size.
+- Changes: selection and filename/path mapping only; all PNG bytes and flag
+  designs are unmodified upstream originals. No runtime download or generic
+  replacement flag is part of this bundle.
+- Provided AS IS without warranties. Twemoji does not guarantee the latest
+  legally prescribed flag design or authoritative political descriptions for
+  every country/region. Inclusion and codes do not express recognition,
+  sovereignty, territorial status, or endorsement. No designs were changed
+  to impose a political classification. Other laws and rights may apply.

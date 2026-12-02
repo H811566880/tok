@@ -24,6 +24,9 @@ internal class ConfigStore(
     companion object {
         const val GROUP = "toki_configuration"
         const val LOCAL_NAME = "toki_config"
+        // Removed streak UI settings may remain in installs upgraded from the unfinished feature.
+        // They are legacy data only and must never be treated as a supported feature gate.
+        private val LEGACY_IGNORED_KEYS = setOf("streak_button_enabled", "streak_enabled")
         const val REVISION = "__toki_revision"
         const val PROTOCOL = "__toki_protocol"
         const val IMPORT_REVISION = "__toki_import_revision"
@@ -169,8 +172,9 @@ internal class ConfigStore(
         val revision = values[REVISION] ?: if (requireProtocol) error("配置缺少版本") else 0L
         val imported = values[IMPORT_REVISION] ?: 0L
         require(revision is Long && revision >= 0 && imported is Long && imported in 0..revision) { "配置版本无效" }
-        val checked = ConfigArchive.validate(values.filterKeys { it !in setOf(PROTOCOL, REVISION, IMPORT_REVISION) }
-            .mapValues { requireNotNull(it.value) { "配置项 ${it.key} 为空" } })
+        val checked = ConfigArchive.validate(values.filterKeys {
+            it !in setOf(PROTOCOL, REVISION, IMPORT_REVISION) && it !in LEGACY_IGNORED_KEYS
+        }.mapValues { requireNotNull(it.value) { "配置项 ${it.key} 为空" } })
         val previous = current
         val notify = !isReady || previous == null || previous.revision != revision || previous.configuration() != checked ||
             previous.importRevision != imported

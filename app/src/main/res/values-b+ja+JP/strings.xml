@@ -201,6 +201,8 @@
     <string name="status_feature_video_translate" formatted="false">"字幕と翻訳のメニュー"</string>
     <string name="status_feature_comment_copy" formatted="false">"コメントコピー"</string>
     <string name="status_feature_author" formatted="false">"投稿者の地域"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
+    <string name="status_feature_interaction_counts" formatted="false">"Interaction counts"</string>
     <string name="status_feature_download" formatted="false">"動画保存"</string>
     <string name="status_feature_music" formatted="false">"音声の制限"</string>
     <string name="status_feature_sim" formatted="false">"SIM・国"</string>
@@ -317,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"コメントと同じようにチャット全体を自動翻訳します"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"受信メッセージのみ"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"オン：受信メッセージのみ翻訳します。オフ：自分が送ったメッセージも含め、すべて翻訳します。"</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

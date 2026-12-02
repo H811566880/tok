@@ -201,6 +201,8 @@
     <string name="status_feature_video_translate" formatted="false">"เมนูคำบรรยายและการแปล"</string>
     <string name="status_feature_comment_copy" formatted="false">"คัดลอกความคิดเห็น"</string>
     <string name="status_feature_author" formatted="false">"ภูมิภาคผู้สร้าง"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
+    <string name="status_feature_interaction_counts" formatted="false">"Interaction counts"</string>
     <string name="status_feature_download" formatted="false">"บันทึกวิดีโอ"</string>
     <string name="status_feature_music" formatted="false">"ข้อจำกัดเสียง"</string>
     <string name="status_feature_sim" formatted="false">"SIM และประเทศ"</string>
@@ -317,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"แปลแชททั้งหมดโดยอัตโนมัติเหมือนความคิดเห็น"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"เฉพาะข้อความที่ได้รับ"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"เปิด: แปลเฉพาะข้อความที่ได้รับ ปิด: แปลทุกข้อความ รวมถึงข้อความของคุณ"</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

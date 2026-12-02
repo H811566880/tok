@@ -201,6 +201,8 @@
     <string name="status_feature_video_translate" formatted="false">"Meny för undertexter och översättning"</string>
     <string name="status_feature_comment_copy" formatted="false">"Kopiera kommentarer"</string>
     <string name="status_feature_author" formatted="false">"Skaparens region"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
+    <string name="status_feature_interaction_counts" formatted="false">"Interaction counts"</string>
     <string name="status_feature_download" formatted="false">"Spara videor"</string>
     <string name="status_feature_music" formatted="false">"Ljudbegränsningar"</string>
     <string name="status_feature_sim" formatted="false">"SIM och land"</string>
@@ -317,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Översätter hela chatten automatiskt, som kommentarer"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Endast mottagna meddelanden"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"På: endast mottagna meddelanden översätts. Av: alla meddelanden översätts, även dina egna."</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

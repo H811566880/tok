@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Color
 import android.os.Build
 import android.util.Log
+import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import io.github.libxposed.api.XposedModule
@@ -107,6 +108,8 @@ object ImmersiveFullScreenHook {
             classLoader.loadClass("com.ss.android.ugc.aweme.videoadaption.adaptionparams.VideoAdaptionResult"),
             classLoader.loadClass("com.ss.android.ugc.aweme.videoadaption.adaptionparams.resultoperator.MultiContainerThresholdResultOperator")) else null
 
+        installStorySafeArea(module, classLoader)
+
         if (video != null) module.trackHook("ImmersiveFullScreenHook", video.apply).intercept { chain ->
             if (enabled()) {
                 val args = chain.args.toTypedArray()
@@ -154,6 +157,28 @@ object ImmersiveFullScreenHook {
             result
         }
         Log.i(TAG, "沉浸布局入口已注册：${layout.reserve.declaringClass.name}.${layout.reserve.name}；卡片输入=${views.paddingInputs.size}；图文=${photos.calculate.declaringClass.name}.${photos.calculate.name}")
+    }
+
+    /** Exact DEX lifecycle; missing or changed Story contracts fail closed. */
+    internal fun installStorySafeArea(module: XposedModule, loader: ClassLoader) {
+        val type = runCatching { loader.loadClass(
+            "com.ss.android.ugc.aweme.story.feed.immersive.component.toparea.StoryImmersiveTopAreaComponent") }.getOrNull() ?: return
+        val created = runCatching { type.getDeclaredMethod("onViewCreated", View::class.java) }.getOrNull() ?: return
+        val cleanup = runCatching { listOf("unBind", "onHostDestroy").map { type.getDeclaredMethod(it) } }.getOrNull() ?: return
+        if ((cleanup + created).any { Modifier.isStatic(it.modifiers) || it.returnType != Void.TYPE }) return
+        val safeArea = runCatching { StoryTopSafeArea(type) { ConfigClient.isReady && enabled() } }.getOrNull() ?: return
+        HookRuntime.onDispose("ImmersiveFullScreenHook") { safeArea.close() }
+        HookRuntime.subscribe("ImmersiveFullScreenHook") { safeArea.refresh() }
+        module.trackHook("ImmersiveFullScreenHook", created, requiresConfiguration = false).intercept { chain ->
+            val result = chain.proceed()
+            val owner = chain.thisObject
+            val view = chain.args[0] as? View
+            if (owner != null && view != null) safeArea.bind(owner, view)
+            result
+        }
+        for (method in cleanup) module.trackHook("ImmersiveFullScreenHook", method, requiresConfiguration = false).intercept { chain ->
+            try { chain.proceed() } finally { chain.thisObject?.let(safeArea::unbind) }
+        }
     }
 
     /** @param context 宿主应用上下文。@return Unit。Callers: TokiModule.hookApplication。 */

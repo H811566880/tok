@@ -201,6 +201,8 @@
     <string name="status_feature_video_translate" formatted="false">"Subtitrų ir vertimo meniu"</string>
     <string name="status_feature_comment_copy" formatted="false">"Komentarų kopijavimas"</string>
     <string name="status_feature_author" formatted="false">"Kūrėjo regionas"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
+    <string name="status_feature_interaction_counts" formatted="false">"Interaction counts"</string>
     <string name="status_feature_download" formatted="false">"Įrašų išsaugojimas"</string>
     <string name="status_feature_music" formatted="false">"Garso apribojimai"</string>
     <string name="status_feature_sim" formatted="false">"Regionas ir SIM"</string>
@@ -317,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Automatiškai verčia visą pokalbį, kaip komentarus"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Tik gauti pranešimai"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Įjungta: verčiami tik gauti pranešimai. Išjungta: verčiami visi pranešimai, įskaitant jūsų."</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

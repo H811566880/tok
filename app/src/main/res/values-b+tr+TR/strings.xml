@@ -201,6 +201,8 @@
     <string name="status_feature_video_translate" formatted="false">"Altyazı ve çeviri menüsü"</string>
     <string name="status_feature_comment_copy" formatted="false">"Yorum kopyalama"</string>
     <string name="status_feature_author" formatted="false">"Üretici bölgesi"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
+    <string name="status_feature_interaction_counts" formatted="false">"Interaction counts"</string>
     <string name="status_feature_download" formatted="false">"Video kaydetme"</string>
     <string name="status_feature_music" formatted="false">"Ses kısıtlamaları"</string>
     <string name="status_feature_sim" formatted="false">"SIM ve ülke"</string>
@@ -317,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Tüm sohbeti yorumlar gibi otomatik olarak çevirir"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Yalnızca alınan iletiler"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Açık: yalnızca alınan iletiler çevrilir. Kapalı: sizin gönderdikleriniz dahil tüm iletiler çevrilir."</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

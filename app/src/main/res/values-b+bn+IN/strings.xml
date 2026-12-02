@@ -201,6 +201,8 @@
     <string name="status_feature_video_translate" formatted="false">"সাবটাইটেল ও অনুবাদ মেনু"</string>
     <string name="status_feature_comment_copy" formatted="false">"মন্তব্য কপি"</string>
     <string name="status_feature_author" formatted="false">"নির্মাতার অঞ্চল"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
+    <string name="status_feature_interaction_counts" formatted="false">"Interaction counts"</string>
     <string name="status_feature_download" formatted="false">"ভিডিও সংরক্ষণ"</string>
     <string name="status_feature_music" formatted="false">"অডিওর সীমাবদ্ধতা"</string>
     <string name="status_feature_sim" formatted="false">"SIM ও দেশ"</string>
@@ -317,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"মন্তব্যের মতো পুরো চ্যাট স্বয়ংক্রিয়ভাবে অনুবাদ করে"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"শুধু প্রাপ্ত বার্তা"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"চালু: শুধু প্রাপ্ত বার্তা অনূদিত হবে। বন্ধ: আপনার নিজের বার্তাসহ সব বার্তা অনূদিত হবে।"</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>

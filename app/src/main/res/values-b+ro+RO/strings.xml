@@ -201,6 +201,8 @@
     <string name="status_feature_video_translate" formatted="false">"Meniu de subtitrări și traducere"</string>
     <string name="status_feature_comment_copy" formatted="false">"Copiere comentarii"</string>
     <string name="status_feature_author" formatted="false">"Regiunea creatorului"</string>
+    <string name="status_feature_publish_metadata" formatted="false">"Publish metadata"</string>
+    <string name="status_feature_interaction_counts" formatted="false">"Interaction counts"</string>
     <string name="status_feature_download" formatted="false">"Salvare video"</string>
     <string name="status_feature_music" formatted="false">"Restricții audio"</string>
     <string name="status_feature_sim" formatted="false">"SIM și țară"</string>
@@ -317,4 +319,6 @@
     <string name="feature_dm_translation_summary" formatted="false">"Traduce automat tot chatul, ca și comentariile"</string>
     <string name="feature_dm_translation_received_only" formatted="false">"Doar mesajele primite"</string>
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Activat: se traduc doar mesajele primite. Dezactivat: se traduc toate mesajele, inclusiv ale tale."</string>
+    <string name="layout_left">"Left side"</string>
+    <string name="layout_right">"Right side"</string>
 </resources>
