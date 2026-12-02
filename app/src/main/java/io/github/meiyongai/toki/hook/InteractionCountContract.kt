@@ -17,6 +17,14 @@ internal object InteractionCountContract {
         Spec("favorite", "com.ss.android.ugc.aweme.feed.favorite.VideoFavoriteAssem", "getCollectCount", textAccessor = "Yr", textField = "LJI"),
         Spec("share", "com.ss.android.ugc.aweme.feed.assem.share.VideoShareAssem", "getShareCount", textAccessor = "js", textField = "LJI")
     )
+    /** Exact 48.0.4 mappings pinned to complete DEX owner/getter/field contracts. */
+    val specs4804 = listOf(
+        Spec("like", "com.ss.android.ugc.aweme.feed.assem.digg.VideoDiggAssem", "getDiggCount", "X1", true, "Xr", "LJFF"),
+        Spec("comment", "com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem", "getCommentCount", "X1", true, "Xr"),
+        Spec("favorite", "com.ss.android.ugc.aweme.feed.favorite.VideoFavoriteAssem", "getCollectCount", "X1", true, "Tr", "LJIIIZ"),
+        Spec("share", "com.ss.android.ugc.aweme.feed.assem.share.VideoShareAssem", "getShareCount", "X1", true, "ps", "LJI")
+    )
+
     data class Resolved(val bind: Method, val root: Method, val text: Method, val field: Field?, val viewCreated: Method) {
         fun label(owner: Any): TextView? {
             val value = text.invoke(owner) ?: return null
@@ -53,6 +61,70 @@ internal object InteractionCountContract {
         val created = method(type, "onViewCreated", View::class.java)
         require(created.returnType == Void.TYPE && !Modifier.isAbstract(created.modifiers)) { "Invalid view lifecycle contract" }
         return Resolved(bind, root, text, field, created)
+    }
+
+    /** Resolve the newer members strictly and never inspect private host fields. */
+    fun resolve4804(type: Class<*>, params: Class<*>, spec: Spec): Resolved {
+        require(spec in specs4804) { "Unknown 48.0.4 count spec" }
+        fun ownerMethod(name: String, vararg args: Class<*>): Method = type.getDeclaredMethod(name, *args).apply {
+            require(Modifier.isPublic(modifiers) && !Modifier.isStatic(modifiers) && !Modifier.isAbstract(modifiers)) {
+                "Invalid public owner method: $name"
+            }
+        }
+        val bind = ownerMethod("X1", Any::class.java)
+        require(bind.returnType == Void.TYPE) { "Invalid erased bind return" }
+        val typedBind = method(type, "Or", params)
+        require(Modifier.isPublic(typedBind.modifiers) && typedBind.returnType == Void.TYPE &&
+            !Modifier.isStatic(typedBind.modifiers) && !Modifier.isAbstract(typedBind.modifiers)) {
+            "Missing public typed bind contract"
+        }
+        val root = ownerMethod("Un")
+        require(root.returnType == View::class.java) { "Invalid root contract" }
+        val text = ownerMethod(spec.textAccessor)
+        val field = spec.textField?.let { name ->
+            require(Modifier.isPublic(text.returnType.modifiers)) { "Count helper is not public" }
+            val value = text.returnType.getDeclaredField(name)
+            require(Modifier.isPublic(value.modifiers) && !Modifier.isStatic(value.modifiers) &&
+                TextView::class.java.isAssignableFrom(value.type)) { "Invalid public count label field" }
+            value
+        }
+        require(field != null || TextView::class.java.isAssignableFrom(text.returnType)) { "Invalid count label accessor" }
+        val created = ownerMethod("onViewCreated", View::class.java)
+        require(created.returnType == Void.TYPE) { "Invalid view lifecycle contract" }
+        return Resolved(bind, root, text, field, created)
+    }
+
+    /** Prefer the unchanged legacy set; accept 48.0.4 only as a complete strict set. */
+    fun resolveCompatible(loader: ClassLoader, params: Class<*>): List<Pair<Spec, Resolved>> {
+        try {
+            return specs.map { spec -> spec to resolve(loader.loadClass(spec.className), params, spec) }
+        } catch (_: Exception) {
+        } catch (_: LinkageError) {
+        }
+        val completeNewShape = try {
+            specs4804.all { spec ->
+                val type = loader.loadClass(spec.className)
+                type.getDeclaredMethod("X1", Any::class.java).returnType == Void.TYPE &&
+                    type.getDeclaredMethod("Un").returnType == View::class.java &&
+                    type.getDeclaredMethod(spec.textAccessor).returnType.let { returned ->
+                        if (spec.textField == null) TextView::class.java.isAssignableFrom(returned)
+                        else Modifier.isPublic(returned.modifiers) &&
+                            TextView::class.java.isAssignableFrom(returned.getDeclaredField(spec.textField).type)
+                    }
+            }
+        } catch (_: Exception) { false }
+        catch (_: LinkageError) { false }
+        if (completeNewShape) {
+            return try { specs4804.map { spec -> spec to resolve4804(loader.loadClass(spec.className), params, spec) } }
+            catch (_: Exception) { emptyList() }
+            catch (_: LinkageError) { emptyList() }
+        }
+        // Preserve old partial-variant behavior; never mix legacy and new members.
+        return specs.mapNotNull { spec ->
+            try { spec to resolve(loader.loadClass(spec.className), params, spec) }
+            catch (_: Exception) { null }
+            catch (_: LinkageError) { null }
+        }
     }
 
     /** One missing component must not roll back already installed independent controls. */

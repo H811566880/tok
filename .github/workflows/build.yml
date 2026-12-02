@@ -82,7 +82,7 @@ jobs:
         if: inputs.verify_tiktok_4804 == true
         env:
           TOKI_VERIFY_4804: "1"
-        run: ./gradlew :app:testDebugUnitTest --tests '*AutoScroll4804DexContractTest' --tests '*Translation4804DexContractTest' --tests '*Tiktok4804FinalCatalogDexTest' --tests '*PublishMetadata4804DexContractTest' --stacktrace --console=plain
+        run: ./gradlew :app:testDebugUnitTest --tests '*AutoScroll4804DexContractTest' --tests '*Translation4804DexContractTest' --tests '*Tiktok4804FinalCatalogDexTest' --tests '*PublishMetadata4804DexContractTest' --tests '*InteractionCount4804DexContractTest' --stacktrace --console=plain
       - name: Inspect description resource layout
         if: inputs.diagnostics == true
         run: |
