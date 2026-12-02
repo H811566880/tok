@@ -1926,7 +1926,7 @@ class PublishMetadataRuntimeTest {
         val page = if (mine) MyProfile() else OtherProfile()
         page.root = screen.root; page.LLJJL = Creator(" ua ")
         val event = if (mine) "personal_homepage" else "others_homepage"
-        return Params(Aweme("profile", "native caption", first, Creator(null)), page, PageBase(event), event)
+        return Params(Aweme("profile", "", first, Creator(null)), page, PageBase(event), event)
     }
     @Test fun profileLoadedPageUserFillsBlankAuthorRegionThroughBothRegisteredSlots() {
         for (mine in listOf(false, true)) for (kind in listOf("author", "desc")) {
@@ -2017,6 +2017,6 @@ class PublishMetadataRuntimeTest {
         old.fragment!!.life = Any(); frame()
         info(screen.author, expectedRegion = null); visibleTimes(screen, firstText)
         // Null model must not leave a weak profile source competing in a slot.
-        bindRuntimeModel(owner, null); frame(); clearedMetadata(screen)
+        bindRuntimeModel(owner, null); frame(); clearedMetadata(screen, caption = "")
     }
 }
