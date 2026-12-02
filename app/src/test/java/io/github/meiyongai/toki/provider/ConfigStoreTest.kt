@@ -267,7 +267,6 @@ class ConfigStoreTest {
         manager.attachLocal(local)
         assertTrue(manager.isReady)
         assertFalse(manager.snapshot().configuration().containsKey("streak_button_enabled"))
-        assertFalse(host.snapshot().configuration().containsKey("streak_enabled"))
         assertFalse(manager.snapshot().configuration().containsKey("streak_enabled"))
 
         val remote = published().apply { edit().putBoolean("streak_button_enabled", true).putBoolean("streak_enabled", true).commit() }
@@ -275,6 +274,7 @@ class ConfigStoreTest {
         assertTrue(host.attachHost({ remote }, {}))
         assertTrue(host.isReady)
         assertFalse(host.snapshot().configuration().containsKey("streak_button_enabled"))
+        assertFalse(host.snapshot().configuration().containsKey("streak_enabled"))
     }
 
     @Test fun subscriberFailureDoesNotBecomeAConfigurationConnectionFailure() {
