@@ -120,7 +120,10 @@ jobs:
           sha256sum app/build/outputs/apk/release/toki-1.0.18.apk
           BADGING=$("$SDK/aapt" dump badging app/build/outputs/apk/release/toki-1.0.18.apk | head -n 1)
           printf '%s\n' "$BADGING"
-          test "$BADGING" = "package: name='io.github.meiyongai.toki' versionCode='20' versionName='1.0.18'"
+          case "$BADGING" in
+            "package: name='io.github.meiyongai.toki' versionCode='20' versionName='1.0.18'"*) ;;
+            *) echo "Unexpected APK package metadata" >&2; exit 1 ;;
+          esac
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
