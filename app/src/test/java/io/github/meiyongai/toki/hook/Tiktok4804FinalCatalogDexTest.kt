@@ -17,7 +17,17 @@ class Tiktok4804FinalCatalogDexTest {
         }
         val apk = Path.of("../validation/feed/tiktok-global-48.0.4.apk")
         assertTrue(Files.isRegularFile(apk))
-        val sha = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(apk)).joinToString("") { "%02x".format(it) }
+        // Hash the 489 MB APK in bounded memory even after the Robolectric suites.
+        val digest = MessageDigest.getInstance("SHA-256")
+        Files.newInputStream(apk).use { input ->
+            val buffer = ByteArray(1024 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        val sha = digest.digest().joinToString("") { "%02x".format(it) }
         assertEquals("596d8a1841a47017e6f64eed2a091a175a96711cd7c8e261ab316f1115367c09", sha)
         val paths = listOf(apk.toAbsolutePath().toString())
         assertEquals(HostSymbols.HOST_4804_IDENTITY, HostDexIndex.identity(paths))
