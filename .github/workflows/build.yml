@@ -1,104 +1,78 @@
-name: Build
-
+name: TikTok 48.0.4 bounded DEX diagnosis
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
-    inputs:
-      diagnostics:
-        description: Verbose publication DEX and resource discovery
-        type: boolean
-        default: false
-
 permissions:
   contents: read
-
 concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: true
-
+  group: diagnose-4804-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  verify:
+  diagnose:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - uses: gradle/actions/wrapper-validation@0723195856401067f7a2779048b490ace7a47d7c # v5
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
           distribution: temurin
-          java-version: "21"
-          cache: gradle
-      - uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699 # v4
-        with:
-          packages: ""
-      - name: Install Android SDK
-        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
-      - name: Retrieve private 48.0.2 sample on runner
+          java-version: '21'
+      - name: Download exact pinned samples only on runner
         env:
           GH_TOKEN: ${{ github.token }}
           SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
         run: |
           set -euo pipefail
-          mkdir -p validation/feed
-          ASSET="repos/$GITHUB_REPOSITORY/releases/assets/801890243"
-          if gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"; then
-            echo 'Draft sample accessible with Actions token'
-          else
-            test -n "$SAMPLE_TOKEN"
-            export GH_TOKEN="$SAMPLE_TOKEN"
-            gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"
-            echo 'Draft sample requires existing sample secret'
-          fi
-          test "$(cat "$RUNNER_TEMP/sample-size")" = 490218939
-          gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.0.2.apk
-          test "$(wc -c < validation/feed/tiktok-global-48.0.2.apk)" -eq 490218939
-      - name: Inspect description resource layout
-        if: inputs.diagnostics == true
-        run: |
-          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources validation/feed/tiktok-global-48.0.2.apk > "$RUNNER_TEMP/resources.txt"
-          python3 - <<'PY'
-          import os,re,subprocess
-          text=open(os.environ['RUNNER_TEMP']+'/resources.txt').read()
-          for ident in [2131560827,2131560839,2131368691,2131370170,2131397052,2131400082]:
-              pattern=r'(?m)^.*resource 0x%08x.*(?:\n(?!.*resource 0x).*)*'%ident
-              for m in re.finditer(pattern,text):
-                  print(m.group()[:8000])
-                  for path in set(re.findall(r'res/[^ ]+\.xml',m.group())):
-                      subprocess.run([os.environ['ANDROID_HOME']+'/build-tools/37.0.0/aapt2','dump','xmltree','validation/feed/tiktok-global-48.0.2.apk','--file',path])
-          PY
-      - name: Diagnose publication model and description bindings
-        if: inputs.diagnostics == true
-        run: |
-          ./gradlew :app:testDebugUnitTest --tests '*PublishMetadataDexTest' --tests '*InteractionCountsDexTest' --console=plain
-          cat app/build/test-results/testDebugUnitTest/TEST-*PublishMetadataDexTest.xml app/build/test-results/testDebugUnitTest/TEST-*InteractionCountsDexTest.xml
-      - name: Verify and build unsigned release
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
-      - name: Sign release with original certificate
+          mkdir -p "$RUNNER_TEMP/diag/input" "$RUNNER_TEMP/diag/output" "$RUNNER_TEMP/diag/lib" "$RUNNER_TEMP/diag/classes"
+          fetch() {
+            id="$1" size="$2" dest="$3"
+            if ! gh api "repos/$GITHUB_REPOSITORY/releases/assets/$id" --jq .size > "$RUNNER_TEMP/diag/size"; then
+              test -n "$SAMPLE_TOKEN"; export GH_TOKEN="$SAMPLE_TOKEN"
+              gh api "repos/$GITHUB_REPOSITORY/releases/assets/$id" --jq .size > "$RUNNER_TEMP/diag/size"
+            fi
+            test "$(cat "$RUNNER_TEMP/diag/size")" = "$size"
+            gh api "repos/$GITHUB_REPOSITORY/releases/assets/$id" -H 'Accept: application/octet-stream' > "$dest"
+            test "$(wc -c < "$dest")" -eq "$size"
+          }
+          fetch 801890243 490218939 "$RUNNER_TEMP/diag/input/4802.apk"
+          fetch 822736714 489051247 "$RUNNER_TEMP/diag/input/4804.apk"
+          echo '596d8a1841a47017e6f64eed2a091a175a96711cd7c8e261ab316f1115367c09  '"$RUNNER_TEMP/diag/input/4804.apk" | sha256sum -c -
+      - name: Fetch fixed official Maven scanner dependencies
         run: |
           set -euo pipefail
-          SOURCE=https://raw.githubusercontent.com/aosp-mirror/platform_build/045a3d6a3e359633a14853a5a5e1e4f2a11cbdae/target/product/security
-          curl -fsSL "$SOURCE/testkey.pk8" -o "$RUNNER_TEMP/testkey.pk8"
-          curl -fsSL "$SOURCE/testkey.x509.pem" -o "$RUNNER_TEMP/testkey.x509.pem"
-          ACTUAL=$(openssl x509 -in "$RUNNER_TEMP/testkey.x509.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')
-          test "$ACTUAL" = "A40DA80A59D170CAA950CF15C18C454D47A39B26989D8B640ECD745BA71BF5DC"
-          SDK="$ANDROID_HOME/build-tools/37.0.0"
-          "$SDK/apksigner" sign --key "$RUNNER_TEMP/testkey.pk8" --cert "$RUNNER_TEMP/testkey.x509.pem" --out app/build/outputs/apk/release/toki-1.0.16.apk app/build/outputs/apk/release/app-release-unsigned.apk
-          "$SDK/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/toki-1.0.16.apk
-          sha256sum app/build/outputs/apk/release/toki-1.0.16.apk
-      - name: Upload test results
+          cd "$RUNNER_TEMP/diag/lib"
+          for path in org/smali/dexlib2/2.5.2/dexlib2-2.5.2.jar com/google/guava/guava/33.7.1-android/guava-33.7.1-android.jar; do
+            file="${path##*/}"
+            curl --fail --location --retry 4 --retry-all-errors --retry-delay 3 "https://repo.maven.apache.org/maven2/$path" -o "$file"
+            curl --fail --location --retry 4 --retry-all-errors --retry-delay 3 "https://repo.maven.apache.org/maven2/$path.sha512" -o "$file.sha512"
+            echo "$(cat "$file.sha512")  $file" | sha512sum -c -
+          done
+      - name: Compile diagnostic without module tests or APK build
+        run: |
+          set -euo pipefail
+          CP="$RUNNER_TEMP/diag/lib/dexlib2-2.5.2.jar:$RUNNER_TEMP/diag/lib/guava-33.7.1-android.jar"
+          javac -cp "$CP" -d "$RUNNER_TEMP/diag/classes" app/src/main/java/io/github/meiyongai/toki/hook/HostDexIndex.java app/src/main/java/io/github/meiyongai/toki/hook/HostMethodRule.java app/src/main/java/io/github/meiyongai/toki/hook/HostSpeedIndex.java app/src/main/java/io/github/meiyongai/toki/hook/HostCommentIndex.java diagnostics/tiktok-4804-20261203/Tiktok4804Diagnostic.java
+      - name: Diagnose both exact code sets
+        run: |
+          set -euo pipefail
+          CP="$RUNNER_TEMP/diag/classes:$RUNNER_TEMP/diag/lib/dexlib2-2.5.2.jar:$RUNNER_TEMP/diag/lib/guava-33.7.1-android.jar"
+          for version in 4802 4804; do
+            java -Xmx5g -cp "$CP" Tiktok4804Diagnostic "$RUNNER_TEMP/diag/input/$version.apk" app/src/main/resources/toki-host-rules.tsv "$RUNNER_TEMP/diag/output/$version"
+          done
+      - uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          packages: 'build-tools;37.0.0'
+      - name: Map relevant compiled resource IDs
+        run: |
+          set -euo pipefail
+          for version in 4802 4804; do
+            "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources "$RUNNER_TEMP/diag/input/$version.apk" > "$RUNNER_TEMP/diag/resources-$version.txt"
+            python3 diagnostics/tiktok-4804-20261203/map_resource_ids.py "$RUNNER_TEMP/diag/output/$version/diagnostic.json" "$RUNNER_TEMP/diag/resources-$version.txt" "$RUNNER_TEMP/diag/output/$version/resource-id-map.txt"
+          done
+      - name: Upload diagnostic text and JSON only
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: tok-test-results
-          path: |
-            app/build/test-results/
-            app/build/reports/tests/
-          if-no-files-found: ignore
-      - name: Upload APK
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: tok-apk
-          path: app/build/outputs/apk/**/*.apk
-          if-no-files-found: error
+          name: tiktok-4804-diagnostic
+          path: ${{ runner.temp }}/diag/output/
+          if-no-files-found: warn
+          retention-days: 7
