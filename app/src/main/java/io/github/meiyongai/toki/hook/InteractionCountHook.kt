@@ -24,10 +24,9 @@ internal object InteractionCountHook {
         val getStats = aweme.getMethod("getStatistics").apply { isAccessible = true }
         val bindings = mutableListOf<Binding>()
         val failures = mutableListOf<String>()
-        for (spec in InteractionCountContract.specs) {
+        val contracts = InteractionCountContract.resolveCompatible(loader, params)
+        for ((spec, contract) in contracts) {
             try {
-                val type = loader.loadClass(spec.className)
-                val contract = InteractionCountContract.resolve(type, params, spec)
                 val counter = stats.getMethod(spec.counter).apply {
                     require(returnType == java.lang.Long.TYPE && parameterCount == 0) { "Counter must return long" }
                     isAccessible = true
