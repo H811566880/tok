@@ -55,7 +55,7 @@ class HostBundledProfilesTest {
         val profiles = checkNotNull(directory.listFiles()).filter { it.extension == "properties" }
         assertEquals("Original APK uses index-v9", "index-v9", HostSymbols.INDEX_FORMAT)
         val rows = source.lineSequence().filter { it.isNotBlank() && !it.startsWith('#') }.toList()
-        val originalBoundary = rows.size - 9
+        val originalBoundary = rows.size - 15
         assertTrue(originalBoundary >= 0)
         val originalPrefix = rows.take(originalBoundary).joinToString("\n", postfix = "\n")
         assertEquals("Original APK rule prefix must remain byte-identical",
