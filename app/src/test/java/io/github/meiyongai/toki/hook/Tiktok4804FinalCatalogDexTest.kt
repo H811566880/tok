@@ -24,11 +24,17 @@ class Tiktok4804FinalCatalogDexTest {
         val rules = HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4804_IDENTITY)
         assertEquals(HostSymbols.rulesForIdentity(HostSymbols.HOST_4804_IDENTITY) +
             javaClass.getResourceAsStream("/toki-host-rules-4804-translation.tsv")!!.bufferedReader().use { it.readText() }, rules)
-        val required = setOf(HostSymbol.AUTO_SCROLL_CONTEXT, HostSymbol.COMMENT_TRANSLATION,
-            HostSymbol.TRANSLATION_REVERSE, HostSymbol.DM_TRANSLATE, HostSymbol.DM_AUTO_TRANSLATE,
-            HostSymbol.DM_TRANSLATE_BIND, HostSymbol.DM_SELF_CHECK)
+        // Verify every production symbol, including dependencies not enabled in the device log.
+        val required = HostSymbol.entries.toSet()
         val found = HostDexIndex.scan(paths, HostSymbols.selectRules(rules, required))
-        required.forEach { symbol -> assertNull("${symbol.name}: ${found.getProperty("error.${symbol.name}")}", found.getProperty("error.${symbol.name}")) }
+        println("TOKI_4804_FULL_CATALOG_BEGIN")
+        found.stringPropertyNames().sorted().forEach { println("$it=${found.getProperty(it)}") }
+        println("TOKI_4804_FULL_CATALOG_END")
+        val errors = required.mapNotNull { symbol ->
+            found.getProperty("error.${symbol.name}")?.let { "${symbol.name}: $it" }
+                ?: if (found.getProperty(symbol.name).isNullOrBlank()) "${symbol.name}: missing owner" else null
+        }
+        assertEquals("Complete production catalog has unresolved dependencies: $errors", emptyList<String>(), errors)
         assertNull("unverified code set must not receive a bundled profile", HostBundledProfiles.load(HostSymbols.HOST_4804_IDENTITY, rules))
         assertEquals(9, java.io.File("src/main/resources/toki-host-profiles").listFiles()!!.count { it.extension == "properties" })
         val legacy = HostDexIndex.scan(paths, javaClass.getResourceAsStream("/toki-host-rules.tsv")!!.bufferedReader().use { it.readText() })
