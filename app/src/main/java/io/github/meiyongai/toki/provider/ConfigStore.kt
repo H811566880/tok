@@ -26,7 +26,7 @@ internal class ConfigStore(
         const val LOCAL_NAME = "toki_config"
         // Removed streak UI settings may remain in installs upgraded from the unfinished feature.
         // They are legacy data only and must never be treated as a supported feature gate.
-        private val LEGACY_IGNORED_KEYS = setOf("streak_button_enabled")
+        private val LEGACY_IGNORED_KEYS = setOf("streak_button_enabled", "streak_enabled")
         const val REVISION = "__toki_revision"
         const val PROTOCOL = "__toki_protocol"
         const val IMPORT_REVISION = "__toki_import_revision"
