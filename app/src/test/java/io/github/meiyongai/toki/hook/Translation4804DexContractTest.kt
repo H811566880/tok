@@ -56,7 +56,10 @@ class Translation4804DexContractTest {
     }.toList()
     private fun calls(m: Method): List<String> = checkNotNull(m.implementation).instructions.filter {
         it.opcode.name.startsWith("INVOKE")
-    }.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() }.toList()
+    }.mapNotNull { instruction ->
+        val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
+        ref.definingClass + "->" + ref.name + "(" + ref.parameterTypes.joinToString("") + ")" + ref.returnType
+    }.toList()
     private fun strings(m: Method): Set<String> = checkNotNull(m.implementation).instructions.mapNotNull {
         ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
     }.toSet()
