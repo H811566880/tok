@@ -84,9 +84,9 @@ jobs:
           ACTUAL=$(openssl x509 -in "$RUNNER_TEMP/testkey.x509.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')
           test "$ACTUAL" = "A40DA80A59D170CAA950CF15C18C454D47A39B26989D8B640ECD745BA71BF5DC"
           SDK="$ANDROID_HOME/build-tools/37.0.0"
-          "$SDK/apksigner" sign --key "$RUNNER_TEMP/testkey.pk8" --cert "$RUNNER_TEMP/testkey.x509.pem" --out app/build/outputs/apk/release/toki-1.0.15.apk app/build/outputs/apk/release/app-release-unsigned.apk
-          "$SDK/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/toki-1.0.15.apk
-          sha256sum app/build/outputs/apk/release/toki-1.0.15.apk
+          "$SDK/apksigner" sign --key "$RUNNER_TEMP/testkey.pk8" --cert "$RUNNER_TEMP/testkey.x509.pem" --out app/build/outputs/apk/release/toki-1.0.16.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$SDK/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/toki-1.0.16.apk
+          sha256sum app/build/outputs/apk/release/toki-1.0.16.apk
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
