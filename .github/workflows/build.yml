@@ -11,6 +11,10 @@ on:
         description: Verbose publication DEX and resource discovery
         type: boolean
         default: false
+      verify_tiktok_4804:
+        description: Download and verify the exact TikTok 48.0.4 DEX contract
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -54,6 +58,31 @@ jobs:
           test "$(cat "$RUNNER_TEMP/sample-size")" = 490218939
           gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.0.2.apk
           test "$(wc -c < validation/feed/tiktok-global-48.0.2.apk)" -eq 490218939
+      - name: Retrieve pinned TikTok 48.0.4 sample on runner
+        if: inputs.verify_tiktok_4804 == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p validation/feed
+          ASSET="repos/$GITHUB_REPOSITORY/releases/assets/822736714"
+          if gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"; then
+            echo 'Pinned sample accessible with Actions token'
+          else
+            test -n "$SAMPLE_TOKEN"
+            export GH_TOKEN="$SAMPLE_TOKEN"
+            gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"
+          fi
+          test "$(cat "$RUNNER_TEMP/sample-size")" = 489051247
+          gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.0.4.apk
+          test "$(wc -c < validation/feed/tiktok-global-48.0.4.apk)" -eq 489051247
+          echo '596d8a1841a47017e6f64eed2a091a175a96711cd7c8e261ab316f1115367c09  validation/feed/tiktok-global-48.0.4.apk' | sha256sum -c -
+      - name: Verify exact TikTok 48.0.4 DEX mappings with current source
+        if: inputs.verify_tiktok_4804 == true
+        env:
+          TOKI_VERIFY_4804: "1"
+        run: ./gradlew :app:testDebugUnitTest --tests '*AutoScroll4804DexContractTest' --stacktrace --console=plain
       - name: Inspect description resource layout
         if: inputs.diagnostics == true
         run: |

@@ -123,4 +123,4 @@ DM_TRANSLATE_BIND	e0fb3111fb8abf3bcbe7d5e96a432c699f94ad4f473f4c8fd857fc14b5b53c
 TRANSLATION_REVERSE	0a2d2d1047c97c507091098f39a3f20f763446242d00e13e85ff2c900da8076f	a50c83d40b20e20b39afb3b4d7a742cc477a20f4edca713d53a7fda62cda5cb2	f86b02af2f2b4f98dbbcad26ba9dff1fff092d7ce29adff91e14308c548777d3	blocked=LIZ()Z
 AUTO_SCROLL_CONTEXT	method-v1	(Ljava/lang/String;)Z	static|owner:LX/06RL;|name:LJI|string:homepage_hot|string:homepage_series|string:paid_series_detail_page	page
 AUTO_SCROLL_CONTEXT	method-v1	(Ljava/lang/String;)Z	static|owner:LX/06RL;|name:LJIIJ|string:general_search|string:search_result	search
-AUTO_SCROLL_CONTEXT	method-v1	(LX/*;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;	static|owner:LX/06RL;|name:LIZIZ|string:getAutoScrollAbility enterFrom=	resolve
+AUTO_SCROLL_CONTEXT	method-v1	(LX/*;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;	static|owner:LX/06RL;|name:LIZIZ|string:For You|string:getAutoScrollAbility enterFrom=|class:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;|field:LX/06RL;->LIZ:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;	resolve

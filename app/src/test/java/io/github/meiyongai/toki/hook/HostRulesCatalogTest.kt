@@ -33,7 +33,8 @@ class HostRulesCatalogTest {
         val suffix = resource("/toki-host-rules-extended.tsv").removePrefix(resource("/toki-host-rules.tsv"))
         assertTrue(suffix.contains("owner:LX/06RL;|name:LJI"))
         assertTrue(suffix.contains("owner:LX/06RL;|name:LJIIJ"))
-        assertTrue(suffix.contains("owner:LX/06RL;|name:LIZIZ"))
+        assertTrue(suffix.contains("owner:LX/06RL;|name:LIZIZ|string:For You"))
+        assertTrue(suffix.contains("field:LX/06RL;->LIZ:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;"))
         assertFalse(suffix.contains("LX/06Sa"))
         assertFalse(suffix.contains("LX/06Qv"))
     }
