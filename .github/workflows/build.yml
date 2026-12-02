@@ -103,6 +103,8 @@ jobs:
           ./gradlew :app:testDebugUnitTest --tests '*PublishMetadataDexTest' --tests '*InteractionCountsDexTest' --console=plain
           cat app/build/test-results/testDebugUnitTest/TEST-*PublishMetadataDexTest.xml app/build/test-results/testDebugUnitTest/TEST-*InteractionCountsDexTest.xml
       - name: Verify and build unsigned release
+        env:
+          TOKI_VERIFY_4804: ${{ inputs.verify_tiktok_4804 }}
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
       - name: Sign release with original certificate
         run: |
