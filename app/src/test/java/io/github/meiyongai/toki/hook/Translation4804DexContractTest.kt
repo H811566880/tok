@@ -55,7 +55,7 @@ class Translation4804DexContractTest {
         (it as? ReferenceInstruction)?.reference?.toString()
     }.toList()
     private fun calls(m: Method): List<String> = checkNotNull(m.implementation).instructions.filter {
-        it.opcode.name.startsWith("INVOKE")
+        it.opcode.name.startsWith("invoke-")
     }.mapNotNull { instruction ->
         val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
         ref.toString()
@@ -63,6 +63,12 @@ class Translation4804DexContractTest {
     private fun strings(m: Method): Set<String> = checkNotNull(m.implementation).instructions.mapNotNull {
         ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
     }.toSet()
+    @Test fun invokeOpcodeFilterUsesDexlibMnemonicRatherThanEnumIdentifier() {
+        // Opcode exposes a public lower-case mnemonic field named name.
+        assertEquals("invoke-static", org.jf.dexlib2.Opcode.INVOKE_STATIC.name)
+        assertTrue(org.jf.dexlib2.Opcode.INVOKE_STATIC.name.startsWith("invoke-"))
+        assertFalse(org.jf.dexlib2.Opcode.CONST_STRING.name.startsWith("invoke-"))
+    }
     @Test fun exact4804SixMappingsResolveWithVerifiedSemanticEdges() {
         if (System.getenv("TOKI_VERIFY_4804") != "1") {
             assertEquals(6, resource("/toki-host-rules-4804-translation.tsv").lineSequence().count { it.isNotBlank() && !it.startsWith('#') })
