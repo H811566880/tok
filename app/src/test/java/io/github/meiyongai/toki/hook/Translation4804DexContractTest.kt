@@ -97,7 +97,7 @@ class Translation4804DexContractTest {
         listOf("LIZ" to "(Z)Z", "LIZIZ" to "()Z", "LIZJ" to "()Z").forEach { (name, sig) ->
             val m = method(comment, name, sig); assertTrue(m.accessFlags and 8 != 0); assertNotNull(m.implementation)
         }
-        assertTrue(calls(method(comment,"LIZIZ","()Z")).contains("LX/07En;->LIZ()Z"))
+        assertTrue(calls(method(comment,"LIZIZ","()Z")).joinToString(), calls(method(comment,"LIZIZ","()Z")).contains("LX/07En;->LIZ()Z"))
         assertTrue(strings(method(type("LX/07oL;"),"invoke","()Ljava/lang/Object;")).contains("comment_auto_translation_enabled"))
         assertTrue(strings(method(type("LX/07F9;"),"invoke","()Ljava/lang/Object;")).contains("feed_translation_reverse"))
         assertTrue(references(method(type("LX/07G1;"),"invoke","()Ljava/lang/Object;")).contains("LX/07En;->LIZIZ:LX/02px;"))
