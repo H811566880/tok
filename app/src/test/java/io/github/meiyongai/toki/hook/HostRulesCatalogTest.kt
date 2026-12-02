@@ -29,6 +29,11 @@ class HostRulesCatalogTest {
         assertNotEquals(extended, HostSymbols.rulesForIdentity("2873a724c4cb1556e29c4ea6d5377621b8e0be03b18a1f0dcd62d66e954e4ac1"))
     }
 
+    @Test fun exact4804HasNoUnverifiedBundledProfile() {
+        val extended = resource("/toki-host-rules-extended.tsv")
+        assertNull(HostBundledProfiles.load(HostSymbols.HOST_4804_IDENTITY, extended))
+    }
+
     @Test fun extendedCatalogUsesOnlyDexProvenAutoScrollMembers() {
         val suffix = resource("/toki-host-rules-extended.tsv").removePrefix(resource("/toki-host-rules.tsv"))
         assertTrue(suffix.contains("owner:LX/06RL;|name:LJI"))
