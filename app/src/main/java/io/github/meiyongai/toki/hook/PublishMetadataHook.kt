@@ -202,44 +202,33 @@ object PublishMetadataHook {
         val desc = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.desc.VideoDescAssem")
         val videoCell = symbols.resolve(loader, HostSymbol.VIDEO_CELL)
         val authorAssem = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.videoauthorinfo.VideoAuthorInfoRelationAssem")
-        // LLJLL/2131400082 is the native postTimeView, not the nickname title.
-        val nativeTimeField = authorAssem.getDeclaredField("LLJLL").apply {
-            check(android.widget.TextView::class.java.isAssignableFrom(type)); isAccessible = true
-        }
-        val nicknameField = authorAssem.getDeclaredField("LLJLILLLLZIIL").apply {
-            check(android.widget.TextView::class.java.isAssignableFrom(type)); isAccessible = true
-        }
-        val authorStripField = authorAssem.getDeclaredField("LLJZIJLIL").apply {
-            check(View::class.java.isAssignableFrom(type)); isAccessible = true
-        }
-        val authorBind = authorAssem.getDeclaredMethod("Rr", loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams"))
-        val authorUpdate = authorAssem.getDeclaredMethod("U1", Any::class.java)
-        val authorCreate = authorAssem.getDeclaredMethod("onViewCreated", View::class.java)
-        val authorRoot = authorAssem.getDeclaredMethod("bo").apply { check(View::class.java.isAssignableFrom(returnType)); isAccessible = true }
-        // bo() is getContainerView(), not the slot content (48.0.2 DEX).
-        val descContent = runCatching { desc.getMethod("getContentView") }.getOrNull()?.apply {
-            check(View::class.java.isAssignableFrom(returnType)); isAccessible = true
-        }
-        val authorContent = runCatching { authorAssem.getMethod("getContentView") }.getOrNull()?.apply {
-            check(View::class.java.isAssignableFrom(returnType)); isAccessible = true
-        }
+        val members = PublishMetadataContract.resolve(loader, desc, authorAssem)
+        val nativeTimeField = members.nativeTimeField
+        val nicknameField = members.nicknameField
+        val authorStripField = members.authorStripField
+        val authorBind = members.authorBind
+        val authorUpdate = members.authorUpdate
+        val authorCreate = members.authorCreate
+        val authorRoot = members.authorRoot
+        val descContent = members.descContent
+        val authorContent = members.authorContent
+        val create = members.create
+        val bind = members.bind
+        val rebind = members.rebind
+        val destroy = members.destroy
+        val hostDestroy = members.hostDestroy
+        val model = members.model
+        val videoId = members.videoId
+        val caption = members.caption
+        val timestamp = members.timestamp
+        val author = members.author
+        val region = members.region
+        val ownerRoot = members.ownerRoot
         val params = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams")
         val aweme = loader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")
-        val create = desc.getDeclaredMethod("onViewCreated", View::class.java)
-        val bind = desc.getDeclaredMethod("U1", Any::class.java)
-        val rebind = desc.getDeclaredMethod("Rr", params)
-        val destroy = desc.getDeclaredMethod("onDestroyView")
-        val hostDestroy = desc.getDeclaredMethod("onHostDestroy")
         val cellBind = videoCell.getDeclaredMethod(symbols.member(HostSymbol.VIDEO_CELL, "bind"), aweme)
         val cellUnselect = videoCell.getDeclaredMethod(symbols.member(HostSymbol.VIDEO_CELL, "unselect"), Boolean::class.javaPrimitiveType)
-        val model = params.getMethod("getAweme").apply { check(returnType == aweme) }
-        val videoId = aweme.getMethod("getAid").apply { check(returnType == String::class.java) }
-        val caption = aweme.getMethod("getDesc").apply { check(returnType == String::class.java) }
-        val timestamp = aweme.getMethod("getCreateTime").apply { check(returnType == Long::class.javaPrimitiveType) }
-        val author = aweme.getMethod("getAuthor").apply { check(returnType != Void.TYPE) }
-        val region = author.returnType.getMethod("getRegion").apply { check(returnType == String::class.java) }
-        val ownerRoot = runCatching { desc.getDeclaredMethod("bo") }.getOrNull()?.takeIf { View::class.java.isAssignableFrom(it.returnType) }
-        listOfNotNull(create, bind, rebind, destroy, hostDestroy, ownerRoot, cellBind, cellUnselect, authorBind, authorUpdate, authorCreate).forEach { it.isAccessible = true }
+        listOf(cellBind, cellUnselect).forEach { it.isAccessible = true }
         val main = Handler(Looper.getMainLooper())
         HookRuntime.event("PublishMetadataHook", "build=metadata-row-native-v12 mainThread=true retryBoundMs=8000")
         val diagnosticSeen = WeakHashMap<Any, MutableSet<String>>()
