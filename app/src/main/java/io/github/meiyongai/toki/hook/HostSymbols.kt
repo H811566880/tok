@@ -72,6 +72,17 @@ internal object HostSymbols {
     internal fun rulesForIdentity(identity: String): String =
         if (identity == HOST_4804_IDENTITY) extendedRules else legacyRules
 
+    /** Additional verified translation catalog is isolated from the immutable auto-scroll catalog. */
+    private val translation4804Rules: String by lazy {
+        checkNotNull(HostSymbols::class.java.getResourceAsStream("/toki-host-rules-4804-translation.tsv")) {
+            "模块缺少 48.0.4 翻译 DEX 特征规则"
+        }.bufferedReader().use { it.readText() }
+    }
+
+    /** Final scanner input; legacy and unknown identities keep byte-identical original rules. */
+    internal fun finalRulesForIdentity(identity: String): String = rulesForIdentity(identity) +
+        if (identity == HOST_4804_IDENTITY) translation4804Rules else ""
+
     /**
      * 读取私有持久结果并验证代码与规则；未准备好时扫描，保存核对后提示用户手动重启。
      * @param info 宿主基础包、全部 Split 和私有数据目录。
@@ -101,7 +112,7 @@ internal object HostSymbols {
         require(required.isNotEmpty()) { "无需符号适配的会话不能启动扫描" }
         val paths = listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()
         val identity = HostDexIndex.identity(paths)
-        val rules = rulesForIdentity(identity)
+        val rules = finalRulesForIdentity(identity)
         val rulesIdentity = HostDexIndex.digest(rules)
         val key = HostDexIndex.digest("$INDEX_FORMAT\n$identity\n" + rulesIdentity)
         val cache = storageFile(java.io.File(info.dataDir))
