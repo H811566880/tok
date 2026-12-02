@@ -51,11 +51,26 @@ internal enum class HostSymbol {
 internal object HostSymbols {
     internal const val INDEX_FORMAT = "index-v9"
     private var resolved = java.util.Properties()
-    private val rules: String by lazy {
+    /** Stable legacy catalog used by all existing supported host identities. */
+    private val legacyRules: String by lazy {
         checkNotNull(HostSymbols::class.java.getResourceAsStream("/toki-host-rules.tsv")) {
             "模块缺少 DEX 特征规则"
         }.bufferedReader().use { it.readText() }
     }
+
+    /** Extended catalog is opt-in for the exact 48.0.4 complete DEX identity only. */
+    private val extendedRules: String by lazy {
+        checkNotNull(HostSymbols::class.java.getResourceAsStream("/toki-host-rules-extended.tsv")) {
+            "模块缺少扩展 DEX 特征规则"
+        }.bufferedReader().use { it.readText() }
+    }
+
+    internal const val HOST_4804_IDENTITY =
+        "2873a724c4cb1556e29c4ea6d5377621b8e0be03b18a1f0dcd62d66e954e4ac0"
+
+    /** Select a ruleset by complete code identity, never by version text or package name. */
+    internal fun rulesForIdentity(identity: String): String =
+        if (identity == HOST_4804_IDENTITY) extendedRules else legacyRules
 
     /**
      * 读取私有持久结果并验证代码与规则；未准备好时扫描，保存核对后提示用户手动重启。
@@ -86,6 +101,7 @@ internal object HostSymbols {
         require(required.isNotEmpty()) { "无需符号适配的会话不能启动扫描" }
         val paths = listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()
         val identity = HostDexIndex.identity(paths)
+        val rules = rulesForIdentity(identity)
         val rulesIdentity = HostDexIndex.digest(rules)
         val key = HostDexIndex.digest("$INDEX_FORMAT\n$identity\n" + rulesIdentity)
         val cache = storageFile(java.io.File(info.dataDir))
