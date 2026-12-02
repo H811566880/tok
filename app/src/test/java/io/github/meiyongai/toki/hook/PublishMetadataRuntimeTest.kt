@@ -47,9 +47,27 @@ import org.robolectric.annotation.LooperMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 class PublishMetadataRuntimeTest {
-    class Creator(val region: String?)
+    class Creator(var region: String?, var uid: String? = "creator")
     class Aweme(val aid: String?, val desc: String?, val createTime: Long, val author: Creator?)
-    class Params(val aweme: Aweme?)
+    class PageArgs(var uid: String? = "creator")
+    class PageBase(@JvmField var eventType: String? = "others_homepage", var param: PageArgs? = PageArgs())
+    open class PageFragment {
+        var root: View? = null
+        var parent: PageFragment? = null
+        var life: Any = Any()
+        var added = true; var hidden = false; var removing = false
+        fun getView(): View? = root
+        fun getParentFragment(): PageFragment? = parent
+        fun getViewLifecycleOwner(): Any = life
+        fun isAdded(): Boolean = added
+        fun isHidden(): Boolean = hidden
+        fun isRemoving(): Boolean = removing
+    }
+    open class ProfileBase : PageFragment() { @JvmField var LLJJL: Creator? = null }
+    class OtherProfile : ProfileBase() { fun getUser(): Creator? = LLJJL }
+    class MyProfile : ProfileBase()
+    class Params(var aweme: Aweme?, @JvmField var fragment: PageFragment? = null,
+                 @JvmField var baseFeedPageParams: PageBase? = null, var eventType: String? = null)
     // Host bo() is getContainerView(); getContentView() is a distinct inherited getter.
     open class ContentSlot {
         var content: View? = null
@@ -129,6 +147,9 @@ class PublishMetadataRuntimeTest {
                 "com.ss.android.ugc.aweme.feed.model.VideoItemParams" -> Params::class.java
                 "com.ss.android.ugc.aweme.feed.assem.desc.VideoDescAssem" -> Desc::class.java
                 "com.ss.android.ugc.aweme.feed.assem.videoauthorinfo.VideoAuthorInfoRelationAssem" -> Author::class.java
+                "com.ss.android.ugc.aweme.profile.model.User" -> Creator::class.java
+                "com.ss.android.ugc.profile.business.profile.ui.v2.I18nUserProfileFragment" -> OtherProfile::class.java
+                "com.ss.android.ugc.profile.business.profile.ui.v2.I18nMyProfileFragment" -> MyProfile::class.java
                 Cell::class.java.name -> Cell::class.java
                 else -> super.loadClass(name)
             }
@@ -1900,4 +1921,102 @@ class PublishMetadataRuntimeTest {
         }
     }
 
+
+    private fun profileItem(screen: Screen, mine: Boolean = false): Params {
+        val page = if (mine) MyProfile() else OtherProfile()
+        page.root = screen.root; page.LLJJL = Creator(" ua ")
+        val event = if (mine) "personal_homepage" else "others_homepage"
+        return Params(Aweme("profile", "", first, Creator(null)), page, PageBase(event), event)
+    }
+    @Test fun profileLoadedPageUserFillsBlankAuthorRegionThroughBothRegisteredSlots() {
+        for (mine in listOf(false, true)) for (kind in listOf("author", "desc")) {
+            val screen = Screen(); val slots = RuntimeSlots(screen); val owner = slots.owner(kind)
+            val item = profileItem(screen, mine)
+            val style = StyleSpan(android.graphics.Typeface.BOLD)
+            screen.author.text = SpannableString("[🇯🇵JP] creator").apply { setSpan(style, 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+            bindRuntimeModel(owner, item); frame()
+            assertNull(item.aweme!!.author!!.region)
+            info(screen.author, expectedRegion = "ua")
+            visibleRegion(screen, "(UA) Ukraine \uFFFC")
+            visibleTimes(screen, firstText)
+            assertTrue((screen.author.text as Spanned).getSpans(0, screen.author.length(), StyleSpan::class.java).contains(style))
+            slots.descWrapper.visibility = View.GONE; frame(); slots.fallback()
+            visibleRegion(screen, "(UA) Ukraine \uFFFC"); visibleTimes(screen, firstText)
+            (item.fragment as ProfileBase).LLJJL = Creator("us")
+            frame(); visibleRegion(screen, "(US) United States \uFFFC", "(UA) Ukraine \uFFFC")
+            slots.descWrapper.visibility = View.VISIBLE; frame()
+            info(screen.author, expectedRegion = "us")
+            item.aweme!!.author!!.region = "jp"
+            bindRuntimeModel(owner, item, method = "Rr"); frame()
+            info(screen.author, expectedRegion = "jp")
+            invoke(owner, "U1", null); frame(); clearedMetadata(screen)
+        }
+    }
+    @Test fun profileSourceRejectsForeignPagesUidMismatchNonProfileInvalidAndNull() {
+        val plain = Screen(); val cell = runtimeOwner(plain, "cell")
+        bindRuntimeModel(cell, profileItem(plain)); frame()
+        info(plain.author, expectedRegion = null)
+        visibleRegion(plain, null, "(UA) Ukraine \uFFFC")
+        val mutations: List<(Params, Screen) -> Unit> = listOf(
+            { i, _ -> i.eventType = "homepage_hot" },
+            { i, _ -> i.baseFeedPageParams!!.eventType = "personal_homepage" },
+            { i, _ -> i.baseFeedPageParams!!.param!!.uid = "foreign" },
+            { i, _ -> i.aweme!!.author!!.uid = "collaborator" },
+            { i, _ -> (i.fragment as ProfileBase).LLJJL = Creator("ua", "foreign") },
+            { i, _ -> (i.fragment as ProfileBase).LLJJL = null },
+            { i, _ -> i.fragment = null },
+            { i, _ -> i.baseFeedPageParams = null },
+            { i, _ -> i.baseFeedPageParams!!.param = null },
+            { i, _ -> (i.fragment as ProfileBase).LLJJL = Creator("USA") },
+            { i, _ -> (i.fragment as ProfileBase).LLJJL = Creator("uſ") },
+            { i, _ -> (i.fragment as ProfileBase).LLJJL = Creator(null) },
+            { i, _ -> i.fragment!!.hidden = true },
+            { i, _ -> i.fragment!!.added = false },
+            { i, _ -> i.fragment!!.removing = true },
+            { i, _ -> i.fragment!!.root = Screen().root },
+            { i, s -> i.fragment = PageFragment().apply { root = s.root } },
+            { i, _ -> i.aweme!!.author!!.region = "USA" }
+        )
+        for (kind in listOf("author", "desc", "cell")) for (mutate in mutations) {
+            val screen = Screen(); val owner = runtimeOwner(screen, kind)
+            val item = profileItem(screen); mutate(item, screen)
+            bindRuntimeModel(owner, item); frame()
+            info(screen.author, expectedRegion = null); visibleTimes(screen, firstText)
+            visibleRegion(screen, null, "(UA) Ukraine \uFFFC")
+        }
+    }
+    @Test fun profileBindingDropsOldSameUidPageLifecycleAndRecycledItemBeforeQueuedRender() {
+        val mutations: List<(Params, Screen) -> Unit> = listOf(
+            { i, s -> i.fragment = OtherProfile().apply { root = s.root; LLJJL = Creator(null) } },
+            { i, _ -> i.fragment!!.life = Any() },
+            { i, s -> i.fragment!!.root = Screen().root },
+            { i, _ -> i.aweme = Aweme("profile", "", first, Creator(null)) },
+            { i, _ -> i.aweme = Aweme("recycled-aid", "", first, Creator(null)) },
+            { i, _ -> i.baseFeedPageParams = PageBase() },
+            { i, _ -> i.baseFeedPageParams!!.param = PageArgs() }
+        )
+        for (mutate in mutations) {
+            val screen = Screen(); val slots = RuntimeSlots(screen); val owner = slots.owner("desc")
+            val item = profileItem(screen)
+            worker { bindRuntimeModel(owner, item) }
+            mutate(item, screen); shadowOf(Looper.getMainLooper()).idle(); frame()
+            info(screen.author, expectedRegion = null); visibleTimes(screen, firstText)
+            visibleRegion(screen, null, "(UA) Ukraine \uFFFC")
+        }
+    }
+    @Test fun profilePageSwitchCannotBorrowPreviousSameUidAndNestedBindKeepsCurrentTicket() {
+        val screen = Screen(); val slots = RuntimeSlots(screen); val owner = slots.owner("author")
+        val old = profileItem(screen)
+        bindRuntimeModel(owner, old); frame(); visibleRegion(screen, "(UA) Ukraine \uFFFC")
+        val fresh = profileItem(screen).apply { (fragment as ProfileBase).LLJJL = Creator(null) }
+        bindRuntimeModel(owner, fresh, method = "Rr"); frame()
+        info(screen.author, expectedRegion = null); visibleRegion(screen, null, "(UA) Ukraine \uFFFC")
+        bindRuntimeModel(owner, old, duringProceed = { bindRuntimeModel(owner, fresh, method = "Rr") })
+        frame(); info(screen.author, expectedRegion = null)
+        bindRuntimeModel(owner, old); frame()
+        old.fragment!!.life = Any(); frame()
+        info(screen.author, expectedRegion = null); visibleTimes(screen, firstText)
+        // Null model must not leave a weak profile source competing in a slot.
+        bindRuntimeModel(owner, null); frame(); clearedMetadata(screen)
+    }
 }

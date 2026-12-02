@@ -247,6 +247,10 @@ object PublishMetadataHook {
         val captions = WeakHashMap<Any, Boolean>()
         val times = WeakHashMap<Any, Long?>()
         val regions = WeakHashMap<Any, String?>()
+        val profileReader = ProfilePageRegion.create(loader)
+        val profileSources = WeakHashMap<Any, ProfilePageRegion.Binding>()
+        fun resolvedRegion(owner: Any, root: View?): String? =
+            regions[owner]?.takeIf { it.isNotBlank() } ?: profileSources[owner]?.read(root)
         val regionDiagnostics = WeakHashMap<Any, MutableMap<String, String>>()
         fun diagnoseRegion(owner: Any, source: String, aid: String?, authorPresent: Boolean, raw: String?) {
             val oldRowRegion = aid?.let(::videoContainer)?.let { containerRows[it]?.row?.get()?.snapshot()?.second }
@@ -383,11 +387,11 @@ object PublishMetadataHook {
             }
             diagnoseMount(owner, root, source, "author-verified-host")
             releaseInline(aid)
-            ensureAuthorForOwner(owner, host, config, times[owner], regions[owner], aid)
+            ensureAuthorForOwner(owner, host, config, times[owner], resolvedRegion(owner, root), aid)
             return true
         }
         class SlotBinding(val aid: String, val generation: Long, val seconds: Long?, val region: String?, val caption: Boolean,
-                          root: View?) {
+                          root: View?, val profile: ProfilePageRegion.Binding?) {
             val root = java.lang.ref.WeakReference(root)
         }
         class SlotState(slot: LinearLayout) {
@@ -396,6 +400,7 @@ object PublishMetadataHook {
             var closed = false
             var busy = false
             var rendered = -1L
+            var renderedRegion: String? = null
             var placement = java.lang.ref.WeakReference<LinearLayout>(null)
             var observer = java.lang.ref.WeakReference<android.view.ViewTreeObserver>(null)
             lateinit var draw: android.view.ViewTreeObserver.OnPreDrawListener
@@ -415,6 +420,7 @@ object PublishMetadataHook {
                     return
                 }
                 val data = winner.value
+                val currentRegion = data.region?.takeIf { it.isNotBlank() } ?: data.profile?.read(data.root.get())
                 // One placement per aid across all live runtime slots. Layout/draw never
                 // issues a binding generation, so an older slot cannot reclaim the row.
                 val elected = slots.values.asSequence().filter { candidate ->
@@ -435,12 +441,12 @@ object PublishMetadataHook {
                     state.placement.get()?.let(::disposeContainer); state.placement.clear(); state.rendered = -1L
                     refreshNative(data.aid); return
                 }
-                if (state.placement.get() !== target || state.rendered != data.generation || videoContainer(data.aid) !== target) {
+                if (state.placement.get() !== target || state.rendered != data.generation || state.renderedRegion != currentRegion || videoContainer(data.aid) !== target) {
                     state.placement.get()?.takeIf { it !== target }?.let(::disposeContainer)
                     if (PublishMetadataRow.isAuthorFallback(target))
-                        ensureAuthorForOwner(winner.key, target, config, data.seconds, data.region, data.aid)
-                    else ensureForOwner(winner.key, target, config, data.seconds, data.region, videoAid = data.aid)
-                    state.placement = java.lang.ref.WeakReference(target); state.rendered = data.generation
+                        ensureAuthorForOwner(winner.key, target, config, data.seconds, currentRegion, data.aid)
+                    else ensureForOwner(winner.key, target, config, data.seconds, currentRegion, videoAid = data.aid)
+                    state.placement = java.lang.ref.WeakReference(target); state.rendered = data.generation; state.renderedRegion = currentRegion
                 }
                 PublishMetadataRow.resolveNativeTime(slot)?.let {
                     if (videoNativeTimes[data.aid]?.get() !== it || nativeTimes[it]?.controller?.get() == null)
@@ -467,7 +473,7 @@ object PublishMetadataHook {
         }
         runtimeCleanup = {
             slots.values.toList().forEach(::closeSlot); slots.clear(); ownerSlots.clear()
-            bindingGenerations.clear()
+            bindingGenerations.clear(); profileSources.clear()
             retries.values.toList().forEach(main::removeCallbacks); retries.clear()
             synchronized(issueLock) { issued.clear() }
         }
@@ -522,7 +528,7 @@ object PublishMetadataHook {
             }
             ownerSlots[owner]?.get()?.takeIf { it !== state }?.let { forgetSlotOwner(owner) }
             ownerSlots[owner] = java.lang.ref.WeakReference(state)
-            state.owners[owner] = SlotBinding(aid, ticket, times[owner], regions[owner], captions[owner] == true, root)
+            state.owners[owner] = SlotBinding(aid, ticket, times[owner], regions[owner], captions[owner] == true, root, profileSources[owner])
             renderSlot(state)
             return true
         }
@@ -537,7 +543,7 @@ object PublishMetadataHook {
             val valid = PublishMetadataRow.resolveContainer(root)
             if (valid != null && (captions[owner] != false || PublishMetadataRow.canHostDescription(valid))) {
                 diagnoseMount(owner, root, source, "description-exact")
-                return renderPlacement(owner, valid, null, aid, captions[owner], config, times[owner], regions[owner])
+                return renderPlacement(owner, valid, null, aid, captions[owner], config, times[owner], resolvedRegion(owner, root))
             }
             if (captions[owner] == false) return ensureAuthorRow(owner, root, source)
             diagnoseMount(owner, root, source, "no-safe-description")
@@ -574,7 +580,7 @@ object PublishMetadataHook {
             val container = ownerContainers.remove(owner)?.get()
             val label = ownerAuthors.remove(owner)?.get()
             val native = ownerNativeTimes.remove(owner)?.get()
-            times.remove(owner); regions.remove(owner); regionDiagnostics.remove(owner); captions.remove(owner)
+            times.remove(owner); regions.remove(owner); profileSources.remove(owner); regionDiagnostics.remove(owner); captions.remove(owner)
             mountStates.remove(owner); mountDiagnostics.remove(owner)
             // Explicit absence is not an unbound onViewCreated: retire only this
             // owner's placement, still on its old aid, unless a bound partner shares it.
@@ -636,10 +642,12 @@ object PublishMetadataHook {
             val seconds = if (value != null) timestamp.invoke(value) as Long else null
             val creator = if (value != null) author.invoke(value) else null
             val creatorRegion = if (creator != null) region.invoke(creator) as String? else null
+            val profileSource = profileReader?.capture(item, value, creator)
             post("author-bind") {
                 if (!isCurrent(owner, ticket)) return@post
                 if (value == null || aid.isNullOrBlank()) { clearBinding(owner); return@post }
                 bindingGenerations[owner] = ticket
+                profileSources.remove(owner); profileSource?.let { profileSources[owner] = it }
                 diagnoseRegion(owner, "author-${method.name}", aid, creator != null, creatorRegion)
                 videoIds[owner]=aid; captions[owner]=hasCaption; times[owner]=seconds; regions[owner]=creatorRegion
                 renderWithRetry(owner, null, "author-bind")
@@ -659,6 +667,7 @@ object PublishMetadataHook {
                 if (!isCurrent(owner, ticket)) return@post
                 if (value == null || aid.isNullOrBlank()) { clearBinding(owner); return@post }
                 bindingGenerations[owner] = ticket
+                profileSources.remove(owner)
                 diagnoseRegion(owner, "cell-bind", aid, creator != null, creatorRegion)
                 videoIds[owner] = aid; times[owner] = seconds; regions[owner] = creatorRegion
                 captions[owner] = if (value != null) !(caption.invoke(value) as String?).isNullOrBlank() else true
@@ -692,6 +701,7 @@ object PublishMetadataHook {
             val seconds = if (value != null) timestamp.invoke(value) as Long else null
             val creator = if (value != null) author.invoke(value) else null
             val creatorRegion = if (creator != null) region.invoke(creator) as String? else null
+            val profileSource = profileReader?.capture(item, value, creator)
             val aid = value?.let { videoId.invoke(it) as String? }
             val timeStatus = when { seconds == null -> "null"; seconds <= 0 || seconds > 253402300799L -> "invalid"; else -> "valid" }
             val locale = java.util.Locale.getDefault()
@@ -705,6 +715,7 @@ object PublishMetadataHook {
                 if (!isCurrent(owner, ticket)) return@post
                 if (value == null || aid.isNullOrBlank()) { clearBinding(owner); return@post }
                 bindingGenerations[owner] = ticket
+                profileSources.remove(owner); profileSource?.let { profileSources[owner] = it }
                 diagnoseRegion(owner, "desc-${method.name}", aid, creator != null, creatorRegion)
                 videoIds[owner] = aid; times[owner] = seconds; regions[owner] = creatorRegion
                 captions[owner] = if (value != null) !(caption.invoke(value) as String?).isNullOrBlank() else true
