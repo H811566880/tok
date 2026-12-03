@@ -42,7 +42,7 @@ public final class ProfileRegionDiscoveryTest {
     final Set<String> targets=new TreeSet<>(),callers=new TreeSet<>(),primaryInvoked=new TreeSet<>(),calleeBodies=new TreeSet<>(),detailInvoked=new TreeSet<>(),navBodies=new TreeSet<>(),pageUidBodies=new TreeSet<>(),detailOwners=new TreeSet<>(),detailBodies=new TreeSet<>(),edges=new TreeSet<>();
     String pageType,pageGetter; long classes,methods,insns;
   }
-  static void each(Path apk,java.util.function.Consumer<ClassDef> c){HostDexIndex.visit(List.of(apk.toString()),c);}
+  static void each(Path apk,java.util.function.Consumer<ClassDef> c)throws IOException{HostDexIndex.visit(List.of(apk.toString()),c);}
   static void discover(Path apk,Scan s)throws Exception{
     Set<String> expected=new TreeSet<>(targets(apk));Map<String,Integer> targetDeclarations=new HashMap<>();int[] pageCount={0};
     each(apk,c->{s.classes++;String owner=c.getType();if(detailOwner(owner))s.detailOwners.add(owner);for(Method m:c.getMethods()){
