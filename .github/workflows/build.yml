@@ -1,30 +1,18 @@
-name: Build
+name: Profile region bounded diagnostics
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
-    inputs:
-      diagnostics:
-        description: Verbose publication DEX and resource discovery
-        type: boolean
-        default: false
-      verify_tiktok_4804:
-        description: Download and verify the exact TikTok 48.0.4 DEX contract
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-${{ github.ref }}
+  group: profile-region-diagnostics-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   verify:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/diagnostics/profile-region-20261203'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -59,7 +47,6 @@ jobs:
           gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.0.2.apk
           test "$(wc -c < validation/feed/tiktok-global-48.0.2.apk)" -eq 490218939
       - name: Retrieve pinned TikTok 48.0.4 sample on runner
-        if: inputs.verify_tiktok_4804 == true
         env:
           GH_TOKEN: ${{ github.token }}
           SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
@@ -78,64 +65,15 @@ jobs:
           gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.0.4.apk
           test "$(wc -c < validation/feed/tiktok-global-48.0.4.apk)" -eq 489051247
           echo '596d8a1841a47017e6f64eed2a091a175a96711cd7c8e261ab316f1115367c09  validation/feed/tiktok-global-48.0.4.apk' | sha256sum -c -
-      - name: Verify exact TikTok 48.0.4 DEX mappings with current source
-        if: inputs.verify_tiktok_4804 == true
-        env:
-          TOKI_VERIFY_4804: "1"
-        run: ./gradlew :app:testDebugUnitTest --tests '*AutoScroll4804DexContractTest' --tests '*Translation4804DexContractTest' --tests '*Tiktok4804FinalCatalogDexTest' --tests '*PublishMetadata4804DexContractTest' --tests '*InteractionCount4804DexContractTest' --stacktrace --console=plain
-      - name: Inspect description resource layout
-        if: inputs.diagnostics == true
-        run: |
-          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources validation/feed/tiktok-global-48.0.2.apk > "$RUNNER_TEMP/resources.txt"
-          python3 - <<'PY'
-          import os,re,subprocess
-          text=open(os.environ['RUNNER_TEMP']+'/resources.txt').read()
-          for ident in [2131560827,2131560839,2131368691,2131370170,2131397052,2131400082]:
-              pattern=r'(?m)^.*resource 0x%08x.*(?:\n(?!.*resource 0x).*)*'%ident
-              for m in re.finditer(pattern,text):
-                  print(m.group()[:8000])
-                  for path in set(re.findall(r'res/[^ ]+\.xml',m.group())):
-                      subprocess.run([os.environ['ANDROID_HOME']+'/build-tools/37.0.0/aapt2','dump','xmltree','validation/feed/tiktok-global-48.0.2.apk','--file',path])
-          PY
-      - name: Diagnose publication model and description bindings
-        if: inputs.diagnostics == true
-        run: |
-          ./gradlew :app:testDebugUnitTest --tests '*PublishMetadataDexTest' --tests '*InteractionCountsDexTest' --console=plain
-          cat app/build/test-results/testDebugUnitTest/TEST-*PublishMetadataDexTest.xml app/build/test-results/testDebugUnitTest/TEST-*InteractionCountsDexTest.xml
-      - name: Verify and build unsigned release
-        env:
-          TOKI_VERIFY_4804: ${{ inputs.verify_tiktok_4804 == true && '1' || '0' }}
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
-      - name: Sign release with original certificate
-        run: |
-          set -euo pipefail
-          SOURCE=https://raw.githubusercontent.com/aosp-mirror/platform_build/045a3d6a3e359633a14853a5a5e1e4f2a11cbdae/target/product/security
-          curl -fsSL "$SOURCE/testkey.pk8" -o "$RUNNER_TEMP/testkey.pk8"
-          curl -fsSL "$SOURCE/testkey.x509.pem" -o "$RUNNER_TEMP/testkey.x509.pem"
-          ACTUAL=$(openssl x509 -in "$RUNNER_TEMP/testkey.x509.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')
-          test "$ACTUAL" = "A40DA80A59D170CAA950CF15C18C454D47A39B26989D8B640ECD745BA71BF5DC"
-          SDK="$ANDROID_HOME/build-tools/37.0.0"
-          "$SDK/apksigner" sign --key "$RUNNER_TEMP/testkey.pk8" --cert "$RUNNER_TEMP/testkey.x509.pem" --out app/build/outputs/apk/release/toki-1.0.18.apk app/build/outputs/apk/release/app-release-unsigned.apk
-          "$SDK/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/toki-1.0.18.apk
-          sha256sum app/build/outputs/apk/release/toki-1.0.18.apk
-          BADGING=$("$SDK/aapt" dump badging app/build/outputs/apk/release/toki-1.0.18.apk | head -n 1)
-          printf '%s\n' "$BADGING"
-          case "$BADGING" in
-            "package: name='io.github.meiyongai.toki' versionCode='20' versionName='1.0.18'"*) ;;
-            *) echo "Unexpected APK package metadata" >&2; exit 1 ;;
-          esac
-      - name: Upload test results
+      - name: Run exact bounded dual-version diagnostic
+        timeout-minutes: 35
+        run: ./gradlew :app:testDebugUnitTest --tests '*ProfileRegionDiscoveryTest' --stacktrace --console=plain
+      - name: Upload bounded diagnostic evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: tok-test-results
+          name: profile-region-click-detail-evidence
           path: |
-            app/build/test-results/
-            app/build/reports/tests/
-          if-no-files-found: ignore
-      - name: Upload APK
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: tok-apk
-          path: app/build/outputs/apk/**/*.apk
+            app/build/reports/tests/profile-region-click-detail/
+            app/build/test-results/testDebugUnitTest/TEST-*ProfileRegionDiscoveryTest.xml
           if-no-files-found: error
