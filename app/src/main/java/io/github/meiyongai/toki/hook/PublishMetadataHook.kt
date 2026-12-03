@@ -236,6 +236,18 @@ object PublishMetadataHook {
         val captions = WeakHashMap<Any, Boolean>()
         val times = WeakHashMap<Any, Long?>()
         val regions = WeakHashMap<Any, String?>()
+        // Current-object reader only. Never a UID/global/profile/account region cache.
+        val regionReader = ProfilePageRegion.create(params, aweme)
+        val regionSources = WeakHashMap<Any, ProfilePageRegion.Binding>()
+        val profileRegion = ExactProfileRegionSource.create(loader, aweme)
+        val supplementalRegion: (Any, String) -> String? = { value, uid ->
+            profileRegion?.takeIf { HookRuntime.scope("ProfileRegionSource").active }?.read(value, uid)
+        }
+        fun currentRegion(owner: Any): String? =
+            if (regionReader == null) regions[owner] else regionSources[owner]?.read(supplementalRegion)
+        lateinit var observeRegion: (Any, View?) -> Unit
+        var clearRegionWatch: (Any) -> Unit = {}
+        var clearRegionWatches: () -> Unit = {}
         val regionDiagnostics = WeakHashMap<Any, MutableMap<String, String>>()
         fun diagnoseRegion(owner: Any, source: String, aid: String?, authorPresent: Boolean, raw: String?) {
             val oldRowRegion = aid?.let(::videoContainer)?.let { containerRows[it]?.row?.get()?.snapshot()?.second }
@@ -267,6 +279,32 @@ object PublishMetadataHook {
         var config: ConfigSnapshot? = null
         val feature = "PublishMetadataHook"
         val scope = HookRuntime.scope(feature)
+        // Optional hooks are exact declared callbacks; provenance is useful only on
+        // exact-object handoff. A missing bridge never changes the stable ABI resolver.
+        profileRegion?.let { bridge -> HookRuntime.install("ProfileRegionSource") {
+            val bridgeScope = HookRuntime.scope("ProfileRegionSource")
+            HookRuntime.onDispose("ProfileRegionSource") {
+                if (Looper.myLooper() == Looper.getMainLooper()) bridge.clear() else main.post { bridge.clear() }
+            }
+            for (method in bridge.callbacks) module.trackHook("ProfileRegionSource", method).intercept { chain ->
+                val page = chain.thisObject
+                val value = chain.args[0]
+                // Capture before synchronous navigation can bind a detail assem.
+                // Off-main callbacks deliberately do not inspect Fragment/View state.
+                if (scope.active && bridgeScope.active) bridge.capture(page, value)
+                val result = chain.proceed()
+                if (scope.active && bridgeScope.active) bridge.capture(page, value)
+                result
+            }
+            for (method in bridge.destroy) module.trackHook("ProfileRegionSource", method).intercept { chain ->
+                val page = chain.thisObject
+                if (page != null) {
+                    if (Looper.myLooper() == Looper.getMainLooper()) bridge.release(page)
+                    else main.post { bridge.release(page) }
+                }
+                chain.proceed()
+            }
+        } }
         val lastTimeDiagnostic = AtomicLong(-5000L)
         fun report(operation: String, error: Throwable) {
             HookRuntime.failure(feature, error, "主线程视图操作失败: $operation")
@@ -372,11 +410,11 @@ object PublishMetadataHook {
             }
             diagnoseMount(owner, root, source, "author-verified-host")
             releaseInline(aid)
-            ensureAuthorForOwner(owner, host, config, times[owner], regions[owner], aid)
+            ensureAuthorForOwner(owner, host, config, times[owner], currentRegion(owner), aid)
             return true
         }
         class SlotBinding(val aid: String, val generation: Long, val seconds: Long?, val region: String?, val caption: Boolean,
-                          root: View?) {
+                          root: View?, val regionSource: ProfilePageRegion.Binding?) {
             val root = java.lang.ref.WeakReference(root)
         }
         class SlotState(slot: LinearLayout) {
@@ -385,6 +423,7 @@ object PublishMetadataHook {
             var closed = false
             var busy = false
             var rendered = -1L
+            var renderedRegion: String? = null
             var placement = java.lang.ref.WeakReference<LinearLayout>(null)
             var observer = java.lang.ref.WeakReference<android.view.ViewTreeObserver>(null)
             lateinit var draw: android.view.ViewTreeObserver.OnPreDrawListener
@@ -404,6 +443,7 @@ object PublishMetadataHook {
                     return
                 }
                 val data = winner.value
+                val liveRegion = if (regionReader == null) data.region else data.regionSource?.read(supplementalRegion)
                 // One placement per aid across all live runtime slots. Layout/draw never
                 // issues a binding generation, so an older slot cannot reclaim the row.
                 val elected = slots.values.asSequence().filter { candidate ->
@@ -424,12 +464,12 @@ object PublishMetadataHook {
                     state.placement.get()?.let(::disposeContainer); state.placement.clear(); state.rendered = -1L
                     refreshNative(data.aid); return
                 }
-                if (state.placement.get() !== target || state.rendered != data.generation || videoContainer(data.aid) !== target) {
+                if (state.placement.get() !== target || state.rendered != data.generation || state.renderedRegion != liveRegion || videoContainer(data.aid) !== target) {
                     state.placement.get()?.takeIf { it !== target }?.let(::disposeContainer)
                     if (PublishMetadataRow.isAuthorFallback(target))
-                        ensureAuthorForOwner(winner.key, target, config, data.seconds, data.region, data.aid)
-                    else ensureForOwner(winner.key, target, config, data.seconds, data.region, videoAid = data.aid)
-                    state.placement = java.lang.ref.WeakReference(target); state.rendered = data.generation
+                        ensureAuthorForOwner(winner.key, target, config, data.seconds, liveRegion, data.aid)
+                    else ensureForOwner(winner.key, target, config, data.seconds, liveRegion, videoAid = data.aid)
+                    state.placement = java.lang.ref.WeakReference(target); state.rendered = data.generation; state.renderedRegion = liveRegion
                 }
                 PublishMetadataRow.resolveNativeTime(slot)?.let {
                     if (videoNativeTimes[data.aid]?.get() !== it || nativeTimes[it]?.controller?.get() == null)
@@ -456,7 +496,7 @@ object PublishMetadataHook {
         }
         runtimeCleanup = {
             slots.values.toList().forEach(::closeSlot); slots.clear(); ownerSlots.clear()
-            bindingGenerations.clear()
+            bindingGenerations.clear(); clearRegionWatches(); regionSources.clear(); profileRegion?.clear()
             retries.values.toList().forEach(main::removeCallbacks); retries.clear()
             synchronized(issueLock) { issued.clear() }
         }
@@ -511,7 +551,7 @@ object PublishMetadataHook {
             }
             ownerSlots[owner]?.get()?.takeIf { it !== state }?.let { forgetSlotOwner(owner) }
             ownerSlots[owner] = java.lang.ref.WeakReference(state)
-            state.owners[owner] = SlotBinding(aid, ticket, times[owner], regions[owner], captions[owner] == true, root)
+            state.owners[owner] = SlotBinding(aid, ticket, times[owner], regions[owner], captions[owner] == true, root, regionSources[owner])
             renderSlot(state)
             return true
         }
@@ -521,12 +561,13 @@ object PublishMetadataHook {
             // Explicit null binding and unbound onViewCreated must not repopulate a row.
             val aid = videoIds[owner]?.takeIf { it.isNotBlank() } ?: return true
             val root = ownerView(owner, view)
+            observeRegion(owner, root)
             if (observeSlot(owner, root)) return true
             nativeTime(root, owner)?.let { bindNative(owner, it, aid) }
             val valid = PublishMetadataRow.resolveContainer(root)
             if (valid != null && (captions[owner] != false || PublishMetadataRow.canHostDescription(valid))) {
                 diagnoseMount(owner, root, source, "description-exact")
-                return renderPlacement(owner, valid, null, aid, captions[owner], config, times[owner], regions[owner])
+                return renderPlacement(owner, valid, null, aid, captions[owner], config, times[owner], currentRegion(owner))
             }
             if (captions[owner] == false) return ensureAuthorRow(owner, root, source)
             diagnoseMount(owner, root, source, "no-safe-description")
@@ -555,7 +596,68 @@ object PublishMetadataHook {
             retries[owner] = task
             main.postDelayed(task, 200L)
         }
+        class RegionWatch(owner: Any, root: View, var rendered: String?) {
+            val owner = java.lang.ref.WeakReference(owner)
+            val root = java.lang.ref.WeakReference(root)
+            var observer = java.lang.ref.WeakReference<android.view.ViewTreeObserver>(null)
+            lateinit var draw: android.view.ViewTreeObserver.OnPreDrawListener
+            lateinit var attach: View.OnAttachStateChangeListener
+        }
+        val regionWatches = WeakHashMap<Any, RegionWatch>()
+        fun closeRegionWatch(watch: RegionWatch) {
+            watch.observer.get()?.takeIf { it.isAlive }?.removeOnPreDrawListener(watch.draw)
+            watch.observer.clear()
+            watch.root.get()?.removeOnAttachStateChangeListener(watch.attach)
+        }
+        clearRegionWatch = { owner -> regionWatches.remove(owner)?.let(::closeRegionWatch); Unit }
+        clearRegionWatches = {
+            regionWatches.values.toList().forEach(::closeRegionWatch); regionWatches.clear()
+        }
+        observeRegion = observe@ { owner, root ->
+            if (regionReader == null || root == null) return@observe
+            val old = regionWatches[owner]
+            if (old?.root?.get() === root) return@observe
+            old?.let(::closeRegionWatch)
+            val watch = RegionWatch(owner, root, currentRegion(owner))
+            watch.draw = android.view.ViewTreeObserver.OnPreDrawListener {
+                val target = watch.owner.get()
+                val ticket = if (target != null) bindingGenerations[target] else null
+                if (target == null) closeRegionWatch(watch)
+                else if (scope.active && ticket != null && isCurrent(target, ticket)) {
+                    val aid = videoIds[target]
+                    val placement = aid?.let(::videoContainer)
+                    // A passive old owner must not reclaim a shared plain placement
+                    // from a newer true bind. Runtime slots have their own election.
+                    val newerPartner = placement != null && ownerContainers.any { (other, ref) ->
+                        ref.get() === placement && videoIds[other] == aid &&
+                            (bindingGenerations[other] ?: Long.MIN_VALUE) > ticket
+                    }
+                    val live = currentRegion(target)
+                    if (!newerPartner && live != watch.rendered) {
+                        watch.rendered = live
+                        ensureRow(target, null, "current-author-region")
+                    }
+                }
+                true
+            }
+            fun attachObserver() {
+                watch.observer.get()?.takeIf { it.isAlive }?.removeOnPreDrawListener(watch.draw)
+                watch.observer = java.lang.ref.WeakReference(watch.root.get()?.viewTreeObserver)
+                watch.observer.get()?.addOnPreDrawListener(watch.draw)
+            }
+            watch.attach = object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) { attachObserver() }
+                override fun onViewDetachedFromWindow(v: View) {
+                    watch.observer.get()?.takeIf { it.isAlive }?.removeOnPreDrawListener(watch.draw)
+                    watch.observer.clear()
+                }
+            }
+            regionWatches[owner] = watch
+            root.addOnAttachStateChangeListener(watch.attach)
+            if (root.isAttachedToWindow) attachObserver()
+        }
         fun clearBinding(owner: Any) {
+            clearRegionWatch(owner); regionSources.remove(owner)
             cancelRetry(owner)
             bindingGenerations.remove(owner)
             forgetSlotOwner(owner)
@@ -625,10 +727,12 @@ object PublishMetadataHook {
             val seconds = if (value != null) timestamp.invoke(value) as Long else null
             val creator = if (value != null) author.invoke(value) else null
             val creatorRegion = if (creator != null) region.invoke(creator) as String? else null
+            val regionSource = regionReader?.capture(item, value)
             post("author-bind") {
                 if (!isCurrent(owner, ticket)) return@post
                 if (value == null || aid.isNullOrBlank()) { clearBinding(owner); return@post }
                 bindingGenerations[owner] = ticket
+                regionSources.remove(owner); regionSource?.let { regionSources[owner] = it }
                 diagnoseRegion(owner, "author-${method.name}", aid, creator != null, creatorRegion)
                 videoIds[owner]=aid; captions[owner]=hasCaption; times[owner]=seconds; regions[owner]=creatorRegion
                 renderWithRetry(owner, null, "author-bind")
@@ -644,10 +748,12 @@ object PublishMetadataHook {
             val seconds = if (value != null && aweme.isInstance(value)) timestamp.invoke(value) as Long else null
             val creator = if (value != null && aweme.isInstance(value)) author.invoke(value) else null
             val creatorRegion = if (creator != null) region.invoke(creator) as String? else null
+            val regionSource = regionReader?.capture(null, value)
             post("cell-bind") {
                 if (!isCurrent(owner, ticket)) return@post
                 if (value == null || aid.isNullOrBlank()) { clearBinding(owner); return@post }
                 bindingGenerations[owner] = ticket
+                regionSources.remove(owner); regionSource?.let { regionSources[owner] = it }
                 diagnoseRegion(owner, "cell-bind", aid, creator != null, creatorRegion)
                 videoIds[owner] = aid; times[owner] = seconds; regions[owner] = creatorRegion
                 captions[owner] = if (value != null) !(caption.invoke(value) as String?).isNullOrBlank() else true
@@ -681,6 +787,7 @@ object PublishMetadataHook {
             val seconds = if (value != null) timestamp.invoke(value) as Long else null
             val creator = if (value != null) author.invoke(value) else null
             val creatorRegion = if (creator != null) region.invoke(creator) as String? else null
+            val regionSource = regionReader?.capture(item, value)
             val aid = value?.let { videoId.invoke(it) as String? }
             val timeStatus = when { seconds == null -> "null"; seconds <= 0 || seconds > 253402300799L -> "invalid"; else -> "valid" }
             val locale = java.util.Locale.getDefault()
@@ -694,6 +801,7 @@ object PublishMetadataHook {
                 if (!isCurrent(owner, ticket)) return@post
                 if (value == null || aid.isNullOrBlank()) { clearBinding(owner); return@post }
                 bindingGenerations[owner] = ticket
+                regionSources.remove(owner); regionSource?.let { regionSources[owner] = it }
                 diagnoseRegion(owner, "desc-${method.name}", aid, creator != null, creatorRegion)
                 videoIds[owner] = aid; times[owner] = seconds; regions[owner] = creatorRegion
                 captions[owner] = if (value != null) !(caption.invoke(value) as String?).isNullOrBlank() else true
@@ -713,5 +821,118 @@ object PublishMetadataHook {
             }
             chain.proceed()
         }
+    }
+}
+
+
+/** Optional per-Aweme provenance from an actually invoked profile callback.
+ * No assumption that a candidate is a click: it is useful only if the very same
+ * Aweme later reaches the existing detail callbacks and every identity still matches.
+ * Never stores region values, looks up an account, or searches another work by UID.
+ */
+internal class ExactProfileRegionSource private constructor(
+    private val profile: Class<*>, private val aweme: Class<*>, private val user: Class<*>,
+    val callbacks: List<java.lang.reflect.Method>, val destroy: List<java.lang.reflect.Method>
+) {
+    private val getUser = profile.getMethod("getUser")
+    private val getView = profile.getMethod("getView")
+    private val getLife = profile.getMethod("getViewLifecycleOwner")
+    private val isAdded = profile.getMethod("isAdded")
+    private val isHidden = profile.getMethod("isHidden")
+    private val isRemoving = profile.getMethod("isRemoving")
+    private val getAid = aweme.getMethod("getAid")
+    private val getAuthor = aweme.getMethod("getAuthor")
+    private val getUid = user.getMethod("getUid")
+    private val getRegion = user.getMethod("getRegion")
+    private class Source(page: Any, value: Any, author: Any, loaded: Any, view: View,
+                         life: Any, val aid: String, val uid: String) {
+        val page = java.lang.ref.WeakReference(page)
+        val value = java.lang.ref.WeakReference(value)
+        val author = java.lang.ref.WeakReference(author)
+        val loaded = java.lang.ref.WeakReference(loaded)
+        val view = java.lang.ref.WeakReference(view)
+        val life = java.lang.ref.WeakReference(life)
+    }
+    // Main-thread only. Exact identity list intentionally ignores host equals/hashCode.
+    private val sources = mutableListOf<Source>()
+    private fun mainThread() = Looper.myLooper() == Looper.getMainLooper()
+    private fun alive(source: Source): Boolean {
+        val page = source.page.get() ?: return false
+        val value = source.value.get() ?: return false
+        val creator = source.author.get() ?: return false
+        val loaded = source.loaded.get() ?: return false
+        val life = source.life.get() ?: return false
+        val view = source.view.get() ?: return false
+        return isAdded.invoke(page) == true && isRemoving.invoke(page) == false &&
+            getView.invoke(page) === view && getLife.invoke(page) === life &&
+            getUser.invoke(page) === loaded && getUid.invoke(loaded) == source.uid &&
+            getAid.invoke(value) == source.aid && getAuthor.invoke(value) === creator &&
+            getUid.invoke(creator) == source.uid
+    }
+    fun capture(page: Any?, value: Any?) {
+        if (!mainThread() || page == null || !profile.isInstance(page) || value == null || !aweme.isInstance(value)) return
+        runCatching {
+            sources.removeAll { it.value.get() == null || it.page.get() == null }
+            if (isAdded.invoke(page) != true || isRemoving.invoke(page) != false || isHidden.invoke(page) != false) return
+            val creator = getAuthor.invoke(value)?.takeIf(user::isInstance) ?: return
+            val id = (getAid.invoke(value) as? String)?.takeIf { it.isNotBlank() } ?: return
+            val uid = (getUid.invoke(creator) as? String)?.takeIf { it.isNotBlank() } ?: return
+            val loaded = getUser.invoke(page)?.takeIf(user::isInstance) ?: return
+            if (getUid.invoke(loaded) != uid) return
+            val view = getView.invoke(page) as? View ?: return
+            if (!view.isAttachedToWindow || !view.isShown) return
+            val life = getLife.invoke(page) ?: return
+            val entry = Source(page, value, creator, loaded, view, life, id, uid)
+            if (alive(entry)) {
+                sources.removeAll { it.value.get() === value }
+                if (sources.size >= 128) sources.removeAt(0)
+                sources += entry
+            }
+        }
+    }
+    fun read(value: Any, uid: String): String? {
+        if (!mainThread()) return null
+        val source = sources.firstOrNull { it.value.get() === value } ?: return null
+        return runCatching {
+            if (source.uid != uid || !alive(source)) { sources.remove(source); return@runCatching null }
+            val loaded = source.loaded.get() ?: return@runCatching null
+            val region = getRegion.invoke(loaded) as? String
+            if (!alive(source)) { sources.remove(source); return@runCatching null }
+            region?.takeIf { it.trim().matches(Regex("^[A-Za-z]{2}$")) }
+        }.getOrElse { sources.remove(source); null }
+    }
+    fun release(page: Any) { if (mainThread()) sources.removeAll { it.page.get() === page || it.page.get() == null } }
+    fun clear() { check(mainThread()); sources.clear() }
+    companion object {
+        fun create(loader: ClassLoader, aweme: Class<*>): ExactProfileRegionSource? = runCatching {
+            val profile = loader.loadClass("com.ss.android.ugc.profile.business.profile.ui.v2.I18nUserProfileFragment")
+            val user = loader.loadClass("com.ss.android.ugc.aweme.profile.model.User")
+            fun concrete(method: java.lang.reflect.Method, type: Class<*>) {
+                val flags = method.modifiers
+                check(method.returnType == type && java.lang.reflect.Modifier.isPublic(flags) &&
+                    !java.lang.reflect.Modifier.isStatic(flags) && !java.lang.reflect.Modifier.isAbstract(flags) &&
+                    !java.lang.reflect.Modifier.isNative(flags))
+                method.isAccessible = true
+            }
+            fun pair(names: List<String>) = runCatching {
+                names.map { profile.getDeclaredMethod(it, aweme).also { m -> concrete(m, Void.TYPE) } }
+            }.getOrNull()
+            val old = pair(listOf("qY", "xA")); val newer = pair(listOf("MA", "SY"))
+            check((old == null) != (newer == null))
+            val destroy = listOf("onDestroyView", "onDestroy").map {
+                profile.getDeclaredMethod(it).also { m -> concrete(m, Void.TYPE) }
+            }
+            listOf(profile.getMethod("getUser") to user, profile.getMethod("getView") to View::class.java,
+                aweme.getMethod("getAid") to String::class.java, aweme.getMethod("getAuthor") to user,
+                user.getMethod("getUid") to String::class.java, user.getMethod("getRegion") to String::class.java,
+                profile.getMethod("isAdded") to Boolean::class.javaPrimitiveType!!,
+                profile.getMethod("isRemoving") to Boolean::class.javaPrimitiveType!!,
+                profile.getMethod("isHidden") to Boolean::class.javaPrimitiveType!!).forEach { (m, t) -> concrete(m, t) }
+            profile.getMethod("getViewLifecycleOwner").also {
+                check(it.parameterCount == 0 && it.returnType != Void.TYPE)
+                concrete(it, it.returnType)
+            }
+            ExactProfileRegionSource(profile, aweme, user, old ?: newer!!, destroy)
+        }.getOrNull()
     }
 }

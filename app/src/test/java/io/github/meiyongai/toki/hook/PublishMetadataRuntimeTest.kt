@@ -47,11 +47,13 @@ import org.robolectric.annotation.LooperMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 class PublishMetadataRuntimeTest {
-    class Creator(val region: String?)
-    class Aweme(val aid: String?, val desc: String?, val createTime: Long, val author: Creator?)
-    class Params(val aweme: Aweme?)
+    class Creator(var region: String?, var uid: String? = "fixture-author")
+    class Aweme(var aid: String?, val desc: String?, val createTime: Long, var author: Creator?)
+    class Params(var aweme: Aweme?)
     // Host bo() is getContainerView(); getContentView() is a distinct inherited getter.
     open class ContentSlot {
+        // Retain the bound host model, as the real reused assem does. No test body changes.
+        var boundParams: Params? = null
         var content: View? = null
         var contentReads = 0
         fun getContentView(): View? { contentReads++; return content }
@@ -62,8 +64,8 @@ class PublishMetadataRuntimeTest {
         @JvmField var LLJZIJLIL: View? = null // Exact v5x strip selected by onViewCreated.
         var root: View? = null
         fun bo(): View? = root
-        fun Rr(item: Params?) = Unit
-        fun U1(item: Any?) = Unit
+        fun Rr(item: Params?) { boundParams = item }
+        fun U1(item: Any?) { boundParams = item as? Params }
         fun onViewCreated(view: View) {
             root = view
             LLJLILLLLZIIL = (content ?: view).findViewById(2131397052)
@@ -74,8 +76,8 @@ class PublishMetadataRuntimeTest {
     class Desc : ContentSlot() {
         var root: View? = null
         fun bo(): View? = root
-        fun U1(item: Any?) = Unit
-        fun Rr(item: Params?) = Unit
+        fun U1(item: Any?) { boundParams = item as? Params }
+        fun Rr(item: Params?) { boundParams = item }
         fun onViewCreated(view: View) { root = view }
         fun onDestroyView() { root = null }
         fun onHostDestroy() { root = null }
@@ -83,7 +85,8 @@ class PublishMetadataRuntimeTest {
     class Cell {
         var root: View? = null
         fun getRootView(): View? = root
-        fun fixtureBind(item: Aweme?) = Unit
+        var currentModel: Aweme? = null
+        fun fixtureBind(item: Aweme?) { currentModel = item }
         fun fixtureUnselect(selected: Boolean) = Unit
     }
     // XML evidence: b65 has a horizontal 0x7f0a70ad strip inside exact author root
@@ -119,12 +122,39 @@ class PublishMetadataRuntimeTest {
         fun authorOwner() = Author().also { it.LLJLILLLLZIIL = author; it.LLJLL = nativeTime; it.root = authorBlock }
         fun descOwner() = Desc().also { it.root = caption }
     }
+    open class ProfileFrame {
+        var loaded: Creator? = null
+        var view: View? = null
+        var lifecycleToken: Any = Any()
+        var added = true; var hidden = false; var removing = false
+        fun getUser(): Creator? = loaded
+        fun getViewLifecycleOwner(): Any = lifecycleToken
+        fun isAdded(): Boolean = added
+        fun isHidden(): Boolean = hidden
+        fun isRemoving(): Boolean = removing
+    }
+    class LegacyProfile : ProfileFrame() {
+        fun qY(value: Aweme?) = Unit
+        fun xA(value: Aweme?) = Unit
+        fun onDestroyView() { view = null }
+        fun onDestroy() { view = null; added = false }
+    }
+    class CurrentProfile : ProfileFrame() {
+        fun MA(value: Aweme?) = Unit
+        fun SY(value: Aweme?) = Unit
+        fun onDestroyView() { view = null }
+        fun onDestroy() { view = null; added = false }
+    }
+    private var profileType: Class<*>? = null
+    private lateinit var framework: XposedInterface
     private val hooks = linkedMapOf<Method, XposedInterface.Hooker>()
     private val loaded = mutableListOf<String>()
     private val loader = object : ClassLoader(javaClass.classLoader) {
         override fun loadClass(name: String): Class<*> {
             loaded += name
             return when (name) {
+                "com.ss.android.ugc.profile.business.profile.ui.v2.I18nUserProfileFragment" -> profileType ?: super.loadClass(name)
+                "com.ss.android.ugc.aweme.profile.model.User" -> Creator::class.java
                 "com.ss.android.ugc.aweme.feed.model.Aweme" -> Aweme::class.java
                 "com.ss.android.ugc.aweme.feed.model.VideoItemParams" -> Params::class.java
                 "com.ss.android.ugc.aweme.feed.assem.desc.VideoDescAssem" -> Desc::class.java
@@ -167,7 +197,7 @@ class PublishMetadataRuntimeTest {
             .putString("publish_time_color", "#448AFF").putString("publish_metadata_opacity", "38")
             .putString("publish_metadata_locale", "en").commit())
         assertTrue(ConfigClient.initHost({ prefs }) {})
-        val framework = proxy(XposedInterface::class.java) { method, args ->
+        framework = proxy(XposedInterface::class.java) { method, args ->
             when (method.name) {
                 "log" -> null
                 "hook" -> {
@@ -1900,4 +1930,247 @@ class PublishMetadataRuntimeTest {
         }
     }
 
+
+    private fun liveRegionInfo(label: TextView, time: String = firstText, expectedRegion: String?) {
+        val screen = screens.single { it.author === label }
+        assertEquals("[🇯🇵JP] creator", label.text.toString())
+        val generated = metadataRows(screen).single()
+        val region = expectedRegion?.let { PublishMetadataRow.formatRegion(it, prefs.getString("publish_metadata_locale", "en")) }
+        assertEquals(listOfNotNull(time, region).joinToString("  ·  "), generated.contentDescription.toString())
+        assertEquals("one exact current timestamp", 1, occurrences(generated, time))
+        region?.let { assertEquals("one current formatted region", 1, occurrences(generated, it)) }
+    }
+
+    @Test fun currentAuthorRegionFillsAndClearsOnPlainDetailWithoutAnyRebind() {
+        for (kind in listOf("author", "desc", "cell")) {
+            val screen = Screen("native live", View.VISIBLE)
+            val owner = runtimeOwner(screen, kind)
+            val value = model(aid = "live-plain-$kind", region = null)
+            bindRuntimeModel(owner, value); visibleTimes(screen, firstText)
+            liveRegionInfo(screen.author, expectedRegion = null)
+            for (raw in listOf("LT", "ua", null, " ", "USA", "J1", " lt ")) {
+                value.aweme!!.author!!.region = raw
+                frame()
+                liveRegionInfo(screen.author, expectedRegion = raw)
+                visibleTimes(screen, firstText)
+                val expected = raw?.let { PublishMetadataRow.formatRegion(it, "en") }
+                val row = metadataRows(screen).single()
+                assertEquals(listOfNotNull(firstText, expected).joinToString("  ·  "), row.contentDescription.toString())
+                assertEquals("[🇯🇵JP] creator", screen.author.text.toString())
+            }
+        }
+    }
+
+    @Test fun currentAuthorRegionTracksRealRuntimeSlotAndAuthorFallbackWithoutRebind() {
+        for (kind in listOf("author", "desc", "cell")) {
+            val screen = Screen("native slot", View.VISIBLE); val slots = RuntimeSlots(screen)
+            val owner = slots.owner(kind); val value = model(aid = "live-slot-$kind", region = null)
+            bindRuntimeModel(owner, value); frame(); slots.fallback()
+            for (raw in listOf("LT", "ua", null, "USA", "lt")) {
+                value.aweme!!.author!!.region = raw; frame()
+                liveRegionInfo(screen.author, expectedRegion = raw)
+                visibleTimes(screen, firstText)
+                slots.fallback()
+            }
+            invoke(owner, if (owner is Cell) "fixtureUnselect" else "U1", if (owner is Cell) false else null)
+            frame()
+            assertTrue(metadataRows(screen).isEmpty())
+            assertEquals("", screen.text.text.toString())
+            assertEquals(1, screen.root.childCount)
+            nativeTimeUnchanged(screen, false)
+            value.aweme!!.author!!.region = "LT"; frame()
+            assertTrue(metadataRows(screen).isEmpty())
+        }
+    }
+
+    @Test fun independentDetailUsesItsOwnCurrentAuthorAndNeverBorrowsOtherWorkRegion() {
+        val profile = Screen(); val profileOwner = runtimeOwner(profile, "desc")
+        val seen = model(aid = "profile-work", region = "LT")
+        seen.aweme!!.author!!.uid = "same-author"
+        bindRuntimeModel(profileOwner, seen); visibleTimes(profile, firstText)
+        // Separate Activity, no shared Fragment/view ancestor or inherited profile model.
+        val previousActivity = activity; val previousStage = stage
+        val detail = Robolectric.buildActivity(Activity::class.java).setup().visible()
+        try {
+            activity = detail.get(); stage = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+            activity.setContentView(stage)
+            val screen = Screen(); val owner = runtimeOwner(screen, "cell")
+            val value = model(aid = "detail-work", region = null)
+            value.aweme!!.author!!.uid = "same-author"
+            bindRuntimeModel(owner, value); frame(); liveRegionInfo(screen.author, expectedRegion = null)
+            assertEquals(0, visibleOccurrences(screen, PublishMetadataRow.formatRegion("LT", "en")!!))
+            value.aweme!!.author!!.region = "LT"; frame(); liveRegionInfo(screen.author, expectedRegion = "LT")
+            assertEquals(1, visibleOccurrences(screen, PublishMetadataRow.formatRegion("LT", "en")!!))
+            // Same UID alone never transfers region to a different Aweme.
+            val next = model(aid = "detail-next", region = null)
+            next.aweme!!.author!!.uid = "same-author"
+            bindRuntimeModel(owner, next); frame(); liveRegionInfo(screen.author, expectedRegion = null)
+            seen.aweme!!.author!!.region = "UA"; value.aweme!!.author!!.region = "UA"
+            frame(); liveRegionInfo(screen.author, expectedRegion = null)
+        } finally {
+            detail.pause().stop().destroy()
+            activity = previousActivity; stage = previousStage
+        }
+    }
+
+    @Test fun authorReplacementAndIdentityMutationClearRegionUntilFreshVerifiedBind() {
+        for (kind in listOf("author", "desc", "cell")) {
+            val screen = Screen(); val owner = runtimeOwner(screen, kind)
+            val value = model(aid = "identity-$kind", region = "LT")
+            bindRuntimeModel(owner, value); frame(); liveRegionInfo(screen.author, expectedRegion = "LT")
+            val original = value.aweme!!.author!!
+            value.aweme!!.author = Creator("UA", original.uid)
+            frame(); liveRegionInfo(screen.author, expectedRegion = null)
+            value.aweme!!.author = original
+            frame(); liveRegionInfo(screen.author, expectedRegion = null)
+            bindRuntimeModel(owner, value); frame(); liveRegionInfo(screen.author, expectedRegion = "LT")
+            original.uid = "different-author"; frame(); liveRegionInfo(screen.author, expectedRegion = null)
+            original.uid = "fixture-author"; frame(); liveRegionInfo(screen.author, expectedRegion = null)
+            bindRuntimeModel(owner, value); frame(); liveRegionInfo(screen.author, expectedRegion = "LT")
+            val aid = value.aweme!!.aid
+            value.aweme!!.aid = "reused-object"; frame(); liveRegionInfo(screen.author, expectedRegion = null)
+            value.aweme!!.aid = aid; frame(); liveRegionInfo(screen.author, expectedRegion = null)
+            bindRuntimeModel(owner, value); frame(); liveRegionInfo(screen.author, expectedRegion = "LT")
+        }
+    }
+
+    @Test fun liveRegionObserverCannotReviveAQueuedOrNestedSupersededBinding() {
+        for (kind in listOf("author", "desc", "cell")) {
+            val screen = Screen(); val owner = runtimeOwner(screen, kind)
+            val old = model(aid = "queued-old-$kind", region = "LT")
+            val latest = model(aid = "queued-new-$kind", region = null)
+            bindRuntimeModel(owner, old); frame()
+            worker { bindRuntimeModel(owner, old) }
+            bindRuntimeModel(owner, latest)
+            old.aweme!!.author!!.region = "UA"
+            shadowOf(Looper.getMainLooper()).idle(); frame(); liveRegionInfo(screen.author, expectedRegion = null)
+            latest.aweme!!.author!!.region = "LT"; frame(); liveRegionInfo(screen.author, expectedRegion = "LT")
+            bindRuntimeModel(owner, old, duringProceed = { bindRuntimeModel(owner, latest) })
+            old.aweme!!.author!!.region = "UA"; frame(); liveRegionInfo(screen.author, expectedRegion = "LT")
+        }
+    }
+
+    @Test fun liveRegionDisableDetachDisposeAndNullClearCannotRetainAnOldCountry() {
+        for (kind in listOf("author", "desc", "cell")) {
+            val screen = Screen(); val owner = runtimeOwner(screen, kind)
+            val value = model(aid = "life-$kind", region = "LT")
+            bindRuntimeModel(owner, value); frame(); liveRegionInfo(screen.author, expectedRegion = "LT")
+            configure(false); value.aweme!!.author!!.region = "UA"; frame()
+            assertEquals(View.GONE, metadataRows(screen).single().visibility)
+            configure(true); frame(); liveRegionInfo(screen.author, expectedRegion = "UA")
+            stage.removeView(screen.root); value.aweme!!.author!!.region = null
+            stage.addView(screen.root)
+            if (owner !is Cell) invoke(owner, "onViewCreated", screen.root) else bindRuntimeModel(owner, value)
+            frame(); liveRegionInfo(screen.author, expectedRegion = null)
+            value.aweme!!.author!!.region = "LT"; frame(); liveRegionInfo(screen.author, expectedRegion = "LT")
+            bindRuntimeModel(owner, null); frame()
+            assertTrue(metadataRows(screen).isEmpty())
+            value.aweme!!.author!!.region = "UA"; frame(); assertTrue(metadataRows(screen).isEmpty())
+            bindRuntimeModel(owner, value); frame(); liveRegionInfo(screen.author, expectedRegion = "UA")
+            PublishMetadataHook.disposeRows(); frame()
+            value.aweme!!.author!!.region = "LT"; frame()
+            assertTrue(metadataRows(screen).isEmpty()); nativeTimeUnchanged(screen, false)
+        }
+    }
+
+    private fun installProfileBridge(legacy: Boolean): ProfileFrame {
+        resetRuntime(); hooks.clear(); loaded.clear()
+        profileType = if (legacy) LegacyProfile::class.java else CurrentProfile::class.java
+        assertTrue(ConfigClient.initHost({ prefs }) {})
+        val module = TokiModule().apply { attachFramework(framework) {} }
+        PublishMetadataHook.init(module, loader, HostSymbols)
+        assertEquals("stable callbacks plus four optional exact-source callbacks", 14, hooks.size)
+        return if (legacy) LegacyProfile() else CurrentProfile()
+    }
+    private fun profileCallback(legacy: Boolean, second: Boolean = false): String =
+        if (legacy) { if (second) "xA" else "qY" } else { if (second) "SY" else "MA" }
+
+    @Test fun profileExactObjectSupplementRendersInIndependentDetailForBothDeclaredAbis() {
+        for (legacy in listOf(true, false)) {
+            val page = installProfileBridge(legacy)
+            val profileView = FrameLayout(activity); stage.addView(profileView)
+            page.view = profileView; page.loaded = Creator("LT", "actual-author")
+            val value = model(aid = "profile-exact-$legacy", region = null)
+            value.aweme!!.author!!.uid = "actual-author"
+            // Real intercepted profile callback receives the exact model. No nav semantics assumed.
+            invoke(page, profileCallback(legacy), value.aweme)
+            val previousActivity = activity; val previousStage = stage
+            val detail = Robolectric.buildActivity(Activity::class.java).setup().visible()
+            try {
+                activity = detail.get(); stage = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+                activity.setContentView(stage)
+                val screen = Screen("detail native", View.VISIBLE)
+                val owner = runtimeOwner(screen, "cell")
+                bindRuntimeModel(owner, value); frame(); liveRegionInfo(screen.author, expectedRegion = "LT")
+                visibleTimes(screen, firstText)
+                assertNull("supplement never mutates host author region", value.aweme!!.author!!.region)
+                page.loaded!!.region = "UA"; frame(); liveRegionInfo(screen.author, expectedRegion = "UA")
+                page.loaded!!.region = null; frame(); liveRegionInfo(screen.author, expectedRegion = null)
+                page.loaded!!.region = "LT"; frame(); liveRegionInfo(screen.author, expectedRegion = "LT")
+                value.aweme!!.author!!.region = "JP"; frame(); liveRegionInfo(screen.author, expectedRegion = "JP")
+                value.aweme!!.author!!.region = null; frame(); liveRegionInfo(screen.author, expectedRegion = "LT")
+                // Different object, even same aid/author UID, must not inherit source.
+                val copy = model(aid = value.aweme!!.aid!!, region = null)
+                copy.aweme!!.author!!.uid = "actual-author"
+                bindRuntimeModel(owner, copy); frame(); liveRegionInfo(screen.author, expectedRegion = null)
+                invoke(page, profileCallback(legacy, second = true), copy.aweme)
+                frame(); liveRegionInfo(screen.author, expectedRegion = "LT")
+                invoke(page, "onDestroyView"); frame(); liveRegionInfo(screen.author, expectedRegion = null)
+                assertNull(copy.aweme!!.author!!.region)
+            } finally {
+                detail.pause().stop().destroy(); activity = previousActivity; stage = previousStage
+                stage.removeView(profileView)
+            }
+        }
+    }
+
+    @Test fun profileSupplementRequiresUidAndNeverFallsBackAcrossUnrelatedWorksOrPages() {
+        for (legacy in listOf(true, false)) {
+            val page = installProfileBridge(legacy)
+            val screen = Screen(); val owner = runtimeOwner(screen, "desc")
+            val profileView = FrameLayout(activity); stage.addView(profileView)
+            page.view = profileView; page.loaded = Creator("LT", "profile-owner")
+            val wrong = model(aid = "wrong-source-$legacy", region = null)
+            wrong.aweme!!.author!!.uid = "different-author"
+            invoke(page, profileCallback(legacy), wrong.aweme)
+            bindRuntimeModel(owner, wrong); frame(); liveRegionInfo(screen.author, expectedRegion = null)
+            val correct = model(aid = "correct-source-$legacy", region = null)
+            correct.aweme!!.author!!.uid = "profile-owner"
+            bindRuntimeModel(owner, correct); frame(); liveRegionInfo(screen.author, expectedRegion = null)
+            invoke(page, profileCallback(legacy), correct.aweme); frame(); liveRegionInfo(screen.author, expectedRegion = "LT")
+            page.loaded!!.uid = "changed-page-owner"; frame(); liveRegionInfo(screen.author, expectedRegion = null)
+            page.loaded!!.uid = "profile-owner"; frame(); liveRegionInfo(screen.author, expectedRegion = null)
+            invoke(page, profileCallback(legacy), correct.aweme); frame(); liveRegionInfo(screen.author, expectedRegion = "LT")
+            val previous = page.lifecycleToken
+            page.lifecycleToken = Any(); frame(); liveRegionInfo(screen.author, expectedRegion = null)
+            page.lifecycleToken = previous; frame(); liveRegionInfo(screen.author, expectedRegion = null)
+            invoke(page, profileCallback(legacy), correct.aweme); frame(); liveRegionInfo(screen.author, expectedRegion = "LT")
+            // Loaded-User replacement is a new identity, even when both UIDs match.
+            page.loaded = Creator("UA", "profile-owner"); frame(); liveRegionInfo(screen.author, expectedRegion = null)
+            invoke(page, profileCallback(legacy), correct.aweme); frame(); liveRegionInfo(screen.author, expectedRegion = "UA")
+            invoke(page, "onDestroy"); frame(); liveRegionInfo(screen.author, expectedRegion = null)
+            stage.removeView(profileView)
+        }
+    }
+
+    @Test fun synchronousProfileCallbackBindsExactWorkBeforeNavigationReturnsWithoutHostMutation() {
+        for (legacy in listOf(true, false)) {
+            val page = installProfileBridge(legacy)
+            val screen = Screen(); val owner = runtimeOwner(screen, "cell")
+            val profileView = FrameLayout(activity); stage.addView(profileView)
+            page.view = profileView; page.loaded = Creator("LT", "source-author")
+            val value = model(aid = "synchronous-source-$legacy", region = null)
+            value.aweme!!.author!!.uid = "source-author"
+            invoke(page, profileCallback(legacy), value.aweme, duringProceed = {
+                bindRuntimeModel(owner, value)
+                liveRegionInfo(screen.author, expectedRegion = "LT")
+                page.hidden = true // Navigation may hide the profile before callback returns.
+            })
+            frame(); liveRegionInfo(screen.author, expectedRegion = "LT")
+            assertNull(value.aweme!!.author!!.region)
+            PublishMetadataHook.disposeRows(); frame(); assertTrue(metadataRows(screen).isEmpty())
+            bindRuntimeModel(owner, value); frame(); liveRegionInfo(screen.author, expectedRegion = null)
+            stage.removeView(profileView)
+        }
+    }
 }
