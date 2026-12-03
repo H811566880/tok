@@ -1964,6 +1964,9 @@ class PublishMetadataRuntimeTest {
     @Test fun currentAuthorRegionTracksRealRuntimeSlotAndAuthorFallbackWithoutRebind() {
         for (kind in listOf("author", "desc", "cell")) {
             val screen = Screen("native slot", View.VISIBLE); val slots = RuntimeSlots(screen)
+            // Caption-first production behavior is correct. Explicitly make its
+            // wrapper unavailable to exercise (not merely assume) author fallback.
+            slots.descWrapper.visibility = View.GONE
             val owner = slots.owner(kind); val value = model(aid = "live-slot-$kind", region = null)
             bindRuntimeModel(owner, value); frame(); slots.fallback()
             for (raw in listOf("LT", "ua", null, "USA", "lt")) {
