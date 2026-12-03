@@ -51,7 +51,7 @@ public final class ProfileRegionDiscoveryTest {
       MethodImplementation b=m.getImplementation();if(b==null||!appOwner(owner))continue;
       for(Instruction i:b.getInstructions()){s.insns++;if(!invoke(i))continue;for(Reference r:refs(i))if(r instanceof MethodReference mr&&expected.contains(sig(mr)))s.callers.add(mk);}
     }});
-    for(String t:expected)assertEquals("required exact profile click/dispatch declaration missing or ambiguous: "+t,1,targetDeclarations.getOrDefault(t,0));
+    for(String t:expected){int count=targetDeclarations.getOrDefault(t,0);assertEquals("required exact profile click/dispatch declaration missing or ambiguous: "+t,1,count);}
     assertEquals("BaseFeedPageParams.getParam() must resolve exactly once",1,pageCount[0]);assertNotNull("getParam return descriptor unresolved",s.pageType);assertTrue("unexpected void getParam return",!s.pageType.equals("V"));
     assertEquals("both exact click candidates must be declared",2,s.targets.size());
     assertTrue("direct caller cap exceeded; narrow selection before reporting",s.callers.size()<=MAX_CALLERS);
