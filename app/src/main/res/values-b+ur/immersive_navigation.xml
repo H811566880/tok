@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="immersive_hide_navigation_bar" formatted="false">"نیچے کا اشاروں والا بار چھپائیں"</string>
+    <string name="immersive_hide_navigation_bar_summary" formatted="false">"صرف TikTok میں عمیق ڈسپلے فعال ہونے پر اثر ہوتا ہے۔ سسٹم نیویگیشن عارضی طور پر دکھانے کے لیے کنارے سے سوائپ کریں۔"</string>
+</resources>

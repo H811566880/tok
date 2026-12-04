@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="immersive_hide_navigation_bar" formatted="false">"নিচের জেসচার বার লুকান"</string>
+    <string name="immersive_hide_navigation_bar_summary" formatted="false">"শুধু TikTok-এ ইমার্সিভ ডিসপ্লে চালু থাকলে কাজ করে। সিস্টেম নেভিগেশন সাময়িকভাবে দেখাতে প্রান্ত থেকে সোয়াইপ করুন।"</string>
+</resources>

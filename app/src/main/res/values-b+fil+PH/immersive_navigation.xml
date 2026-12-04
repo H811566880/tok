@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="immersive_hide_navigation_bar" formatted="false">"Itago ang gesture bar sa ibaba"</string>
+    <string name="immersive_hide_navigation_bar_summary" formatted="false">"Sa TikTok lang kapag naka-on ang immersive na display. Mag-swipe mula sa gilid para pansamantalang ipakita ang system navigation."</string>
+</resources>

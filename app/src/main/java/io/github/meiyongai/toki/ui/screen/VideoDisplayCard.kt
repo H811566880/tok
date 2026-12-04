@@ -18,13 +18,16 @@ import io.github.meiyongai.toki.ui.component.CompactPreferenceSwitch
  * @param mode center 或 smart。
  * @param onEnabledChange 保存总开关。
  * @param onModeChange 保存显示方式。
+ * @param hideNavigationBar 是否隐藏系统手势导航条；仅总开关打开时生效。
+ * @param onHideNavigationBarChange 保存独立的导航条选项。
  * @return Unit。
  * Callers: DashboardScreen。
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun VideoDisplayCard(shape: Shape, enabled: Boolean, mode: String,
-    onEnabledChange: (Boolean) -> Unit, onModeChange: (String) -> Unit) {
+    onEnabledChange: (Boolean) -> Unit, onModeChange: (String) -> Unit,
+    hideNavigationBar: Boolean = false, onHideNavigationBarChange: (Boolean) -> Unit = {}) {
     val strings = LocalContext.current.resources
     Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
@@ -32,12 +35,19 @@ internal fun VideoDisplayCard(shape: Shape, enabled: Boolean, mode: String,
                 checked = enabled,
                 onCheckedChange = onEnabledChange)
             AnimatedVisibility(enabled) {
-                FlowRow(modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for ((value, label) in listOf("center" to R.string.video_fit_center, "smart" to R.string.video_fit_smart)) {
-                        FilterChip(selected = mode == value, onClick = { onModeChange(value) },
-                            label = { Text(strings.getString(label)) })
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for ((value, label) in listOf("center" to R.string.video_fit_center, "smart" to R.string.video_fit_smart)) {
+                            FilterChip(selected = mode == value, onClick = { onModeChange(value) },
+                                label = { Text(strings.getString(label)) })
+                        }
                     }
+                    CompactPreferenceSwitch(
+                        title = strings.getString(R.string.immersive_hide_navigation_bar),
+                        summary = strings.getString(R.string.immersive_hide_navigation_bar_summary),
+                        checked = hideNavigationBar,
+                        onCheckedChange = onHideNavigationBarChange)
                 }
             }
         }

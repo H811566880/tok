@@ -225,6 +225,9 @@ fun DashboardScreen(
     var isImmersiveFullScreenEnabled by remember {
         mutableStateOf(ConfigClient.getBoolean(context, ImmersiveFullScreenHook.KEY_IMMERSIVE_FULL_SCREEN))
     }
+    var hideImmersiveNavigationBar by remember {
+        mutableStateOf(ConfigClient.getBoolean(context, ImmersiveFullScreenHook.KEY_HIDE_NAVIGATION_BAR))
+    }
     var videoFitMode by remember {
         mutableStateOf(ConfigClient.getString(context, ImmersiveFullScreenHook.KEY_VIDEO_FIT_MODE, "center")!!)
     }
@@ -533,6 +536,11 @@ fun DashboardScreen(
                 onModeChange = { mode ->
                     videoFitMode = mode
                     ConfigClient.putString(context, ImmersiveFullScreenHook.KEY_VIDEO_FIT_MODE, mode)
+                },
+                hideNavigationBar = hideImmersiveNavigationBar,
+                onHideNavigationBarChange = { state ->
+                    hideImmersiveNavigationBar = state
+                    ConfigClient.putBoolean(context, ImmersiveFullScreenHook.KEY_HIDE_NAVIGATION_BAR, state)
                 }
             )
 

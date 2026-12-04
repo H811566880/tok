@@ -2,12 +2,12 @@ package io.github.meiyongai.toki.hook
 
 import android.app.Activity
 import android.content.Context
-import android.graphics.Color
-import android.os.Build
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
+import android.view.Window
+import android.view.WindowInsets
+import java.lang.reflect.Method
 import io.github.libxposed.api.XposedModule
 import io.github.meiyongai.toki.provider.ConfigClient
 import java.lang.reflect.Modifier
@@ -16,6 +16,7 @@ import java.lang.reflect.Modifier
 object ImmersiveFullScreenHook {
     private const val TAG = "TokiImmersiveFullScreen"
     const val KEY_IMMERSIVE_FULL_SCREEN = "immersive_full_screen"
+    const val KEY_HIDE_NAVIGATION_BAR = "hide_immersive_navigation_bar"
     const val KEY_VIDEO_FIT_MODE = "video_fit_mode"
     private const val SCREEN = "com.ss.android.ugc.aweme.screenadaption.adaptionparams.ScreenAdaptionResult"
     private const val FEED = "com.ss.android.ugc.feed.platform.cell.component.adaption.FeedCellAdaptionComponentV2"
@@ -101,7 +102,6 @@ object ImmersiveFullScreenHook {
                 HostSymbols.member(HostSymbol.FEED_ADAPTION, "paddingViewport")))
         val mainActivity = classLoader.loadClass(MAIN_ACTIVITY)
         check(Activity::class.java.isAssignableFrom(mainActivity)) { "首页窗口所属类型不符合契约" }
-        val resume = Activity::class.java.getDeclaredMethod("onPostResume").apply { isAccessible = true }
         val photos = ImmersivePhotoLayout(HostSymbols.resolve(classLoader, HostSymbol.PHOTO_LAYOUT),
             HostSymbols.member(HostSymbol.PHOTO_LAYOUT, "plan"))
         val video = if (ConfigClient.getString(KEY_VIDEO_FIT_MODE, "center") == "smart") SmartVideoLayout(feed,
@@ -150,12 +150,9 @@ object ImmersiveFullScreenHook {
             if (view != null && enabled()) view.background = null
             view
         }
-        module.trackHook("ImmersiveFullScreenHook", resume).intercept { chain ->
-            val result = chain.proceed()
-            val activity = chain.thisObject as Activity
-            if (mainActivity.isInstance(activity) && enabled()) applyEdgeToEdge(activity)
-            result
-        }
+        val detail = runCatching { classLoader.loadClass("com.ss.android.ugc.aweme.detail.ui.DetailActivity")
+            .asSubclass(Activity::class.java) }.getOrNull()
+        installWindowPolicy(module, mainActivity.asSubclass(Activity::class.java), setOfNotNull(detail))
         Log.i(TAG, "沉浸布局入口已注册：${layout.reserve.declaringClass.name}.${layout.reserve.name}；卡片输入=${views.paddingInputs.size}；图文=${photos.calculate.declaringClass.name}.${photos.calculate.name}")
     }
 
@@ -186,29 +183,139 @@ object ImmersiveFullScreenHook {
         ConfigClient.init(context)
     }
 
-    /**
-     * 允许首页内容绘制到系统栏区域，不隐藏系统栏、不修改其他 Activity。
-     * @param activity 已确认的宿主首页 Activity。
-     * @return Unit。
-     * Callers: init 中注册的 onPostResume Hook。
-     */
-    private fun applyEdgeToEdge(activity: Activity) {
-        val window = activity.window
-        window.statusBarColor = Color.TRANSPARENT
-        window.navigationBarColor = Color.TRANSPARENT
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.isStatusBarContrastEnforced = false
-            window.isNavigationBarContrastEnforced = false
+    /** One registration set, exact class membership, no global setter semantics. */
+    internal fun installWindowPolicy(module: XposedModule, mainActivityClass: Class<out Activity>,
+        additionalActivityClasses: Set<Class<out Activity>> = emptySet()) {
+        val feature = "ImmersiveFullScreenHook"
+        val allowed = additionalActivityClasses + mainActivityClass
+        val controller = ImmersiveWindowController(mainActivityClass, {
+            ImmersiveWindowController.Policy(ConfigClient.isReady, ConfigClient.isReady && enabled(),
+                ConfigClient.isReady && ConfigClient.getBoolean(KEY_HIDE_NAVIGATION_BAR))
+        }, additionalActivityClasses = additionalActivityClasses)
+        HookRuntime.onDispose(feature) { controller.close() }
+        HookRuntime.subscribe(feature) { controller.refresh() }
+        val registered = mutableSetOf<Method>()
+        val rejected = java.util.WeakHashMap<Activity, Boolean>()
+        fun declared(type: Class<*>, name: String, vararg args: Class<*>): Method {
+            var cursor: Class<*>? = type
+            while (cursor != null) {
+                val at = cursor
+                val point = try { at.getDeclaredMethod(name, *args) } catch (_: NoSuchMethodException) { null }
+                if (point != null) { check(!Modifier.isStatic(point.modifiers)); point.isAccessible = true; return point }
+                cursor = at.superclass
+            }
+            throw NoSuchMethodException(type.name + "#" + name)
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            window.attributes = window.attributes.apply {
-                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        fun diagnostic(error: Throwable) {
+            if (error !is Exception && error !is LinkageError) throw error
+            Log.w(TAG, "Window policy unavailable; native window retained: " + error.javaClass.simpleName)
+        }
+        val uiSetter = declared(View::class.java, "setSystemUiVisibility", Int::class.javaPrimitiveType!!)
+        module.trackHook(feature, uiSetter, requiresConfiguration = false).intercept { chain ->
+            val view = chain.thisObject as? View
+            val value = chain.args[0] as Int
+            val ui = view?.let { controller.composeUi(it, value) } ?: value
+            if (ui == value) chain.proceed() else chain.proceed(arrayOf(ui))
+        }
+        registered.add(uiSetter)
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            for (name in listOf("dispatchWindowInsetsAnimationPrepare", "dispatchWindowInsetsAnimationEnd")) {
+                val point = declared(ViewGroup::class.java, name, android.view.WindowInsetsAnimation::class.java)
+                module.trackHook(feature, point, requiresConfiguration = false).intercept { chain ->
+                    val view = chain.thisObject as? View
+                    val animation = chain.args[0] as android.view.WindowInsetsAnimation
+                    if (name.endsWith("Prepare")) {
+                        if (view != null) controller.animation(view, animation, true)
+                        try { chain.proceed() } catch (error: Throwable) {
+                            if (view != null) controller.animation(view, animation, false)
+                            throw error
+                        }
+                    } else try { chain.proceed() } finally { if (view != null) controller.animation(view, animation, false) }
+                }
+                registered.add(point)
             }
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) window.setDecorFitsSystemWindows(false)
-        @Suppress("DEPRECATION")
-        window.decorView.systemUiVisibility = window.decorView.systemUiVisibility or
-            android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-            android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        val windowSetters = listOf("setNavigationBarColor", "setNavigationBarDividerColor", "setStatusBarColor",
+            "setFlags", "setAttributes") + if (android.os.Build.VERSION.SDK_INT >= 29)
+            listOf("setNavigationBarContrastEnforced", "setStatusBarContrastEnforced") else emptyList()
+        fun rootHooks(activity: Activity): Boolean {
+            if (rejected.containsKey(activity)) return false
+            val pending = mutableListOf<io.github.libxposed.api.XposedInterface.HookHandle>()
+            val added = mutableListOf<Method>()
+            try {
+                val w = activity.window
+                val entries = mutableListOf<Pair<String, Method>>()
+                entries.add("dispatch" to declared(w.decorView.javaClass, "dispatchApplyWindowInsets", WindowInsets::class.java))
+                for (name in windowSetters) {
+                    val args = when (name) {
+                        "setFlags" -> arrayOf(Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!)
+                        "setAttributes" -> arrayOf(android.view.WindowManager.LayoutParams::class.java)
+                        "setNavigationBarContrastEnforced", "setStatusBarContrastEnforced" -> arrayOf(Boolean::class.javaPrimitiveType!!)
+                        else -> arrayOf(Int::class.javaPrimitiveType!!)
+                    }
+                    entries.add(name to declared(w.javaClass, name, *args))
+                }
+                if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    entries.add("fits" to declared(w.javaClass, "setDecorFitsSystemWindows", Boolean::class.javaPrimitiveType!!))
+                    val ic = w.insetsController ?: throw IllegalStateException("missing insets controller")
+                    for (name in listOf("setSystemBarsBehavior", "show", "hide"))
+                        entries.add(name to declared(ic.javaClass, name, Int::class.javaPrimitiveType!!))
+                }
+                for ((name, point) in entries) {
+                    if (point in registered) continue
+                    val handle = module.trackHook(feature, point, requiresConfiguration = false).intercept { chain ->
+                        if (name == "dispatch") {
+                            val view = chain.thisObject as? View
+                            val input = chain.args[0] as? WindowInsets
+                            val lease = if (view != null && input != null) controller.dispatch(view, input) else null
+                            if (lease == null) chain.proceed() else try {
+                                if (lease.insets === input) chain.proceed()
+                                else chain.proceed(chain.args.toTypedArray().also { it[0] = lease.insets })
+                            } finally { lease.close() }
+                        } else {
+                            val result = chain.proceed()
+                            when (name) {
+                                "fits" -> (chain.thisObject as? Window)?.let(controller::decorFitsWritten)
+                                "setSystemBarsBehavior" -> chain.thisObject?.let { controller.behaviorWritten(it, chain.args[0] as Int) }
+                                "show", "hide" -> chain.thisObject?.let { controller.requested(it, chain.args[0] as Int, name == "show") }
+                                else -> (chain.thisObject as? Window)?.let {
+                                    controller.windowWritten(it, name, chain.args[0]!!, if (name == "setFlags") chain.args[1] as Int else -1)
+                                }
+                            }
+                            result
+                        }
+                    }
+                    pending.add(handle); added.add(point)
+                }
+                registered.addAll(added)
+                return true
+            } catch (error: Throwable) {
+                for (handle in pending.asReversed()) try { handle.unhook() } catch (cleanup: Exception) { error.addSuppressed(cleanup) }
+                rejected[activity] = true
+                controller.destroy(activity)
+                diagnostic(error)
+                return false
+            }
+        }
+        val lifecycleByClass = allowed.associateWith { type -> listOf(
+            declared(type, "onPostResume"),
+            declared(type, "onWindowFocusChanged", Boolean::class.javaPrimitiveType!!),
+            declared(type, "onConfigurationChanged", android.content.res.Configuration::class.java),
+            declared(type, "onDestroy")) }
+        val lifecycleEntries = lifecycleByClass.values.flatten().distinct()
+        for (point in lifecycleEntries) {
+            module.trackHook(feature, point, requiresConfiguration = false).intercept { chain ->
+                val activity = chain.thisObject as? Activity
+                if (activity == null || activity.javaClass !in allowed) chain.proceed()
+                else if (point.name == "onDestroy") try { chain.proceed() } finally { controller.destroy(activity) }
+                else {
+                    val result = chain.proceed()
+                    if (point.name != "onWindowFocusChanged" || chain.args[0] == true) {
+                        if (rootHooks(activity)) controller.lifecycle(activity)
+                    }
+                    result
+                }
+            }
+        }
     }
 }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="immersive_hide_navigation_bar" formatted="false">"အောက်ခြေ လက်ဟန်ဘားကို ဖျောက်ရန်"</string>
+    <string name="immersive_hide_navigation_bar_summary" formatted="false">"TikTok တွင် မျက်နှာပြင်အပြည့်ပြသမှု ဖွင့်ထားချိန်၌သာ သက်ရောက်သည်။ စနစ်လမ်းညွှန်ကို ယာယီပြရန် မျက်နှာပြင်အစွန်းမှ ပွတ်ဆွဲပါ။"</string>
+</resources>

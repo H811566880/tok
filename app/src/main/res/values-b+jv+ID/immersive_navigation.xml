@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="immersive_hide_navigation_bar" formatted="false">"Singidaken garis gestur ngisor"</string>
+    <string name="immersive_hide_navigation_bar_summary" formatted="false">"Mung ing TikTok nalika tampilan imersif aktif. Geser saka pinggir kanggo nuduhake navigasi sistem sauntara."</string>
+</resources>

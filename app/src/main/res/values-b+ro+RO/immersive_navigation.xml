@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="immersive_hide_navigation_bar" formatted="false">"Ascunde bara de gesturi de jos"</string>
+    <string name="immersive_hide_navigation_bar_summary" formatted="false">"Doar în TikTok cu afișarea imersivă activată. Glisează de la margine pentru a afișa temporar navigarea sistemului."</string>
+</resources>

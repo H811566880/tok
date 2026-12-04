@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="immersive_hide_navigation_bar" formatted="false">"Nascondi la barra dei gesti in basso"</string>
+    <string name="immersive_hide_navigation_bar_summary" formatted="false">"Solo in TikTok con la visualizzazione immersiva attiva. Scorri dal bordo per mostrare temporaneamente la navigazione di sistema."</string>
+</resources>

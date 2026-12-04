@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="immersive_hide_navigation_bar" formatted="false">"Masquer la barre de gestes en bas"</string>
+    <string name="immersive_hide_navigation_bar_summary" formatted="false">"Uniquement dans TikTok avec l’affichage immersif activé. Balayez depuis le bord pour afficher temporairement la navigation système."</string>
+</resources>

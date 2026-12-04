@@ -37,7 +37,8 @@ object ConfigSchema {
     )
     val booleanDefaults: Map<String, Boolean> = featureSwitches.values.flatten().associateWith { false } +
         listOf("language_follow_region", "timezone_follow_region", "gps_follow_region").associateWith { true } + mapOf("publish_metadata_rainbow" to false,
-            "layout_opacity_left_enabled" to false, "layout_opacity_right_enabled" to false)
+            "layout_opacity_left_enabled" to false, "layout_opacity_right_enabled" to false,
+            "hide_immersive_navigation_bar" to false)
     private val rangePrefixes = listOf("feed_filter_views", "feed_filter_likes", "feed_filter_duration")
     private val stringKeys = setOf("target_region", "sim_operator_code", "sim_operator_name",
         "custom_language", "custom_timezone", "custom_latitude", "custom_longitude",

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="immersive_hide_navigation_bar" formatted="false">"Skrýt spodní lištu gest"</string>
+    <string name="immersive_hide_navigation_bar_summary" formatted="false">"Pouze v TikToku při zapnutém pohlcujícím zobrazení. Přejetím od okraje dočasně zobrazíte systémové ovládání."</string>
+</resources>

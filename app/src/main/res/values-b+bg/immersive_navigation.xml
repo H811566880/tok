@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="immersive_hide_navigation_bar" formatted="false">"Скриване на долната лента за жестове"</string>
+    <string name="immersive_hide_navigation_bar_summary" formatted="false">"Само в TikTok при включен потапящ режим. Плъзнете от ръба, за да покажете временно системната навигация."</string>
+</resources>

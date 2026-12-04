@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="immersive_hide_navigation_bar" formatted="false">"Ẩn thanh cử chỉ dưới cùng"</string>
+    <string name="immersive_hide_navigation_bar_summary" formatted="false">"Chỉ áp dụng trong TikTok khi bật hiển thị đắm chìm. Vuốt từ cạnh để tạm thời hiện điều hướng hệ thống."</string>
+</resources>

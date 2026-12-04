@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="immersive_hide_navigation_bar" formatted="false">"Hide bottom gesture bar"</string>
+    <string name="immersive_hide_navigation_bar_summary" formatted="false">"Only in TikTok while immersive display is on. Swipe from the edge to reveal system controls temporarily."</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="immersive_hide_navigation_bar" formatted="false">"隐藏底部手势条"</string>
+    <string name="immersive_hide_navigation_bar_summary" formatted="false">"仅在 TikTok 开启沉浸显示时生效；从屏幕边缘滑动可临时呼出系统导航。"</string>
+</resources>
