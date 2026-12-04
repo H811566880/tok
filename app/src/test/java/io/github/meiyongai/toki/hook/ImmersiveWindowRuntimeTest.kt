@@ -195,7 +195,7 @@ class ImmersiveWindowRuntimeTest {
         ReflectionHelpers.setField(root, "mLastWindowInsets", input)
     }
     private fun raw(bottom: Int = 48): WindowInsets {
-        if (Build.VERSION.SDK_INT < 29) return WindowInsets(Rect(0, 24, 0, bottom)).also {
+        if (Build.VERSION.SDK_INT < 29) return org.robolectric.util.ReflectionHelpers.callConstructor(WindowInsets::class.java, org.robolectric.util.ReflectionHelpers.ClassParameter.from(Rect::class.java, Rect(0, 24, 0, bottom))).also {
             ReflectionHelpers.setField(it, "mStableInsets", Rect(0, 24, 0, 48))
             ReflectionHelpers.setField(it, "mStableInsetsConsumed", false)
         }

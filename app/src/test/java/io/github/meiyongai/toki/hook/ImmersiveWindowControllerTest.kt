@@ -60,7 +60,7 @@ class ImmersiveWindowControllerTest {
     }
     private fun disable() { policy = policy.copy(immersive = false); controller.refresh() }
     private fun raw(bottom: Int = 48, stable: Int = 48): WindowInsets {
-        if (Build.VERSION.SDK_INT < 29) return WindowInsets(Rect(3, 24, 5, bottom)).also {
+        if (Build.VERSION.SDK_INT < 29) return org.robolectric.util.ReflectionHelpers.callConstructor(WindowInsets::class.java, org.robolectric.util.ReflectionHelpers.ClassParameter.from(Rect::class.java, Rect(3, 24, 5, bottom))).also {
             ReflectionHelpers.setField(it, "mStableInsets", Rect(3, 24, 5, stable))
             ReflectionHelpers.setField(it, "mStableInsetsConsumed", false)
         }
