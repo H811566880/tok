@@ -68,8 +68,27 @@ public class AutoScroll4813DexContractTest {
             .collect(Collectors.joining("\n", "", "\n"));
     }
     private static List<HostMethodRule> parsed(String rules) {
-        return rules.lines().filter(line -> !line.isBlank() && line.split("\t", -1)[1].equals("method-v1"))
-            .map(line -> HostMethodRule.parse(line.split("\t", -1))).collect(Collectors.toList());
+        List<HostMethodRule> parsed = new ArrayList<>();
+        for (String line : rules.lines().toList()) {
+            if (line.isBlank() || line.stripLeading().startsWith("#")) continue;
+            String[] columns = line.split("\t", -1);
+            assertEquals("Production catalog rows must have exactly five columns", 5, columns.length);
+            if (columns[1].equals("method-v1")) parsed.add(HostMethodRule.parse(columns));
+        }
+        return parsed;
+    }
+    @Test public void methodRowsSkipOnlyCommentsAndBlankLinesButRejectTruncation() throws Exception {
+        String catalog = resource("/toki-host-rules-4813.tsv");
+        var original = parsed(catalog).stream()
+            .map(r -> List.of(r.symbol(), r.signature(), r.anchors(), r.role())).toList();
+        var decorated = parsed("# one-column comment\n\n" + catalog + "\n  # trailing comment\n").stream()
+            .map(r -> List.of(r.symbol(), r.signature(), r.anchors(), r.role())).toList();
+        assertEquals(original, decorated);
+        assertEquals(3, parsed(catalog).size());
+        assertThrows(AssertionError.class, () -> parsed("AUTO_SCROLL_CONTEXT"));
+        assertThrows(AssertionError.class, () -> parsed("AUTO_SCROLL_CONTEXT\tmethod-v1\t()Z"));
+        assertThrows(IllegalArgumentException.class,
+            () -> parsed("AUTO_SCROLL_CONTEXT\tmethod-v1\tinvalid\tstatic\tresolve"));
     }
     @Test public void ordinaryRunsPinExactIdentityAndAllNineProductionRoles() throws Exception {
         assertEquals(IDENTITY, HostSymbols.HOST_4813_IDENTITY);

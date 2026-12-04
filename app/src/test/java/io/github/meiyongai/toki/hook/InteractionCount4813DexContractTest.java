@@ -208,6 +208,12 @@ public class InteractionCount4813DexContractTest {
                 values.remove(r.getRegisterA());if(i.getOpcode().setsWideRegister())values.remove(r.getRegisterA()+1);
                 if(value!=null)values.put(r.getRegisterA(),value);
             }
+            // Only the pre-initialization branch selects cache hit/miss. The real
+            // helper initializer also branches on context/feature values after its cache put.
+            if (!init && (op.equals("IF_EQZ") || op.equals("IF_NEZ")) && i instanceof OneRegisterInstruction branch) {
+                assertTrue("cache branch must follow an exact self-cache read", read);
+                assertEquals("cache branch must inspect that exact cache value", "cache", values.get(branch.getRegisterA()));
+            }
             var next=successors(code,addresses,at);
             for(int target:next) {
                 boolean nullPath=node.nullPath();
@@ -378,6 +384,13 @@ public class InteractionCount4813DexContractTest {
             new ImmutableInstruction22c(Opcode.IPUT_OBJECT,1,3,cache),
             new ImmutableInstruction22c(Opcode.IGET_OBJECT,0,3,cache),
             new ImmutableInstruction11x(Opcode.RETURN_OBJECT,0)));
+    }
+    @Test public void completeGetterCfgRejectsBranchOnForeignRegisterDespiteLaterSelfReload() {
+        String cache=OWNERS[0]+"->LLLI:"+HELPERS[0];
+        var code=helperGetterFixture();
+        code.set(1,new ImmutableInstruction21t(Opcode.IF_NEZ,2,9));
+        assertThrows(AssertionError.class,
+            ()->cacheGetter(getterFixture("et",HELPERS[0],4,code),cache,HELPERS[0]));
     }
     @Test public void completeGetterCfgRejectsWrongCacheConstructorReceiverAndReturn() {
         String cache=OWNERS[0]+"->LLLI:"+HELPERS[0];

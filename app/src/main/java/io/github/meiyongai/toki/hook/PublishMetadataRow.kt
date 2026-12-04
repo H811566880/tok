@@ -45,6 +45,9 @@ internal class PublishMetadataRow internal constructor(private val container: Li
     }.apply { orientation = LinearLayout.VERTICAL }
     private val spacer: View = row
     private val time = TextView(container.context).apply { setSingleLine(true); maxLines = 1; ellipsize = null }
+    // TextView.isSingleLine() was not public before API 29. This private label is
+    // only changed here, so retain its setter state rather than calling that getter.
+    private var timeSingleLine = true
     private val regionText = TextView(container.context).apply { maxLines = Int.MAX_VALUE; isSingleLine = false; ellipsize = null }
     private val timeSpectrum = PublishMetadataSpectrum(time)
     private val regionSpectrum = PublishMetadataSpectrum(regionText)
@@ -144,7 +147,10 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         val combined = decorated != null && available > 0 && android.text.Layout.getDesiredWidth(joined, time.paint) <= available
         val single = available > 0 && time.paint.measureText(timeText) <= available
         // Only our own labels wrap. The host nickname and its constraints are never changed.
-        if (time.isSingleLine != single) time.isSingleLine = single
+        if (timeSingleLine != single) {
+            time.setSingleLine(single)
+            timeSingleLine = single
+        }
         val max = if (single) 1 else Int.MAX_VALUE
         if (time.maxLines != max) time.maxLines = max
         time.ellipsize = null

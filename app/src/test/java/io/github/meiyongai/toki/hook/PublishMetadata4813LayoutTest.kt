@@ -195,4 +195,42 @@ class PublishMetadata4813LayoutTest {
         assertTrue(PublishMetadataHook.renderPlacement(owner, caption, nickname, "guard", false, config, 1700000000, "JP", exact))
         assertEquals(1, generated(caption)); assertEquals("creator", nickname.text.toString())
     }
+
+    @Test fun repeatedNarrowWideReflowUsesPublicSingleLineSetterForBothGenerations() {
+        for (ids in listOf(legacy, exact)) {
+            val caption = vertical(ids.caption)
+            val description = TextView(activity).apply {
+                id = ids.description; text = "host caption"; textSize = 18f
+                maxLines = 2; alpha = 0.61f
+            }
+            caption.addView(description); activity.setContentView(caption)
+            val row = PublishMetadataRow(caption, layout = ids)
+            try {
+                row.configure(config); row.bind(1700000000, "JP")
+                val time = row.row.getChildAt(0) as TextView
+                val region = row.row.getChildAt(1) as TextView
+                val formatted = checkNotNull(PublishMetadataRow.format(1700000000))
+                val width = maxOf(4096, kotlin.math.ceil(time.paint.measureText(formatted).toDouble()).toInt() * 4)
+                for (available in listOf(0, width, 0, width)) {
+                    row.row.measure(View.MeasureSpec.makeMeasureSpec(available, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                    val single = available > 0
+                    assertEquals(if (single) 1 else Int.MAX_VALUE, time.maxLines)
+                    assertEquals(single, time.transformationMethod is android.text.method.SingleLineTransformationMethod)
+                    assertTrue(time.text.toString().startsWith(formatted))
+                    assertNull(time.ellipsize); assertNull(region.ellipsize)
+                    if (!single) {
+                        assertEquals(formatted, time.text.toString())
+                        assertEquals(View.VISIBLE, region.visibility)
+                        assertEquals(Int.MAX_VALUE, region.maxLines)
+                        assertTrue(region.text.toString().contains("(JP) Japan"))
+                    }
+                    assertEquals("host caption", description.text.toString())
+                    assertEquals(2, description.maxLines); assertEquals(0.61f, description.alpha, 0f)
+                    assertSame(caption, row.row.parent)
+                }
+            } finally { row.close() }
+            assertEquals(1, caption.childCount); assertSame(description, caption.getChildAt(0))
+        }
+    }
 }
