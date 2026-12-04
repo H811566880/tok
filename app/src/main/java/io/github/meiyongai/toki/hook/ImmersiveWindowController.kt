@@ -139,7 +139,7 @@ internal class ImmersiveWindowController(
             writing++
             try { return block() } finally { writing-- }
         }
-        fun root(view: View) = decor.get() === view && activity.get()?.javaClass in allowed
+        fun root(view: View) = decor.get() === view && activity.get()?.javaClass?.let { activityClass -> allowed.contains(activityClass) } == true
         fun composeUi(value: Int): Int {
             if (writing != 0) return value
             val d = decor.get() ?: return value
