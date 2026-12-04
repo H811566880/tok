@@ -16,6 +16,11 @@ on:
         type: boolean
         default: false
 
+      verify_tiktok_4813:
+        description: Verify exact TikTok 48.1.3 plus all existing supported contracts
+        type: boolean
+        default: false
+
 permissions:
   contents: read
 
@@ -78,6 +83,24 @@ jobs:
           gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.0.4.apk
           test "$(wc -c < validation/feed/tiktok-global-48.0.4.apk)" -eq 489051247
           echo '596d8a1841a47017e6f64eed2a091a175a96711cd7c8e261ab316f1115367c09  validation/feed/tiktok-global-48.0.4.apk' | sha256sum -c -
+      - name: Retrieve pinned TikTok 48.1.3 sample on runner
+        if: inputs.verify_tiktok_4813 == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p validation/feed
+          ASSET="repos/$GITHUB_REPOSITORY/releases/assets/832425754"
+          if ! gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"; then
+            test -n "$SAMPLE_TOKEN"
+            export GH_TOKEN="$SAMPLE_TOKEN"
+            gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"
+          fi
+          test "$(cat "$RUNNER_TEMP/sample-size")" = 491783073
+          gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.1.3.apk
+          test "$(wc -c < validation/feed/tiktok-global-48.1.3.apk)" -eq 491783073
+          echo '4836d67b9e7debea0fe4e760fbbb17e49059311eec3578ad05cb1984dd064a10  validation/feed/tiktok-global-48.1.3.apk' | sha256sum -c -
       - name: Restore checksum-pinned Robolectric dependency cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
@@ -93,6 +116,12 @@ jobs:
         env:
           TOKI_VERIFY_4804: "1"
         run: ./gradlew :app:testDebugUnitTest --tests '*AutoScroll4804DexContractTest' --tests '*Translation4804DexContractTest' --tests '*Tiktok4804FinalCatalogDexTest' --tests '*PublishMetadata4804DexContractTest' --tests '*InteractionCount4804DexContractTest' --stacktrace --console=plain
+      - name: Verify exact TikTok 48.1.3 DEX mappings with current source
+        if: inputs.verify_tiktok_4813 == true
+        env:
+          TOKI_VERIFY_4813: "1"
+          TOKI_VERIFY_4804: ${{ inputs.verify_tiktok_4804 == true && '1' || '0' }}
+        run: ./gradlew :app:testDebugUnitTest --tests '*4813*' --stacktrace --console=plain
       - name: Inspect description resource layout
         if: inputs.diagnostics == true
         run: |
@@ -115,6 +144,7 @@ jobs:
       - name: Verify and build unsigned release
         env:
           TOKI_VERIFY_4804: ${{ inputs.verify_tiktok_4804 == true && '1' || '0' }}
+          TOKI_VERIFY_4813: ${{ inputs.verify_tiktok_4813 == true && '1' || '0' }}
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
       - name: Sign release with original certificate
         run: |
@@ -134,6 +164,9 @@ jobs:
             "package: name='io.github.meiyongai.toki' versionCode='20' versionName='1.0.18'"*) ;;
             *) echo "Unexpected APK package metadata" >&2; exit 1 ;;
           esac
+      - name: Remove all temporary host samples
+        if: always()
+        run: rm -rf -- validation/feed
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

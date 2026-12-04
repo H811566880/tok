@@ -36,12 +36,17 @@ internal object PublishMetadataContract {
                             val typedBind: String, val update: String, val root: String)
     @JvmField internal val legacyAbi = Abi("LLJLL", "LLJLILLLLZIIL", "LLJZIJLIL", "Rr", "U1", "bo")
     @JvmField internal val exact4804Abi = Abi("LLLIIIL", "LLLIIIIL", "LLLILZ", "Or", "X1", "Un")
+    // 48.1.3 onViewCreated binds LLL to the whole horizontal 0x7f0a700c strip.
+    // LLJZIJLIL now holds the dot separator (0x7f0a82f1), not that strip.
+    @JvmField internal val exact4813Abi = Abi("LLJLL", "LLJLILLLLZIIL", "LLL", "Ws", "Y1", "Yn")
 
     internal fun resolve(loader: ClassLoader, desc: Class<*>, authorAssem: Class<*>): Members {
         // No HostSymbols identity accessor is required: every member of one ABI must match.
         val legacyAttempt = runCatching { legacy(loader, desc, authorAssem).also(::validate) }
         if (legacyAttempt.isSuccess) return legacyAttempt.getOrThrow()
-        return exact4804(loader, desc, authorAssem).also(::validate)
+        val exact4804Attempt = runCatching { exact4804(loader, desc, authorAssem).also(::validate) }
+        if (exact4804Attempt.isSuccess) return exact4804Attempt.getOrThrow()
+        return exact4813(loader, desc, authorAssem).also(::validate)
     }
 
     private fun validate(m: Members) {
@@ -154,6 +159,41 @@ internal object PublishMetadataContract {
         val author = aweme.getMethod("getAuthor").apply { check(returnType != Void.TYPE) }
         val region = author.returnType.getMethod("getRegion").apply { check(returnType == String::class.java) }
         val ownerRoot = method(desc, exact4804Abi.root, View::class.java)
+        val user = loader.loadClass("com.ss.android.ugc.aweme.profile.model.User")
+        check(author.returnType == user)
+        return Members(nativeTimeField, nicknameField, authorStripField, authorBind, authorUpdate, authorCreate, authorRoot, descContent, authorContent, create, bind, rebind, destroy, hostDestroy, model, videoId, caption, timestamp, author, region, ownerRoot)
+    }
+
+    /** 48.1.3 is a third, indivisible ABI, not legacy fields plus 48.0.4 callbacks. */
+    private fun exact4813(loader: ClassLoader, desc: Class<*>, authorAssem: Class<*>): Members {
+        val slot = loader.loadClass("com.bytedance.assem.arch.reused.ReusedUISlotAssem")
+        val ui = loader.loadClass("com.bytedance.assem.arch.reused.ReusedUIAssem")
+        check(slot.superclass == ui) { "Wrong 48.1.3 slot hierarchy" }
+        val tux = loader.loadClass("com.bytedance.tux.input.TuxTextView")
+        check(TextView::class.java.isAssignableFrom(tux))
+        val nativeTimeField = field(authorAssem, exact4813Abi.nativeTime, tux)
+        val nicknameField = field(authorAssem, exact4813Abi.nickname, tux)
+        val authorStripField = field(authorAssem, exact4813Abi.strip, View::class.java)
+        val authorBind = method(authorAssem, exact4813Abi.typedBind, Void.TYPE, loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams"))
+        val authorUpdate = method(authorAssem, exact4813Abi.update, Void.TYPE, Any::class.java)
+        val authorCreate = method(authorAssem, "onViewCreated", Void.TYPE, View::class.java)
+        val authorRoot = method(authorAssem, exact4813Abi.root, View::class.java)
+        val descContent = inheritedContent(loader, desc)
+        val authorContent = inheritedContent(loader, authorAssem)
+        val params = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams")
+        val aweme = loader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")
+        val create = method(desc, "onViewCreated", Void.TYPE, View::class.java)
+        val bind = method(desc, exact4813Abi.update, Void.TYPE, Any::class.java)
+        val rebind = method(desc, exact4813Abi.typedBind, Void.TYPE, params)
+        val destroy = method(desc, "onDestroyView", Void.TYPE)
+        val hostDestroy = method(desc, "onHostDestroy", Void.TYPE)
+        val model = params.getMethod("getAweme").apply { check(returnType == aweme) }
+        val videoId = aweme.getMethod("getAid").apply { check(returnType == String::class.java) }
+        val caption = aweme.getMethod("getDesc").apply { check(returnType == String::class.java) }
+        val timestamp = aweme.getMethod("getCreateTime").apply { check(returnType == Long::class.javaPrimitiveType) }
+        val author = aweme.getMethod("getAuthor").apply { check(returnType != Void.TYPE) }
+        val region = author.returnType.getMethod("getRegion").apply { check(returnType == String::class.java) }
+        val ownerRoot = method(desc, exact4813Abi.root, View::class.java)
         val user = loader.loadClass("com.ss.android.ugc.aweme.profile.model.User")
         check(author.returnType == user)
         return Members(nativeTimeField, nicknameField, authorStripField, authorBind, authorUpdate, authorCreate, authorRoot, descContent, authorContent, create, bind, rebind, destroy, hostDestroy, model, videoId, caption, timestamp, author, region, ownerRoot)

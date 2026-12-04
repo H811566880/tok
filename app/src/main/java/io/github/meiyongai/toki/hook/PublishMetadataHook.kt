@@ -16,7 +16,7 @@ object PublishMetadataHook {
     // The generated child owns its controller; the registry only observes it weakly.
     private class RowEntry(val row: java.lang.ref.WeakReference<PublishMetadataRow>,
                            val detach: View.OnAttachStateChangeListener,
-                           var videoAid: String?, val authorFallback: Boolean)
+                           var videoAid: String?, val authorFallback: Boolean, val layout: PublishMetadataLayoutSpec)
     private val containerRows = WeakHashMap<View, RowEntry>()
     private val ownerContainers = WeakHashMap<Any, java.lang.ref.WeakReference<LinearLayout>>()
     // Aweme.getAid(), never author text, timestamps, or diagnostic IDs. All access is on main.
@@ -53,10 +53,10 @@ object PublishMetadataHook {
     }
 
     // Kept as an entry point for callback fixtures. Caption emptiness never selects a nickname suffix.
-    internal fun renderPlacement(owner: Any, caption: LinearLayout?, author: android.widget.TextView?, aid: String?, hasCaption: Boolean?, config: ConfigSnapshot?, seconds: Long?, region: String?): Boolean {
+    internal fun renderPlacement(owner: Any, caption: LinearLayout?, author: android.widget.TextView?, aid: String?, hasCaption: Boolean?, config: ConfigSnapshot?, seconds: Long?, region: String?, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): Boolean {
         if (aid.isNullOrBlank() || hasCaption == null) return true
         if (caption == null) return false
-        ensureForOwner(owner, caption, config, seconds, region, videoAid = aid)
+        ensureForOwner(owner, caption, config, seconds, region, videoAid = aid, layout = layout)
         return true
     }
 
@@ -79,7 +79,7 @@ object PublishMetadataHook {
         val container = videoContainer(aid) ?: return false
         // Identity AND actual placement must match. Never borrow another mounted video's row.
         val placement = if (PublishMetadataRow.isAuthorFallback(container)) container.parent as? View else container
-        return placement != null && PublishMetadataRow.sharesLocalTree(native, placement) && hasVisibleTime(aid)
+        return placement != null && PublishMetadataRow.sharesLocalTree(native, placement, containerRows[container]?.layout ?: return false) && hasVisibleTime(aid)
     }
     private fun refreshNative(aid: String?) {
         if (aid != null) videoNativeTimes[aid]?.get()?.let { nativeTimes[it]?.controller?.get()?.setSuppressed(true) }
@@ -112,26 +112,26 @@ object PublishMetadataHook {
 
     internal fun ensureForOwner(owner: Any, container: LinearLayout, config: ConfigSnapshot?,
                                 seconds: Long?, region: String?, update: Boolean = true,
-                                videoAid: String? = null): PublishMetadataRow {
-        require(container.id == 2131368691 && container.orientation == LinearLayout.VERTICAL)
-        return ensureInContainer(owner, container, config, seconds, region, update, videoAid, false)
+                                videoAid: String? = null, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): PublishMetadataRow {
+        require(container.id == layout.caption && container.orientation == LinearLayout.VERTICAL)
+        return ensureInContainer(owner, container, config, seconds, region, update, videoAid, false, layout)
     }
     internal fun ensureAuthorForOwner(owner: Any, container: LinearLayout, config: ConfigSnapshot?,
-                                      seconds: Long?, region: String?, videoAid: String): PublishMetadataRow? {
+                                      seconds: Long?, region: String?, videoAid: String, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): PublishMetadataRow? {
         check(Looper.myLooper() == Looper.getMainLooper())
         require(PublishMetadataRow.isAuthorFallback(container))
-        val description = videoContainer(videoAid)?.takeIf { containerRows[it]?.authorFallback == false }
+        val description = videoContainer(videoAid)?.takeIf { containerRows[it]?.authorFallback == false && containerRows[it]?.layout == layout }
         if (description != null && PublishMetadataRow.canHostDescription(description)) {
             releaseAuthorFallback(owner)
             (container.parent as? android.view.ViewGroup)?.removeView(container)
             return null
         }
         description?.let(::disposeContainer)
-        return ensureInContainer(owner, container, config, seconds, region, true, videoAid, true)
+        return ensureInContainer(owner, container, config, seconds, region, true, videoAid, true, layout)
     }
     private fun ensureInContainer(owner: Any, container: LinearLayout, config: ConfigSnapshot?,
                                   seconds: Long?, region: String?, update: Boolean,
-                                  videoAid: String?, authorFallback: Boolean): PublishMetadataRow {
+                                  videoAid: String?, authorFallback: Boolean, layout: PublishMetadataLayoutSpec): PublishMetadataRow {
         check(Looper.myLooper() == Looper.getMainLooper())
         val aid = videoAid?.takeIf { it.isNotBlank() } ?: containerRows[container]?.videoAid.takeUnless { update }
         var previous: Pair<Long?, String?>? = null
@@ -145,17 +145,18 @@ object PublishMetadataHook {
                 disposeContainer(old)
             }
         }
+        containerRows[container]?.takeIf { it.layout != layout }?.let { disposeContainer(container) }
         val entry = containerRows[container]
         val previousAid = entry?.videoAid
         if (previousAid != null && previousAid != aid && videoContainers[previousAid]?.get() === container)
             videoContainers.remove(previousAid)
         ownerContainers[owner] = java.lang.ref.WeakReference(container)
         val children = (0 until container.childCount).mapNotNull {
-            (container.getChildAt(it).tag as? PublishMetadataRow)?.takeIf { row -> row.owns(container) }
+            (container.getChildAt(it).tag as? PublishMetadataRow)?.takeIf { row -> row.owns(container) && row.layout == layout }
         }
-        val current = entry?.row?.get()?.takeIf { it.owns(container) }
+        val current = entry?.row?.get()?.takeIf { it.owns(container) && it.layout == layout }
         val row = current ?: children.firstOrNull() ?: if (authorFallback)
-            PublishMetadataRow.createAuthorFallback(container) else PublishMetadataRow(container)
+            PublishMetadataRow.createAuthorFallback(container, layout) else PublishMetadataRow(container, layout = layout)
         children.filter { it !== row }.forEach { it.close() }
         if (current !== row) {
             entry?.let { container.removeOnAttachStateChangeListener(it.detach) }
@@ -163,7 +164,7 @@ object PublishMetadataHook {
                 override fun onViewAttachedToWindow(v: View) = Unit
                 override fun onViewDetachedFromWindow(v: View) { disposeContainer(v, deferRemoval = true) }
             }
-            containerRows[container] = RowEntry(java.lang.ref.WeakReference(row), detach, aid, authorFallback)
+            containerRows[container] = RowEntry(java.lang.ref.WeakReference(row), detach, aid, authorFallback, layout)
             container.addOnAttachStateChangeListener(detach)
         } else entry?.videoAid = aid
         if (aid != null) videoContainers[aid] = java.lang.ref.WeakReference(container)
@@ -203,6 +204,7 @@ object PublishMetadataHook {
         val videoCell = symbols.resolve(loader, HostSymbol.VIDEO_CELL)
         val authorAssem = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.videoauthorinfo.VideoAuthorInfoRelationAssem")
         val members = PublishMetadataContract.resolve(loader, desc, authorAssem)
+        val layout = PublishMetadataLayoutSpec.forMembers(members)
         val nativeTimeField = members.nativeTimeField
         val nicknameField = members.nicknameField
         val authorStripField = members.authorStripField
@@ -318,8 +320,8 @@ object PublishMetadataHook {
         }
         fun nativeTime(root: View?, owner: Any): android.widget.TextView? {
             val exact = if (authorAssem.isInstance(owner)) runCatching { nativeTimeField.get(owner) as? android.widget.TextView }.getOrNull() else null
-            if (exact != null && root != null && PublishMetadataRow.sharesLocalTree(exact, root)) return exact
-            return PublishMetadataRow.resolveNativeTime(root)
+            if (exact != null && root != null && PublishMetadataRow.sharesLocalTree(exact, root, layout)) return exact
+            return PublishMetadataRow.resolveNativeTime(root, layout)
         }
         val mountStates = WeakHashMap<Any, String>()
         val mountDiagnostics = WeakHashMap<Any, MutableSet<String>>()
@@ -333,7 +335,7 @@ object PublishMetadataHook {
         fun diagnoseMount(owner: Any, root: View?, source: String, placement: String) {
             // Bounded structural state only: no IDs of videos/accounts, text, or region values.
             val chain = generateSequence(root) { it.parent as? View }.take(5).joinToString(">", transform = ::viewShape)
-            val state = "${mountStates[owner]} placement=$placement chain=$chain scan=${PublishMetadataRow.rejectionSummary(root)}"
+            val state = "${mountStates[owner]} placement=$placement chain=$chain scan=${PublishMetadataRow.rejectionSummary(root, layout)}"
             val seen = mountDiagnostics.getOrPut(owner) { mutableSetOf() }
             val now = android.os.SystemClock.uptimeMillis()
             if (state in seen || seen.size >= 8 || now - lastMountDiagnostic < 1000L) return
@@ -346,8 +348,8 @@ object PublishMetadataHook {
             else -> null
         }
         fun exactContent(owner: Any, view: View?): Boolean = when {
-            authorAssem.isInstance(owner) -> view is android.view.ViewGroup && view.id == 0x7f0a2d20
-            desc.isInstance(owner) -> view is LinearLayout && view.id == 2131368691 && view.orientation == LinearLayout.VERTICAL
+            authorAssem.isInstance(owner) -> view is android.view.ViewGroup && view.id == layout.author
+            desc.isInstance(owner) -> view is LinearLayout && view.id == layout.caption && view.orientation == LinearLayout.VERTICAL
             else -> false
         }
         fun insideOwner(content: View, anchor: View?): Boolean {
@@ -376,7 +378,7 @@ object PublishMetadataHook {
                     PublishMetadataRow.reparentedAuthorSlot(content, container,
                         runCatching { nicknameField.get(owner) as? android.widget.TextView }.getOrNull(),
                         native as? android.widget.TextView,
-                        runCatching { authorStripField.get(owner) as? View }.getOrNull()) != null else false
+                        runCatching { authorStripField.get(owner) as? View }.getOrNull(), layout) != null else false
                 val fieldMatches = content != null && (native == null || insideOwner(native, content) || migrated)
                 val ownerMatches = content != null && (if (anchor != null) insideOwner(content, anchor) else native != null && (insideOwner(native, content) || migrated))
                 val exact = exactContent(owner, content) && ownerMatches && fieldMatches
@@ -401,7 +403,7 @@ object PublishMetadataHook {
             if (captions[owner] != false) return true
             val root = ownerView(owner, view)
             // Prefer the measured runtime slot; keep the verified direct-parent compatibility path.
-            val host = PublishMetadataRow.resolveAuthorHost(root)
+            val host = PublishMetadataRow.resolveAuthorHost(root, layout)
             if (host == null) {
                 val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
                 if (seen.add("author-host:$source")) HookRuntime.event(feature, "author metadata pending: no safe exact-root/runtime-slot-or-direct-parent source=$source rootPresent=${root != null} build=metadata-row-native-v12 nativePreserved=true")
@@ -410,7 +412,7 @@ object PublishMetadataHook {
             }
             diagnoseMount(owner, root, source, "author-verified-host")
             releaseInline(aid)
-            ensureAuthorForOwner(owner, host, config, times[owner], currentRegion(owner), aid)
+            ensureAuthorForOwner(owner, host, config, times[owner], currentRegion(owner), aid, layout)
             return true
         }
         class SlotBinding(val aid: String, val generation: Long, val seconds: Long?, val region: String?, val caption: Boolean,
@@ -438,7 +440,7 @@ object PublishMetadataHook {
             state.busy = true
             try {
                 val winner = state.owners.entries.maxByOrNull { it.value.generation }
-                if (winner == null || PublishMetadataRow.runtimeSlot(slot) !== slot) {
+                if (winner == null || PublishMetadataRow.runtimeSlot(slot, layout) !== slot) {
                     state.placement.get()?.let(::disposeContainer); state.placement.clear(); state.rendered = -1L
                     return
                 }
@@ -448,7 +450,7 @@ object PublishMetadataHook {
                 // issues a binding generation, so an older slot cannot reclaim the row.
                 val elected = slots.values.asSequence().filter { candidate ->
                     !candidate.closed && candidate.view.get()?.let {
-                        it.isAttachedToWindow && PublishMetadataRow.runtimeSlot(it) === it
+                        it.isAttachedToWindow && PublishMetadataRow.runtimeSlot(it, layout) === it
                     } == true
                 }.mapNotNull { candidate ->
                     candidate.owners.values.maxByOrNull { it.generation }?.let { candidate to it }
@@ -458,8 +460,8 @@ object PublishMetadataHook {
                     state.placement.clear(); state.rendered = -1L
                     return
                 }
-                val caption = PublishMetadataRow.resolveContainer(slot)?.takeIf(PublishMetadataRow::canHostDescription)
-                val target = caption ?: if (!data.caption) PublishMetadataRow.resolveAuthorHost(slot) else null
+                val caption = PublishMetadataRow.resolveContainer(slot, layout)?.takeIf(PublishMetadataRow::canHostDescription)
+                val target = caption ?: if (!data.caption) PublishMetadataRow.resolveAuthorHost(slot, layout) else null
                 if (target == null) {
                     state.placement.get()?.let(::disposeContainer); state.placement.clear(); state.rendered = -1L
                     refreshNative(data.aid); return
@@ -467,11 +469,11 @@ object PublishMetadataHook {
                 if (state.placement.get() !== target || state.rendered != data.generation || state.renderedRegion != liveRegion || videoContainer(data.aid) !== target) {
                     state.placement.get()?.takeIf { it !== target }?.let(::disposeContainer)
                     if (PublishMetadataRow.isAuthorFallback(target))
-                        ensureAuthorForOwner(winner.key, target, config, data.seconds, liveRegion, data.aid)
-                    else ensureForOwner(winner.key, target, config, data.seconds, liveRegion, videoAid = data.aid)
+                        ensureAuthorForOwner(winner.key, target, config, data.seconds, liveRegion, data.aid, layout)
+                    else ensureForOwner(winner.key, target, config, data.seconds, liveRegion, videoAid = data.aid, layout = layout)
                     state.placement = java.lang.ref.WeakReference(target); state.rendered = data.generation; state.renderedRegion = liveRegion
                 }
-                PublishMetadataRow.resolveNativeTime(slot)?.let {
+                PublishMetadataRow.resolveNativeTime(slot, layout)?.let {
                     if (videoNativeTimes[data.aid]?.get() !== it || nativeTimes[it]?.controller?.get() == null)
                         bindNative(winner.key, it, data.aid)
                     else ownerNativeTimes[winner.key] = java.lang.ref.WeakReference(it)
@@ -505,7 +507,7 @@ object PublishMetadataHook {
             val aid = videoIds[owner] ?: return true
             val previous = ownerSlots[owner]?.get()
             val binding = previous?.owners?.get(owner)
-            val slot = PublishMetadataRow.runtimeSlot(root) ?: previous?.takeIf {
+            val slot = PublishMetadataRow.runtimeSlot(root, layout) ?: previous?.takeIf {
                 !it.closed && binding != null && binding.aid == aid && root != null && binding.root.get() === root
             }?.view?.get()
             if (slot == null) {
@@ -564,10 +566,10 @@ object PublishMetadataHook {
             observeRegion(owner, root)
             if (observeSlot(owner, root)) return true
             nativeTime(root, owner)?.let { bindNative(owner, it, aid) }
-            val valid = PublishMetadataRow.resolveContainer(root)
+            val valid = PublishMetadataRow.resolveContainer(root, layout)
             if (valid != null && (captions[owner] != false || PublishMetadataRow.canHostDescription(valid))) {
                 diagnoseMount(owner, root, source, "description-exact")
-                return renderPlacement(owner, valid, null, aid, captions[owner], config, times[owner], currentRegion(owner))
+                return renderPlacement(owner, valid, null, aid, captions[owner], config, times[owner], currentRegion(owner), layout)
             }
             if (captions[owner] == false) return ensureAuthorRow(owner, root, source)
             diagnoseMount(owner, root, source, "no-safe-description")

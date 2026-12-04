@@ -21,24 +21,24 @@ internal object PublishMetadataRows {
             n.contains("RecyclerView") || n.contains("ViewPager") || n.contains("DecorView")
         }
     }
-    private fun uniqueAuthor(view: View): View? {
+    private fun uniqueAuthor(view: View, layout: PublishMetadataLayoutSpec): View? {
         var result: View? = null; var count = 0
         fun walk(v: View) {
-            if (v.id == 2131400082) { result = v; count++ }
+            if (v.id == layout.nativeTime) { result = v; count++ }
             if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
         }
         walk(view); return result?.takeIf { count == 1 }
     }
-    private fun scope(container: LinearLayout): View {
+    private fun scope(container: LinearLayout, layout: PublishMetadataLayoutSpec): View {
         // The verified author label is common to the fallback and caption paths, unlike Assem.
-        for (candidate in ancestors(container)) uniqueAuthor(candidate)?.let { return it }
+        for (candidate in ancestors(container)) uniqueAuthor(candidate, layout)?.let { return it }
         return container
     }
-    internal fun caption(view: View?): LinearLayout? {
+    internal fun caption(view: View?, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): LinearLayout? {
         if (view == null) return null
         for (candidate in ancestors(view)) {
-            val author = uniqueAuthor(candidate)
-            val exact = candidate.findViewById<View>(2131368691) as? LinearLayout
+            val author = uniqueAuthor(candidate, layout)
+            val exact = candidate.findViewById<View>(layout.caption) as? LinearLayout
             if (exact?.orientation == LinearLayout.VERTICAL &&
                 (candidate === view || author != null || candidate === exact)) return exact
         }
@@ -53,26 +53,26 @@ internal object PublishMetadataRows {
         owners.entries.removeAll { it.value.get() == null || it.value.get() === key }
     }
     fun ensure(owner: Any, requested: LinearLayout, config: ConfigSnapshot?, seconds: Long?, region: String?,
-               update: Boolean, fallback: Boolean): PublishMetadataRow {
+               update: Boolean, fallback: Boolean, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): PublishMetadataRow {
         check(Looper.myLooper() == Looper.getMainLooper())
         // Even an author callback must prefer a caption container already mounted nearby.
-        val preferred = if (fallback) caption(requested) else requested
+        val preferred = if (fallback) caption(requested, layout) else requested
         val container = preferred ?: requested
         val isFallback = fallback && preferred == null
         require(container.orientation == LinearLayout.VERTICAL)
-        require(if (isFallback) PublishMetadataRow.isAuthorFallback(container) else container.id == 2131368691)
-        val key = scope(container)
+        require(if (isFallback) PublishMetadataRow.isAuthorFallback(container) else container.id == layout.caption)
+        val key = scope(container, layout)
         var previous: Pair<Long?, String?>? = null
         // A caption or author subtree can remount without the partner Assem being destroyed.
         // Reconcile keys against the CURRENT hierarchy rather than keeping a second registry.
         for ((oldKey, entry) in rows.entries.toList()) {
             val oldContainer = entry.container.get()
-            if (oldKey === key || oldContainer === container || oldContainer?.let { scope(it) === key } == true) {
+            if (oldKey === key || oldContainer === container || oldContainer?.let { scope(it, layout) === key } == true) {
                 val oldRow = entry.row.get()
-                if (oldContainer === container && oldRow?.owns(container) == true) {
+                if (oldContainer === container && oldRow?.owns(container) == true && oldRow.layout == layout) {
                     if (oldKey !== key) { rows.remove(oldKey); rows[key] = entry }
                 } else {
-                    if (isFallback && !entry.fallback && oldContainer != null && oldRow?.owns(oldContainer) == true) {
+                    if (isFallback && !entry.fallback && oldContainer != null && oldRow?.owns(oldContainer) == true && oldRow.layout == layout) {
                         owners[owner] = WeakReference(oldKey)
                         if (update) oldRow.bind(seconds, region)
                         oldRow.configure(config)
@@ -89,10 +89,10 @@ internal object PublishMetadataRows {
         }
         val entry = rows[key]
         val children = (0 until container.childCount).mapNotNull {
-            (container.getChildAt(it).tag as? PublishMetadataRow)?.takeIf { row -> row.owns(container) }
+            (container.getChildAt(it).tag as? PublishMetadataRow)?.takeIf { row -> row.owns(container) && row.layout == layout }
         }
-        val current = entry?.row?.get()?.takeIf { it.owns(container) }
-        val row = current ?: children.firstOrNull() ?: if (isFallback) PublishMetadataRow.createAuthorFallback(container) else PublishMetadataRow(container)
+        val current = entry?.row?.get()?.takeIf { it.owns(container) && it.layout == layout }
+        val row = current ?: children.firstOrNull() ?: if (isFallback) PublishMetadataRow.createAuthorFallback(container, layout) else PublishMetadataRow(container, layout = layout)
         children.filter { it !== row }.forEach { it.close() }
         if (current !== row) {
             entry?.let { container.removeOnAttachStateChangeListener(it.detach) }

@@ -68,9 +68,12 @@ internal object HostSymbols {
     internal const val HOST_4804_IDENTITY =
         "2873a724c4cb1556e29c4ea6d5377621b8e0be03b18a1f0dcd62d66e954e4ac0"
 
+    internal const val HOST_4813_IDENTITY =
+        "ff5d9ae18cc41880e6aaa1765beb624213ca54abe01a4f9883c5b8d2a64c2e32"
+
     /** Select a ruleset by complete code identity, never by version text or package name. */
     internal fun rulesForIdentity(identity: String): String =
-        if (identity == HOST_4804_IDENTITY) extendedRules else legacyRules
+        if (identity == HOST_4804_IDENTITY || identity == HOST_4813_IDENTITY) extendedRules else legacyRules
 
     /** Additional verified translation catalog is isolated from the immutable auto-scroll catalog. */
     private val translation4804Rules: String by lazy {
@@ -79,9 +82,19 @@ internal object HostSymbols {
         }.bufferedReader().use { it.readText() }
     }
 
+    /** New exact catalog is never projected onto legacy or unknown builds. */
+    private val exact4813Rules: String by lazy {
+        checkNotNull(HostSymbols::class.java.getResourceAsStream("/toki-host-rules-4813.tsv")) {
+            "模块缺少 48.1.3 DEX 特征规则"
+        }.bufferedReader().use { it.readText() }
+    }
+
     /** Final scanner input; legacy and unknown identities keep byte-identical original rules. */
-    internal fun finalRulesForIdentity(identity: String): String = rulesForIdentity(identity) +
-        if (identity == HOST_4804_IDENTITY) translation4804Rules else ""
+    internal fun finalRulesForIdentity(identity: String): String = rulesForIdentity(identity) + when (identity) {
+        HOST_4804_IDENTITY -> translation4804Rules
+        HOST_4813_IDENTITY -> exact4813Rules
+        else -> ""
+    }
 
     /**
      * 读取私有持久结果并验证代码与规则；未准备好时扫描，保存核对后提示用户手动重启。

@@ -11,8 +11,27 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** Immutable layout generation, selected only after the complete reflection contract resolves. */
+internal data class PublishMetadataLayoutSpec(
+    val caption: Int, val description: Int, val nativeTime: Int, val nickname: Int,
+    val author: Int, val strip: Int, val wrapper: Int, val carrier: Int,
+    val slot: Int, val outer: Int
+) {
+    companion object {
+        val LEGACY = PublishMetadataLayoutSpec(2131368691, 2131370170, 2131400082, 2131397052,
+            0x7f0a2d20, 0x7f0a70ad, 2131368686, 2131368689, 2131377535, 2131364361)
+        // Pinned 48.1.3 b6p/b71 XML, 06Gd constructor and 0FqJ reparent body.
+        val EXACT_4813 = PublishMetadataLayoutSpec(0x7f0a1a91, 0x7f0a2057, 0x7f0a94ae, 0x7f0a88ee,
+            0x7f0a2ccc, 0x7f0a700c, 0x7f0a1a8c, 0x7f0a1a8f, 0x7f0a3d1b, 0x7f0a09d8)
+        fun forMembers(m: PublishMetadataContract.Members): PublishMetadataLayoutSpec =
+            if (m.authorBind.name == "Ws" && m.authorUpdate.name == "Y1" && m.authorRoot.name == "Yn" &&
+                m.nativeTimeField.name == "LLJLL" && m.nicknameField.name == "LLJLILLLLZIIL" &&
+                m.authorStripField.name == "LLL") EXACT_4813 else LEGACY
+    }
+}
+
 /** In-flow metadata anchored to the verified description subtree, independent of side controls. */
-internal class PublishMetadataRow internal constructor(private val container: LinearLayout, private val authorFallback: Boolean = false) : AutoCloseable {
+internal class PublishMetadataRow internal constructor(private val container: LinearLayout, private val authorFallback: Boolean = false, internal val layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY) : AutoCloseable {
     internal fun owns(candidate: LinearLayout) = !closed && container === candidate
     internal val row = object : LinearLayout(container.context) {
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -29,13 +48,13 @@ internal class PublishMetadataRow internal constructor(private val container: Li
     private val regionText = TextView(container.context).apply { maxLines = Int.MAX_VALUE; isSingleLine = false; ellipsize = null }
     private val timeSpectrum = PublishMetadataSpectrum(time)
     private val regionSpectrum = PublishMetadataSpectrum(regionText)
-    private val description: View? get() = if (authorFallback) null else container.findViewById(2131370170)
+    private val description: View? get() = if (authorFallback) null else container.findViewById(layout.description)
     // Compatibility for explicitly verified targets; production binds the exact host field in Hook.
     private val nativeTimes = java.util.WeakHashMap<View, java.lang.ref.WeakReference<NativeTimestampVisibility>>()
     internal fun setNativeRelativeTimes(views: List<View>) {
         restoreNativeTimes()
         val replacement = java.lang.ref.WeakReference(this)
-        for (view in views) if (view is TextView && view.id == 2131400082 && view !== description && view.parent === container) {
+        for (view in views) if (view is TextView && view.id == layout.nativeTime && view !== description && view.parent === container) {
             val controller = NativeTimestampVisibility(view) { replacement.get()?.hasVisibleTime() == true }
             nativeTimes[view] = java.lang.ref.WeakReference(controller)
             controller.setSuppressed(true)
@@ -78,7 +97,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
     }
     init {
         check(android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) { "Metadata views require main thread" }
-        require(container.orientation == LinearLayout.VERTICAL && (if (authorFallback) container.getTag(0x7f0f7a11) === authorFallbackTag else container.id == 2131368691))
+        require(container.orientation == LinearLayout.VERTICAL && (if (authorFallback) container.getTag(0x7f0f7a11) === authorFallbackTag else container.id == layout.caption))
         row.tag = this // Only our generated child is tagged; no host tag/resource key collision.
         row.addView(time, LinearLayout.LayoutParams(-1, -2)); row.addView(regionText, LinearLayout.LayoutParams(-1, -2))
         row.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
@@ -228,7 +247,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         private val transitionAlphaGetter = runCatching { View::class.java.getMethod("getTransitionAlpha") }.getOrNull()
         internal fun isAuthorFallback(container: LinearLayout) = container.getTag(0x7f0f7a11) === authorFallbackTag
         internal fun markAuthorFallback(container: LinearLayout) { container.setTag(0x7f0f7a11, authorFallbackTag) }
-        internal fun createAuthorFallback(container: LinearLayout) = PublishMetadataRow(container, true)
+        internal fun createAuthorFallback(container: LinearLayout, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY) = PublishMetadataRow(container, true, layout)
         private fun boundary(view: View) = view.id == android.R.id.content || view.javaClass.name.let {
             it.contains("RecyclerView") || it.contains("ViewPager") || it.contains("DecorView")
         }
@@ -243,7 +262,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             val authors = mutableListOf<View>()
         }
         // Do not even descend into list/window boundaries. Exact IDs never justify a global search.
-        private fun inspect(view: View): LocalTree = LocalTree().also { result ->
+        private fun inspect(view: View, layout: PublishMetadataLayoutSpec): LocalTree = LocalTree().also { result ->
             var visited = 0
             fun walk(v: View, depth: Int = 0, inCaption: Boolean = false) {
                 if (result.blocked) return
@@ -251,13 +270,13 @@ internal class PublishMetadataRow internal constructor(private val container: Li
                 if (visited > 256 || depth > 16) { result.reject(if (visited > 256) "node-budget" else "depth-budget"); return }
                 if (boundary(v)) { result.reject("boundary"); return }
                 when (v.id) {
-                    2131368691 -> if (v is LinearLayout && v.orientation == LinearLayout.VERTICAL) result.captions += v else result.reject("wrong-type-${v.id}")
-                    2131400082 -> if (v is TextView) result.native += v else result.reject("wrong-type-${v.id}")
+                    layout.caption -> if (v is LinearLayout && v.orientation == LinearLayout.VERTICAL) result.captions += v else result.reject("wrong-type-${v.id}")
+                    layout.nativeTime -> if (v is TextView) result.native += v else result.reject("wrong-type-${v.id}")
                     // The description has its own recycled title ID (08lI), not the author nickname.
-                    2131397052 -> if (!inCaption) { if (v is TextView) result.titles += v else result.reject("wrong-type-${v.id}") }
-                    0x7f0a2d20 -> result.authors += v
+                    layout.nickname -> if (!inCaption) { if (v is TextView) result.titles += v else result.reject("wrong-type-${v.id}") }
+                    layout.author -> result.authors += v
                 }
-                if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i), depth + 1, inCaption || v.id == 2131368691)
+                if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i), depth + 1, inCaption || v.id == layout.caption)
             }
             walk(view)
         }
@@ -266,41 +285,41 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         private fun ambiguous(tree: LocalTree) = tree.blocked || tree.native.size > 1 || tree.captions.size > 1 || tree.authors.size > 1 ||
             tree.titles.count { title -> tree.captions.none { contains(it, title) } } > 1
         /** Bounded structural diagnostics only; never include content, aid or account data. */
-        internal fun rejectionSummary(view: View?): String = localAncestors(view).joinToString(";") { root ->
-            val tree = inspect(root)
+        internal fun rejectionSummary(view: View?, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): String = localAncestors(view).joinToString(";") { root ->
+            val tree = inspect(root, layout)
             "${root.id}:${if (tree.blocked) tree.reason else if (ambiguous(tree)) "ambiguous" else "ok"}:n${tree.visited}:c${tree.captions.size}:a${tree.authors.size}:t${tree.titles.size}:r${tree.native.size}"
         }
         /** Exact b5t.xml VERTICAL content root; blank/GONE caption text is not a mount gate. */
-        internal fun resolveContainer(view: View?): LinearLayout? {
+        internal fun resolveContainer(view: View?, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): LinearLayout? {
             for (candidate in localAncestors(view)) {
-                val tree = inspect(candidate)
+                val tree = inspect(candidate, layout)
                 if (ambiguous(tree)) return null
                 tree.captions.singleOrNull()?.let { return it }
             }
             return null
         }
-        internal fun resolveNativeTime(view: View?): TextView? {
+        internal fun resolveNativeTime(view: View?, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): TextView? {
             for (candidate in localAncestors(view)) {
-                val tree = inspect(candidate)
+                val tree = inspect(candidate, layout)
                 if (ambiguous(tree)) return null
                 tree.native.singleOrNull()?.let { return it }
             }
             return null
         }
-        internal fun sharesLocalTree(one: View, other: View): Boolean {
+        internal fun sharesLocalTree(one: View, other: View, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): Boolean {
             for (candidate in localAncestors(one)) {
-                val tree = inspect(candidate)
+                val tree = inspect(candidate, layout)
                 if (ambiguous(tree)) return false
                 if (contains(candidate, other)) return true
             }
             // The extra f4o carrier puts the sibling caption one level beyond the
             // ordinary five-ancestor path while native time is still in v5x.
             // Only the already-verified local runtime slot can bridge that gap.
-            val slot = runtimeSlot(other) ?: return false
-            val tree = inspect(slot)
+            val slot = runtimeSlot(other, layout) ?: return false
+            val tree = inspect(slot, layout)
             val author = tree.authors.singleOrNull() ?: return false
             val wrapper = author.parent as? LinearLayout ?: return false
-            val carrier = authorCarrier(author, slot) ?: return false
+            val carrier = authorCarrier(author, slot, layout) ?: return false
             return carrier !== wrapper && tree.native.singleOrNull() === one &&
                 (other === slot || tree.captions.singleOrNull() === other)
         }
@@ -315,70 +334,70 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             return true
         }
         /** Exact 48.0.2 0EDq reparent witness; no page/cell-wide native lookup. */
-        internal fun reparentedAuthorSlot(author: View?, container: View?, title: TextView?, native: TextView?, strip: View?): LinearLayout? {
-            if (author !is ViewGroup || author.id != 0x7f0a2d20 || title == null || native == null) return null
-            if (title.id != 2131397052 || native.id != 2131400082) return null
+        internal fun reparentedAuthorSlot(author: View?, container: View?, title: TextView?, native: TextView?, strip: View?, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): LinearLayout? {
+            if (author !is ViewGroup || author.id != layout.author || title == null || native == null) return null
+            if (title.id != layout.nickname || native.id != layout.nativeTime) return null
             val row = strip as? LinearLayout ?: return null
-            if (row.id != 0x7f0a70ad || row.orientation != LinearLayout.HORIZONTAL || row.parent !== author || !contains(row, title)) return null
+            if (row.id != layout.strip || row.orientation != LinearLayout.HORIZONTAL || row.parent !== author || !contains(row, title)) return null
             val wrapper = author.parent as? LinearLayout ?: return null
-            if (wrapper !== container || wrapper.id != 2131368686 || wrapper.orientation != LinearLayout.HORIZONTAL) return null
+            if (wrapper !== container || wrapper.id != layout.wrapper || wrapper.orientation != LinearLayout.HORIZONTAL) return null
             val carrier = wrapper.parent as? LinearLayout ?: return null
-            if (carrier.id != 2131368689 || carrier.orientation != LinearLayout.HORIZONTAL || native.parent !== carrier) return null
+            if (carrier.id != layout.carrier || carrier.orientation != LinearLayout.HORIZONTAL || native.parent !== carrier) return null
             val slot = carrier.parent as? LinearLayout ?: return null
-            if (slot.id != 2131377535 || slot.orientation != LinearLayout.VERTICAL) return null
+            if (slot.id != layout.slot || slot.orientation != LinearLayout.VERTICAL) return null
             val outer = slot.parent as? LinearLayout ?: return null
-            if (outer.id != 2131364361 || outer.orientation != LinearLayout.VERTICAL) return null
-            val local = inspect(carrier)
+            if (outer.id != layout.outer || outer.orientation != LinearLayout.VERTICAL) return null
+            val local = inspect(carrier, layout)
             if (ambiguous(local) || local.authors.singleOrNull() !== author || local.native.singleOrNull() !== native ||
                 local.titles.singleOrNull() !== title || local.captions.isNotEmpty()) return null
             return slot
         }
-        private fun authorCarrier(author: View, slot: LinearLayout): View? {
+        private fun authorCarrier(author: View, slot: LinearLayout, layout: PublishMetadataLayoutSpec): View? {
             val wrapper = author.parent as? LinearLayout ?: return null
-            if (wrapper.id != 2131368686 || wrapper.orientation != LinearLayout.HORIZONTAL) return null
+            if (wrapper.id != layout.wrapper || wrapper.orientation != LinearLayout.HORIZONTAL) return null
             if (wrapper.parent === slot) return wrapper
             val carrier = wrapper.parent as? LinearLayout ?: return null
-            return carrier.takeIf { it.id == 2131368689 && it.orientation == LinearLayout.HORIZONTAL && it.parent === slot }
+            return carrier.takeIf { it.id == layout.carrier && it.orientation == LinearLayout.HORIZONTAL && it.parent === slot }
         }
         /** The measured 48.0.2 slot; never promote through an unknown ancestor. */
-        internal fun runtimeSlot(view: View?): LinearLayout? {
-            val initial = view?.let(::inspect) ?: return null
+        internal fun runtimeSlot(view: View?, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): LinearLayout? {
+            val initial = view?.let { inspect(it, layout) } ?: return null
             if (ambiguous(initial)) return null
             val anchor = initial.authors.singleOrNull() ?: view
             for (candidate in localAncestors(anchor)) {
-                val slot = (candidate as? LinearLayout)?.takeIf { it.id == 2131377535 } ?: continue
+                val slot = (candidate as? LinearLayout)?.takeIf { it.id == layout.slot } ?: continue
                 if (slot.orientation != LinearLayout.VERTICAL) return null
                 val outer = slot.parent as? LinearLayout ?: return null
-                if (outer.id != 2131364361 || outer.orientation != LinearLayout.VERTICAL) return null
+                if (outer.id != layout.outer || outer.orientation != LinearLayout.VERTICAL) return null
                 // Validate only this slot; outer is a shape witness, not a search root.
-                val tree = inspect(slot)
+                val tree = inspect(slot, layout)
                 if (ambiguous(tree)) return null
                 val author = tree.authors.singleOrNull() ?: return null
                 val wrapper = author.parent as? LinearLayout ?: return null
-                val carrier = authorCarrier(author, slot) ?: return null
+                val carrier = authorCarrier(author, slot, layout) ?: return null
                 val title = tree.titles.singleOrNull() ?: return null
                 val native = tree.native.singleOrNull() ?: return null
-                val strip = (author as? ViewGroup)?.findViewById<View>(0x7f0a70ad) as? LinearLayout ?: return null
+                val strip = (author as? ViewGroup)?.findViewById<View>(layout.strip) as? LinearLayout ?: return null
                 if (strip.orientation != LinearLayout.HORIZONTAL || !contains(strip, title)) return null
                 if (!contains(strip, native) && (carrier === wrapper || native.parent !== carrier)) return null
                 // Real lkr contains other ordinary f4l components, including GONE ones.
-                // inspect(slot) still rejects boundaries, duplicate semantic roots and wrong
+                // inspect(slot, layout) still rejects boundaries, duplicate semantic roots and wrong
                 // exact types in those siblings; only the actual caption needs this wrapper.
                 if (tree.captions.any {
                     val parent = it.parent as? ViewGroup
-                    parent == null || parent.id != 2131368686 || parent.parent !== slot
+                    parent == null || parent.id != layout.wrapper || parent.parent !== slot
                 }) return null
                 return slot
             }
             return null
         }
-        internal fun resolveAuthorHost(view: View?): LinearLayout? {
-            runtimeSlot(view)?.let { slot ->
-                val tree = inspect(slot)
+        internal fun resolveAuthorHost(view: View?, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): LinearLayout? {
+            runtimeSlot(view, layout)?.let { slot ->
+                val tree = inspect(slot, layout)
                 if (tree.captions.any(::canHostDescription)) return null
                 val author = tree.authors.single()
                 if (generateSequence(author) { it.parent as? View }.any { it.visibility != View.VISIBLE }) return null
-                val wrapper = authorCarrier(author, slot) ?: return null
+                val wrapper = authorCarrier(author, slot, layout) ?: return null
                 val hosts = (0 until slot.childCount).mapNotNull { slot.getChildAt(it) as? LinearLayout }.filter(::isAuthorFallback)
                 if (hosts.size > 1) return null
                 val host = hosts.singleOrNull() ?: LinearLayout(slot.context).apply {
@@ -390,16 +409,16 @@ internal class PublishMetadataRow internal constructor(private val container: Li
                 return host
             }
             for (candidate in localAncestors(view)) {
-                val tree = inspect(candidate)
+                val tree = inspect(candidate, layout)
                 if (ambiguous(tree) || tree.captions.any(::canHostDescription)) return null
                 val author = tree.authors.singleOrNull() ?: continue
                 val parent = (author.parent as? LinearLayout)?.takeIf { it.orientation == LinearLayout.VERTICAL && !boundary(it) } ?: return null
-                val local = inspect(parent)
+                val local = inspect(parent, layout)
                 if (ambiguous(local) || local.authors.singleOrNull() !== author || local.native.size != 1 ||
                     local.titles.count { contains(author, it) } != 1 || local.captions.any(::canHostDescription)) return null
                 // Respect host hide/clear-screen policy; a sibling fallback must not bypass it.
                 if (generateSequence(author) { it.parent as? View }.any { it.visibility != View.VISIBLE }) return null
-                val block = (author as? ViewGroup)?.findViewById<View>(0x7f0a70ad) as? LinearLayout ?: return null
+                val block = (author as? ViewGroup)?.findViewById<View>(layout.strip) as? LinearLayout ?: return null
                 if (block.orientation != LinearLayout.HORIZONTAL || !contains(block, local.titles.single { contains(author, it) }) || !contains(block, local.native.single())) return null
                 val hosts = (0 until parent.childCount).mapNotNull { parent.getChildAt(it) as? LinearLayout }.filter(::isAuthorFallback)
                 if (hosts.size > 1) return null

@@ -25,6 +25,15 @@ internal object InteractionCountContract {
         Spec("share", "com.ss.android.ugc.aweme.feed.assem.share.VideoShareAssem", "getShareCount", "X1", true, "ps", "LJI")
     )
 
+
+    /** Exact 48.1.3 getters and helper fields, proven by the pinned DEX bodies. */
+    val specs4813 = listOf(
+        Spec("like", "com.ss.android.ugc.aweme.feed.assem.digg.VideoDiggAssem", "getDiggCount", "Y1", true, "et", "LJFF"),
+        Spec("comment", "com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem", "getCommentCount", "Y1", true, "et"),
+        Spec("favorite", "com.ss.android.ugc.aweme.feed.favorite.VideoFavoriteAssem", "getCollectCount", "Y1", true, "at", "LJI"),
+        Spec("share", "com.ss.android.ugc.aweme.feed.assem.share.VideoShareAssem", "getShareCount", "Y1", true, "nt", "LJI")
+    )
+
     data class Resolved(val bind: Method, val root: Method, val text: Method, val field: Field?, val viewCreated: Method) {
         fun label(owner: Any): TextView? {
             val value = text.invoke(owner) ?: return null
@@ -94,7 +103,55 @@ internal object InteractionCountContract {
         return Resolved(bind, root, text, field, created)
     }
 
-    /** Prefer the unchanged legacy set; accept 48.0.4 only as a complete strict set. */
+    /** Public, concrete exact 48.1.3 owners, helpers, labels and inherited typed bind. */
+    fun resolve4813(loader: ClassLoader, type: Class<*>, params: Class<*>, spec: Spec): Resolved {
+        require(spec in specs4813) { "Unknown 48.1.3 count spec" }
+        require(params == loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams"))
+        val base = loader.loadClass("com.ss.android.ugc.feed.platform.cell.BaseCellSlotComponent")
+        val slot = loader.loadClass("com.bytedance.assem.arch.reused.ReusedUISlotAssem")
+        val ui = loader.loadClass("com.bytedance.assem.arch.reused.ReusedUIAssem")
+        require(type.superclass == base && base.superclass == slot && slot.superclass == ui) {
+            "Invalid 48.1.3 count hierarchy"
+        }
+        fun exact(owner: Class<*>, name: String, result: Class<*>, vararg args: Class<*>): Method =
+            owner.getDeclaredMethod(name, *args).apply {
+                require(returnType == result && Modifier.isPublic(modifiers) &&
+                    !Modifier.isStatic(modifiers) && !Modifier.isAbstract(modifiers) &&
+                    !Modifier.isNative(modifiers)) { "Invalid exact count method: $this" }
+            }
+        fun labelField(owner: Class<*>, name: String, result: Class<*>): Field =
+            owner.getDeclaredField(name).apply {
+                require(this.type == result && Modifier.isPublic(modifiers) && !Modifier.isStatic(modifiers)) {
+                    "Invalid exact count field: $this"
+                }
+            }
+        val tux = loader.loadClass("com.bytedance.tux.input.TuxTextView")
+        require(TextView::class.java.isAssignableFrom(tux) && Modifier.isPublic(tux.modifiers))
+        val bind = exact(type, "Y1", Void.TYPE, Any::class.java)
+        // Comment has no Ws override: its precise typed callback belongs to BaseCellSlotComponent.
+        exact(if (spec.name == "comment") base else type, "Ws", Void.TYPE, params)
+        val root = exact(type, "Yn", View::class.java)
+        val created = exact(type, "onViewCreated", Void.TYPE, View::class.java)
+        val helper = when (spec.name) {
+            "like" -> loader.loadClass("X.07TZ")
+            "favorite" -> loader.loadClass("X.07YG")
+            "share" -> loader.loadClass("X.07ZF")
+            else -> null
+        }
+        val text = exact(type, spec.textAccessor, helper ?: tux)
+        val field = if (helper == null) {
+            // et() reads this exact native comment label; LLLIIII is a different text view.
+            labelField(type, "LLLFFI", tux)
+            null
+        } else {
+            require(Modifier.isPublic(helper.modifiers)) { "Non-public 48.1.3 count helper" }
+            labelField(type, if (spec.name == "like") "LLLI" else "LLLF", helper)
+            labelField(helper, requireNotNull(spec.textField), tux)
+        }
+        return Resolved(bind, root, text, field, created)
+    }
+
+    /** Prefer unchanged legacy/48.0.4 sets; accept 48.1.3 only as a complete strict set. */
     fun resolveCompatible(loader: ClassLoader, params: Class<*>): List<Pair<Spec, Resolved>> {
         try {
             return specs.map { spec -> spec to resolve(loader.loadClass(spec.className), params, spec) }
@@ -116,6 +173,20 @@ internal object InteractionCountContract {
         catch (_: LinkageError) { false }
         if (completeNewShape) {
             return try { specs4804.map { spec -> spec to resolve4804(loader.loadClass(spec.className), params, spec) } }
+            catch (_: Exception) { emptyList() }
+            catch (_: LinkageError) { emptyList() }
+        }
+        val has4813Member = specs4813.any { spec ->
+            try {
+                loader.loadClass(spec.className).declaredMethods.any {
+                    (it.name == "Y1" && it.parameterTypes.contentEquals(arrayOf(Any::class.java))) ||
+                        (it.name == "Yn" && it.parameterCount == 0)
+                }
+            } catch (_: Exception) { false }
+            catch (_: LinkageError) { false }
+        }
+        if (has4813Member) {
+            return try { specs4813.map { spec -> spec to resolve4813(loader, loader.loadClass(spec.className), params, spec) } }
             catch (_: Exception) { emptyList() }
             catch (_: LinkageError) { emptyList() }
         }

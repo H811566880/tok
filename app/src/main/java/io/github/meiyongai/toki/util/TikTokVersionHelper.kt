@@ -38,6 +38,7 @@ object TikTokVersionHelper {
      * 当前模块适配验证支持的稳定 TikTok 版本清单。
      */
     val SUPPORTED_VERSIONS: List<String> = listOf(
+        "v48.1.3",
         "v48.0.4",
         "v48.0.2"
     )
