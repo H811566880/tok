@@ -94,7 +94,10 @@ class PublishMetadata4813LayoutDexTest {
                         else -> null
                     }
                     if (key != null) {
-                        check(attrNs == "http://schemas.android.com/apk/res/android" && key !in attrs)
+                        // The pinned APK strips both spelling and namespace, but keeps
+                        // the exact framework resource-map ID. Do not accept named or foreign-namespace fallbacks.
+                        val strippedFramework = attrNs == null && string(nameIndex).isEmpty()
+                        check((attrNs == "http://schemas.android.com/apk/res/android" || strippedFramework) && key !in attrs)
                         attrs[key] = value
                     }
                 }
@@ -116,10 +119,11 @@ class PublishMetadata4813LayoutDexTest {
     private fun syntheticXml(
         attrs: List<XmlAttr>, utf8: Boolean = true,
         resourceIds: IntArray? = intArrayOf(0, 0, 0x010100c4, 0, 0x010100d0, 0, 0, 0),
-        attrSize: Int = 20, attrStart: Int = 20
+        attrSize: Int = 20, attrStart: Int = 20, strippedKeys: Boolean = false
     ): ByteArray {
         // Obfuscated keys, literal-name decoys and an unrelated namespace; no production spec feeds this fixture.
-        val strings = listOf("http://schemas.android.com/apk/res/android", "LinearLayout", "o", "id", "x", "orientation", "urn:not-android", "raw")
+        val strings = listOf("http://schemas.android.com/apk/res/android", "LinearLayout",
+            if (strippedKeys) "" else "o", "id", if (strippedKeys) "" else "x", "orientation", "urn:not-android", "raw")
         fun buffer(n: Int) = ByteBuffer.allocate(n).order(ByteOrder.LITTLE_ENDIAN)
         fun chunk(kind: Int, header: Int, n: Int): ByteBuffer = buffer(n).apply {
             putShort(kind.toShort()); putShort(header.toShort()); putInt(n)
@@ -185,6 +189,28 @@ class PublishMetadata4813LayoutDexTest {
         }
         val changed = xml(syntheticXml(listOf(XmlAttr(4, 0x01, 0x7f0a0043), XmlAttr(2, 0x11, 0)))).single()
         assertEquals(mapOf("id" to 0x7f0a0043, "orientation" to 0), changed.attrs)
+    }
+    @Test fun binaryXmlAllowsOnlyExactFrameworkMapWhenNamesAndNamespacesAreStripped() {
+        val id = XmlAttr(4, 0x01, 0x7f0a0041, ns = -1)
+        val orientation = XmlAttr(2, 0x10, 1, ns = -1)
+        for (utf8 in listOf(true, false)) {
+            val parsed = xml(syntheticXml(listOf(id, orientation), utf8 = utf8, strippedKeys = true)).single()
+            assertEquals(mapOf("id" to 0x7f0a0041, "orientation" to 1), parsed.attrs)
+        }
+        // A missing namespace alone is not permission to interpret arbitrary named attributes.
+        assertThrows(IllegalStateException::class.java) { xml(syntheticXml(listOf(id))) }
+        assertThrows(IllegalStateException::class.java) {
+            xml(syntheticXml(listOf(id.copy(ns = 6)), strippedKeys = true))
+        }
+        assertThrows(IllegalStateException::class.java) {
+            xml(syntheticXml(listOf(id.copy(type = 0x10)), strippedKeys = true))
+        }
+        assertThrows(IllegalStateException::class.java) {
+            xml(syntheticXml(listOf(id, id), strippedKeys = true))
+        }
+        assertTrue(xml(syntheticXml(listOf(id, orientation), resourceIds = null, strippedKeys = true)).single().attrs.isEmpty())
+        assertTrue(xml(syntheticXml(listOf(id, orientation),
+            resourceIds = intArrayOf(0, 0, 0x7f010001, 0, 0x7f010002, 0, 0, 0), strippedKeys = true)).single().attrs.isEmpty())
     }
     @Test fun binaryXmlNeverGuessesAnchorsFromLiteralNamesOrMissingResourceIds() {
         val attrs = listOf(XmlAttr(4, 0x01, 0x7f0a0041), XmlAttr(2, 0x10, 1),
