@@ -1,141 +1,82 @@
-name: Build
-
+name: Immersive backdrop bounded static evidence
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
-    inputs:
-      diagnostics:
-        description: Verbose publication DEX and resource discovery
-        type: boolean
-        default: false
-      verify_tiktok_4804:
-        description: Download and verify the exact TikTok 48.0.4 DEX contract
-        type: boolean
-        default: false
-
 permissions:
   contents: read
-
 concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: true
-
+  group: immersive-backdrop-static-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  verify:
+  static-evidence:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/diagnostics/immersive-backdrop-20261204'
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - uses: gradle/actions/wrapper-validation@0723195856401067f7a2779048b490ace7a47d7c # v5
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Establish independent report directory
+        run: mkdir -p diagnostics/immersive-backdrop-20261204/reports
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
           distribution: temurin
           java-version: "21"
-          cache: gradle
-      - uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699 # v4
-        with:
-          packages: ""
-      - name: Install Android SDK
-        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
-      - name: Retrieve private 48.0.2 sample on runner
+      - name: Download only pinned samples on cloud runner
         env:
           GH_TOKEN: ${{ github.token }}
           SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p validation/feed
-          ASSET="repos/$GITHUB_REPOSITORY/releases/assets/801890243"
-          if gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"; then
-            echo 'Draft sample accessible with Actions token'
-          else
-            test -n "$SAMPLE_TOKEN"
-            export GH_TOKEN="$SAMPLE_TOKEN"
-            gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"
-            echo 'Draft sample requires existing sample secret'
-          fi
-          test "$(cat "$RUNNER_TEMP/sample-size")" = 490218939
-          gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.0.2.apk
-          test "$(wc -c < validation/feed/tiktok-global-48.0.2.apk)" -eq 490218939
-      - name: Retrieve pinned TikTok 48.0.4 sample on runner
-        if: inputs.verify_tiktok_4804 == true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
+          get_sample() {
+            local id="$1" size="$2" name="$3" hash="$4"
+            local asset="repos/$GITHUB_REPOSITORY/releases/assets/$id"
+            if ! gh api "$asset" --jq .size > "$RUNNER_TEMP/backdrop-size"; then
+              test -n "$SAMPLE_TOKEN"
+              export GH_TOKEN="$SAMPLE_TOKEN"
+              gh api "$asset" --jq .size > "$RUNNER_TEMP/backdrop-size"
+            fi
+            test "$(cat "$RUNNER_TEMP/backdrop-size")" = "$size"
+            gh api "$asset" -H 'Accept: application/octet-stream' > "validation/feed/$name"
+            test "$(wc -c < "validation/feed/$name")" -eq "$size"
+            echo "$hash  validation/feed/$name" | sha256sum -c -
+          }
+          get_sample 801890243 490218939 tiktok-global-48.0.2.apk b307a0767dbcde335aaa70a09832e888c24212b0541f222d7b5af0743cd27222
+          get_sample 822736714 489051247 tiktok-global-48.0.4.apk 596d8a1841a47017e6f64eed2a091a175a96711cd7c8e261ab316f1115367c09
+      - name: Materialize isolated JVM descriptor and exact resource resolver
+        shell: bash
         run: |
-          set -euo pipefail
-          mkdir -p validation/feed
-          ASSET="repos/$GITHUB_REPOSITORY/releases/assets/822736714"
-          if gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"; then
-            echo 'Pinned sample accessible with Actions token'
-          else
-            test -n "$SAMPLE_TOKEN"
-            export GH_TOKEN="$SAMPLE_TOKEN"
-            gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"
-          fi
-          test "$(cat "$RUNNER_TEMP/sample-size")" = 489051247
-          gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.0.4.apk
-          test "$(wc -c < validation/feed/tiktok-global-48.0.4.apk)" -eq 489051247
-          echo '596d8a1841a47017e6f64eed2a091a175a96711cd7c8e261ab316f1115367c09  validation/feed/tiktok-global-48.0.4.apk' | sha256sum -c -
-      - name: Verify exact TikTok 48.0.4 DEX mappings with current source
-        if: inputs.verify_tiktok_4804 == true
-        env:
-          TOKI_VERIFY_4804: "1"
-        run: ./gradlew :app:testDebugUnitTest --tests '*AutoScroll4804DexContractTest' --tests '*Translation4804DexContractTest' --tests '*Tiktok4804FinalCatalogDexTest' --tests '*PublishMetadata4804DexContractTest' --tests '*InteractionCount4804DexContractTest' --stacktrace --console=plain
-      - name: Inspect description resource layout
-        if: inputs.diagnostics == true
-        run: |
-          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources validation/feed/tiktok-global-48.0.2.apk > "$RUNNER_TEMP/resources.txt"
           python3 - <<'PY'
-          import os,re,subprocess
-          text=open(os.environ['RUNNER_TEMP']+'/resources.txt').read()
-          for ident in [2131560827,2131560839,2131368691,2131370170,2131397052,2131400082]:
-              pattern=r'(?m)^.*resource 0x%08x.*(?:\n(?!.*resource 0x).*)*'%ident
-              for m in re.finditer(pattern,text):
-                  print(m.group()[:8000])
-                  for path in set(re.findall(r'res/[^ ]+\.xml',m.group())):
-                      subprocess.run([os.environ['ANDROID_HOME']+'/build-tools/37.0.0/aapt2','dump','xmltree','validation/feed/tiktok-global-48.0.2.apk','--file',path])
+          import base64, pathlib
+          pathlib.Path('diagnostics/immersive-backdrop-20261204/pom.xml').write_bytes(base64.b64decode('PHByb2plY3QgeG1sbnM9Imh0dHA6Ly9tYXZlbi5hcGFjaGUub3JnL1BPTS80LjAuMCI+PG1vZGVsVmVyc2lvbj40LjAuMDwvbW9kZWxWZXJzaW9uPjxncm91cElkPmlvLmdpdGh1Yi5tZWl5b25nYWkudG9raS5kaWFnbm9zdGljPC9ncm91cElkPjxhcnRpZmFjdElkPmltbWVyc2l2ZS1iYWNrZHJvcDwvYXJ0aWZhY3RJZD48dmVyc2lvbj4xPC92ZXJzaW9uPjxwcm9wZXJ0aWVzPjxtYXZlbi5jb21waWxlci5yZWxlYXNlPjE3PC9tYXZlbi5jb21waWxlci5yZWxlYXNlPjxwcm9qZWN0LmJ1aWxkLnNvdXJjZUVuY29kaW5nPlVURi04PC9wcm9qZWN0LmJ1aWxkLnNvdXJjZUVuY29kaW5nPjwvcHJvcGVydGllcz48ZGVwZW5kZW5jaWVzPjxkZXBlbmRlbmN5Pjxncm91cElkPm9yZy5zbWFsaTwvZ3JvdXBJZD48YXJ0aWZhY3RJZD5kZXhsaWIyPC9hcnRpZmFjdElkPjx2ZXJzaW9uPjIuNS4yPC92ZXJzaW9uPjxzY29wZT50ZXN0PC9zY29wZT48L2RlcGVuZGVuY3k+PGRlcGVuZGVuY3k+PGdyb3VwSWQ+anVuaXQ8L2dyb3VwSWQ+PGFydGlmYWN0SWQ+anVuaXQ8L2FydGlmYWN0SWQ+PHZlcnNpb24+NC4xMy4yPC92ZXJzaW9uPjxzY29wZT50ZXN0PC9zY29wZT48L2RlcGVuZGVuY3k+PC9kZXBlbmRlbmNpZXM+PGJ1aWxkPjxwbHVnaW5zPjxwbHVnaW4+PGdyb3VwSWQ+b3JnLmFwYWNoZS5tYXZlbi5wbHVnaW5zPC9ncm91cElkPjxhcnRpZmFjdElkPm1hdmVuLWNvbXBpbGVyLXBsdWdpbjwvYXJ0aWZhY3RJZD48dmVyc2lvbj4zLjEzLjA8L3ZlcnNpb24+PC9wbHVnaW4+CjxwbHVnaW4+PGdyb3VwSWQ+b3JnLmFwYWNoZS5tYXZlbi5wbHVnaW5zPC9ncm91cElkPjxhcnRpZmFjdElkPm1hdmVuLXN1cmVmaXJlLXBsdWdpbjwvYXJ0aWZhY3RJZD48dmVyc2lvbj4zLjUuMjwvdmVyc2lvbj48Y29uZmlndXJhdGlvbj48YXJnTGluZT4tWG14NWc8L2FyZ0xpbmU+PHVzZUZpbGU+dHJ1ZTwvdXNlRmlsZT48dHJpbVN0YWNrVHJhY2U+ZmFsc2U8L3RyaW1TdGFja1RyYWNlPjwvY29uZmlndXJhdGlvbj48L3BsdWdpbj48L3BsdWdpbnM+PC9idWlsZD48L3Byb2plY3Q+Cg=='))
+          pathlib.Path('diagnostics/immersive-backdrop-20261204/resources.py').write_bytes(base64.b64decode('IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwojIEV4YWN0IEFSU0MgZW50cnkgbG9va3VwICsgYm91bmRlZCBhYXB0MiBYTUwgZHVtcHM7IG5ldmVyIGVtaXQgdGhlIHJlc291cmNlIHRhYmxlLgppbXBvcnQgY29sbGVjdGlvbnMsIGhhc2hsaWIsIGpzb24sIG9zLCBwYXRobGliLCByZSwgc3RydWN0LCBzdWJwcm9jZXNzLCBzeXMsIHppcGZpbGUKTUFYX05PREVTPTM4NDsgTUFYX0RFUFRIPTEyOyBNQVhfVkFSSUFOVFM9NDg7IE1BWF9YTUw9Mzg0KjEwMjQ7IE1BWF9CWVRFUz0xNioxMDI0KjEwMjQKQUxMT1dFRD17ImxheW91dCIsImRyYXdhYmxlIiwiY29sb3IiLCJzdHlsZSIsImF0dHIifQpkZWYgbmVlZChvayxtc2cpOgogICAgaWYgbm90IG9rOiByYWlzZSBSdW50aW1lRXJyb3IobXNnKQpkZWYgdTE2KGIscCk6IHJldHVybiBzdHJ1Y3QudW5wYWNrX2Zyb20oIjxIIixiLHApWzBdCmRlZiB1MzIoYixwKTogcmV0dXJuIHN0cnVjdC51bnBhY2tfZnJvbSgiPEkiLGIscClbMF0KZGVmIGNodW5rcyhiLHN0YXJ0LGVuZCk6CiAgICBwPXN0YXJ0CiAgICB3aGlsZSBwPGVuZDoKICAgICAgICB0eXAsaHMsc2l6ZT1zdHJ1Y3QudW5wYWNrX2Zyb20oIjxISEkiLGIscCkKICAgICAgICBuZWVkKGhzPj04IGFuZCBzaXplPj1ocyBhbmQgcCtzaXplPD1lbmQsIm1hbGZvcm1lZCByZXNvdXJjZSBjaHVuayIpCiAgICAgICAgeWllbGQgcCx0eXAsaHMsc2l6ZQogICAgICAgIHArPXNpemUKICAgIG5lZWQocD09ZW5kLCJyZXNvdXJjZSBjaHVuayBib3VuZGFyeSIpCmRlZiBwb29sKGIscCk6CiAgICBjb3VudD11MzIoYixwKzgpOyBmbGFncz11MzIoYixwKzE2KTsgc3RhcnQ9cCt1MzIoYixwKzIwKTsgaHM9dTE2KGIscCsyKQogICAgbmVlZChjb3VudDw9MTAwMDAwMCwic3RyaW5nIHBvb2wgY2FwIikKICAgIGRlZiBsZW5ndGgocSx1dGY4KToKICAgICAgICBuPWJbcV0gaWYgdXRmOCBlbHNlIHUxNihiLHEpOyBzdGVwPTEgaWYgdXRmOCBlbHNlIDI7IHErPXN0ZXA7IGhpZ2g9MHg4MCBpZiB1dGY4IGVsc2UgMHg4MDAwCiAgICAgICAgaWYgbiZoaWdoOgogICAgICAgICAgICB0YWlsPWJbcV0gaWYgdXRmOCBlbHNlIHUxNihiLHEpO249KChuJihoaWdoLTEpKTw8KDggaWYgdXRmOCBlbHNlIDE2KSl8dGFpbDtxKz1zdGVwCiAgICAgICAgcmV0dXJuIG4scQogICAgZGVmIGdldChpKToKICAgICAgICBuZWVkKDA8PWk8Y291bnQsInBvb2wgaW5kZXgiKQogICAgICAgIHE9c3RhcnQrdTMyKGIscCtocys0KmkpCiAgICAgICAgaWYgZmxhZ3MmMHgxMDA6CiAgICAgICAgICAgIF8scT1sZW5ndGgocSxUcnVlKTtuLHE9bGVuZ3RoKHEsVHJ1ZSk7cmV0dXJuIGJbcTpxK25dLmRlY29kZSgidXRmLTgiKQogICAgICAgIG4scT1sZW5ndGgocSxGYWxzZSk7cmV0dXJuIGJbcTpxKzIqbl0uZGVjb2RlKCJ1dGYtMTYtbGUiKQogICAgcmV0dXJuIGdldApjbGFzcyBUYWJsZToKICAgIGRlZiBfX2luaXRfXyhzZWxmLHopOgogICAgICAgIGluZm89ei5nZXRpbmZvKCJyZXNvdXJjZXMuYXJzYyIpO25lZWQoaW5mby5maWxlX3NpemU8PTk2KjEwMjQqMTAyNCwiQVJTQyBieXRlIGNhcCIpCiAgICAgICAgc2VsZi5iPXoucmVhZChpbmZvKTtiPXNlbGYuYjtzZWxmLnR5cGVzPVtdO3NlbGYuY2FjaGU9e307c2VsZi5uYW1lcz17fQogICAgICAgIG5lZWQodTE2KGIsMCk9PTIsIm5vdCByZXNvdXJjZSB0YWJsZSIpCiAgICAgICAgc2VsZi5nbG9iYWxfcG9vbD1Ob25lCiAgICAgICAgZm9yIHAsdCxoLHMgaW4gY2h1bmtzKGIsdTE2KGIsMiksbGVuKGIpKToKICAgICAgICAgICAgaWYgdD09MSBhbmQgc2VsZi5nbG9iYWxfcG9vbCBpcyBOb25lOnNlbGYuZ2xvYmFsX3Bvb2w9cG9vbChiLHApCiAgICAgICAgICAgIGlmIHQhPTB4MjAwOmNvbnRpbnVlCiAgICAgICAgICAgIHBrZz11MzIoYixwKzgpO3R5cGVfcG9vbD1wb29sKGIscCt1MzIoYixwKzI2OCkpO2tleV9wb29sPXBvb2woYixwK3UzMihiLHArMjc2KSk7b2Zmc2V0PXUzMihiLHArMjg0KSBpZiBoPj0yODggZWxzZSAwCiAgICAgICAgICAgIGZvciBxLHF0LHFoLHFzIGluIGNodW5rcyhiLHAraCxwK3MpOgogICAgICAgICAgICAgICAgaWYgcXQ9PTB4MjAxOnNlbGYudHlwZXMuYXBwZW5kKChxLHFoLHFzLHBrZyx0eXBlX3Bvb2wsa2V5X3Bvb2wsb2Zmc2V0KSkKICAgICAgICBuZWVkKHNlbGYuZ2xvYmFsX3Bvb2wgaXMgbm90IE5vbmUsImdsb2JhbCBzdHJpbmcgcG9vbCBhYnNlbnQiKQogICAgZGVmIGxvb2t1cChzZWxmLHJpZCk6CiAgICAgICAgaWYgcmlkIGluIHNlbGYuY2FjaGU6cmV0dXJuIHNlbGYuY2FjaGVbcmlkXQogICAgICAgIGI9c2VsZi5iO3Jvd3M9W107ZW50cnk9cmlkJjB4ZmZmZgogICAgICAgIGZvciBwLGgscyxwa2csdHAsa3AsdG9mZiBpbiBzZWxmLnR5cGVzOgogICAgICAgICAgICB0aWQ9YltwKzhdK3RvZmYKICAgICAgICAgICAgaWYgKHJpZD4+MjQpIT1wa2cgb3IgKChyaWQ+PjE2KSYyNTUpIT10aWQ6Y29udGludWUKICAgICAgICAgICAgY291bnQ9dTMyKGIscCsxMik7c3RhcnQ9dTMyKGIscCsxNik7ZmxhZ3M9YltwKzldO3Bvcz1Ob25lCiAgICAgICAgICAgIGlmIGZsYWdzJjE6CiAgICAgICAgICAgICAgICBmb3IgbiBpbiByYW5nZShjb3VudCk6CiAgICAgICAgICAgICAgICAgICAgYXQ9cCtoKzQqbgogICAgICAgICAgICAgICAgICAgIGlmIHUxNihiLGF0KT09ZW50cnk6cG9zPXArc3RhcnQrNCp1MTYoYixhdCsyKTticmVhawogICAgICAgICAgICBlbGlmIGVudHJ5PGNvdW50OgogICAgICAgICAgICAgICAgb2ZmPXUxNihiLHAraCsyKmVudHJ5KSo0IGlmIGZsYWdzJjIgZWxzZSB1MzIoYixwK2grNCplbnRyeSkKICAgICAgICAgICAgICAgIGlmIG9mZiE9KDB4M2ZmZmMgaWYgZmxhZ3MmMiBlbHNlIDB4ZmZmZmZmZmYpOnBvcz1wK3N0YXJ0K29mZgogICAgICAgICAgICBpZiBwb3MgaXMgTm9uZTpjb250aW51ZQogICAgICAgICAgICBuZWVkKHA8PXBvczxwK3MsImVudHJ5IGJvdW5kcyIpCiAgICAgICAgICAgIGVzaXplPXUxNihiLHBvcyk7ZWZsYWdzPXUxNihiLHBvcysyKTtrZXk9dTE2KGIscG9zKSBpZiBlZmxhZ3MmOCBlbHNlIHUzMihiLHBvcys0KTtuYW1lPXRwKHRpZC10b2ZmLTEpKyIvIitrcChrZXkpO3ZhbHVlcz1bXTtyZWZzPVtdO3BhcmVudD0wCiAgICAgICAgICAgIGRlZiB2YWx1ZShxKToKICAgICAgICAgICAgICAgIHR5cD1iW3ErM107ZGF0YT11MzIoYixxKzQpCiAgICAgICAgICAgICAgICB0ZXh0PXNlbGYuZ2xvYmFsX3Bvb2woZGF0YSkgaWYgdHlwPT0zIGVsc2UgTm9uZQogICAgICAgICAgICAgICAgaWYgdHlwIGluICgxLDIsNyw4KSBhbmQgZGF0YTpyZWZzLmFwcGVuZChkYXRhKQogICAgICAgICAgICAgICAgcmV0dXJuIHsidHlwZSI6dHlwLCJkYXRhIjpmIjB4e2RhdGE6MDh4fSIsInN0cmluZyI6dGV4dH0KICAgICAgICAgICAgaWYgZWZsYWdzJjg6CiAgICAgICAgICAgICAgICB0eXA9ZWZsYWdzPj44O2RhdGE9dTMyKGIscG9zKzQpCiAgICAgICAgICAgICAgICB2YWx1ZXMuYXBwZW5kKHsidHlwZSI6dHlwLCJkYXRhIjpmIjB4e2RhdGE6MDh4fSIsInN0cmluZyI6c2VsZi5nbG9iYWxfcG9vbChkYXRhKSBpZiB0eXA9PTMgZWxzZSBOb25lfSkKICAgICAgICAgICAgICAgIGlmIHR5cCBpbiAoMSwyLDcsOCkgYW5kIGRhdGE6cmVmcy5hcHBlbmQoZGF0YSkKICAgICAgICAgICAgZWxpZiBlZmxhZ3MmMToKICAgICAgICAgICAgICAgIHBhcmVudD11MzIoYixwb3MrOCk7bj11MzIoYixwb3MrMTIpO25lZWQobjw9MjA0OCwic3R5bGUgaXRlbSBjYXAiKQogICAgICAgICAgICAgICAgaWYgcGFyZW50OnJlZnMuYXBwZW5kKHBhcmVudCkKICAgICAgICAgICAgICAgIGZvciBpIGluIHJhbmdlKG4pOgogICAgICAgICAgICAgICAgICAgIHE9cG9zK2VzaXplKzEyKmk7YXR0cj11MzIoYixxKQogICAgICAgICAgICAgICAgICAgIGlmIGF0dHI+PjI0PT0weDdmOnJlZnMuYXBwZW5kKGF0dHIpCiAgICAgICAgICAgICAgICAgICAgdmFsdWVzLmFwcGVuZCh7Im5hbWUiOmYiMHh7YXR0cjowOHh9IiwidmFsdWUiOnZhbHVlKHErNCl9KQogICAgICAgICAgICBlbHNlOnZhbHVlcy5hcHBlbmQodmFsdWUocG9zK2VzaXplKSkKICAgICAgICAgICAgY29uZmlnX3NpemU9dTMyKGIscCsyMCk7bmVlZCgyMCtjb25maWdfc2l6ZTw9aCwiY29uZmlnIGJvdW5kcyIpCiAgICAgICAgICAgIHJvdz17ImlkIjpmIjB4e3JpZDowOHh9IiwibmFtZSI6bmFtZSwiY29uZmlnIjpiW3ArMjA6cCsyMCtjb25maWdfc2l6ZV0uaGV4KCksInBhcmVudCI6ZiIweHtwYXJlbnQ6MDh4fSIsInZhbHVlcyI6dmFsdWVzLCJyZWZzIjpzb3J0ZWQoc2V0KHJlZnMpKX0KICAgICAgICAgICAgcm93cy5hcHBlbmQocm93KTtzZWxmLm5hbWVzW25hbWVdPXJpZAogICAgICAgIG5lZWQobGVuKHJvd3MpPD1NQVhfVkFSSUFOVFMsInJlc291cmNlIHZhcmlhbnQgY2FwIikKICAgICAgICBzZWxmLmNhY2hlW3JpZF09cm93cztyZXR1cm4gcm93cwogICAgZGVmIHJlc29sdmVfbmFtZShzZWxmLG5hbWUpOgogICAgICAgIGlmIG5hbWUgaW4gc2VsZi5uYW1lczpyZXR1cm4gc2VsZi5uYW1lc1tuYW1lXQogICAgICAgIHR5cCxrZXk9bmFtZS5zcGxpdCgiLyIsMSk7Zm91bmQ9c2V0KCk7Yj1zZWxmLmIKICAgICAgICBmb3IgcCxoLHMscGtnLHRwLGtwLHRvZmYgaW4gc2VsZi50eXBlczoKICAgICAgICAgICAgdGlkPWJbcCs4XSt0b2ZmCiAgICAgICAgICAgIGlmIHRwKHRpZC10b2ZmLTEpIT10eXA6Y29udGludWUKICAgICAgICAgICAgY291bnQ9dTMyKGIscCsxMik7c3RhcnQ9dTMyKGIscCsxNik7ZmxhZ3M9YltwKzldCiAgICAgICAgICAgIG5lZWQoY291bnQ8PTY1NTM2LCJ0eXBlIGVudHJ5IGluZGV4IGNhcCIpCiAgICAgICAgICAgIGZvciBuIGluIHJhbmdlKGNvdW50KToKICAgICAgICAgICAgICAgIGlmIGZsYWdzJjE6ZW50cnk9dTE2KGIscCtoKzQqbik7b2ZmPXUxNihiLHAraCs0Km4rMikqNAogICAgICAgICAgICAgICAgZWxpZiBmbGFncyYyOmVudHJ5PW47b2ZmPXUxNihiLHAraCsyKm4pKjQKICAgICAgICAgICAgICAgIGVsc2U6ZW50cnk9bjtvZmY9dTMyKGIscCtoKzQqbikKICAgICAgICAgICAgICAgIGlmIChmbGFncyYyIGFuZCBvZmY9PTB4M2ZmZmMpIG9yIChub3QoZmxhZ3MmMikgYW5kIG9mZj09MHhmZmZmZmZmZik6Y29udGludWUKICAgICAgICAgICAgICAgIHBvcz1wK3N0YXJ0K29mZgogICAgICAgICAgICAgICAgaWYga3AodTE2KGIscG9zKSBpZiB1MTYoYixwb3MrMikmOCBlbHNlIHUzMihiLHBvcys0KSk9PWtleTpmb3VuZC5hZGQoKHBrZzw8MjQpfCh0aWQ8PDE2KXxlbnRyeSkKICAgICAgICBuZWVkKGxlbihmb3VuZCk9PTEsInVucmVzb2x2ZWQvYW1iaWd1b3VzIGV4YWN0IFhNTCByZXNvdXJjZSBuYW1lICIrbmFtZSkKICAgICAgICByZXR1cm4gZm91bmQucG9wKCkKZGVmIHN0cmluZ3Mocm93KToKICAgIGZvciB2IGluIHJvd1sidmFsdWVzIl06CiAgICAgICAgdmFsdWU9di5nZXQoInZhbHVlIix2KQogICAgICAgIGlmIHZhbHVlLmdldCgic3RyaW5nIik6eWllbGQgdmFsdWVbInN0cmluZyJdCmRlZiBtYWluKCk6CiAgICBhcGssc2VlZHMsb3V0LHRvb2w9bWFwKHBhdGhsaWIuUGF0aCxzeXMuYXJndlsxOl0pO291dC5ta2RpcihwYXJlbnRzPVRydWUsZXhpc3Rfb2s9VHJ1ZSkKICAgIHJlcG9ydD1vdXQvInJlc291cmNlcy5qc29ubCI7dG90YWw9MDtzZWVuPXNldCgpO3htbF9zZWVuPXNldCgpO3F1ZXVlPWNvbGxlY3Rpb25zLmRlcXVlKCkKICAgIGRlZiBlbWl0KG9iaik6CiAgICAgICAgbm9ubG9jYWwgdG90YWwKICAgICAgICBsaW5lPWpzb24uZHVtcHMob2JqLGVuc3VyZV9hc2NpaT1GYWxzZSxzb3J0X2tleXM9VHJ1ZSkrIlxuIjt0b3RhbCs9bGVuKGxpbmUuZW5jb2RlKCkpCiAgICAgICAgbmVlZCh0b3RhbDw9TUFYX0JZVEVTLCJib3VuZGVkIHJlc291cmNlIHJlcG9ydCBieXRlIGNhcCBleGNlZWRlZCIpCiAgICAgICAgZi53cml0ZShsaW5lKTtmLmZsdXNoKCkKICAgIHdpdGggemlwZmlsZS5aaXBGaWxlKGFwaykgYXMgeixyZXBvcnQub3BlbigidyIpIGFzIGY6CiAgICAgICAgdGFibGU9VGFibGUoeikKICAgICAgICBlbWl0KHsia2luZCI6IlNDT1BFIiwiYXBrIjphcGsubmFtZSwiYXBrX3NoYTI1NiI6aGFzaGxpYi5maWxlX2RpZ2VzdChhcGsub3BlbigicmIiKSwic2hhMjU2IikuaGV4ZGlnZXN0KCksImNhcHMiOnsibm9kZXMiOk1BWF9OT0RFUywiZGVwdGgiOk1BWF9ERVBUSCwidmFyaWFudHMiOk1BWF9WQVJJQU5UUywieG1sQnl0ZXMiOk1BWF9YTUwsInJlcG9ydEJ5dGVzIjpNQVhfQllURVN9LCJzZWxlY3Rpb24iOiJvbmx5IGV4YWN0IGNvbnRlbnRMYXlvdXRJZCByZXR1cm5zIGFuZCBzZWxlY3RlZC1tZXRob2QgZHJhd2FibGUvc3R5bGUvYXR0ci9jb2xvciBsaXRlcmFsczsgcmVmZXJlbmNlIGNsb3N1cmU7IG5vIGZ1bGwgcmVzb3VyY2UtdGFibGUgZHVtcCJ9KQogICAgICAgIGRlZiBlbnF1ZXVlKHJpZCxkZXB0aCx2aWEpOgogICAgICAgICAgICBpZiByaWQ+PjI0IT0weDdmOgogICAgICAgICAgICAgICAgZW1pdCh7ImtpbmQiOiJFWFRFUk5BTF9GUkFNRVdPUktfUkVGRVJFTkNFIiwiaWQiOmYiMHh7cmlkOjA4eH0iLCJ2aWEiOnZpYX0pO3JldHVybgogICAgICAgICAgICByb3dzPXRhYmxlLmxvb2t1cChyaWQpCiAgICAgICAgICAgIG5lZWQocm93cywidW5yZXNvbHZlZCBsb2NhbCByZWZlcmVuY2UgIitoZXgocmlkKSkKICAgICAgICAgICAgaWYgcm93c1swXVsibmFtZSJdLnNwbGl0KCIvIiwxKVswXSBpbiBBTExPV0VEOnF1ZXVlLmFwcGVuZCgocmlkLGRlcHRoLHZpYSkpCiAgICAgICAgICAgIGVsc2U6ZW1pdCh7ImtpbmQiOiJSRUZFUkVOQ0VfQk9VTkRBUlkiLCJpZCI6ZiIweHtyaWQ6MDh4fSIsIm5hbWUiOnJvd3NbMF1bIm5hbWUiXSwidmlhIjp2aWF9KQogICAgICAgIGZvciBsaW5lIGluIHNlZWRzLnJlYWRfdGV4dCgpLnNwbGl0bGluZXMoKToKICAgICAgICAgICAga2luZCxyaWQ9bGluZS5zcGxpdCgpO3JpZD1pbnQocmlkLDE2KQogICAgICAgICAgICByb3dzPXRhYmxlLmxvb2t1cChyaWQpCiAgICAgICAgICAgIGlmIGtpbmQ9PSJMQVlPVVQiOm5lZWQocm93cyBhbmQgYWxsKHJbIm5hbWUiXS5zdGFydHN3aXRoKCJsYXlvdXQvIikgZm9yIHIgaW4gcm93cyksImV4YWN0IGxheW91dCByZXR1cm4gbm90IGEgbGF5b3V0IikKICAgICAgICAgICAgaWYgcm93cyBhbmQgKGtpbmQ9PSJMQVlPVVQiIG9yIHJvd3NbMF1bIm5hbWUiXS5zcGxpdCgiLyIsMSlbMF0gaW4geyJkcmF3YWJsZSIsInN0eWxlIiwiYXR0ciIsImNvbG9yIn0pOnF1ZXVlLmFwcGVuZCgocmlkLDAsa2luZCkpCiAgICAgICAgd2hpbGUgcXVldWU6CiAgICAgICAgICAgIHJpZCxkZXB0aCx3aHk9cXVldWUucG9wbGVmdCgpCiAgICAgICAgICAgIGlmIHJpZCBpbiBzZWVuOmNvbnRpbnVlCiAgICAgICAgICAgIG5lZWQoZGVwdGg8PU1BWF9ERVBUSCwicmVzb3VyY2UgcmVmZXJlbmNlIGRlcHRoIGV4Y2VlZGVkIik7c2Vlbi5hZGQocmlkKTtuZWVkKGxlbihzZWVuKTw9TUFYX05PREVTLCJyZXNvdXJjZSBub2RlIGNhcCBleGNlZWRlZCIpCiAgICAgICAgICAgIHJvd3M9dGFibGUubG9va3VwKHJpZCkKICAgICAgICAgICAgaWYgcmlkPj4yNCE9MHg3ZjplbWl0KHsia2luZCI6IkVYVEVSTkFMX0ZSQU1FV09SS19SRUZFUkVOQ0UiLCJpZCI6ZiIweHtyaWQ6MDh4fSIsInZpYSI6d2h5fSk7Y29udGludWUKICAgICAgICAgICAgbmVlZChyb3dzLCJ1bnJlc29sdmVkIGxvY2FsIHJlc291cmNlIHJlZmVyZW5jZSAiK2hleChyaWQpKQogICAgICAgICAgICBmb3Igcm93IGluIHJvd3M6CiAgICAgICAgICAgICAgICB0eXA9cm93WyJuYW1lIl0uc3BsaXQoIi8iLDEpWzBdCiAgICAgICAgICAgICAgICBpZiB0eXAgbm90IGluIEFMTE9XRUQ6ZW1pdCh7ImtpbmQiOiJSRUZFUkVOQ0VfQk9VTkRBUlkiLCJpZCI6cm93WyJpZCJdLCJuYW1lIjpyb3dbIm5hbWUiXSwicmVhc29uIjoibm90IGxheW91dC9kcmF3YWJsZS9zdHlsZS9hdHRyL2NvbG9yIn0pO2NvbnRpbnVlCiAgICAgICAgICAgICAgICBlbWl0KHsia2luZCI6IlJFU09VUkNFIiwiZGVwdGgiOmRlcHRoLCJ2aWEiOndoeSwqKnJvd30pCiAgICAgICAgICAgICAgICBmb3IgcmVmIGluIHJvd1sicmVmcyJdOmVucXVldWUocmVmLGRlcHRoKzEscm93WyJpZCJdKQogICAgICAgICAgICAgICAgZm9yIHBhdGggaW4gc3RyaW5ncyhyb3cpOgogICAgICAgICAgICAgICAgICAgIGlmIG5vdCBwYXRoLmVuZHN3aXRoKCIueG1sIik6Y29udGludWUKICAgICAgICAgICAgICAgICAgICBuZWVkKHBhdGguc3RhcnRzd2l0aCgicmVzLyIpLCJ1bnNhZmUgWE1MIHJlc291cmNlIHBhdGgiKQogICAgICAgICAgICAgICAgICAgIGlmIHBhdGggaW4geG1sX3NlZW46Y29udGludWUKICAgICAgICAgICAgICAgICAgICB4bWxfc2Vlbi5hZGQocGF0aCk7bmVlZChsZW4oeG1sX3NlZW4pPD1NQVhfTk9ERVMsIlhNTCBwYXRoIGNhcCIpCiAgICAgICAgICAgICAgICAgICAgcHJvYz1zdWJwcm9jZXNzLlBvcGVuKFtzdHIodG9vbCksImR1bXAiLCJ4bWx0cmVlIiwiLS1maWxlIixwYXRoLHN0cihhcGspXSxzdGRvdXQ9c3VicHJvY2Vzcy5QSVBFLHN0ZGVycj1zdWJwcm9jZXNzLlBJUEUpCiAgICAgICAgICAgICAgICAgICAgdHJ5OnN0ZG91dCxzdGRlcnI9cHJvYy5jb21tdW5pY2F0ZSh0aW1lb3V0PTQ1KQogICAgICAgICAgICAgICAgICAgIGV4Y2VwdCBzdWJwcm9jZXNzLlRpbWVvdXRFeHBpcmVkOnByb2Mua2lsbCgpO3Byb2MuY29tbXVuaWNhdGUoKTtyYWlzZSBSdW50aW1lRXJyb3IoImFhcHQyIFhNTCB0aW1lb3V0IikKICAgICAgICAgICAgICAgICAgICBuZWVkKHByb2MucmV0dXJuY29kZT09MCwiYWFwdDIgZXhhY3QgWE1MIGR1bXAgZmFpbGVkOiAiK3BhdGgrIiAiK3N0ZGVyci5kZWNvZGUoZXJyb3JzPSJyZXBsYWNlIilbOjQwMF0pCiAgICAgICAgICAgICAgICAgICAgbmVlZChsZW4oc3Rkb3V0KTw9TUFYX1hNTCwiYWFwdDIgWE1MIGJ5dGUgY2FwIGV4Y2VlZGVkIikKaWYgX19uYW1lX189PSJfX21haW5fXyI6CiAgICB0cnk6bWFpbigpCiAgICBleGNlcHQgRXhjZXB0aW9uIGFzIGV4YzoKICAgICAgICBvdXQ9cGF0aGxpYi5QYXRoKHN5cy5hcmd2WzNdKTtvdXQubWtkaXIocGFyZW50cz1UcnVlLGV4aXN0X29rPVRydWUpCiAgICAgICAgcmVwb3J0PW91dC8icmVzb3VyY2VzLmpzb25sIgogICAgICAgIGlmIHJlcG9ydC5leGlzdHMoKTpyZXBvcnQucmVuYW1lKG91dC8icmVzb3VyY2VzLnBhcnRpYWwuanNvbmwiKQogICAgICAgIChvdXQvInJlc291cmNlcy5mYWlsdXJlLnR4dCIpLndyaXRlX3RleHQodHlwZShleGMpLl9fbmFtZV9fKyI6ICIrc3RyKGV4YykrIlxuTk9UX0NPTVBMRVRFOyBubyB0cnVuY2F0ZWQtc3VjY2VzcyByZXNvdXJjZSByZXBvcnRcbiIpCiAgICAgICAgcmFpc2UK'))
           PY
-      - name: Diagnose publication model and description bindings
-        if: inputs.diagnostics == true
+      - name: Run isolated pure JVM static evidence test
+        id: dex
+        timeout-minutes: 25
         run: |
-          ./gradlew :app:testDebugUnitTest --tests '*PublishMetadataDexTest' --tests '*InteractionCountsDexTest' --console=plain
-          cat app/build/test-results/testDebugUnitTest/TEST-*PublishMetadataDexTest.xml app/build/test-results/testDebugUnitTest/TEST-*InteractionCountsDexTest.xml
-      - name: Verify and build unsigned release
-        env:
-          TOKI_VERIFY_4804: ${{ inputs.verify_tiktok_4804 == true && '1' || '0' }}
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
-      - name: Sign release with original certificate
+          mvn --batch-mode --no-transfer-progress -f diagnostics/immersive-backdrop-20261204/pom.xml -Dtest=ImmersiveBackdropDexTest -Dtoki.backdrop.samples="$GITHUB_WORKSPACE/validation/feed" -Dtoki.backdrop.report="$GITHUB_WORKSPACE/diagnostics/immersive-backdrop-20261204/reports" test
+      - name: Resolve only discovered exact layout and necessary background resources
+        if: always() && steps.dex.outcome == 'success'
         run: |
           set -euo pipefail
-          SOURCE=https://raw.githubusercontent.com/aosp-mirror/platform_build/045a3d6a3e359633a14853a5a5e1e4f2a11cbdae/target/product/security
-          curl -fsSL "$SOURCE/testkey.pk8" -o "$RUNNER_TEMP/testkey.pk8"
-          curl -fsSL "$SOURCE/testkey.x509.pem" -o "$RUNNER_TEMP/testkey.x509.pem"
-          ACTUAL=$(openssl x509 -in "$RUNNER_TEMP/testkey.x509.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')
-          test "$ACTUAL" = "A40DA80A59D170CAA950CF15C18C454D47A39B26989D8B640ECD745BA71BF5DC"
-          SDK="$ANDROID_HOME/build-tools/37.0.0"
-          "$SDK/apksigner" sign --key "$RUNNER_TEMP/testkey.pk8" --cert "$RUNNER_TEMP/testkey.x509.pem" --out app/build/outputs/apk/release/toki-1.0.18.apk app/build/outputs/apk/release/app-release-unsigned.apk
-          "$SDK/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/toki-1.0.18.apk
-          sha256sum app/build/outputs/apk/release/toki-1.0.18.apk
-          BADGING=$("$SDK/aapt" dump badging app/build/outputs/apk/release/toki-1.0.18.apk | head -n 1)
-          printf '%s\n' "$BADGING"
-          case "$BADGING" in
-            "package: name='io.github.meiyongai.toki' versionCode='20' versionName='1.0.18'"*) ;;
-            *) echo "Unexpected APK package metadata" >&2; exit 1 ;;
-          esac
-      - name: Upload test results
+          tool="$(command -v aapt2 || true)"
+          if [ -z "$tool" ]; then
+            sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+            tool="$(python3 -c 'import pathlib,sys; p=sorted(pathlib.Path(sys.argv[1]).glob("build-tools/*/aapt2")); print(p[-1] if p else "")' "$sdk")"
+          fi
+          test -x "$tool"
+          "$tool" version > diagnostics/immersive-backdrop-20261204/reports/aapt2-version.txt
+          rc=0
+          for v in 48.0.2 48.0.4; do
+            python3 diagnostics/immersive-backdrop-20261204/resources.py "validation/feed/tiktok-global-$v.apk" "diagnostics/immersive-backdrop-20261204/reports/$v.seeds.txt" "diagnostics/immersive-backdrop-20261204/reports/$v-resources" "$tool" || rc=1
+          done
+          exit "$rc"
+      - name: Upload static diagnostic evidence even on failure
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: tok-test-results
+          name: immersive-backdrop-evidence-${{ github.sha }}
           path: |
-            app/build/test-results/
-            app/build/reports/tests/
-          if-no-files-found: ignore
-      - name: Upload APK
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: tok-apk
-          path: app/build/outputs/apk/**/*.apk
+            diagnostics/immersive-backdrop-20261204/reports/
+            diagnostics/immersive-backdrop-20261204/target/surefire-reports/
           if-no-files-found: error
+          retention-days: 14
