@@ -18,6 +18,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import org.robolectric.util.ReflectionHelpers
@@ -30,7 +32,8 @@ class ImmersiveWindowControllerTest {
     open class Main : Activity()
     class Child : Main()
     class Other : Activity()
-    private val host = Robolectric.buildActivity(Main::class.java)
+    private lateinit var host: ActivityController<Main>
+    private var previousTargetSdk: Int? = null
     private lateinit var activity: Main
     private lateinit var policy: ImmersiveWindowController.Policy
     private lateinit var controller: ImmersiveWindowController
@@ -45,16 +48,34 @@ class ImmersiveWindowControllerTest {
     private val d get() = activity.window.decorView
     private val w get() = activity.window
     @Before fun setup() {
+        // This is a mutable-color HOST window, not Toki's target-35 settings window.
+        // API 35 PhoneWindow enforces transparent getters / ignores setters for target 35.
+        // Set the host target BEFORE buildActivity attaches and creates its PhoneWindow.
+        val info = RuntimeEnvironment.getApplication().applicationInfo
+        previousTargetSdk = info.targetSdkVersion
+        info.targetSdkVersion = 34
+        host = Robolectric.buildActivity(Main::class.java)
         activity = host.setup().get()
+        assertEquals(34, activity.applicationInfo.targetSdkVersion)
         policy = ImmersiveWindowController.Policy(true, false, false)
         controller = ImmersiveWindowController(Main::class.java, { policy }, { nav })
         w.navigationBarColor = Color.BLACK; w.navigationBarDividerColor = Color.RED
+        w.statusBarColor = Color.BLACK
         w.setFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION,
             WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION or WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
         if (Build.VERSION.SDK_INT >= 29) w.isNavigationBarContrastEnforced = true
         d.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+        assertEquals("mutable host navigation color fixture", Color.BLACK, w.navigationBarColor)
+        assertEquals("mutable host divider fixture", Color.RED, w.navigationBarDividerColor)
+        assertEquals("mutable host status color fixture", Color.BLACK, w.statusBarColor)
     }
-    @After fun teardown() { controller.close(); host.pause().stop().destroy() }
+    @After fun teardown() {
+        try { if (::controller.isInitialized) controller.close() } finally {
+            try { if (::host.isInitialized) host.pause().stop().destroy() } finally {
+                previousTargetSdk?.let { RuntimeEnvironment.getApplication().applicationInfo.targetSdkVersion = it }
+            }
+        }
+    }
     private fun enable(hide: Boolean = false) {
         policy = ImmersiveWindowController.Policy(true, true, hide); controller.lifecycle(activity)
     }
@@ -98,9 +119,17 @@ class ImmersiveWindowControllerTest {
         }
         source(0, WindowInsets.Type.statusBars(), Rect(0, 0, 800, 24), false)
         source(1, WindowInsets.Type.navigationBars(), Rect(0, 1152, 800, 1200), true)
-        val calculate = type.declaredMethods.single { it.name == "calculateInsets" &&
-            it.returnType == WindowInsets::class.java }
-        calculate.isAccessible = true
+        // Exact android-all signatures: 11-6757853 has eight arguments (no legacyWindowFlags),
+        // while 15-13954326 has nine, including legacyWindowFlags/windowType/activityType.
+        val signature = if (Build.VERSION.SDK_INT == 30) arrayOf(
+            Rect::class.java, type, Boolean::class.javaPrimitiveType, Boolean::class.javaPrimitiveType,
+            android.view.DisplayCutout::class.java, Int::class.javaPrimitiveType,
+            Int::class.javaPrimitiveType, android.util.SparseIntArray::class.java)
+        else arrayOf(Rect::class.java, type, Boolean::class.javaPrimitiveType,
+            Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType,
+            Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, android.util.SparseIntArray::class.java)
+        val calculate = type.getDeclaredMethod("calculateInsets", *signature).apply { isAccessible = true }
+        assertEquals(WindowInsets::class.java, calculate.returnType)
         val result = if (Build.VERSION.SDK_INT == 30) {
             val rootType = Class.forName("android.view.ViewRootImpl")
             val mode = rootType.getDeclaredField("sNewInsetsMode").apply { isAccessible = true }
@@ -108,7 +137,7 @@ class ImmersiveWindowControllerTest {
             try {
                 mode.setInt(null, rootType.getDeclaredField("NEW_INSETS_MODE_FULL").getInt(null))
                 calculate.invoke(state, Rect(0, 0, 800, 1200), null, false, false, null,
-                    WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE, 0,
+                    WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE,
                     View.SYSTEM_UI_FLAG_LAYOUT_STABLE, null)
             } finally { mode.setInt(null, before) }
         } else calculate.invoke(state, Rect(0, 0, 800, 1200), null, false,
@@ -116,8 +145,81 @@ class ImmersiveWindowControllerTest {
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE, WindowManager.LayoutParams.TYPE_APPLICATION, 1, null)
         return result as WindowInsets
     }
-    private fun metadata(input: WindowInsets, name: String): Any =
-        WindowInsets::class.java.getDeclaredField(name).apply { isAccessible = true }.get(input)!!
+    @Test fun target35ForcedTransparencyNeverManufacturesRestorableHostColors() {
+        // Keep SDK-35 coverage for the DIFFERENT native target-35 contract as well.
+        // Earlier OS versions do not enforce target-35 transparent bar getters/setter no-ops.
+        val info = RuntimeEnvironment.getApplication().applicationInfo
+        val before = info.targetSdkVersion
+        var next: ActivityController<Main>? = null
+        var subject: ImmersiveWindowController? = null
+        try {
+            info.targetSdkVersion = 35
+            val built = Robolectric.buildActivity(Main::class.java)
+            next = built
+            val owner = built.setup().get()
+            val window = owner.window
+            val root = window.decorView
+            assertEquals(35, owner.applicationInfo.targetSdkVersion)
+            val forced = Build.VERSION.SDK_INT >= 35
+            if (forced) {
+                val flag = window.javaClass.getDeclaredField("mEdgeToEdgeEnforced")
+                assertEquals(Boolean::class.javaPrimitiveType, flag.type)
+                flag.isAccessible = true
+                assertTrue("target-35 native enforcement must really be enabled", flag.getBoolean(window))
+            }
+            window.navigationBarColor = Color.BLUE
+            window.statusBarColor = Color.CYAN
+            window.navigationBarDividerColor = Color.YELLOW
+            fun assertNativeColors() {
+                assertEquals(if (forced) Color.TRANSPARENT else Color.BLUE, window.navigationBarColor)
+                assertEquals(if (forced) Color.TRANSPARENT else Color.CYAN, window.statusBarColor)
+                assertEquals(if (forced) Color.TRANSPARENT else Color.YELLOW, window.navigationBarDividerColor)
+            }
+            assertNativeColors() // Establish the ACTUAL setter/getter contract before the controller.
+            val originalFlags = window.attributes.flags
+            val originalUi = root.systemUiVisibility
+            var wanted = ImmersiveWindowController.Policy(true, false, false)
+            val owned = ImmersiveWindowController(Main::class.java, { wanted })
+            subject = owned
+            owned.lifecycle(owner)
+            assertNativeColors()
+            val original = raw()
+            val passive = checkNotNull(owned.dispatch(root, original))
+            try { assertSame(original, passive.insets) } finally { passive.close() }
+            wanted = wanted.copy(immersive = true); owned.refresh()
+            assertEquals(Color.TRANSPARENT, window.navigationBarColor)
+            assertEquals(Color.TRANSPARENT, window.statusBarColor)
+            assertEquals(Color.TRANSPARENT, window.navigationBarDividerColor)
+            val keyboard = raw(300)
+            val active = checkNotNull(owned.dispatch(root, keyboard))
+            try { assertSame(keyboard, active.insets) } finally { active.close() }
+            wanted = wanted.copy(immersive = false); owned.refresh()
+            assertNativeColors()
+            assertEquals(originalFlags, window.attributes.flags)
+            assertEquals(originalUi, root.systemUiVisibility)
+            owned.close()
+            assertNativeColors()
+            assertNull(owned.dispatch(root, original))
+        } finally {
+            try { subject?.close() } finally {
+                try { next?.pause()?.stop()?.destroy() } finally { info.targetSdkVersion = before }
+            }
+        }
+    }
+    private fun metadata(input: WindowInsets, name: String): Any {
+        // The released API-30 android-all spells this field "InsetTypes" (singular).
+        // API 35 spells it "InsetsTypes". Accept only these verified names AND exact types.
+        val names = when (name) {
+            "mCompatInsetsTypes" -> setOf("mCompatInsetTypes", "mCompatInsetsTypes")
+            "mCompatIgnoreVisibility" -> setOf(name)
+            else -> error("unsupported compat metadata: $name")
+        }
+        val expected = if (name == "mCompatIgnoreVisibility") Boolean::class.javaPrimitiveType
+            else Int::class.javaPrimitiveType
+        val fields = WindowInsets::class.java.declaredFields.filter { it.name in names && it.type == expected }
+        assertEquals("one exact platform compat field for $name", 1, fields.size)
+        return fields.single().apply { isAccessible = true }.get(input)!!
+    }
     @Test fun hiddenStatusStableCompatMetadataSurvivesActualBottomRewrite() {
         enable()
         if (Build.VERSION.SDK_INT >= 30) {

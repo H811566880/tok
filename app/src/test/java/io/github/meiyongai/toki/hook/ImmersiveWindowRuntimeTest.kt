@@ -30,6 +30,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
@@ -59,7 +60,8 @@ class ImmersiveWindowRuntimeTest {
     private val feature = "ImmersiveFullScreenHook"
     private val hooks = linkedMapOf<Executable, MutableList<XposedInterface.Hooker>>()
     private lateinit var module: XposedModule
-    private val host = Robolectric.buildActivity(Main::class.java)
+    private lateinit var host: ActivityController<Main>
+    private var previousTargetSdk: Int? = null
     private val visibleProperty = "robolectric.areWindowsMarkedVisible"
     private var previousVisible: String? = null
     private lateinit var activity: Main
@@ -71,7 +73,19 @@ class ImmersiveWindowRuntimeTest {
         previousVisible = System.getProperty(visibleProperty)
         System.setProperty(visibleProperty, "true")
         HookRuntime.start("window-runtime") { _, _ -> }; resetRuntime()
-        activity = host.setup().visible().get(); activity.window.navigationBarColor = Color.BLACK
+        // Host ownership tests need setters that can actually store nontransparent colors.
+        // API 35 target-35 PhoneWindow enforces edge-to-edge; target 34 opts out naturally.
+        // Apply this BEFORE buildActivity attaches and constructs the PhoneWindow.
+        val info = RuntimeEnvironment.getApplication().applicationInfo
+        previousTargetSdk = info.targetSdkVersion
+        info.targetSdkVersion = 34
+        host = Robolectric.buildActivity(Main::class.java)
+        activity = host.setup().visible().get()
+        assertEquals(34, activity.applicationInfo.targetSdkVersion)
+        activity.window.navigationBarColor = Color.BLACK
+        activity.window.statusBarColor = Color.BLACK
+        assertEquals("mutable host navigation color fixture", Color.BLACK, activity.window.navigationBarColor)
+        assertEquals("mutable host status color fixture", Color.BLACK, activity.window.statusBarColor)
         layout(d)
         d.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
         prefs = RuntimeEnvironment.getApplication().getSharedPreferences("window-runtime", Context.MODE_PRIVATE)
@@ -555,8 +569,18 @@ class ImmersiveWindowRuntimeTest {
         try { resetRuntime() } finally {
             try {
                 if (::activity.isInitialized) activity.failure = null
-                host.pause().stop().destroy()
+                if (::host.isInitialized) {
+                    host.pause().stop()
+                    // removeViewImmediate exercises REAL detach in one test. ActivityController
+                    // 4.17 otherwise removes it again solely because Activity.mWindowAdded is stale.
+                    // Mirror the framework bookkeeping only after observing the actual detached root;
+                    // still run destroy, do not swallow its exceptions or skip lifecycle coverage.
+                    if (::activity.isInitialized && !d.isAttachedToWindow)
+                        ReflectionHelpers.setField(activity, "mWindowAdded", false)
+                    host.destroy()
+                }
             } finally {
+                previousTargetSdk?.let { RuntimeEnvironment.getApplication().applicationInfo.targetSdkVersion = it }
                 if (previousVisible == null) System.clearProperty(visibleProperty)
                 else System.setProperty(visibleProperty, previousVisible!!)
             }

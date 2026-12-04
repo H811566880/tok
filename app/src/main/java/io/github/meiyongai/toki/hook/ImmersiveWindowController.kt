@@ -139,6 +139,21 @@ internal class ImmersiveWindowController(
             writing++
             try { return block() } finally { writing-- }
         }
+        /** Window attrs may carry a stale copy of the shared controller behavior. */
+        // Preserve host ownership too, even when our hide lease was relinquished.
+        private inline fun preserveBehavior(w: Window, block: () -> Unit) {
+            val target = if (Build.VERSION.SDK_INT >= 30) probe { w.insetsController } else null
+            // Pending R controllers use -1 for an unspecified behavior; never write it back.
+            val before = target?.let { probe { it.systemBarsBehavior } }?.takeIf { it >= 0 }
+            try { block() } finally {
+                if (target != null && before != null) {
+                    val after = probe { target.systemBarsBehavior }?.takeIf { it >= 0 }
+                    if (after != null && after != before) write {
+                        probe { target.systemBarsBehavior = before }
+                    }
+                }
+            }
+        }
         fun root(view: View) = decor.get() === view && activity.get()?.javaClass?.let { activityClass -> allowed.contains(activityClass) } == true
         fun composeUi(value: Int): Int {
             if (writing != 0) return value
@@ -198,13 +213,15 @@ internal class ImmersiveWindowController(
                 statusColor.apply(w.statusBarColor) { w.statusBarColor = it }
                 if (Build.VERSION.SDK_INT >= 29) statusContrast.apply(w.isStatusBarContrastEnforced) { w.isStatusBarContrastEnforced = it }
                 cutout.apply(w.attributes.layoutInDisplayCutoutMode) { mode ->
-                    w.attributes = w.attributes.apply { layoutInDisplayCutoutMode = mode }
+                    preserveBehavior(w) {
+                        w.attributes = w.attributes.apply { layoutInDisplayCutoutMode = mode }
+                    }
                 }
                 navColor.apply(w.navigationBarColor) { w.navigationBarColor = it }
                 divider.apply(w.navigationBarDividerColor) { w.navigationBarDividerColor = it }
                 if (Build.VERSION.SDK_INT >= 29) navContrast.apply(w.isNavigationBarContrastEnforced) { w.isNavigationBarContrastEnforced = it }
                 val flags = windowFlags.apply(w.attributes.flags)
-                if (flags != w.attributes.flags) w.setFlags(flags, WINDOW_MASK)
+                if (flags != w.attributes.flags) preserveBehavior(w) { w.setFlags(flags, WINDOW_MASK) }
                 val ui = layoutFlags.apply(d.systemUiVisibility)
                 if (ui != d.systemUiVisibility) d.systemUiVisibility = ui
                 if (Build.VERSION.SDK_INT >= 30) readFits(w)?.let { current -> fitting.apply(current) { w.setDecorFitsSystemWindows(it) } }
@@ -284,18 +301,23 @@ internal class ImmersiveWindowController(
             if (!active) return
             val w = window.get(); val d = decor.get()
             if (w != null && d != null) write {
-                endHide(w, d)
-                statusColor.restore(w.statusBarColor) { w.statusBarColor = it }
-                if (Build.VERSION.SDK_INT >= 29) statusContrast.restore(w.isStatusBarContrastEnforced) { w.isStatusBarContrastEnforced = it }
-                cutout.restore(w.attributes.layoutInDisplayCutoutMode) { mode -> w.attributes = w.attributes.apply { layoutInDisplayCutoutMode = mode } }
-                navColor.restore(w.navigationBarColor) { w.navigationBarColor = it }
-                divider.restore(w.navigationBarDividerColor) { w.navigationBarDividerColor = it }
-                if (Build.VERSION.SDK_INT >= 29) navContrast.restore(w.isNavigationBarContrastEnforced) { w.isNavigationBarContrastEnforced = it }
-                val flags = windowFlags.restore(w.attributes.flags)
-                if (flags != w.attributes.flags) w.setFlags(flags, WINDOW_MASK)
-                val ui = layoutFlags.restore(d.systemUiVisibility)
-                if (ui != d.systemUiVisibility) d.systemUiVisibility = ui
-                if (Build.VERSION.SDK_INT >= 30) readFits(w)?.let { current -> fitting.restore(current) { w.setDecorFitsSystemWindows(it) } }
+                try {
+                    statusColor.restore(w.statusBarColor) { w.statusBarColor = it }
+                    if (Build.VERSION.SDK_INT >= 29) statusContrast.restore(w.isStatusBarContrastEnforced) { w.isStatusBarContrastEnforced = it }
+                    cutout.restore(w.attributes.layoutInDisplayCutoutMode) { mode ->
+                        preserveBehavior(w) { w.attributes = w.attributes.apply { layoutInDisplayCutoutMode = mode } }
+                    }
+                    navColor.restore(w.navigationBarColor) { w.navigationBarColor = it }
+                    divider.restore(w.navigationBarDividerColor) { w.navigationBarDividerColor = it }
+                    if (Build.VERSION.SDK_INT >= 29) navContrast.restore(w.isNavigationBarContrastEnforced) { w.isNavigationBarContrastEnforced = it }
+                    val flags = windowFlags.restore(w.attributes.flags)
+                    if (flags != w.attributes.flags) preserveBehavior(w) { w.setFlags(flags, WINDOW_MASK) }
+                    val ui = layoutFlags.restore(d.systemUiVisibility)
+                    if (ui != d.systemUiVisibility) d.systemUiVisibility = ui
+                    if (Build.VERSION.SDK_INT >= 30) readFits(w)?.let { current -> fitting.restore(current) { w.setDecorFitsSystemWindows(it) } }
+                } finally {
+                    endHide(w, d)
+                }
                 d.requestApplyInsets()
             }
             active = false; hide = null; nav = null; hostRequest = null; statusRequest = null
@@ -361,8 +383,19 @@ internal class ImmersiveWindowController(
                 val field = WindowInsets::class.java.getDeclaredField(name).apply { isAccessible = true }
                 check(field.get(input) !== field.get(output))
             }
-            for (name in listOf("mCompatInsetsTypes", "mCompatIgnoreVisibility")) {
-                val field = WindowInsets::class.java.getDeclaredField(name).apply { isAccessible = true }
+            // Early R (6757853) used singular Inset; released R+ use Insets.
+            for ((names, type) in listOf(
+                listOf("mCompatInsetsTypes", "mCompatInsetTypes") to Int::class.javaPrimitiveType,
+                listOf("mCompatIgnoreVisibility") to Boolean::class.javaPrimitiveType
+            )) {
+                val fields = names.mapNotNull { name ->
+                    try { WindowInsets::class.java.getDeclaredField(name) }
+                    catch (_: NoSuchFieldException) { null }
+                }
+                check(fields.size == 1)
+                val field = fields.single()
+                check(field.type == type && !java.lang.reflect.Modifier.isStatic(field.modifiers))
+                field.isAccessible = true
                 val value = field.get(input)
                 field.set(output, value)
                 check(field.get(output) == value && field.get(input) == value)
