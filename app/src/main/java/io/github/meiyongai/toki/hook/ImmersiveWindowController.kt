@@ -351,12 +351,10 @@ internal class ImmersiveWindowController(
                 (method.invoke(controller) as Int) and mask != 0
             } else {
                 check(Build.VERSION.SDK_INT in 30..33)
-                val state = Class.forName("android.view.InsetsState", false, controller.javaClass.classLoader)
-                val field = state.getDeclaredField(if (navigation) "ITYPE_NAVIGATION_BAR" else "ITYPE_STATUS_BAR")
-                check(field.type == Int::class.javaPrimitiveType && java.lang.reflect.Modifier.isStatic(field.modifiers))
-                field.isAccessible = true
-                val type = field.getInt(null)
-                check(type == if (navigation) 1 else 0)
+                // R-S-T isRequestedVisible takes an internal source index, NOT public Type bits.
+                // The platform contract is status=0/navigation=1 on these bounded API levels.
+                // No reflective read of blocked InsetsState constants is needed for this value.
+                val type = if (navigation) 1 else 0
                 val method = controller.javaClass.getMethod("isRequestedVisible", Int::class.javaPrimitiveType)
                 check(method.returnType == Boolean::class.javaPrimitiveType)
                 method.isAccessible = true
