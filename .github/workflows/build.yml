@@ -78,6 +78,16 @@ jobs:
           gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.0.4.apk
           test "$(wc -c < validation/feed/tiktok-global-48.0.4.apk)" -eq 489051247
           echo '596d8a1841a47017e6f64eed2a091a175a96711cd7c8e261ab316f1115367c09  validation/feed/tiktok-global-48.0.4.apk' | sha256sum -c -
+      - name: Restore checksum-pinned Robolectric dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            ~/.m2/repository/org/robolectric/android-all-instrumented
+            ~/.gradle/caches/modules-2/files-2.1/org.robolectric/nativeruntime-dist-compat
+          key: toki-robolectric-4.17-fixed-${{ runner.os }}-${{ hashFiles('.github/scripts/prefetch_robolectric.py') }}
+      - name: Prefetch and verify fixed official Robolectric dependencies
+        timeout-minutes: 12
+        run: python3 .github/scripts/prefetch_robolectric.py
       - name: Verify exact TikTok 48.0.4 DEX mappings with current source
         if: inputs.verify_tiktok_4804 == true
         env:
