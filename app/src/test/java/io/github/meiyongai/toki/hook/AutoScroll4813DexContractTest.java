@@ -389,7 +389,7 @@ public class AutoScroll4813DexContractTest {
         code.set(1, new ImmutableInstruction21t(Opcode.IF_NEZ, 0, 5));
         Body wrong = snapshot(new ImmutableMethodImplementation(1, code, List.of(), List.of()));
         assertThrows(AssertionError.class, () -> step(wrong, 3, Opcode.IF_NEZ, null, 7, 0));
-        code.set(1, new ImmutableInstruction21t(Opcode.IF_NEZ, 0, 3));
+        code.set(1, new ImmutableInstruction21t(Opcode.IF_NEZ, 0, 1));
         assertThrows(AssertionError.class, () -> snapshot(new ImmutableMethodImplementation(1, code, List.of(), List.of())));
     }
 
