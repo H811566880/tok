@@ -476,6 +476,41 @@ class ImmersiveWindowRuntimeTest {
         }
         assertEquals(Color.BLACK, activity.window.navigationBarColor)
     }
+    @Test fun hostBehaviorWithoutNavigationHideSurvivesOwnWindowAttributesAndDisable() {
+        lifecycle("onPostResume") // Register actual root/window hooks while the policy is disabled.
+        val input = raw()
+        if (Build.VERSION.SDK_INT >= 30) {
+            val native = checkNotNull(activity.window.insetsController)
+            val nativeNavigation = requested(WindowInsets.Type.navigationBars())
+            val nativeStatus = requested(WindowInsets.Type.statusBars())
+            hostWrite(native, "setSystemBarsBehavior", 1)
+            assertEquals(1, native.systemBarsBehavior)
+            change(true, false) // No hide lease: own cutout/flags setters must still preserve HOST behavior.
+            assertEquals(1, native.systemBarsBehavior)
+            assertEquals(0, dispatch(input).systemWindowInsetBottom)
+            assertEquals(1, native.systemBarsBehavior)
+            assertEquals(nativeNavigation, requested(WindowInsets.Type.navigationBars()))
+            assertEquals(nativeStatus, requested(WindowInsets.Type.statusBars()))
+            hostWrite(native, "setSystemBarsBehavior", 2)
+            lifecycle("onWindowFocusChanged", activity, true)
+            assertEquals(2, native.systemBarsBehavior)
+            change(false)
+            assertEquals(2, native.systemBarsBehavior)
+            assertEquals(nativeNavigation, requested(WindowInsets.Type.navigationBars()))
+            assertEquals(nativeStatus, requested(WindowInsets.Type.statusBars()))
+        } else {
+            val hostUi = d.systemUiVisibility or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            hostWrite(d, "setSystemUiVisibility", hostUi)
+            change(true, false)
+            assertEquals(0, dispatch(input).systemWindowInsetBottom)
+            assertEquals(0, d.systemUiVisibility and View.SYSTEM_UI_FLAG_HIDE_NAVIGATION)
+            assertTrue(d.systemUiVisibility and View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY != 0)
+            change(false)
+            assertEquals(hostUi, d.systemUiVisibility)
+        }
+        assertEquals(Color.BLACK, activity.window.navigationBarColor)
+        assertSame(input, dispatch(input))
+    }
     @Test fun hostSameValueBehaviorWriteAfterNavigationOwnerSurvivesDisable() {
         change(true, true); lifecycle("onPostResume")
         if (Build.VERSION.SDK_INT >= 30) {
