@@ -68,6 +68,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
     }
     private var seconds: Long? = null
     private var creatorRegion: String? = null
+    private var workRegion = false
     private var config: ConfigSnapshot? = null
     private var closed = false
     private val draw = ViewTreeObserver.OnPreDrawListener { position(); true }
@@ -112,7 +113,16 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         if (container.isAttachedToWindow) { container.viewTreeObserver.addOnPreDrawListener(draw); container.viewTreeObserver.addOnScrollChangedListener(scroll) }
     }
     internal fun snapshot(): Pair<Long?, String?> = seconds to creatorRegion
-    fun bind(value: Long?, authorRegion: String? = null) { seconds = value; creatorRegion = authorRegion?.trim()?.takeIf { it.isNotEmpty() }; render() }
+    internal fun publicationSnapshot(): Pair<Long?, CurrentWorkRegion.Selection?> =
+        seconds to creatorRegion?.let { CurrentWorkRegion.Selection(it, workRegion) }
+    fun bind(value: Long?, authorRegion: String? = null) {
+        seconds = value; creatorRegion = authorRegion?.trim()?.takeIf { it.isNotEmpty() }
+        workRegion = false; render()
+    }
+    internal fun bindPublication(value: Long?, region: CurrentWorkRegion.Selection?) {
+        seconds = value; creatorRegion = region?.code?.trim()?.takeIf { it.isNotEmpty() }
+        workRegion = region?.workRegion == true && creatorRegion != null; render()
+    }
     fun configure(value: ConfigSnapshot?) { config = value; render() }
     private fun render() {
         if (closed) return
@@ -127,7 +137,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         val sizePx = (description as? TextView)?.textSize ?: time.textSize
         time.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
         regionText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
-        val region = creatorRegion?.let { formatRegion(it, c.string("publish_metadata_locale", "system")) }
+        val region = creatorRegion?.let { formatPublicationRegion(it, c.string("publish_metadata_locale", "system"), workRegion) }
         val color = Color.parseColor(c.string("publish_time_color", "#80DEEA"))
         time.setTextColor(color); regionText.setTextColor(color)
         fitLines()
@@ -135,7 +145,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
     }
     private fun fitLines(rowWidth: Int = row.width) {
         val timeText = format(seconds) ?: return
-        val region = creatorRegion?.let { formatRegion(it, config?.string("publish_metadata_locale", "system")) }
+        val region = creatorRegion?.let { formatPublicationRegion(it, config?.string("publish_metadata_locale", "system"), workRegion) }
         val sizePx = (description as? TextView)?.textSize ?: time.textSize
         time.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
         regionText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
@@ -227,7 +237,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         container.viewTreeObserver.removeOnScrollChangedListener(scroll); container.viewTreeObserver.removeOnPreDrawListener(draw)
         restoreNativeTimes()
         LayoutCleanupHook.bindMetadataOpacity(row, false)
-        row.tag = null; seconds = null; creatorRegion = null; config = null
+        row.tag = null; seconds = null; creatorRegion = null; workRegion = false; config = null
         row.visibility = View.GONE; row.contentDescription = null
         time.text = null; regionText.text = null
         if (deferRemoval) {
@@ -443,6 +453,13 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         internal fun formatRegion(rawRegion:String, languageTag:String?):String? { val raw=rawRegion.trim(); if(!raw.matches(Regex("[A-Za-z]{2}"))) return null; val code=raw.uppercase(Locale.ROOT)
             val locale=if(languageTag.isNullOrBlank()||languageTag=="system") Locale.getDefault() else runCatching{Locale.forLanguageTag(languageTag)}.getOrDefault(Locale.getDefault())
             val name=Locale("",code).getDisplayCountry(locale).takeIf{it.isNotBlank()}?:code; return if(locale.language=="zh") "（$code）$name" else "($code) $name" }
+        /** Keep the country prefix first for real-flag decoration; distinguish work from author data. */
+        internal fun formatPublicationRegion(raw: String, tag: String?, work: Boolean): String? {
+            val formatted = formatRegion(raw, tag) ?: return null
+            if (!work) return formatted
+            val locale = if (tag.isNullOrBlank() || tag == "system") Locale.getDefault() else Locale.forLanguageTag(tag)
+            return formatted + if (locale.language == "zh") " · 作品地区" else " · Work region"
+        }
         fun format(seconds:Long?):String? { if(seconds==null||seconds<=0||seconds>253402300799L)return null
             return SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.getDefault()).format(Date(seconds*1000)) }
     }

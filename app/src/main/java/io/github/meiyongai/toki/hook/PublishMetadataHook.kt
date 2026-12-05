@@ -112,12 +112,14 @@ object PublishMetadataHook {
 
     internal fun ensureForOwner(owner: Any, container: LinearLayout, config: ConfigSnapshot?,
                                 seconds: Long?, region: String?, update: Boolean = true,
-                                videoAid: String? = null, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): PublishMetadataRow {
+                                videoAid: String? = null, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY,
+                                workRegion: Boolean = false): PublishMetadataRow {
         require(container.id == layout.caption && container.orientation == LinearLayout.VERTICAL)
-        return ensureInContainer(owner, container, config, seconds, region, update, videoAid, false, layout)
+        return ensureInContainer(owner, container, config, seconds, region, update, videoAid, false, layout, workRegion)
     }
     internal fun ensureAuthorForOwner(owner: Any, container: LinearLayout, config: ConfigSnapshot?,
-                                      seconds: Long?, region: String?, videoAid: String, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): PublishMetadataRow? {
+                                      seconds: Long?, region: String?, videoAid: String, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY,
+                                      workRegion: Boolean = false): PublishMetadataRow? {
         check(Looper.myLooper() == Looper.getMainLooper())
         require(PublishMetadataRow.isAuthorFallback(container))
         val description = videoContainer(videoAid)?.takeIf { containerRows[it]?.authorFallback == false && containerRows[it]?.layout == layout }
@@ -127,21 +129,21 @@ object PublishMetadataHook {
             return null
         }
         description?.let(::disposeContainer)
-        return ensureInContainer(owner, container, config, seconds, region, true, videoAid, true, layout)
+        return ensureInContainer(owner, container, config, seconds, region, true, videoAid, true, layout, workRegion)
     }
     private fun ensureInContainer(owner: Any, container: LinearLayout, config: ConfigSnapshot?,
                                   seconds: Long?, region: String?, update: Boolean,
-                                  videoAid: String?, authorFallback: Boolean, layout: PublishMetadataLayoutSpec): PublishMetadataRow {
+                                  videoAid: String?, authorFallback: Boolean, layout: PublishMetadataLayoutSpec, workRegion: Boolean): PublishMetadataRow {
         check(Looper.myLooper() == Looper.getMainLooper())
         val aid = videoAid?.takeIf { it.isNotBlank() } ?: containerRows[container]?.videoAid.takeUnless { update }
-        var previous: Pair<Long?, String?>? = null
+        var previous: Pair<Long?, CurrentWorkRegion.Selection?>? = null
         if (aid != null) {
             // Placement is exclusive even when a direct/late description callback bypasses renderPlacement.
             if (!authorFallback) releaseInline(aid)
             // A description arriving after author bind retires that fallback, even though
             // the callbacks have different owners and use different parent containers.
             videoContainer(aid)?.takeIf { it !== container }?.let { old ->
-                if (!update) previous = containerRows[old]?.row?.get()?.snapshot()
+                if (!update) previous = containerRows[old]?.row?.get()?.publicationSnapshot()
                 disposeContainer(old)
             }
         }
@@ -168,7 +170,8 @@ object PublishMetadataHook {
             container.addOnAttachStateChangeListener(detach)
         } else entry?.videoAid = aid
         if (aid != null) videoContainers[aid] = java.lang.ref.WeakReference(container)
-        if (update) row.bind(seconds, region) else previous?.let { row.bind(it.first, it.second) }
+        if (update) row.bindPublication(seconds, region?.let { CurrentWorkRegion.Selection(it, workRegion) })
+        else previous?.let { row.bindPublication(it.first, it.second) }
         row.configure(config)
         refreshNative(aid)
         return row
@@ -245,8 +248,9 @@ object PublishMetadataHook {
         val supplementalRegion: (Any, String) -> String? = { value, uid ->
             profileRegion?.takeIf { HookRuntime.scope("ProfileRegionSource").active }?.read(value, uid)
         }
-        fun currentRegion(owner: Any): String? =
-            if (regionReader == null) regions[owner] else regionSources[owner]?.read(supplementalRegion)
+        fun currentRegion(owner: Any): CurrentWorkRegion.Selection? =
+            if (regionReader == null) regions[owner]?.let { CurrentWorkRegion.Selection(it) }
+            else regionSources[owner]?.readPublication(supplementalRegion)
         lateinit var observeRegion: (Any, View?) -> Unit
         var clearRegionWatch: (Any) -> Unit = {}
         var clearRegionWatches: () -> Unit = {}
@@ -412,7 +416,8 @@ object PublishMetadataHook {
             }
             diagnoseMount(owner, root, source, "author-verified-host")
             releaseInline(aid)
-            ensureAuthorForOwner(owner, host, config, times[owner], currentRegion(owner), aid, layout)
+            val live = currentRegion(owner)
+            ensureAuthorForOwner(owner, host, config, times[owner], live?.code, aid, layout, workRegion = live?.workRegion == true)
             return true
         }
         class SlotBinding(val aid: String, val generation: Long, val seconds: Long?, val region: String?, val caption: Boolean,
@@ -425,7 +430,7 @@ object PublishMetadataHook {
             var closed = false
             var busy = false
             var rendered = -1L
-            var renderedRegion: String? = null
+            var renderedRegion: CurrentWorkRegion.Selection? = null
             var placement = java.lang.ref.WeakReference<LinearLayout>(null)
             var observer = java.lang.ref.WeakReference<android.view.ViewTreeObserver>(null)
             lateinit var draw: android.view.ViewTreeObserver.OnPreDrawListener
@@ -445,7 +450,7 @@ object PublishMetadataHook {
                     return
                 }
                 val data = winner.value
-                val liveRegion = if (regionReader == null) data.region else data.regionSource?.read(supplementalRegion)
+                val liveRegion = if (regionReader == null) data.region?.let { CurrentWorkRegion.Selection(it) } else data.regionSource?.readPublication(supplementalRegion)
                 // One placement per aid across all live runtime slots. Layout/draw never
                 // issues a binding generation, so an older slot cannot reclaim the row.
                 val elected = slots.values.asSequence().filter { candidate ->
@@ -469,8 +474,8 @@ object PublishMetadataHook {
                 if (state.placement.get() !== target || state.rendered != data.generation || state.renderedRegion != liveRegion || videoContainer(data.aid) !== target) {
                     state.placement.get()?.takeIf { it !== target }?.let(::disposeContainer)
                     if (PublishMetadataRow.isAuthorFallback(target))
-                        ensureAuthorForOwner(winner.key, target, config, data.seconds, liveRegion, data.aid, layout)
-                    else ensureForOwner(winner.key, target, config, data.seconds, liveRegion, videoAid = data.aid, layout = layout)
+                        ensureAuthorForOwner(winner.key, target, config, data.seconds, liveRegion?.code, data.aid, layout, workRegion = liveRegion?.workRegion == true)
+                    else ensureForOwner(winner.key, target, config, data.seconds, liveRegion?.code, videoAid = data.aid, layout = layout, workRegion = liveRegion?.workRegion == true)
                     state.placement = java.lang.ref.WeakReference(target); state.rendered = data.generation; state.renderedRegion = liveRegion
                 }
                 PublishMetadataRow.resolveNativeTime(slot, layout)?.let {
@@ -569,7 +574,9 @@ object PublishMetadataHook {
             val valid = PublishMetadataRow.resolveContainer(root, layout)
             if (valid != null && (captions[owner] != false || PublishMetadataRow.canHostDescription(valid))) {
                 diagnoseMount(owner, root, source, "description-exact")
-                return renderPlacement(owner, valid, null, aid, captions[owner], config, times[owner], currentRegion(owner), layout)
+                val live = currentRegion(owner)
+                ensureForOwner(owner, valid, config, times[owner], live?.code, videoAid = aid, layout = layout, workRegion = live?.workRegion == true)
+                return true
             }
             if (captions[owner] == false) return ensureAuthorRow(owner, root, source)
             diagnoseMount(owner, root, source, "no-safe-description")
@@ -598,7 +605,7 @@ object PublishMetadataHook {
             retries[owner] = task
             main.postDelayed(task, 200L)
         }
-        class RegionWatch(owner: Any, root: View, var rendered: String?) {
+        class RegionWatch(owner: Any, root: View, var rendered: CurrentWorkRegion.Selection?) {
             val owner = java.lang.ref.WeakReference(owner)
             val root = java.lang.ref.WeakReference(root)
             var observer = java.lang.ref.WeakReference<android.view.ViewTreeObserver>(null)

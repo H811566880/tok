@@ -14,6 +14,7 @@ internal class ProfilePageRegion private constructor(
     private val getAuthor: Method = aweme.getMethod("getAuthor").apply { isAccessible = true }
     private val getUid: Method = getAuthor.returnType.getMethod("getUid").apply { isAccessible = true }
     private val getRegion: Method = getAuthor.returnType.getMethod("getRegion").apply { isAccessible = true }
+    private val workRegion = CurrentWorkRegion.create(aweme)
     internal inner class Binding internal constructor(
         item: Any?, value: Any, creator: Any, private val aid: String, private val uid: String,
     ) {
@@ -39,6 +40,32 @@ internal class ProfilePageRegion private constructor(
             if (after != before || after.first != aid || after.second != uid) return revoke()
             return candidate?.takeIf { ISO2.matches(it.trim()) }
         }
+
+        /** Source-aware publication read; the legacy author-only read() contract stays unchanged. */
+        @Synchronized
+        fun readPublication(supplement: ((Any, String) -> String?)? = null): CurrentWorkRegion.Selection? {
+            if (revoked) return null
+            val value = valueRef.get() ?: return revokePublication()
+            val creator = creatorRef.get() ?: return revokePublication()
+            val item = if (itemRef == null) null else itemRef.get() ?: return revokePublication()
+            val before = identity(item, value, creator) ?: return revokePublication()
+            if (before.first != aid || before.second != uid) return revokePublication()
+            val direct = try { getRegion.invoke(creator) as? String } catch (_: Throwable) { return null }
+            val afterDirect = identity(item, value, creator) ?: return revokePublication()
+            if (afterDirect != before) return revokePublication()
+            // A nonblank existing author value always owns this path, even if malformed.
+            val candidate = if (!direct.isNullOrBlank()) CurrentWorkRegion.author(direct) else {
+                val supplemental = runCatching { supplement?.invoke(value, uid) }.getOrNull()
+                val afterSupplement = identity(item, value, creator) ?: return revokePublication()
+                if (afterSupplement != before) return revokePublication()
+                CurrentWorkRegion.author(supplemental) ?: workRegion?.read(value)
+            }
+            val after = identity(item, value, creator) ?: return revokePublication()
+            if (after != before || after.first != aid || after.second != uid) return revokePublication()
+            return candidate
+        }
+
+        private fun revokePublication(): CurrentWorkRegion.Selection? { revoked = true; return null }
 
         private fun revoke(): String? { revoked = true; return null }
     }
