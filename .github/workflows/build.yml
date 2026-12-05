@@ -155,13 +155,13 @@ jobs:
           ACTUAL=$(openssl x509 -in "$RUNNER_TEMP/testkey.x509.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')
           test "$ACTUAL" = "A40DA80A59D170CAA950CF15C18C454D47A39B26989D8B640ECD745BA71BF5DC"
           SDK="$ANDROID_HOME/build-tools/37.0.0"
-          "$SDK/apksigner" sign --key "$RUNNER_TEMP/testkey.pk8" --cert "$RUNNER_TEMP/testkey.x509.pem" --out app/build/outputs/apk/release/toki-1.0.18.apk app/build/outputs/apk/release/app-release-unsigned.apk
-          "$SDK/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/toki-1.0.18.apk
-          sha256sum app/build/outputs/apk/release/toki-1.0.18.apk
-          BADGING=$("$SDK/aapt" dump badging app/build/outputs/apk/release/toki-1.0.18.apk | head -n 1)
+          "$SDK/apksigner" sign --key "$RUNNER_TEMP/testkey.pk8" --cert "$RUNNER_TEMP/testkey.x509.pem" --out app/build/outputs/apk/release/toki-1.0.19.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$SDK/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/toki-1.0.19.apk
+          sha256sum app/build/outputs/apk/release/toki-1.0.19.apk
+          BADGING=$("$SDK/aapt" dump badging app/build/outputs/apk/release/toki-1.0.19.apk | head -n 1)
           printf '%s\n' "$BADGING"
           case "$BADGING" in
-            "package: name='io.github.meiyongai.toki' versionCode='20' versionName='1.0.18'"*) ;;
+            "package: name='io.github.meiyongai.toki' versionCode='21' versionName='1.0.19'"*) ;;
             *) echo "Unexpected APK package metadata" >&2; exit 1 ;;
           esac
       - name: Remove all temporary host samples
