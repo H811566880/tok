@@ -18,21 +18,19 @@ internal class StoryTopSafeArea(private val ownerType: Class<*>, private val ena
     private var closed = false
     private fun owned(owner: Any, root: View) = owner.javaClass == ownerType &&
         runCatching { container.invoke(owner) === root }.getOrDefault(false)
-    private fun valid(root: View) = root.id == 0x7f0a3d87 &&
-        root.findViewById<View>(0x7f0a2f35)?.let { it !== root } == true &&
-        root.findViewById<View>(0x7f0a1553)?.let { it !== root } == true
 
     fun bind(owner: Any, view: View) {
         unbind(owner)
-        if (closed || !owned(owner, view) || !valid(view)) return
+        if (closed || !owned(owner, view)) return
+        val selection = Story4813Contract.select(view) ?: return
         bindings.removeAll { if (it.isRoot(view)) { it.close(); true } else it.expired() }
-        bindings.add(Binding(owner, view).also { it.start() })
+        bindings.add(Binding(owner, view, selection).also { it.start() })
     }
     fun unbind(owner: Any) { bindings.removeAll { if (it.isOwner(owner)) { it.close(); true } else it.expired() } }
     fun refresh() { bindings.toList().forEach { it.refresh() }; bindings.removeAll { it.expired() } }
     override fun close() { closed = true; bindings.toList().forEach { it.close() }; bindings.clear() }
 
-    private inner class Binding(owner: Any, root: View) : View.OnAttachStateChangeListener,
+    private inner class Binding(owner: Any, root: View, private val selection: Story4813Contract.Selection) : View.OnAttachStateChangeListener,
         ViewTreeObserver.OnPreDrawListener, AutoCloseable {
         private val owner = WeakReference(owner)
         private val root = WeakReference(root)
@@ -89,7 +87,7 @@ internal class StoryTopSafeArea(private val ownerType: Class<*>, private val ena
         override fun onPreDraw(): Boolean {
             val view = root.get() ?: return true.also { close() }
             val host = owner.get()
-            if (host == null || !owned(host, view) || !valid(view)) {
+            if (host == null || !owned(host, view) || !selection.matches(view)) {
                 val changed = restore(view); close(); return !changed
             }
             if (parent?.get() !== view.parent) {
