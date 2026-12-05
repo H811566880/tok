@@ -309,9 +309,9 @@ class ProfileWorkRegionRuntimeTest {
         val region = formatted?.let { if (work) "$it · Work region" else it }
 
         assertEquals(listOfNotNull(PublishMetadataRow.format(seconds), region).joinToString("  ·  "), generated.contentDescription.toString())
-        assertEquals(if (code != null && work) 1 else 0, occurrences(generated, "Work region"))
+        assertEquals(0, occurrences(generated, "Work region"))
         assertEquals(1, occurrences(shape.outer, PublishMetadataRow.format(seconds)!!))
-        if (region != null) assertEquals(1, occurrences(generated, region))
+        if (formatted != null) assertEquals(1, occurrences(generated, formatted))
         assertTrue("independent complete-layout oracle", completeReplacement(shape))
         assertTrue(controller.hasVisibleTime())
         assertNative(shape, View.GONE)
@@ -559,7 +559,7 @@ class ProfileWorkRegionRuntimeTest {
                 val countryLabel = labels.single { it.text.contains(country) }
                 val countryStart = countryLabel.text.indexOf(country)
                 val tail = countryLabel.text.subSequence(countryStart, countryLabel.length()).toString()
-                assertTrue(tail, tail.startsWith(marked))
+                assertTrue(tail, tail.startsWith(country))
                 assertTrue(completeReplacement(s)); assertNative(s, View.GONE)
                 assertEquals(first to CurrentWorkRegion.Selection("JP", true), (generated.tag as PublishMetadataRow).publicationSnapshot())
             }

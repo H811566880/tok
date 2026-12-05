@@ -53,10 +53,10 @@ class ProfileWorkRegionRowTest {
         val host = caption(activity); activity.setContentView(host); val row = PublishMetadataRow(host)
         try {
             row.configure(config()); row.bindPublication(1700000000L, CurrentWorkRegion.Selection("JP", true)); layout(row, 1000)
-            assertTrue(allText(row).contains("Work region")); assertFalse(allText(row).contains("Author"))
+            assertFalse(allText(row).contains("Work region")); assertFalse(allText(row).contains("Author"))
             assertTrue(host.getChildAt(1).contentDescription.toString().contains("Work region"))
             row.configure(config("zh-Hans")); layout(row, 1000)
-            assertTrue(allText(row).contains("作品地区")); assertFalse(allText(row).contains("作者地区"))
+            assertFalse(allText(row).contains("作品地区")); assertFalse(allText(row).contains("作者地区"))
             assertTrue(host.getChildAt(1).contentDescription.toString().contains("作品地区"))
             assertEquals("JP", icons(row).single().countryCode)
         } finally { row.close(); activity.finish() }
@@ -66,12 +66,12 @@ class ProfileWorkRegionRowTest {
         val host = caption(activity); activity.setContentView(host); val row = PublishMetadataRow(host)
         try {
             row.configure(config()); row.bindPublication(1700000000L, CurrentWorkRegion.Selection("LT", true)); layout(row, 1000)
-            assertTrue(allText(row).contains("Work region"))
+            assertFalse(allText(row).contains("Work region"))
             row.bindPublication(1700000000L, CurrentWorkRegion.Selection("LT")); layout(row, 1000)
             assertFalse(allText(row).contains("Work region"))
             assertEquals(CurrentWorkRegion.Selection("LT"), row.publicationSnapshot().second)
             row.bindPublication(1700000000L, CurrentWorkRegion.Selection("LT", true)); layout(row, 1000)
-            assertTrue(allText(row).contains("Work region"))
+            assertFalse(allText(row).contains("Work region"))
             row.bind(1700000000L, "LT"); layout(row, 1000)
             assertFalse(allText(row).contains("Work region"))
         } finally { row.close(); activity.finish() }
@@ -95,7 +95,7 @@ class ProfileWorkRegionRowTest {
             row.configure(config("zh-Hans", true)); row.bindPublication(1700000000L, CurrentWorkRegion.Selection("UA", true))
             layout(row, 160)
             assertEquals(View.VISIBLE, row.row.getChildAt(1).visibility)
-            assertTrue(allText(row).contains("作品地区")); assertEquals("UA", icons(row).single().countryCode)
+            assertFalse(allText(row).contains("作品地区")); assertEquals("UA", icons(row).single().countryCode)
             val bitmap = icons(row).single().bitmap
             layout(row, 1000)
             assertEquals(View.GONE, row.row.getChildAt(1).visibility)
@@ -111,7 +111,7 @@ class ProfileWorkRegionRowTest {
             first.configure(config()); second.configure(config())
             first.bindPublication(1700000000L, CurrentWorkRegion.Selection("CA", true))
             val snapshot = first.publicationSnapshot(); second.bindPublication(snapshot.first, snapshot.second); layout(second, 1000)
-            assertEquals(snapshot, second.publicationSnapshot()); assertTrue(allText(second).contains("Work region"))
+            assertEquals(snapshot, second.publicationSnapshot()); assertFalse(allText(second).contains("Work region"))
             first.close(); assertEquals(snapshot, second.publicationSnapshot())
         } finally { first.close(); second.close(); activity.finish() }
     }
@@ -124,7 +124,7 @@ class ProfileWorkRegionRowTest {
             row.bindPublication(1700000000L, CurrentWorkRegion.Selection("LT", true)); row.configure(config(enabled = false))
             assertEquals(View.GONE, host.getChildAt(1).visibility)
             row.configure(config()); layout(row, 1000)
-            assertEquals(View.VISIBLE, host.getChildAt(1).visibility); assertTrue(allText(row).contains("Work region"))
+            assertEquals(View.VISIBLE, host.getChildAt(1).visibility); assertFalse(allText(row).contains("Work region"))
         } finally { row.close(); activity.finish() }
     }
     @Test fun reuseAcrossAidPreservesLatestSourceAndNoDuplicateRow() {
@@ -132,7 +132,7 @@ class ProfileWorkRegionRowTest {
         val host = caption(activity); activity.setContentView(host); val owner = Any()
         try {
             val first = PublishMetadataHook.ensureForOwner(owner, host, config(), 1700000000L, "JP", videoAid = "one", workRegion = true)
-            layout(first, 1000); assertTrue(allText(first).contains("Work region"))
+            layout(first, 1000); assertFalse(allText(first).contains("Work region"))
             val second = PublishMetadataHook.ensureForOwner(owner, host, config(), 1800000000L, null, videoAid = "two")
             layout(second, 1000); assertSame(first, second); assertEquals(2, host.childCount)
             assertNull(second.publicationSnapshot().second); assertFalse(allText(second).contains("Work region"))
@@ -145,7 +145,7 @@ class ProfileWorkRegionRowTest {
             PublishMetadataHook.ensureForOwner(owner, one, config(), 1700000000L, "JP", videoAid = "same", workRegion = true)
             val moved = PublishMetadataHook.ensureForOwner(owner, two, config(), null, null, update = false, videoAid = "same")
             assertEquals(1700000000L to CurrentWorkRegion.Selection("JP", true), moved.publicationSnapshot())
-            layout(moved, 1000); assertTrue(allText(moved).contains("Work region")); assertEquals(1, one.childCount)
+            layout(moved, 1000); assertFalse(allText(moved).contains("Work region")); assertEquals(1, one.childCount)
         } finally { PublishMetadataHook.disposeRows(); activity.finish() }
     }
 }

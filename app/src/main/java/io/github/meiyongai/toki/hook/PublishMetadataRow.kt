@@ -145,7 +145,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
     }
     private fun fitLines(rowWidth: Int = row.width) {
         val timeText = format(seconds) ?: return
-        val region = creatorRegion?.let { formatPublicationRegion(it, config?.string("publish_metadata_locale", "system"), workRegion) }
+        val region = creatorRegion?.let { formatRegion(it, config?.string("publish_metadata_locale", "system")) }
         val sizePx = (description as? TextView)?.textSize ?: time.textSize
         time.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
         regionText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
