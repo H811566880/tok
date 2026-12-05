@@ -201,7 +201,16 @@ class Story4813ApkContractTest {
             assertTrue(found.add(c.type)); parent[c.type] = c.superclass
             for (m in c.methods) {
                 val signature = m.name + "(" + m.parameterTypes.joinToString("") + ")" + m.returnType
-                if (signature !in setOf("onViewCreated(" + view + ")V", "unBind()V", "onHostDestroy()V", "getContainerView()" + view)) continue
+                if (c.type == reused && signature == "onViewCreated(" + view + ")V") {
+                    // The abstract base declares this callback; the exact owner and parent below implement it.
+                    assertEquals(0x400, m.accessFlags and (8 or 0x100 or 0x400))
+                    assertTrue(m.accessFlags and 1 != 0)
+                    assertNull(m.implementation)
+                    continue
+                }
+                val required = if (c.type == reused) setOf("getContainerView()" + view)
+                    else setOf("onViewCreated(" + view + ")V", "unBind()V", "onHostDestroy()V")
+                if (signature !in required) continue
                 assertEquals(0, m.accessFlags and (8 or 0x100 or 0x400))
                 assertTrue(m.accessFlags and 1 != 0)
                 val code = checkNotNull(m.implementation)

@@ -163,8 +163,11 @@ class Story4813RuntimeTest {
         else WindowInsets(root.rootWindowInsets!!).replaceSystemWindowInsets(0, location[1] + 40, 0, 0)
         val vr = ReflectionHelpers.callInstanceMethod<Any>(activity.window.decorView, "getViewRootImpl")
         ReflectionHelpers.setField(vr, "mLastWindowInsets", insets)
-        activity.window.decorView.dispatchApplyWindowInsets(insets)
+        // Match the geometry fixture's WindowManager delivery seam without DecorView fitting its content.
+        stage.dispatchApplyWindowInsets(insets)
         layout()
+        assertEquals("Injecting insets must not itself move the root out of the proven overlap",
+            location[1], IntArray(2).also(root::getLocationInWindow)[1])
         assertFirstFramePrerequisites()
     }
     private fun frame() = !root.viewTreeObserver.dispatchOnPreDraw()
