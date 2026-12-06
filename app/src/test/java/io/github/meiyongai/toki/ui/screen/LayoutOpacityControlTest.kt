@@ -118,7 +118,7 @@ class LayoutOpacityControlTest {
         val context = controller.get()
         val last = LayoutElement.entries.last { it.group == LayoutGroup.SIDE }
         val switches = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState))
-        val count = LayoutElement.entries.count { it.group == LayoutGroup.SIDE }
+        val count = LayoutElement.entries.count { it.group == LayoutGroup.SIDE } + 1
         switches.assertCountEquals(count)
         switches[count - 1].performScrollTo().performClick()
         compose.runOnIdle { assertTrue(ConfigClient.requestedSnapshot().boolean(last.key)) }

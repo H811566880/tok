@@ -55,6 +55,20 @@ internal fun LayoutCleanupSection() {
                 androidx.compose.runtime.key(group) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
                         LayoutOpacityControl(selected)
+                        if (selected == LayoutGroup.SIDE) {
+                            var hideVideoLabelArea by remember {
+                                mutableStateOf(ConfigClient.getBoolean(context, "layout_hide_video_label_area"))
+                            }
+                            CompactPreferenceSwitch(
+                                title = strings.getString(R.string.zzzz_video_label_area),
+                                checked = hideVideoLabelArea,
+                                onCheckedChange = { enabled ->
+                                    ConfigClient.putBoolean(context, "layout_hide_video_label_area", enabled)
+                                    hideVideoLabelArea = enabled
+                                },
+                                modifier = Modifier.padding(vertical = 4.dp)
+                            )
+                        }
                         for (element in LayoutElement.entries.filter { it.group == selected }) {
                             CompactPreferenceSwitch(
                                 title = strings.getString(element.title),

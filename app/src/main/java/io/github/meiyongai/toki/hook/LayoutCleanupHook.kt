@@ -393,6 +393,7 @@ object LayoutCleanupHook {
         opacity = opacityGate
         onMain { if (opacity === opacityGate) metadataOpacity.attach(opacityGate) }
         HostViewVisibility.acquire(module, FEATURE)
+        VideoLabelAreaHook.init(module, loader)
         HookRuntime.onDispose(FEATURE) {
             opacity = null
             onMain {

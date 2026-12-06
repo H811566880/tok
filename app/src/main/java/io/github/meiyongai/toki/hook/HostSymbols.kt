@@ -51,6 +51,7 @@ internal enum class HostSymbol {
 internal object HostSymbols {
     internal const val INDEX_FORMAT = "index-v9"
     private var resolved = java.util.Properties()
+    internal fun currentIdentity(): String? = resolved.getProperty("cache.identity")
     /** Stable legacy catalog used by all existing supported host identities. */
     private val legacyRules: String by lazy {
         checkNotNull(HostSymbols::class.java.getResourceAsStream("/toki-host-rules.tsv")) {

@@ -23,7 +23,7 @@ object ConfigSchema {
         "AutoCleanModeHook" to listOf("clean_mode_on_play"),
         "LayoutCleanupHook" to io.github.meiyongai.toki.model.LayoutElement.entries.map { it.key } +
             io.github.meiyongai.toki.model.LayoutGroup.entries.map { it.opacityEnabledKey } +
-            listOf("publish_metadata_opacity_required"),
+            listOf("publish_metadata_opacity_required", "layout_hide_video_label_area"),
         "ImmersiveFullScreenHook" to listOf("immersive_full_screen"),
         "AutoScrollHook" to listOf("auto_scroll_unlock"),
         "DownloadHook" to listOf("download_force_no_watermark", "download_path_enabled"),
