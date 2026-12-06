@@ -163,7 +163,7 @@ class VideoLabelAreaRuntimeTest {
         activity = activityController.setup().visible().get()
         assertTrue(activity.window.hasFeature(android.view.Window.FEATURE_NO_TITLE))
         stage = FrameLayout(activity); activity.setContentView(stage)
-        host = Host(RuntimeEnvironment.getApplication<Application>())
+        host = Host(RuntimeEnvironment.getApplication())
         stage.addView(host.root)
         assertTrue(host.root.isAttachedToWindow)
         assertTrue(Shadow.extract<Any>(host.root) is MutationShadow)
@@ -171,7 +171,7 @@ class VideoLabelAreaRuntimeTest {
         assertTrue(Shadow.extract<Any>(stage) is MutationShadow)
         assertTrue(Shadow.extract<Any>(android.widget.LinearLayout(activity)) is LinearShadow)
         assertTrue(Shadow.extract<Any>(View(activity)) is VisibilityShadow)
-        prefs = RuntimeEnvironment.getApplication<Application>().getSharedPreferences("label-area-runtime", Context.MODE_PRIVATE)
+        prefs = RuntimeEnvironment.getApplication().getSharedPreferences("label-area-runtime", Context.MODE_PRIVATE)
         assertTrue(prefs.edit().clear().commit())
         store = field(ConfigClient::class.java, "store").get(null) as ConfigStore
         store.attachLocal(prefs)

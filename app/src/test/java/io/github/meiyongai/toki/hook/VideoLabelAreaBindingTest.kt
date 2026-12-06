@@ -160,7 +160,7 @@ class VideoLabelAreaBindingTest {
         contract(host).resolve(host.owner, callback, expected)
 
     @Test fun ordinaryVideoResolvesWithExactHostIdentities() {
-        val host = Host(org.robolectric.RuntimeEnvironment.getApplication<Application>())
+        val host = Host(org.robolectric.RuntimeEnvironment.getApplication())
         val binding = resolve(host)
         assertNotNull("production resolve rejected the ordinary fixture", binding)
         assertSame(host.owner, binding!!.owner); assertSame(host.root, binding.callback)
@@ -173,12 +173,12 @@ class VideoLabelAreaBindingTest {
     }
 
     @Test fun callbackContainerAndManagerRootMustBeSameView() {
-        run { val h=Host(org.robolectric.RuntimeEnvironment.getApplication<Application>()); assertNull(resolve(h, FrameLayout(h.root.context))) }
-        run { val h=Host(org.robolectric.RuntimeEnvironment.getApplication<Application>()); h.owner.containerValue=FrameLayout(h.root.context); assertNull(resolve(h)) }
-        run { val h=Host(org.robolectric.RuntimeEnvironment.getApplication<Application>()); h.manager.LIZ=FrameLayout(h.root.context); assertNull(resolve(h)) }
+        run { val h=Host(org.robolectric.RuntimeEnvironment.getApplication()); assertNull(resolve(h, FrameLayout(h.root.context))) }
+        run { val h=Host(org.robolectric.RuntimeEnvironment.getApplication()); h.owner.containerValue=FrameLayout(h.root.context); assertNull(resolve(h)) }
+        run { val h=Host(org.robolectric.RuntimeEnvironment.getApplication()); h.manager.LIZ=FrameLayout(h.root.context); assertNull(resolve(h)) }
     }
 
-    private fun host() = Host(org.robolectric.RuntimeEnvironment.getApplication<Application>())
+    private fun host() = Host(org.robolectric.RuntimeEnvironment.getApplication())
     @Test fun currentRequestAndManagerItemRequireReferentialIdentity() {
         run { val h=host(); h.request.LIZ=Item(); assertNull(resolve(h)) }
         run { val h=host(); h.manager.LJIIIIZZ=Item(); assertNull(resolve(h)) }
