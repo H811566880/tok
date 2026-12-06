@@ -42,6 +42,10 @@ import io.github.meiyongai.toki.hook.VideoLabelAreaBindingTest.Host
 /** Actual init, captured native Hookers, real platform methods; no private Session seam. */
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, application = Application::class, sdk = [28, 35],
+    // A class-free fixture-specific package makes the 4.17 sandbox cache key unique;
+    // no production/test class is instrumented differently. This avoids stale inherited
+    // constructor-shadow call sites for ViewStub, FrameLayout and DecorView.
+    instrumentedPackages = ["io.github.meiyongai.toki.fixture.labelarea.runtime."],
     shadows = [VideoLabelAreaRuntimeTest.VisibilityShadow::class, VideoLabelAreaRuntimeTest.MutationShadow::class, VideoLabelAreaRuntimeTest.LinearShadow::class])
 @LooperMode(LooperMode.Mode.PAUSED)
 class VideoLabelAreaRuntimeTest {
@@ -171,6 +175,9 @@ class VideoLabelAreaRuntimeTest {
         assertTrue(Shadow.extract<Any>(stage) is MutationShadow)
         assertTrue(Shadow.extract<Any>(android.widget.LinearLayout(activity)) is LinearShadow)
         assertTrue(Shadow.extract<Any>(View(activity)) is VisibilityShadow)
+        assertTrue(Shadow.extract<Any>(android.view.ViewStub(activity)) is VisibilityShadow)
+        assertTrue(Shadow.extract<Any>(activity.window.decorView) is MutationShadow)
+        assertTrue(Shadow.extract<Any>(activity.findViewById<View>(android.R.id.content)) is MutationShadow)
         prefs = RuntimeEnvironment.getApplication().getSharedPreferences("label-area-runtime", Context.MODE_PRIVATE)
         assertTrue(prefs.edit().clear().commit())
         store = field(ConfigClient::class.java, "store").get(null) as ConfigStore
