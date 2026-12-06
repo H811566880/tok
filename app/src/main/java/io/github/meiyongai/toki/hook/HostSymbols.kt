@@ -51,6 +51,7 @@ internal enum class HostSymbol {
 internal object HostSymbols {
     internal const val INDEX_FORMAT = "index-v9"
     private var resolved = java.util.Properties()
+    @Volatile private var verifiedIdentity: String? = null
     /** Stable legacy catalog used by all existing supported host identities. */
     private val legacyRules: String by lazy {
         checkNotNull(HostSymbols::class.java.getResourceAsStream("/toki-host-rules.tsv")) {
@@ -104,6 +105,7 @@ internal object HostSymbols {
      * Callers: TokiModule.onPackageReady。
      */
     fun initialize(info: android.content.pm.ApplicationInfo, scanAllowed: Boolean, required: Set<HostSymbol>): Boolean {
+        verifiedIdentity = null
         try {
             return prepare(info, scanAllowed, required)
         } catch (error: Exception) {
@@ -149,6 +151,7 @@ internal object HostSymbols {
             HookRuntime.state("HostSymbols", if (bundled != null) "内置适配已验证" else "缓存已验证")
             if (bundled != null) HookRuntime.event("TokiHostSymbols", "内置适配直接启用 code=$identity；无需扫描或重启")
             HookRuntime.event("TokiHostSymbols", "缓存已验证 pid=${android.os.Process.myPid()} key=$key scanPid=${stored.getProperty("cache.scanPid")} code=$identity rules=$rulesIdentity")
+            verifiedIdentity = identity
             return true
         }
         val reason = "${HostCacheReason.describe(stored, identity, rulesIdentity)}；补查目标：${plan.pending.joinToString { it.name }}"
@@ -285,6 +288,9 @@ internal object HostSymbols {
         }
         return members
     }
+
+    /** Verified cache identity only; absent/unprepared never enables exact hooks. */
+    internal fun currentIdentity(): String? = verifiedIdentity
 
     /** 检查符号是否唯一解析。@param symbol 业务符号。@return 是否可用。Callers: PlaybackSpeedHook。 */
     fun available(symbol: HostSymbol): Boolean = resolved.containsKey(symbol.name)

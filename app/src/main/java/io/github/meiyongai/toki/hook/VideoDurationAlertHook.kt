@@ -6,6 +6,7 @@ import android.os.Looper
 import android.util.Log
 import android.view.View
 import android.widget.Toast
+import io.github.meiyongai.toki.R
 import io.github.meiyongai.toki.provider.ConfigClient
 import io.github.libxposed.api.XposedModule
 import java.lang.reflect.Field
@@ -39,6 +40,9 @@ object VideoDurationAlertHook {
     /** 全局 Application 上下文环境引用 */
     @Volatile
     private var appContext: Context? = null
+
+    /** 框架提供的模块资源；绝不使用宿主资源 ID 空间读取模块文案。 */
+    private lateinit var moduleResources: ModuleResources
 
     /** 最近一次已提示过的视频 ID，避免同一视频在播放或重绘生命周期内重复弹出 Toast */
     @Volatile
@@ -125,6 +129,9 @@ object VideoDurationAlertHook {
         getRootViewMethod = cellClass.methods.firstOrNull {
             it.name == "getRootView" && it.parameterCount == 0
         }?.apply { isAccessible = true }
+
+        moduleResources = ModuleResources(module.moduleApplicationInfo,
+            checkNotNull(VideoDurationAlertHook::class.java.classLoader))
 
         // 1. 拦截 VideoViewCell.onPageSelected：页面滑动选中新卡片时触发
         val onPageSelectedMethod = cellClass.declaredMethods.firstOrNull {
@@ -230,10 +237,17 @@ object VideoDurationAlertHook {
                 roundedOneDecimal.toString()
             }
 
-            val alertText = "请注意！此视频时长${textMinutes}分钟！"
             val targetContext = resolveContextFromCell(cellObject) ?: appContext ?: return
 
             mainHandler.post {
+                val alertText = try {
+                    moduleResources.getString(targetContext, R.string.zzzzzz_video_duration_alert_message,
+                        ConfigClient.getString("publish_metadata_locale", "system"), textMinutes)
+                } catch (error: Exception) {
+                    // 模块资源不可读时不使用宿主同号资源，也不让提示异常干扰播放。
+                    Log.w(TAG, "无法读取模块时长提示文案", error)
+                    return@post
+                }
                 Toast.makeText(targetContext.applicationContext, alertText, Toast.LENGTH_SHORT).show()
             }
             Log.i(TAG, "视频时长达标触发提示: aid=$aid, durationMs=$durationMs, minutes=$textMinutes")

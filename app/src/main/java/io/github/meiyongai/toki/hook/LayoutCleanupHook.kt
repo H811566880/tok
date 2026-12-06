@@ -393,6 +393,7 @@ object LayoutCleanupHook {
         opacity = opacityGate
         onMain { if (opacity === opacityGate) metadataOpacity.attach(opacityGate) }
         HostViewVisibility.acquire(module, FEATURE)
+        LayoutLiveEntry4813.install(module, loader, FEATURE)
         HookRuntime.onDispose(FEATURE) {
             opacity = null
             onMain {
