@@ -20,7 +20,7 @@ class LayoutLiveEntry4813Test {
         fun q2(context: android.content.Context): View? = LLJJJIL
         fun onDestroyView() {}
     }
-    private class NativeImage : ImageView(RuntimeEnvironment.getApplication<Application>()) {
+    private class NativeImage : ImageView(RuntimeEnvironment.getApplication()) {
         val listeners = mutableListOf<View.OnAttachStateChangeListener>()
         override fun addOnAttachStateChangeListener(listener: View.OnAttachStateChangeListener) {
             super.addOnAttachStateChangeListener(listener); listeners += listener
@@ -44,7 +44,7 @@ class LayoutLiveEntry4813Test {
         assertEquals(View::class.java, c.create.returnType)
         assertArrayEquals(arrayOf(android.content.Context::class.java), c.create.parameterTypes)
         val generator = Generator().apply { LLJJJIL = NativeImage() }
-        val result = c.create.invoke(generator, RuntimeEnvironment.getApplication<Application>())
+        val result = c.create.invoke(generator, RuntimeEnvironment.getApplication())
         assertSame(c.image.get(generator), result)
         assertEquals("onDestroyView", c.destroy.name)
     }

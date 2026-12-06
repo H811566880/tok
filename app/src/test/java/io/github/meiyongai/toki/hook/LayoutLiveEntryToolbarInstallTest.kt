@@ -252,7 +252,7 @@ class LayoutLiveEntryToolbarInstallTest {
         })
         activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
         stage = FrameLayout(activity); activity.setContentView(stage)
-        prefs = RuntimeEnvironment.getApplication<Application>().getSharedPreferences("opacity-runtime", Context.MODE_PRIVATE)
+        prefs = RuntimeEnvironment.getApplication().getSharedPreferences("opacity-runtime", Context.MODE_PRIVATE)
         assertTrue(prefs.edit().clear().putInt(ConfigStore.PROTOCOL, 1).putLong(ConfigStore.REVISION, revision)
             .putBoolean(LayoutElement.TOP_LIVE.key, true)
             .putBoolean("layout_opacity_side_enabled", true).putString("layout_opacity_side", "50")

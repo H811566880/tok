@@ -45,7 +45,7 @@ class LayoutLiveEntryIdentityPublicationTest {
         assertTrue(Modifier.isVolatile(field("verifiedIdentity").modifiers))
         val oldIdentity = field("verifiedIdentity").get(null)
         val oldResolved = field("resolved").get(null)
-        val root = java.nio.file.Files.createTempDirectory(RuntimeEnvironment.getApplication<Application>().cacheDir.toPath(), "live-identity").toFile()
+        val root = java.nio.file.Files.createTempDirectory(RuntimeEnvironment.getApplication().cacheDir.toPath(), "live-identity").toFile()
         val required = setOf(HostSymbol.COMMENT_TRANSLATION)
         HookRuntime.start("live-identity") { _, _ -> }
         try {

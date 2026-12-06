@@ -42,7 +42,7 @@ class LayoutLiveEntry4813InstallTest {
         fun q2(context: Context): View? = LLJJJIL
         fun onDestroyView() {}
     }
-    private class NativeImage : ImageView(RuntimeEnvironment.getApplication<Application>()) {
+    private class NativeImage : ImageView(RuntimeEnvironment.getApplication()) {
         val listeners = mutableListOf<View.OnAttachStateChangeListener>()
         override fun addOnAttachStateChangeListener(listener: View.OnAttachStateChangeListener) {
             super.addOnAttachStateChangeListener(listener); listeners += listener
@@ -101,7 +101,7 @@ class LayoutLiveEntry4813InstallTest {
         HookRuntime.start("live-install") { tag, message -> diagnostics += "$tag $message" }
         oldIdentity = field(HostSymbols::class.java, "verifiedIdentity").get(null)
         field(HostSymbols::class.java, "verifiedIdentity").set(null, HostSymbols.HOST_4813_IDENTITY)
-        prefs = RuntimeEnvironment.getApplication<Application>().getSharedPreferences("live-install", Context.MODE_PRIVATE)
+        prefs = RuntimeEnvironment.getApplication().getSharedPreferences("live-install", Context.MODE_PRIVATE)
         assertTrue(prefs.edit().clear().putInt(ConfigStore.PROTOCOL, 1).putLong(ConfigStore.REVISION, revision)
             .putBoolean(LayoutElement.TOP_LIVE.key, true).commit())
         assertTrue(ConfigClient.initHost({ prefs }) {})
@@ -142,7 +142,7 @@ class LayoutLiveEntry4813InstallTest {
         finally { assertEquals("original exactly once: ${point.name}", 1, proceeded) }
     }
     private fun create(owner: Generator, original: () -> Any? = { owner.LLJJJIL }): Any? =
-        invoke(create, owner, RuntimeEnvironment.getApplication<Application>(), original = original)
+        invoke(create, owner, RuntimeEnvironment.getApplication(), original = original)
     private fun destroy(owner: Generator, original: () -> Any? = { null }): Any? =
         invoke(destroy, owner, original = original)
     private fun native(view: View, value: Int) = invoke(visibility, view, value) { error("setter handled") }
@@ -232,7 +232,7 @@ class LayoutLiveEntry4813InstallTest {
         assertTrue(image.listeners.isEmpty())
         val wrong = NativeImage()
         assertSame(wrong, create(owner) { wrong })
-        val nonImage = View(RuntimeEnvironment.getApplication<Application>())
+        val nonImage = View(RuntimeEnvironment.getApplication())
         assertSame(nonImage, create(owner) { nonImage })
         assertTrue(wrong.listeners.isEmpty())
         val original = IllegalArgumentException("native q2")

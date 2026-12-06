@@ -93,7 +93,7 @@ class VideoDurationAlertLocalizationTest {
 
     @Before fun prepare() {
         resetState()
-        val app = RuntimeEnvironment.getApplication<Application>()
+        val app = RuntimeEnvironment.getApplication()
         preferences = app.getSharedPreferences("duration-alert-localization", Context.MODE_PRIVATE)
         preferences.edit().clear().putInt(ConfigStore.PROTOCOL, 1).putLong(ConfigStore.REVISION, 1L)
             .putBoolean(VideoDurationAlertHook.KEY_VIDEO_DURATION_ALERT_ENABLED, true)
@@ -118,7 +118,7 @@ class VideoDurationAlertLocalizationTest {
         ZipFile(apk).use { assertNotNull(it.getEntry("resources.arsc")) }
         val info = ApplicationInfo().apply {
             packageName = "io.github.meiyongai.toki"
-            uid = RuntimeEnvironment.getApplication<Application>().applicationInfo.uid + 1
+            uid = RuntimeEnvironment.getApplication().applicationInfo.uid + 1
             sourceDir = apk.path
             publicSourceDir = apk.path
         }
@@ -135,7 +135,7 @@ class VideoDurationAlertLocalizationTest {
     }
 
     private fun host(vararg locales: Locale): Pair<Context, HostResources> {
-        val app = RuntimeEnvironment.getApplication<Application>()
+        val app = RuntimeEnvironment.getApplication()
         val config = Configuration(app.resources.configuration).apply { setLocales(LocaleList(*locales)) }
         val resources = HostResources(app.resources, config)
         return HostContext(app, resources) to resources

@@ -91,10 +91,10 @@ class LayoutLiveEntry4813ContractTest {
             LayoutLiveEntry4813InstallTest.Generator::class.java
         }!!
         val owner = LayoutLiveEntry4813InstallTest.Generator()
-        assertNull(contract.create.invoke(owner, RuntimeEnvironment.getApplication<Application>()))
-        val image = ImageView(RuntimeEnvironment.getApplication<Application>())
+        assertNull(contract.create.invoke(owner, RuntimeEnvironment.getApplication()))
+        val image = ImageView(RuntimeEnvironment.getApplication())
         owner.LLJJJIL = image
         assertSame(image, contract.image.get(owner))
-        assertSame(image, contract.create.invoke(owner, RuntimeEnvironment.getApplication<Application>()))
+        assertSame(image, contract.create.invoke(owner, RuntimeEnvironment.getApplication()))
     }
 }
