@@ -102,6 +102,22 @@ class LayoutLiveEntry4813InstallTest {
         oldIdentity = field(HostSymbols::class.java, "verifiedIdentity").get(null)
         field(HostSymbols::class.java, "verifiedIdentity").set(null, HostSymbols.HOST_4813_IDENTITY)
         prefs = RuntimeEnvironment.getApplication().getSharedPreferences("live-install", Context.MODE_PRIVATE)
+        // Robolectric may reuse the sandbox: isolate this new host fixture before initHost.
+        shadowOf(Looper.getMainLooper()).idle()
+        val client = ConfigClient::class.java
+        val listener = field(client, "preferenceListener").get(null) as SharedPreferences.OnSharedPreferenceChangeListener
+        val store = field(client, "store").get(null)
+        (field(ConfigStore::class.java, "remote").get(store) as? SharedPreferences)
+            ?.unregisterOnSharedPreferenceChangeListener(listener)
+        for (name in listOf("listeners", "stateListeners"))
+            (field(client, name).get(null) as MutableCollection<*>).clear()
+        for (name in listOf("initialized", "host")) field(client, name).set(null, false)
+        for (name in listOf("connectionChanged", "hostSessionTransform", "effectiveCache"))
+            field(client, name).set(null, null)
+        for (name in listOf("current", "syncError", "local", "remote")) field(ConfigStore::class.java, name).set(store, null)
+        for (name in listOf("isReady", "host")) field(ConfigStore::class.java, name).set(store, false)
+        assertFalse("fresh new-test host fixture", field(client, "initialized").getBoolean(null))
+        assertFalse(ConfigClient.isReady)
         assertTrue(prefs.edit().clear().putInt(ConfigStore.PROTOCOL, 1).putLong(ConfigStore.REVISION, revision)
             .putBoolean(LayoutElement.TOP_LIVE.key, true).commit())
         assertTrue(ConfigClient.initHost({ prefs }) {})
