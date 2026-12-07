@@ -190,7 +190,7 @@ internal object LayoutLiveMountDiagnostics {
                     HostSymbols.member(HostSymbol.LAYOUT_TOOLBAR, "tag") == "LJJIII"
             } catch (_: Throwable) { null }
             module.trackHook(feature, method, requiresConfiguration = false).intercept { chain ->
-                val observation = process.setterEnter { chain.getArg<Any?>(it) }
+                val observation = process.setterEnter { chain.getArg(it) }
                 var failed = true
                 try {
                     val result = chain.proceed()
