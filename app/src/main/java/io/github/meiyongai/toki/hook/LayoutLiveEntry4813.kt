@@ -192,12 +192,17 @@ internal object LayoutLiveEntry4813 {
                 LayoutLiveDiagnostics.configuration(snapshot != null, effectiveTop) { snapshot?.revision }
             }
             module.trackHook(feature, contract.create, requiresConfiguration = false).intercept { chain ->
+                val mount = LayoutLiveMountDiagnostics.process.q2Enter()
+                try {
+                    val resultFromOriginalInterceptor = run {
                 val call = bindings.begin(checkNotNull(chain.thisObject))
+                LayoutLiveMountDiagnostics.process.owner(mount, call.owner)
                 val diagnostic = LayoutLiveDiagnostics.begin()
                 var diagnosticReported = false
                 try {
                     try {
                         val result = chain.proceed()
+                        LayoutLiveMountDiagnostics.process.returned(mount, result)
                         if (diagnostic != null) diagnostic.threw = false
                         val active = scope.active
                         if (diagnostic != null) diagnostic.scope = active
@@ -212,6 +217,7 @@ internal object LayoutLiveEntry4813 {
                             }
                             if (diagnostic != null) diagnostic.threw = true
                             val matched = candidate?.takeIf { contract.matches(call.owner, it, diagnostic) }
+                            LayoutLiveMountDiagnostics.process.matched(mount, matched != null)
                             if (diagnostic != null) {
                                 diagnostic.threw = false
                                 LayoutLiveDiagnostics.created(diagnostic)
@@ -224,6 +230,10 @@ internal object LayoutLiveEntry4813 {
                         if (diagnostic != null && !diagnosticReported) LayoutLiveDiagnostics.created(diagnostic)
                     }
                 } finally { bindings.end(call) }
+                    }
+                    LayoutLiveMountDiagnostics.process.succeeded(mount)
+                    resultFromOriginalInterceptor
+                } finally { LayoutLiveMountDiagnostics.process.q2Exit(mount) }
             }
             diagnosticQ2 = true
             module.trackHook(feature, contract.destroy, requiresConfiguration = false).intercept { chain ->
@@ -245,5 +255,6 @@ internal object LayoutLiveEntry4813 {
         }
         LayoutLiveDiagnostics.install(diagnosticIdentity, true, true, diagnosticQ2, diagnosticDestroy,
             LayoutLiveDiagnostics.InstallReason.READY)
+        LayoutLiveMountDiagnostics.install(module, loader, feature)
     }
 }
