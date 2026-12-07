@@ -13,8 +13,22 @@ internal object LayoutLiveEntry4813 {
     internal const val START_CENTER_VERTICAL = 8388627 // Gravity.START or Gravity.CENTER_VERTICAL, proved in pinned constructor/click body.
     internal data class Contract(val create: java.lang.reflect.Method, val destroy: java.lang.reflect.Method,
         val image: java.lang.reflect.Field, val tag: java.lang.reflect.Method, val gravity: java.lang.reflect.Field) {
-        fun matches(owner: Any, view: View): Boolean = view is ImageView && image.get(owner) === view &&
-            tag.invoke(owner) == "live" && gravity.getInt(owner) == START_CENTER_VERTICAL
+        fun matches(owner: Any, view: View, diagnostic: LayoutLiveDiagnostics.Sample? = null): Boolean {
+            if (!LayoutLiveDiagnostics.observing(diagnostic)) return view is ImageView && image.get(owner) === view &&
+                tag.invoke(owner) == "live" && gravity.getInt(owner) == START_CENTER_VERTICAL
+            val imageMatch = view is ImageView
+            diagnostic!!.image = imageMatch
+            if (!imageMatch) return false
+            val sameMatch = image.get(owner) === view
+            diagnostic.same = sameMatch
+            if (!sameMatch) return false
+            val tagMatch = tag.invoke(owner) == "live"
+            diagnostic.tag = tagMatch
+            if (!tagMatch) return false
+            val gravityMatch = gravity.getInt(owner) == START_CENTER_VERTICAL
+            diagnostic.gravity = gravityMatch
+            return gravityMatch
+        }
     }
     internal fun contract(identity: String?, load: (String) -> Class<*>): Contract? {
         if (identity != HostSymbols.HOST_4813_IDENTITY) return null
@@ -46,12 +60,19 @@ internal object LayoutLiveEntry4813 {
             override fun onViewAttachedToWindow(v: View) {
                 if (!usable(this)) { removeEntry(this); return }
                 suspended = false
-                gate.bind(claim, v)
-                if (usable(this)) gate.refresh(v) else gate.detach(claim)
+                val diagnosticReservation = LayoutLiveDiagnostics.reserveAttach()
+                var diagnosticEstablished = false
+                try {
+                    gate.bind(claim, v)
+                    if (usable(this)) { gate.refresh(v); diagnosticEstablished = true } else gate.detach(claim)
+                } finally {
+                    LayoutLiveDiagnostics.attachedReserved(diagnosticReservation, enabled, diagnosticEstablished, null) { null }
+                }
             }
             override fun onViewDetachedFromWindow(v: View) {
                 suspended = true
                 gate.detach(claim)
+                LayoutLiveDiagnostics.released(LayoutLiveDiagnostics.Release.DETACH)
             }
         }
         private val entries = mutableListOf<Entry>()
@@ -67,16 +88,32 @@ internal object LayoutLiveEntry4813 {
         }
         fun end(call: Call) { calls.remove(call) }
         private fun valid(call: Call) = call.valid && !closed && active() && destroying.none { it === call.owner }
-        fun complete(call: Call, view: View?) {
-            if (!valid(call)) return
+        fun complete(call: Call, view: View?, diagnostic: LayoutLiveDiagnostics.Sample? = null) {
+            if (!valid(call)) {
+                if (view != null) LayoutLiveDiagnostics.claim(diagnostic, enabled, false, null) { null }
+                return
+            }
             remove(call.owner)
-            if (!valid(call) || view == null) return
+            if (!valid(call) || view == null) {
+                if (view != null) LayoutLiveDiagnostics.claim(diagnostic, enabled, false, null) { null }
+                return
+            }
             val entry = Entry(call.owner, view)
             entries += entry
             view.addOnAttachStateChangeListener(entry)
-            if (!usable(entry)) { view.removeOnAttachStateChangeListener(entry); removeEntry(entry); return }
-            gate.bind(entry.claim, view)
-            if (usable(entry)) gate.refresh(view) else gate.detach(entry.claim)
+            if (!usable(entry)) {
+                view.removeOnAttachStateChangeListener(entry); removeEntry(entry)
+                LayoutLiveDiagnostics.claim(diagnostic, enabled, false, null) { null }
+                return
+            }
+            val diagnosticReservation = LayoutLiveDiagnostics.reserveClaim(diagnostic)
+            var diagnosticEstablished = false
+            try {
+                gate.bind(entry.claim, view)
+                if (usable(entry)) { gate.refresh(view); diagnosticEstablished = true } else gate.detach(entry.claim)
+            } finally {
+                LayoutLiveDiagnostics.claimReserved(diagnosticReservation, enabled, diagnosticEstablished, null) { null }
+            }
         }
         fun bind(owner: Any, view: View?) {
             val call = begin(owner)
@@ -98,24 +135,25 @@ internal object LayoutLiveEntry4813 {
             return true
         }
         fun finishDestroy(owner: Any) {
-            try { remove(owner) } finally { destroying.removeAll { it === owner } }
+            try { remove(owner, LayoutLiveDiagnostics.Release.DESTROY) } finally { destroying.removeAll { it === owner } }
         }
-        private fun removeEntry(entry: Entry) {
+        private fun removeEntry(entry: Entry, reason: LayoutLiveDiagnostics.Release = LayoutLiveDiagnostics.Release.REBIND) {
             entries.remove(entry)
             if (entry.released) return
             entry.released = true
             try { entry.view.get()?.removeOnAttachStateChangeListener(entry) }
             finally { gate.detach(entry.claim) }
+            LayoutLiveDiagnostics.released(reason)
         }
-        fun remove(owner: Any) {
-            entries.filter { it.owner.get() === owner || it.owner.get() == null }.forEach(::removeEntry)
+        fun remove(owner: Any, reason: LayoutLiveDiagnostics.Release = LayoutLiveDiagnostics.Release.REBIND) {
+            entries.filter { it.owner.get() === owner || it.owner.get() == null }.forEach { removeEntry(it, reason) }
         }
         override fun close() {
             if (closed) return
             closed = true
             calls.forEach { it.valid = false }
             var failure: Throwable? = null
-            for (entry in entries.toList()) try { removeEntry(entry) } catch (error: Throwable) {
+            for (entry in entries.toList()) try { removeEntry(entry, LayoutLiveDiagnostics.Release.DISPOSE) } catch (error: Throwable) {
                 if (failure == null) failure = error else failure.addSuppressed(error)
             }
             failure?.let { throw it }
@@ -123,33 +161,89 @@ internal object LayoutLiveEntry4813 {
     }
     fun install(module: XposedModule, loader: ClassLoader, feature: String) {
         val scope = HookRuntime.scope(feature)
-        if (!scope.active) return
-        val contract = contract(HostSymbols.currentIdentity()) { loader.loadClass(it) } ?: return
-        val bindings = Bindings(HostViewVisibility.gate) { scope.active }
-        HookRuntime.onDispose(feature) { bindings.close() }
-        HookRuntime.subscribe(feature) { snapshot ->
-            bindings.configure(snapshot?.boolean(LayoutElement.TOP_LIVE.key) == true)
+        val diagnosticScope = scope.active
+        if (!diagnosticScope) {
+            LayoutLiveDiagnostics.install(null, false, false, false, false, LayoutLiveDiagnostics.InstallReason.SCOPE_REJECTED)
+            return
         }
-        module.trackHook(feature, contract.create, requiresConfiguration = false).intercept { chain ->
-            val call = bindings.begin(checkNotNull(chain.thisObject))
-            try {
-                val result = chain.proceed()
-                if (scope.active && call.valid) {
-                    bindings.complete(call, (result as? View)?.takeIf { contract.matches(call.owner, it) })
-                }
-                result
-            } finally { bindings.end(call) }
+        var diagnosticIdentity: Boolean? = null
+        val contract = try {
+            val identity = HostSymbols.currentIdentity()
+            diagnosticIdentity = identity == HostSymbols.HOST_4813_IDENTITY
+            contract(identity) { loader.loadClass(it) }
+        } catch (error: Throwable) {
+            LayoutLiveDiagnostics.install(diagnosticIdentity, true, false, false, false,
+                if (diagnosticIdentity == null) LayoutLiveDiagnostics.InstallReason.IDENTITY_THROW
+                else LayoutLiveDiagnostics.InstallReason.CONTRACT_THROW)
+            throw error
         }
-        module.trackHook(feature, contract.destroy, requiresConfiguration = false).intercept { chain ->
-            val owner = checkNotNull(chain.thisObject)
-            val outer = bindings.startDestroy(owner)
-            var original: Throwable? = null
-            try { chain.proceed() } catch (error: Throwable) { original = error; throw error }
-            finally {
-                if (outer) try { bindings.finishDestroy(owner) } catch (cleanup: Throwable) {
-                    if (original != null) { if (cleanup !== original) original.addSuppressed(cleanup) } else throw cleanup
+        if (contract == null) {
+            LayoutLiveDiagnostics.install(diagnosticIdentity, true, false, false, false, LayoutLiveDiagnostics.InstallReason.IDENTITY_REJECTED)
+            return
+        }
+        var diagnosticQ2 = false
+        var diagnosticDestroy = false
+        try {
+            val bindings = Bindings(HostViewVisibility.gate) { scope.active }
+            HookRuntime.onDispose(feature) { bindings.close() }
+            HookRuntime.subscribe(feature) { snapshot ->
+                val effectiveTop = snapshot?.boolean(LayoutElement.TOP_LIVE.key)
+                bindings.configure(effectiveTop == true)
+                LayoutLiveDiagnostics.configuration(snapshot != null, effectiveTop) { snapshot?.revision }
+            }
+            module.trackHook(feature, contract.create, requiresConfiguration = false).intercept { chain ->
+                val call = bindings.begin(checkNotNull(chain.thisObject))
+                val diagnostic = LayoutLiveDiagnostics.begin()
+                var diagnosticReported = false
+                try {
+                    try {
+                        val result = chain.proceed()
+                        if (diagnostic != null) diagnostic.threw = false
+                        val active = scope.active
+                        if (diagnostic != null) diagnostic.scope = active
+                        val eligible = active && call.valid.also { if (diagnostic != null) diagnostic.call = it }
+                        if (eligible) {
+                            val candidate = result as? View
+                            if (diagnostic != null) diagnostic.type = when (result) {
+                                null -> LayoutLiveDiagnostics.ResultType.NULL
+                                is ImageView -> LayoutLiveDiagnostics.ResultType.IMAGE
+                                is View -> LayoutLiveDiagnostics.ResultType.VIEW
+                                else -> LayoutLiveDiagnostics.ResultType.OTHER
+                            }
+                            if (diagnostic != null) diagnostic.threw = true
+                            val matched = candidate?.takeIf { contract.matches(call.owner, it, diagnostic) }
+                            if (diagnostic != null) {
+                                diagnostic.threw = false
+                                LayoutLiveDiagnostics.created(diagnostic)
+                                diagnosticReported = true
+                            }
+                            bindings.complete(call, matched, diagnostic)
+                        }
+                        result
+                    } finally {
+                        if (diagnostic != null && !diagnosticReported) LayoutLiveDiagnostics.created(diagnostic)
+                    }
+                } finally { bindings.end(call) }
+            }
+            diagnosticQ2 = true
+            module.trackHook(feature, contract.destroy, requiresConfiguration = false).intercept { chain ->
+                val owner = checkNotNull(chain.thisObject)
+                val outer = bindings.startDestroy(owner)
+                var original: Throwable? = null
+                try { chain.proceed() } catch (error: Throwable) { original = error; throw error }
+                finally {
+                    if (outer) try { bindings.finishDestroy(owner) } catch (cleanup: Throwable) {
+                        if (original != null) { if (cleanup !== original) original.addSuppressed(cleanup) } else throw cleanup
+                    }
                 }
             }
+        diagnosticDestroy = true
+        } catch (error: Throwable) {
+            LayoutLiveDiagnostics.install(diagnosticIdentity, true, true, diagnosticQ2, diagnosticDestroy,
+                LayoutLiveDiagnostics.InstallReason.REGISTRATION_THROW)
+            throw error
         }
+        LayoutLiveDiagnostics.install(diagnosticIdentity, true, true, diagnosticQ2, diagnosticDestroy,
+            LayoutLiveDiagnostics.InstallReason.READY)
     }
 }
