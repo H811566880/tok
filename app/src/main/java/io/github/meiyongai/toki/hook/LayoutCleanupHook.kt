@@ -26,6 +26,8 @@ object LayoutCleanupHook {
         val watched = mutableListOf<java.lang.ref.WeakReference<View>>()
         var listener: View.OnAttachStateChangeListener? = null
         var diagnostic = ""
+        val hideOwner = CleanViewGate.Owner(hiddenVisibility = View.GONE)
+        var element: LayoutElement? = null
     }
     private val componentOpacity = WeakHashMap<Any, ComponentOpacity>()
     private val main = Handler(Looper.getMainLooper())
@@ -316,6 +318,7 @@ object LayoutCleanupHook {
         fun releaseTargets(state: ComponentOpacity) {
             state.targets.mapNotNull { it.get() }.forEach { opacityGate.bindRegion(it, null, state.token) }
             state.targets.clear()
+            gate.detach(state.hideOwner)
         }
         fun clearComponent(state: ComponentOpacity) {
             state.listener?.let { listener -> state.watched.mapNotNull { it.get() }
@@ -357,6 +360,13 @@ object LayoutCleanupHook {
                 }
             }.distinct()
             releaseTargets(state)
+            state.element = element
+            state.hideOwner.clean = owners.getValue(element).clean
+            // The same proven semantic targets serve hiding and opacity. Never claim the
+            // lifecycle argument merely because a component received it: it can be shared.
+            val hideTargets = if (supplied != null) targets.map { it.first }.toSet() else emptySet()
+            gate.replace(state.hideOwner, hideTargets)
+            hideTargets.forEach { gate.refresh(it) }
             targets.forEach { (target, region) ->
                 state.targets += java.lang.ref.WeakReference(target)
                 opacityGate.bindRegion(target, region, state.token)
@@ -371,8 +381,11 @@ object LayoutCleanupHook {
                     weakOwner.get()?.let { updateComponent(it, source = "attach") }
                 }
                 override fun onViewDetachedFromWindow(v: View) {
-                    // No listener -> state -> weak-key cycle; never retain the owner.
-                    weakState.get()?.let(::releaseTargets)
+                    // A detached recycled view must immediately lose both opacity and hide claims.
+                    weakState.get()?.let { state ->
+                        releaseTargets(state)
+                        gate.detach(state.hideOwner)
+                    }
                 }
             }
             state.listener = listener
@@ -409,6 +422,9 @@ object LayoutCleanupHook {
             HookRuntime.event("LayoutOpacityDiag", "build=opacity-owner-content-v1 source=config ready=${snapshot != null} " +
                 "revision=${snapshot?.revision} global=${LayoutOpacityRegion.globalPercent(snapshot)} factors=$factors")
             owners.forEach { (element, owner) -> owner.clean = snapshot?.boolean(element.key) == true }
+            componentOpacity.values.forEach { state ->
+                state.hideOwner.clean = state.element?.let { snapshot?.boolean(it.key) } == true
+            }
             gate.refresh()
             if (snapshot != null) HookRuntime.appliedConfiguration(FEATURE, snapshot)
         }
@@ -454,9 +470,7 @@ object LayoutCleanupHook {
                 val result = chain.proceed()
                 LayoutComponentSelector.select(checkNotNull(chain.thisObject), componentTypes)?.let {
                     val root = chain.args[0] as View
-                    // Lifecycle callbacks can receive a shared feed root. Only semantic targets
-                    // may own regional opacity; hide ownership retains the original component root.
-                    bind(root, it, null)
+                    // Shared lifecycle roots are not exclusive component hide targets.
                     val owner = checkNotNull(chain.thisObject)
                     onMain { updateComponent(owner, root, "onViewCreated") }
                 }

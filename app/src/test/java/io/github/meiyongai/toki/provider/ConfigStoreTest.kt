@@ -277,6 +277,21 @@ class ConfigStoreTest {
         assertFalse(host.snapshot().configuration().containsKey("streak_enabled"))
     }
 
+    @Test fun removedImmersiveNavigationSettingDoesNotBlockSettingsStartup() {
+        val local = preferences()
+        assertTrue(local.edit().putBoolean("hide_immersive_navigation_bar", true).commit())
+        val manager = ConfigStore({}, { throw AssertionError(it) })
+        manager.attachLocal(local)
+        assertTrue(manager.isReady)
+        assertFalse(manager.snapshot().configuration().containsKey("hide_immersive_navigation_bar"))
+
+        val remote = published().apply { edit().putBoolean("hide_immersive_navigation_bar", true).commit() }
+        val host = ConfigStore({}, { throw AssertionError(it) })
+        assertTrue(host.attachHost({ remote }, {}))
+        assertTrue(host.isReady)
+        assertFalse(host.snapshot().configuration().containsKey("hide_immersive_navigation_bar"))
+    }
+
     @Test fun subscriberFailureDoesNotBecomeAConfigurationConnectionFailure() {
         val original = IllegalStateException("business subscriber")
         val errors = mutableListOf<Exception>()

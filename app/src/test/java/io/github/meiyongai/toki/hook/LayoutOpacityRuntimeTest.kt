@@ -564,6 +564,47 @@ class LayoutOpacityRuntimeTest {
         assertEquals(0.5f, transition(nativeHidden), 0f)
     }
 
+    @Test fun hidingSharedLifecycleRootUsesIndependentComponentContentAndReleasesOnRebindAndDestroy() {
+        val video = Video(activity).also(stage::addView)
+        val like = Like().apply { content = video.right; container = stage }
+        val commentView = View(activity).also(video::addView)
+        val comment = Comment().apply { content = commentView; container = stage }
+        configure(LayoutElement.LIKE.key to true, LayoutElement.COMMENT.key to false)
+        callback(like, "onViewCreated", stage)
+        callback(comment, "onViewCreated", stage)
+        assertEquals("shared page must stay visible", View.VISIBLE, stage.visibility)
+        assertEquals(View.GONE, video.right.visibility)
+        assertEquals(View.VISIBLE, commentView.visibility)
+        val replacement = View(activity).also(video::addView)
+        like.content = replacement
+        callback(like, "U1", Params())
+        assertEquals("old content restored on reuse", View.VISIBLE, video.right.visibility)
+        assertEquals(View.GONE, replacement.visibility)
+        callback(like, "onDestroyView")
+        assertEquals("destroy releases hiding", View.VISIBLE, replacement.visibility)
+        configure(LayoutElement.COMMENT.key to true)
+        assertEquals("other component keeps its own claim", View.GONE, commentView.visibility)
+        callback(comment, "onDestroyView")
+        assertEquals(View.VISIBLE, commentView.visibility)
+    }
+
+    @Test fun hidingRejectsUnprovenSharedRootAndDetachRestoresNativeVisibility() {
+        Video(activity).also(stage::addView)
+        val owner = Like().apply { container = stage }
+        configure(LayoutElement.LIKE.key to true)
+        callback(owner, "onViewCreated", stage)
+        assertEquals(View.VISIBLE, stage.visibility)
+        val local = View(activity).also(stage::addView)
+        owner.content = local
+        callback(owner, "U1", Params())
+        assertEquals(View.GONE, local.visibility)
+        stage.removeView(local)
+        assertEquals("detach releases hide claim", View.VISIBLE, local.visibility)
+        configure(LayoutElement.LIKE.key to false)
+        stage.addView(local)
+        assertEquals(View.VISIBLE, local.visibility)
+    }
+
     @Test fun ambiguousIdFallbackRejectsTwoVideosButExactOwnerFieldAndSingleVideoRemainValid() {
         val one = Video(activity).also(stage::addView)
         val two = Video(activity).also(stage::addView)
