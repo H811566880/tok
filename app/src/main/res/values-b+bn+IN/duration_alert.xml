@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zzzzzz_video_duration_alert_message" formatted="true">"খেয়াল করুন! ভিডিওর দৈর্ঘ্য: %1$s মিনিট।"</string>
+</resources>

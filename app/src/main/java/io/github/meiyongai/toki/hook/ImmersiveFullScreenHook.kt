@@ -102,8 +102,6 @@ object ImmersiveFullScreenHook {
         val mainActivity = classLoader.loadClass(MAIN_ACTIVITY)
         check(Activity::class.java.isAssignableFrom(mainActivity)) { "首页窗口所属类型不符合契约" }
         val resume = Activity::class.java.getDeclaredMethod("onPostResume").apply { isAccessible = true }
-        val photos = ImmersivePhotoLayout(HostSymbols.resolve(classLoader, HostSymbol.PHOTO_LAYOUT),
-            HostSymbols.member(HostSymbol.PHOTO_LAYOUT, "plan"))
         val video = if (ConfigClient.getString(KEY_VIDEO_FIT_MODE, "center") == "smart") SmartVideoLayout(feed,
             classLoader.loadClass("com.ss.android.ugc.aweme.videoadaption.adaptionparams.VideoAdaptionResult"),
             classLoader.loadClass("com.ss.android.ugc.aweme.videoadaption.adaptionparams.resultoperator.MultiContainerThresholdResultOperator")) else null
@@ -139,12 +137,6 @@ object ImmersiveFullScreenHook {
                 if (enabled()) views.paddingConstructor.newInstance(0, 0, 0, 0) else chain.proceed()
             }
         }
-        module.trackHook("ImmersiveFullScreenHook", photos.calculate).intercept { chain ->
-            if (enabled() && (1..4).all { (chain.args[it] as Int) > 0 }) {
-                photos.centered(chain.args[1] as Int, chain.args[2] as Int,
-                    chain.args[3] as Int, chain.args[4] as Int)
-            } else chain.proceed()
-        }
         module.trackHook("ImmersiveFullScreenHook", views.bottomView).intercept { chain ->
             val view = chain.proceed() as? ViewGroup
             if (view != null && enabled()) view.background = null
@@ -156,7 +148,7 @@ object ImmersiveFullScreenHook {
             if (mainActivity.isInstance(activity) && enabled()) applyEdgeToEdge(activity)
             result
         }
-        Log.i(TAG, "沉浸布局入口已注册：${layout.reserve.declaringClass.name}.${layout.reserve.name}；卡片输入=${views.paddingInputs.size}；图文=${photos.calculate.declaringClass.name}.${photos.calculate.name}")
+        Log.i(TAG, "沉浸布局入口已注册：${layout.reserve.declaringClass.name}.${layout.reserve.name}；卡片输入=${views.paddingInputs.size}；图文策略由宿主处理")
     }
 
     /** Exact DEX lifecycle; missing or changed Story contracts fail closed. */

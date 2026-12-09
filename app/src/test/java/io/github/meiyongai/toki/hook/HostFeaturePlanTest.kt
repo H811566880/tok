@@ -12,6 +12,8 @@ class HostFeaturePlanTest {
         val plan = HostFeaturePlan(config("immersive_full_screen" to true))
         val smart = config("immersive_full_screen" to true, "video_fit_mode" to "smart")
         assertTrue(plan.requiresRestart("ImmersiveFullScreenHook", smart))
+        assertEquals(setOf(HostSymbol.RESERVED_AREA, HostSymbol.FEED_ADAPTION), plan.symbols)
+        assertFalse(plan.symbols.contains(HostSymbol.PHOTO_LAYOUT))
         assertEquals("center", plan.apply(smart).string("video_fit_mode", "center"))
         assertTrue(HostFeaturePlan(config("video_fit_mode" to "smart")).features.isEmpty())
         assertEquals("smart", HostFeaturePlan(smart).apply(smart).string("video_fit_mode"))

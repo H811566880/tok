@@ -9,6 +9,8 @@ import android.content.res.AssetManager
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
+import android.os.LocaleList
+import java.util.Locale
 import android.util.DisplayMetrics
 import android.view.LayoutInflater
 
@@ -26,7 +28,33 @@ internal class ModuleResources(applicationInfo: ApplicationInfo, private val cla
     }
 
     /**
-     * 为本次前台 Activity 创建独立资源和主题，窗口服务仍属于宿主 Activity。
+     * 按显式语言或调用点当前语言读取模块字符串资源；资源始终来自模块 APK。
+     * @param context 仅提供调用点配置和 PackageManager。
+     * @param id 模块资源 ID。
+     * @param languageTag 模块界面语言；null/system 表示跟随调用点配置。
+     * @param formatArgs 已格式化的字符串参数。
+     */
+    @Suppress("DEPRECATION")
+    fun getString(context: Context, id: Int, languageTag: String?, vararg formatArgs: Any): String {
+        val configuration = Configuration(context.resources.configuration).apply {
+            if (!languageTag.isNullOrBlank() && languageTag != "system") {
+                setLocales(LocaleList(Locale.forLanguageTag(languageTag)))
+            } else if (locales.isEmpty) {
+                setLocales(LocaleList(Locale.ENGLISH))
+            }
+        }
+        val resources = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            context.packageManager.getResourcesForApplication(moduleInfo, configuration)
+        } else {
+            val source = context.packageManager.getResourcesForApplication(moduleInfo)
+            val metrics = DisplayMetrics().apply { setTo(context.resources.displayMetrics) }
+            Resources(source.assets, metrics, configuration)
+        }
+        return resources.getString(id, *formatArgs)
+    }
+
+    /**
+     * 为本次前台 Activity 创建独立资源和主题，窗口服务仍属于宿主 Activity.
      * 重建 Activity 后使用新的显示参数和配置；API 31 起由 Android 直接创建配置资源。
      */
     @Suppress("DEPRECATION") // API 28 起可用的公开 Resources 构造器，不使用 hidden AssetManager API。
