@@ -66,6 +66,9 @@ internal object HostSymbols {
         }.bufferedReader().use { it.readText() }
     }
 
+    internal const val HOST_4802_IDENTITY =
+        "b5704f5f97715fd4664f5b2a0969b6000657c2cdf6382439edb7a3fd15c2a68a"
+
     internal const val HOST_4804_IDENTITY =
         "2873a724c4cb1556e29c4ea6d5377621b8e0be03b18a1f0dcd62d66e954e4ac0"
 

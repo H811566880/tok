@@ -19,18 +19,27 @@ internal object LayoutLiveEntry4813 {
             tag.invoke(owner) == "live" && gravity.getInt(owner) == START_CENTER_VERTICAL
     }
 
+    private data class HostShape(val identity: String, val creator: String, val image: String, val tag: String, val gravity: String)
+    private val supportedShapes = listOf(
+        HostShape(HostSymbols.HOST_4802_IDENTITY, "l2", "LLJJJIL", "LLJZ", "LLJJJ"),
+        HostShape(HostSymbols.HOST_4804_IDENTITY, "p2", "LLJJJJJIL", "LLL", "LLJJJJ"),
+        HostShape(HostSymbols.HOST_4813_IDENTITY, "q2", "LLJJJIL", "LLJZ", "LLJJJ"),
+    )
+
     internal fun contract(identity: String?, load: (String) -> Class<*>): Contract? {
-        if (identity != HostSymbols.HOST_4813_IDENTITY) return null
+        val shape = supportedShapes.singleOrNull { it.identity == identity } ?: return null
         val type = load(TYPE)
         check(!type.isInterface && !Modifier.isAbstract(type.modifiers))
-        val create = type.getDeclaredMethod("q2", Context::class.java)
+        val create = type.getDeclaredMethod(shape.creator, Context::class.java)
         val destroy = type.getDeclaredMethod("onDestroyView")
-        val image = type.getDeclaredField("LLJJJIL")
+        val image = type.getDeclaredField(shape.image)
         val tag = type.getDeclaredMethod("getTag")
-        val gravity = type.getDeclaredField("LLJJJ")
+        val tagField = type.getDeclaredField(shape.tag)
+        val gravity = type.getDeclaredField(shape.gravity)
         check(create.returnType == View::class.java && destroy.returnType == Void.TYPE && tag.returnType == String::class.java)
         check(listOf(create, destroy, tag).all { !Modifier.isStatic(it.modifiers) && !Modifier.isAbstract(it.modifiers) && !Modifier.isNative(it.modifiers) })
         check(image.type == ImageView::class.java && !Modifier.isStatic(image.modifiers))
+        check(tagField.type == String::class.java && !Modifier.isStatic(tagField.modifiers))
         check(gravity.type == Int::class.javaPrimitiveType && !Modifier.isStatic(gravity.modifiers))
         return Contract(create.apply { isAccessible = true }, destroy.apply { isAccessible = true }, image.apply { isAccessible = true }, tag.apply { isAccessible = true }, gravity.apply { isAccessible = true })
     }
@@ -98,7 +107,7 @@ internal object LayoutLiveEntry4813 {
             HookRuntime.event("LayoutLiveEntry", "contract=unsupported code=$identity")
             return
         }
-        HookRuntime.event("LayoutLiveEntry", "contract=installed code=$identity create=${c.create.name}")
+        HookRuntime.event("LayoutLiveEntry", "contract=installed code=$identity create=${c.create.name} image=${c.image.name} tag=${c.tag.name} gravity=${c.gravity.name}")
         var reportedCreate = false
         val bindings = Bindings(HostViewVisibility.gate) { scope.active }
         HookRuntime.onDispose(feature) { bindings.close() }

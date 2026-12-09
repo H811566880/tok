@@ -16,9 +16,25 @@ class LayoutLiveEntry4813Test {
     class Generator {
         @JvmField var LLJJJIL: ImageView? = null
         @JvmField var LLJJJ = LayoutLiveEntry4813.START_CENTER_VERTICAL
-        var value = "live"
-        fun getTag() = value
+        @JvmField var LLJZ = "live"
+        fun getTag() = LLJZ
         fun q2(context: Context): View? = LLJJJIL
+        fun onDestroyView() {}
+    }
+    class Generator4802 {
+        @JvmField var LLJJJIL: ImageView? = null
+        @JvmField var LLJJJ = LayoutLiveEntry4813.START_CENTER_VERTICAL
+        @JvmField var LLJZ = "live"
+        fun getTag() = LLJZ
+        fun l2(context: Context): View? = LLJJJIL
+        fun onDestroyView() {}
+    }
+    class Generator4804 {
+        @JvmField var LLJJJJJIL: ImageView? = null
+        @JvmField var LLJJJJ = LayoutLiveEntry4813.START_CENTER_VERTICAL
+        @JvmField var LLL = "live"
+        fun getTag() = LLL
+        fun p2(context: Context): View? = LLJJJJJIL
         fun onDestroyView() {}
     }
     private class WatchedImage : ImageView(RuntimeEnvironment.getApplication()) {
@@ -28,17 +44,27 @@ class LayoutLiveEntry4813Test {
         fun detach() = watchers.toList().forEach { it.onViewDetachedFromWindow(this) }
         fun attach() = watchers.toList().forEach { it.onViewAttachedToWindow(this) }
     }
-    @Test fun unknownIdentityDoesNotLoadHostAnd4813ContractChecksExactDescriptors() {
-        for (identity in listOf(null, "", "unknown", HostSymbols.HOST_4804_IDENTITY))
-            assertNull(LayoutLiveEntry4813.contract(identity) { error("must not load host") })
-        val c = LayoutLiveEntry4813.contract(HostSymbols.HOST_4813_IDENTITY) { Generator::class.java }!!
-        assertEquals(View::class.java, c.create.returnType)
-        assertArrayEquals(arrayOf(Context::class.java), c.create.parameterTypes)
-        val owner = Generator().apply { LLJJJIL = WatchedImage() }
-        assertSame(owner.LLJJJIL, c.create.invoke(owner, RuntimeEnvironment.getApplication()))
-        assertTrue(c.matches(owner, owner.LLJJJIL!!))
-        owner.value = "search"; assertFalse(c.matches(owner, owner.LLJJJIL!!))
-        owner.value = "live"; owner.LLJJJ = 3; assertFalse(c.matches(owner, owner.LLJJJIL!!))
+    @Test fun exactHostContractsSelectCreatorAndViewFieldsForAllSupportedVersions() {
+        val unsupported = listOf(null, "", "unknown", "b5704f5f97715fd4664f5b2a0969b6000657c2cdf6382439edb7a3fd15c2a68b")
+        unsupported.forEach { assertNull(LayoutLiveEntry4813.contract(it) { error("must not load host") }) }
+        val rows = listOf(
+            Triple(HostSymbols.HOST_4802_IDENTITY, Generator4802(), "l2"),
+            Triple(HostSymbols.HOST_4804_IDENTITY, Generator4804(), "p2"),
+            Triple(HostSymbols.HOST_4813_IDENTITY, Generator(), "q2"),
+        )
+        rows.forEach { (identity, owner, method) ->
+            val c = LayoutLiveEntry4813.contract(identity) { owner.javaClass }!!
+            assertEquals(method, c.create.name)
+            assertEquals(View::class.java, c.create.returnType)
+            assertArrayEquals(arrayOf(Context::class.java), c.create.parameterTypes)
+            val image = WatchedImage()
+            c.image.set(owner, image)
+            assertSame(image, c.create.invoke(owner, RuntimeEnvironment.getApplication()))
+            assertTrue(c.matches(owner, image))
+            c.tag.invoke(owner)
+            c.gravity.setInt(owner, 3)
+            assertFalse(c.matches(owner, image))
+        }
     }
     @Test fun visibilityFollowsEffectiveConfigurationAndReleasesOnRebindDetachDestroyAndClose() {
         val gate = CleanViewGate()
