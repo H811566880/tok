@@ -57,7 +57,8 @@ internal object LayoutLiveEntry4813 {
         fun bind(owner: Any, view: View?) {
             remove(owner)
             if (closed || !active() || view == null) return
-            val e = Entry(owner, view); entries += e; view.addOnAttachStateChangeListener(e)
+            val e = Entry(owner, view).apply { claim.clean = enabled }
+            entries += e; view.addOnAttachStateChangeListener(e)
             if (!usable(e)) { removeEntry(e); return }
             gate.bind(e.claim, view)
             if (usable(e)) gate.refresh(view) else gate.detach(e.claim)
