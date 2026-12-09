@@ -20,9 +20,10 @@ class LiveEntryDexProbeTest {
             "48.0.4" to Path.of("../validation/feed/tiktok-global-48.0.4.apk"),
             "48.1.3" to Path.of("../validation/feed/tiktok-global-48.1.3.apk"),
         )
+        val report = StringBuilder()
         samples.forEach { (version, apk) ->
             assertTrue("Missing pinned $version sample", Files.isRegularFile(apk))
-            println("TOKI_LIVE_DEX_PROBE_BEGIN version=$version identity=${HostDexIndex.identity(listOf(apk.toAbsolutePath().toString()))}")
+            report.appendLine("TOKI_LIVE_DEX_PROBE_BEGIN version=$version identity=${HostDexIndex.identity(listOf(apk.toAbsolutePath().toString()))}")
             val candidates = mutableListOf<ClassDef>()
             HostDexIndex.visit(listOf(apk.toAbsolutePath().toString())) { type ->
                 val hasLiveString = type.methods.any { method ->
@@ -35,20 +36,24 @@ class LiveEntryDexProbeTest {
                 if (toolbarName || (hasLiveString && hasViewField)) candidates += type
             }
             candidates.sortedBy { it.type }.forEach { type ->
-                println("CLASS ${type.type} super=${type.superclass} interfaces=${type.interfaces.joinToString()}")
+                report.appendLine("CLASS ${type.type} super=${type.superclass} interfaces=${type.interfaces.joinToString()}")
                 type.fields.sortedBy { it.name }.forEach { field ->
                     if (field.type.contains("View") || field.name.contains("LL"))
-                        println(" FIELD ${field.name}:${field.type} flags=${field.accessFlags}")
+                        report.appendLine(" FIELD ${field.name}:${field.type} flags=${field.accessFlags}")
                 }
                 type.methods.sortedBy { it.name + it.parameterTypes.joinToString() }.forEach { method ->
                     val literalLive = method.implementation?.instructions?.any { instruction ->
                         ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string == "live"
                     } == true
                     if (literalLive || method.returnType == "Landroid/view/View;" || method.name.contains("tag", ignoreCase = true))
-                        println(" METHOD ${method.name}(${method.parameterTypes.joinToString()}):${method.returnType} flags=${method.accessFlags} literalLive=$literalLive")
+                        report.appendLine(" METHOD ${method.name}(${method.parameterTypes.joinToString()}):${method.returnType} flags=${method.accessFlags} literalLive=$literalLive")
                 }
             }
-            println("TOKI_LIVE_DEX_PROBE_END version=$version candidates=${candidates.size}")
+            report.appendLine("TOKI_LIVE_DEX_PROBE_END version=$version candidates=${candidates.size}")
         }
+        val output = Path.of("build/reports/tests/live-dex-probe.txt")
+        Files.createDirectories(output.parent)
+        Files.writeString(output, report.toString())
+        assertTrue("Probe report is empty", report.isNotEmpty())
     }
 }
