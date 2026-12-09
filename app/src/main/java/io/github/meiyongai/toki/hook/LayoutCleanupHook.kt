@@ -445,7 +445,9 @@ object LayoutCleanupHook {
             val result = chain.proceed()
             val tag = topTag.invoke(chain.args[1]) as String
             val view = topView.get(result) as View
-            bind(view, LayoutElement.navigation(LayoutGroup.TOP, tag))
+            val element = LayoutElement.navigation(LayoutGroup.TOP, tag)
+            bind(view, element)
+            HookRuntime.event(FEATURE, "top-tab-bind tag=$tag element=${element?.name ?: "none"} view=${view.javaClass.name} id=${view.id} attached=${view.isAttachedToWindow}")
             result
         }
         module.trackHook(FEATURE, topStripCreated, requiresConfiguration = false).intercept { chain ->

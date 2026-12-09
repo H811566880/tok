@@ -99,7 +99,7 @@ enum class LayoutElement(val group: LayoutGroup, val title: Int, val tag: String
         /** @param group 区域。@param tag 宿主语义标识。@return 对应控件或 null。Callers: LayoutCleanupHook。 */
         fun navigation(group: LayoutGroup, tag: String): LayoutElement? =
             entries.singleOrNull { it.group == group && it.tag == tag } ?:
-                if (group == LayoutGroup.TOP && tag == "Live") TOP_LIVE else null
+                if (group == LayoutGroup.TOP && tag.equals("live", ignoreCase = true)) TOP_LIVE else null
     }
 }
 

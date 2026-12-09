@@ -17,6 +17,8 @@ class LayoutComponentSelectorTest {
         assertEquals(LayoutElement.QUICK_MESSAGE, LayoutElement.toolbar("dm_notice"))
         assertEquals(LayoutElement.CREATION_BUTTONS, LayoutElement.toolbar("story_camera"))
         assertEquals(LayoutElement.TOP_SEARCH, LayoutElement.toolbar("search"))
+        assertEquals(LayoutElement.TOP_LIVE, LayoutElement.toolbar("live"))
+        assertEquals(LayoutElement.TOP_LIVE, LayoutElement.toolbar("Live"))
         assertEquals(LayoutElement.ACTIVITIES, LayoutElement.toolbar("special_event"))
         assertNull(LayoutElement.toolbar("unknown"))
     }
