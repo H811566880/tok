@@ -35,6 +35,26 @@ class LiveEntryDexProbeTest {
                 val toolbarName = type.type.contains("toolbar", ignoreCase = true) || type.type.contains("liveicon", ignoreCase = true)
                 if (toolbarName || (hasLiveString && hasViewField)) candidates += type
             }
+            // Capture the consumer chain as well: a generator body alone does not prove
+            // which toolbar implementation a device actually mounts.
+            val generator = "Lcom/bytedance/tiktok/homepage/mainfragment/toolbar/LiveIconGenerator;"
+            HostDexIndex.visit(listOf(apk.toAbsolutePath().toString())) { type ->
+                type.methods.forEach { method ->
+                    val instructions = method.implementation?.instructions?.toList().orEmpty()
+                    val referencesGenerator = instructions.any {
+                        (it as? ReferenceInstruction)?.reference?.toString()?.contains(generator) == true
+                    }
+                    val toolbar = type.type.startsWith("Lcom/bytedance/tiktok/homepage/mainfragment/toolbar/")
+                    if (referencesGenerator || toolbar && !type.type.contains("LiveIconGenerator")) {
+                        report.appendLine("CONSUMER ${type.type}->${method.name}(${method.parameterTypes.joinToString()}):${method.returnType}")
+                        instructions.forEach { instruction ->
+                            val reference = (instruction as? ReferenceInstruction)?.reference
+                            val literal = (instruction as? org.jf.dexlib2.iface.instruction.WideLiteralInstruction)?.wideLiteral
+                            report.appendLine("  OP ${instruction.opcode} reference=$reference literal=$literal")
+                        }
+                    }
+                }
+            }
             candidates.sortedBy { it.type }.forEach { type ->
                 report.appendLine("CLASS ${type.type} super=${type.superclass} interfaces=${type.interfaces.joinToString()}")
                 type.fields.sortedBy { it.name }.forEach { field ->
