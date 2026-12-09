@@ -45,8 +45,14 @@ class LiveEntryDexProbeTest {
                     val literalLive = method.implementation?.instructions?.any { instruction ->
                         ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string == "live"
                     } == true
-                    if (literalLive || method.returnType == "Landroid/view/View;" || method.name.contains("tag", ignoreCase = true))
+                    val exactGenerator = type.type == "Lcom/bytedance/tiktok/homepage/mainfragment/toolbar/LiveIconGenerator;"
+                    if (exactGenerator || literalLive || method.returnType == "Landroid/view/View;" || method.name.contains("tag", ignoreCase = true))
                         report.appendLine(" METHOD ${method.name}(${method.parameterTypes.joinToString()}):${method.returnType} flags=${method.accessFlags} literalLive=$literalLive")
+                    if (exactGenerator) method.implementation?.instructions?.forEach { instruction ->
+                        val reference = (instruction as? ReferenceInstruction)?.reference
+                        val literal = (instruction as? org.jf.dexlib2.iface.instruction.WideLiteralInstruction)?.wideLiteral
+                        report.appendLine("  OP ${instruction.opcode} reference=$reference literal=$literal")
+                    }
                 }
             }
             report.appendLine("TOKI_LIVE_DEX_PROBE_END version=$version candidates=${candidates.size}")
