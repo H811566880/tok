@@ -92,14 +92,36 @@ internal object LayoutLiveEntry4813 {
     fun install(module: XposedModule, loader: ClassLoader, feature: String) {
         val scope = HookRuntime.scope(feature)
         if (!scope.active) return
-        val c = contract(HostSymbols.currentIdentity()) { loader.loadClass(it) } ?: return
+        val identity = HostSymbols.currentIdentity()
+        val c = contract(identity) { loader.loadClass(it) }
+        if (c == null) {
+            HookRuntime.event("LayoutLiveEntry", "contract=unsupported code=$identity")
+            return
+        }
+        HookRuntime.event("LayoutLiveEntry", "contract=installed code=$identity create=${c.create.name}")
+        var reportedCreate = false
         val bindings = Bindings(HostViewVisibility.gate) { scope.active }
         HookRuntime.onDispose(feature) { bindings.close() }
-        HookRuntime.subscribe(feature) { snapshot -> bindings.configure(snapshot?.boolean(LayoutElement.TOP_LIVE.key) == true) }
+        HookRuntime.subscribe(feature) { snapshot ->
+            val enabled = snapshot?.boolean(LayoutElement.TOP_LIVE.key) == true
+            bindings.configure(enabled)
+            HookRuntime.event("LayoutLiveEntry", "config code=$identity ready=${snapshot != null} revision=${snapshot?.revision} enabled=$enabled")
+        }
         module.trackHook(feature, c.create, requiresConfiguration = false).intercept { chain ->
             val owner = checkNotNull(chain.thisObject)
             val result = chain.proceed()
-            val view = (result as? View)?.takeIf { c.matches(owner, it) }
+            val returned = result as? View
+            val fieldMatches = returned != null && c.image.get(owner) === returned
+            val tag = c.tag.invoke(owner)
+            val gravity = c.gravity.getInt(owner)
+            val tagMatches = tag == "live"
+            val gravityMatches = gravity == START_CENTER_VERTICAL
+            val matched = returned is ImageView && fieldMatches && tagMatches && gravityMatches
+            if (!reportedCreate || !matched) {
+                HookRuntime.event("LayoutLiveEntry", "create code=$identity owner=${owner.javaClass.name} view=${returned?.javaClass?.name} field=$fieldMatches tag=$tag gravity=$gravity matches=$matched attached=${returned?.isAttachedToWindow}")
+                reportedCreate = true
+            }
+            val view = returned?.takeIf { matched }
             bindings.bind(owner, view)
             result
         }
