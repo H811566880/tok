@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zzzzzz_video_duration_alert_message" formatted="true">"ご注意ください！この動画の長さは%1$s分です。"</string>
+</resources>

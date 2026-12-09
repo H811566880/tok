@@ -9,6 +9,8 @@ import android.content.res.AssetManager
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
+import android.os.LocaleList
+import java.util.Locale
 import android.util.DisplayMetrics
 import android.view.LayoutInflater
 
@@ -23,6 +25,36 @@ internal class ModuleResources(applicationInfo: ApplicationInfo, private val cla
         splitSourceDirs = applicationInfo.splitSourceDirs?.clone()
         splitPublicSourceDirs = applicationInfo.splitPublicSourceDirs?.clone()
         sharedLibraryFiles = applicationInfo.sharedLibraryFiles?.clone()
+    }
+
+    /**
+     * 以调用点当前语言读取模块短文案，不查询模块包可见性，不缓存语言。
+     * 显式语言来自 LocalizedTokiApp 已发布的 publish_metadata_locale；system 跟随调用点配置。
+     * 空语言列表明确采用英语；未翻译的语言由 values/ 的英语资源回退。
+     * @param context 只提供显示配置、PackageManager，绝不读取其中的模块资源 ID。
+     * @param id 模块字符串资源 ID。
+     * @param languageTag 已同步的模块界面语言（null/system 表示跟随当前配置）。
+     * @param formatArgs 已格式化参数（不重新舍入或本地化分钟数）。
+     * @return 当前语言下的模块文案。
+     * Callers: VideoDurationAlertHook.handleVideoSelectedOrReady。
+     */
+    @Suppress("DEPRECATION")
+    fun getString(context: Context, id: Int, languageTag: String?, vararg formatArgs: Any): String {
+        val configuration = Configuration(context.resources.configuration).apply {
+            if (!languageTag.isNullOrBlank() && languageTag != "system") {
+                setLocales(LocaleList(Locale.forLanguageTag(languageTag)))
+            } else if (locales.isEmpty) {
+                setLocales(LocaleList(Locale.ENGLISH))
+            }
+        }
+        val resources = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            context.packageManager.getResourcesForApplication(moduleInfo, configuration)
+        } else {
+            val source = context.packageManager.getResourcesForApplication(moduleInfo)
+            val metrics = DisplayMetrics().apply { setTo(context.resources.displayMetrics) }
+            Resources(source.assets, metrics, configuration)
+        }
+        return resources.getString(id, *formatArgs)
     }
 
     /**

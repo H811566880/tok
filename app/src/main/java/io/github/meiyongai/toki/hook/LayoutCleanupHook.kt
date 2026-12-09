@@ -26,6 +26,8 @@ object LayoutCleanupHook {
         val watched = mutableListOf<java.lang.ref.WeakReference<View>>()
         var listener: View.OnAttachStateChangeListener? = null
         var diagnostic = ""
+        val photoHideOwner = CleanViewGate.Owner(hiddenVisibility = View.GONE)
+        var photoIndicator = false
     }
     private val componentOpacity = WeakHashMap<Any, ComponentOpacity>()
     private val main = Handler(Looper.getMainLooper())
@@ -123,6 +125,8 @@ object LayoutCleanupHook {
             LayoutElement.AUTHOR -> 2131397052 // verified native nickname (not postTimeView)
             else -> null
         }
+        if (element == LayoutElement.PHOTO_INDICATORS && root !is android.widget.TextView &&
+            root !is android.widget.ImageView && root !is android.widget.ProgressBar) return null
         if (exactId != null) {
             val exact = uniqueOpacityId(root, exactId) ?: return null
             if (element == LayoutElement.DESCRIPTION &&
@@ -316,6 +320,7 @@ object LayoutCleanupHook {
         fun releaseTargets(state: ComponentOpacity) {
             state.targets.mapNotNull { it.get() }.forEach { opacityGate.bindRegion(it, null, state.token) }
             state.targets.clear()
+            gate.detach(state.photoHideOwner)
         }
         fun clearComponent(state: ComponentOpacity) {
             state.listener?.let { listener -> state.watched.mapNotNull { it.get() }
@@ -330,13 +335,19 @@ object LayoutCleanupHook {
             if (callback != null) state.callback = java.lang.ref.WeakReference(callback)
             val lifecycle = state.callback?.get()
             val methods = LayoutComponentSelector.select(owner, contentRoots.entries.map { it.key to it.value }).orEmpty()
-            val supplied = methods.firstNotNullOfOrNull { method ->
+            // Photo slot containers may be the entire album. Only actual slot content
+            // is eligible; bo()/getContainerView() are not proof of indicator ownership.
+            val eligibleMethods = if (element == LayoutElement.PHOTO_INDICATORS)
+                methods.filter { it.name == "getContentView" } else methods
+            val supplied = eligibleMethods.firstNotNullOfOrNull { method ->
                 try { (method.invoke(owner) as? View)?.let { method.name to it } }
                 catch (_: ReflectiveOperationException) { null }
             }
             // An available owner content is authoritative, including ambiguity. Do not
             // silently fall back to another mounted video's first ID in a broad callback.
-            val root = supplied?.second ?: lifecycle
+            val root = if (element == LayoutElement.PHOTO_INDICATORS)
+                supplied?.second?.takeUnless { it === lifecycle }
+            else supplied?.second ?: lifecycle
             val targets = if (root == null || opacityBoundary(root)) emptyList() else {
                 val authorHost = if (element == LayoutElement.AUTHOR) uniqueOpacityId(root, 0x7f0a2d20) else null
                 if (element == LayoutElement.AUTHOR) {
@@ -357,6 +368,12 @@ object LayoutCleanupHook {
                 }
             }.distinct()
             releaseTargets(state)
+            state.photoIndicator = element == LayoutElement.PHOTO_INDICATORS
+            if (state.photoIndicator) {
+                state.photoHideOwner.clean = owners.getValue(element).clean
+                gate.replace(state.photoHideOwner, targets.map { it.first }.toSet())
+                targets.forEach { gate.refresh(it.first) }
+            }
             targets.forEach { (target, region) ->
                 state.targets += java.lang.ref.WeakReference(target)
                 opacityGate.bindRegion(target, region, state.token)
@@ -393,6 +410,7 @@ object LayoutCleanupHook {
         opacity = opacityGate
         onMain { if (opacity === opacityGate) metadataOpacity.attach(opacityGate) }
         HostViewVisibility.acquire(module, FEATURE)
+        LayoutLiveEntry4813.install(module, loader, FEATURE)
         HookRuntime.onDispose(FEATURE) {
             opacity = null
             onMain {
@@ -409,6 +427,9 @@ object LayoutCleanupHook {
             HookRuntime.event("LayoutOpacityDiag", "build=opacity-owner-content-v1 source=config ready=${snapshot != null} " +
                 "revision=${snapshot?.revision} global=${LayoutOpacityRegion.globalPercent(snapshot)} factors=$factors")
             owners.forEach { (element, owner) -> owner.clean = snapshot?.boolean(element.key) == true }
+            componentOpacity.values.filter { it.photoIndicator }.forEach {
+                it.photoHideOwner.clean = snapshot?.boolean(LayoutElement.PHOTO_INDICATORS.key) == true
+            }
             gate.refresh()
             if (snapshot != null) HookRuntime.appliedConfiguration(FEATURE, snapshot)
         }
@@ -456,7 +477,7 @@ object LayoutCleanupHook {
                     val root = chain.args[0] as View
                     // Lifecycle callbacks can receive a shared feed root. Only semantic targets
                     // may own regional opacity; hide ownership retains the original component root.
-                    bind(root, it, null)
+                    if (it != LayoutElement.PHOTO_INDICATORS) bind(root, it, null)
                     val owner = checkNotNull(chain.thisObject)
                     onMain { updateComponent(owner, root, "onViewCreated") }
                 }

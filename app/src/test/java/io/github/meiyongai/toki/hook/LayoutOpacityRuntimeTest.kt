@@ -320,6 +320,45 @@ class LayoutOpacityRuntimeTest {
         val right = FrameLayout(context)
         init { caption.addView(captionText); addView(authorRoot); addView(caption); addView(right) }
     }
+    @Test fun photoIndicatorsHideOnlyExclusiveContentAndReleaseOnRebind() {
+        configure(LayoutElement.PHOTO_INDICATORS.key to true)
+        val album = FrameLayout(activity).also(stage::addView)
+        val image = android.widget.ImageView(activity).also(album::addView)
+        val indicator = TextView(activity).apply { text = "1/4" }.also(album::addView)
+        val owner = C1().apply { content = indicator; container = album }
+        callback(owner, "onViewCreated", album)
+        assertEquals(View.VISIBLE, album.visibility)
+        assertEquals(View.VISIBLE, image.visibility)
+        assertEquals(View.GONE, indicator.visibility)
+        configure(LayoutElement.PHOTO_INDICATORS.key to false)
+        assertEquals(View.VISIBLE, indicator.visibility)
+        configure(LayoutElement.PHOTO_INDICATORS.key to true)
+        assertEquals(View.GONE, indicator.visibility)
+        owner.content = null
+        callback(owner, "U1", Params())
+        assertEquals(View.VISIBLE, indicator.visibility)
+        assertEquals(View.VISIBLE, album.visibility)
+        assertEquals(View.VISIBLE, image.visibility)
+    }
+
+    @Test fun allPhotoIndicatorVariantsLeaveSharedCallbackAndContainerVisible() {
+        configure(LayoutElement.PHOTO_INDICATORS.key to true)
+        val album = FrameLayout(activity).also(stage::addView)
+        val image = android.widget.ImageView(activity).also(album::addView)
+        for (owner in listOf(C1(), C2(), C3(), C4(), C5(), C6())) {
+            owner.container = album
+            callback(owner, "onViewCreated", album)
+            assertEquals(View.VISIBLE, album.visibility)
+            assertEquals(View.VISIBLE, image.visibility)
+            // Some hosts expose the lifecycle root as content too; do not hide it.
+            owner.content = album
+            callback(owner, "U1", Params())
+            assertEquals(View.VISIBLE, album.visibility)
+            assertEquals(View.VISIBLE, image.visibility)
+            callback(owner, "onDestroyView")
+        }
+    }
+
     @Test fun registeredCallbacksUseOwnerContentAcrossSharedMultiVideoRootAndComposeAllFiveValuesOnce() {
         val one = Video(activity).also(stage::addView)
         val two = Video(activity).also(stage::addView)

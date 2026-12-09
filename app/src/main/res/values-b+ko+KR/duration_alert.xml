@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zzzzzz_video_duration_alert_message" formatted="true">"알림! 동영상 길이: %1$s분."</string>
+</resources>
