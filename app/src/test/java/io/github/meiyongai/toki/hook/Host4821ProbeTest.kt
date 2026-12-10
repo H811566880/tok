@@ -18,17 +18,15 @@ class Host4821ProbeTest {
         val paths = listOf(apk.toAbsolutePath().toString())
         val identity = HostDexIndex.identity(paths)
         assertEquals("5fe0a883c6fff3a8f1b6d0dbcd6cf77de610e32fbdc07966a308b2d1059aaaa4", identity)
-        val catalog = StringBuilder()
         val rules = checkNotNull(javaClass.getResourceAsStream("/toki-host-rules.tsv")).bufferedReader().use { it.readText() }
         val found = HostDexIndex.scan(paths, rules)
-        found.stringPropertyNames().sorted().forEach { catalog.appendLine("CATALOG $it=${found.getProperty(it)}") }
         // The exact 48.1.3 catalog surfaces all known candidate types and exposes their 48.2.1 miss.
         val candidateTypes = found.stringPropertyNames().mapNotNull { key ->
             if (key.startsWith("error.")) null
             else found.getProperty(key).split(',').map { it.substringBefore('#') }
         }.flatten().toSet()
-        val catalog = StringBuilder().apply {
-            found.stringPropertyNames().sorted().forEach { appendLine("CATALOG $it=${found.getProperty(it)}") }
+        val catalog = found.stringPropertyNames().sorted().joinToString(separator = "") {
+            "CATALOG $it=${found.getProperty(it)}\n"
         }
         val suffixes = listOf(
             "/VideoDiggAssem;", "/VideoCommentAssem;", "/VideoFavoriteAssem;", "/VideoShareAssem;",
