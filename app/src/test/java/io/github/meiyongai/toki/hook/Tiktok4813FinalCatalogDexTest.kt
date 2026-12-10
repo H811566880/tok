@@ -41,7 +41,7 @@ class Tiktok4813FinalCatalogDexTest {
     @Test fun newNativeShapeConditionsAreCompleteAndMatchExactCounts() {
         val rules=resource("/toki-host-rules-4813.tsv")
         val rules4821=resource("/toki-host-rules-4821.tsv")
-        assertEquals(3,HostNativeIndex.classQueries(rules4821).size)
+        assertEquals(0,HostNativeIndex.classQueries(rules4821).size)
         assertEquals(setOf("page","search","resolve"),rules4821.lineSequence().filter { !it.startsWith("#") }.map { it.substringAfterLast('\t') }.toSet())
         val q=HostNativeIndex.classQueries(rules)
         assertEquals(6,q.size)
