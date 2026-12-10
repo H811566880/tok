@@ -1,6 +1,5 @@
 package io.github.meiyongai.toki.hook
 
-import org.jf.dexlib2.iface.ClassDef
 import org.jf.dexlib2.iface.instruction.ReferenceInstruction
 import org.jf.dexlib2.iface.instruction.WideLiteralInstruction
 import org.jf.dexlib2.iface.reference.StringReference
@@ -28,6 +27,9 @@ class Host4821ProbeTest {
             if (key.startsWith("error.")) null
             else found.getProperty(key).split(',').map { it.substringBefore('#') }
         }.flatten().toSet()
+        val catalog = StringBuilder().apply {
+            found.stringPropertyNames().sorted().forEach { appendLine("CATALOG $it=${found.getProperty(it)}") }
+        }
         val suffixes = listOf(
             "/VideoDiggAssem;", "/VideoCommentAssem;", "/VideoFavoriteAssem;", "/VideoShareAssem;",
             "/VideoAuthorInfoRelationAssem;", "/VideoDescAssem;", "/BaseCellSlotComponent;",
@@ -47,23 +49,24 @@ class Host4821ProbeTest {
                     value != null && needles.any { value.contains(it, ignoreCase = true) }
                 } == true }) selectedTypes += type.type
         }
-        val report = StringBuilder("HOST_PROBE version=48.2.1 identity=$identity candidates=${selectedTypes.size}\n")
-        report.append(catalog)
-        HostDexIndex.visit(paths) { type ->
-            if (type.type !in selectedTypes) return@visit
-            report.appendLine("CLASS ${type.type} super=${type.superclass} flags=${type.accessFlags} interfaces=${type.interfaces}")
-            report.appendLine("FINGERPRINT ${HostDexIndex.shape(type)}\\t${HostDexIndex.literals(type)}")
-            type.fields.forEach { report.appendLine(" FIELD ${it.name}:${it.type} flags=${it.accessFlags}") }
-            type.methods.forEach { method ->
-                report.appendLine(" METHOD ${method.name}(${method.parameterTypes.joinToString("")}):${method.returnType} flags=${method.accessFlags}")
-                method.implementation?.instructions?.forEachIndexed { index, instruction ->
-                    report.appendLine("  OP[$index] ${instruction.opcode} ref=${(instruction as? ReferenceInstruction)?.reference}")
+        val output = Path.of("build/reports/tests/host-4821-probe.txt")
+        Files.createDirectories(output.parent)
+        Files.newBufferedWriter(output).use { writer ->
+            writer.appendLine("HOST_PROBE version=48.2.1 identity=$identity candidates=${selectedTypes.size}")
+            writer.append(catalog)
+            HostDexIndex.visit(paths) { type ->
+                if (type.type !in selectedTypes) return@visit
+                writer.appendLine("CLASS ${type.type} super=${type.superclass} flags=${type.accessFlags} interfaces=${type.interfaces}")
+                writer.appendLine("FINGERPRINT ${HostDexIndex.shape(type)}\t${HostDexIndex.literals(type)}")
+                type.fields.forEach { writer.appendLine(" FIELD ${it.name}:${it.type} flags=${it.accessFlags}") }
+                type.methods.forEach { method ->
+                    writer.appendLine(" METHOD ${method.name}(${method.parameterTypes.joinToString("")}):${method.returnType} flags=${method.accessFlags}")
+                    method.implementation?.instructions?.forEachIndexed { index, instruction ->
+                        writer.appendLine("  OP[$index] ${instruction.opcode} ref=${(instruction as? ReferenceInstruction)?.reference}")
+                    }
                 }
             }
         }
-        val output = Path.of("build/reports/tests/host-4821-probe.txt")
-        Files.createDirectories(output.parent)
-        Files.writeString(output, report)
         println("HOST_PROBE classes=${selectedTypes.size} report=$output")
     }
 }
