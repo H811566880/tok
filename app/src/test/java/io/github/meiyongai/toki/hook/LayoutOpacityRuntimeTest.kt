@@ -149,11 +149,15 @@ class LayoutOpacityRuntimeTest {
     private lateinit var activity: Activity
     private lateinit var stage: FrameLayout
     private lateinit var prefs: SharedPreferences
+    private lateinit var module: XposedModule
     private lateinit var previous: Properties
     private var revision = 1L
+    private var absentHostClass: String? = null
     private fun field(type: Class<*>, name: String) = type.getDeclaredField(name).apply { isAccessible = true }
     private val loader = object : ClassLoader(javaClass.classLoader) {
-        override fun loadClass(name: String): Class<*> = when (name) {
+        override fun loadClass(name: String): Class<*> {
+            if (name == absentHostClass) throw ClassNotFoundException(name)
+            return when (name) {
                 "com.ss.android.ugc.aweme.feed.landscape.LandscapeEntranceAssem" -> C0::class.java
                 "com.ss.android.ugc.aweme.ui.feed.photos.assem.PhotoNumIndicatorAssem" -> C1::class.java
                 "com.ss.android.ugc.aweme.ui.feed.photos.assem.PhotoSlideIndicatorAssem" -> C2::class.java
@@ -222,6 +226,7 @@ class LayoutOpacityRuntimeTest {
             "com.bytedance.touchpoint.ui.pendant.SpecActWidget" -> Reward::class.java
             "com.bytedance.touchpoint.core.pendant.base.BaseTimerPendantManager" -> Timer::class.java
             else -> super.loadClass(name)
+            }
         }
     }
     private fun proxy(type: Class<*>, action: (Method, Array<out Any?>?) -> Any?): Any =
@@ -265,14 +270,12 @@ class LayoutOpacityRuntimeTest {
             }
             else -> throw AssertionError(method.name)
         } } as XposedInterface
-        val module = object : XposedModule() {}.apply { attachFramework(framework) {} }
-        var failed: Throwable? = null
-        HookRuntime.install("LayoutCleanupHook") {
-            try { LayoutCleanupHook.init(module, loader) } catch (error: Throwable) { failed = error; throw error }
-        }
-        failed?.let { throw it }
-        assertTrue(HookRuntime.scope("LayoutCleanupHook").active)
-        assertTrue(hooks.containsKey(Component::class.java.getMethod("onViewCreated", View::class.java)))
+        module = object : XposedModule() {}.apply { attachFramework(framework) {} }
+        installLayoutHook(module)
+    }
+
+    private fun installLayoutHook(module: XposedModule = this.module) {
+        HookRuntime.install("LayoutCleanupHook") { LayoutCleanupHook.init(module, loader) }
     }
 
     private fun invoke(point: Method, owner: Any?, vararg values: Any?, original: (() -> Any?)? = null): Any? {
@@ -320,6 +323,36 @@ class LayoutOpacityRuntimeTest {
         val right = FrameLayout(context)
         init { caption.addView(captionText); addView(authorRoot); addView(caption); addView(right) }
     }
+    @Test fun missingHostLayoutComponentDoesNotRollbackOtherLayoutHooks() {
+        absentHostClass = "com.ss.android.ugc.feed.platform.cell.interact.info.horiontag.FcpHighTagAssem"
+        resetRuntime()
+        ConfigClient.initHost({ prefs }) {}
+        module = object : XposedModule() {}.apply {
+            attachFramework(proxy(XposedInterface::class.java) { method, args -> when (method.name) {
+                "log" -> null
+                "hook" -> {
+                    val executable = args!![0] as Executable
+                    proxy(method.returnType) { option, options -> when (option.name) {
+                        "intercept" -> {
+                            check(hooks.put(executable, options!![0] as XposedInterface.Hooker) == null) { "Duplicate point: $executable" }
+                            proxy(option.returnType) { handle, _ -> when (handle.name) {
+                                "unhook" -> { hooks.remove(executable); null }
+                                "getExecutable" -> executable
+                                else -> throw AssertionError(handle.name)
+                            } }
+                        }
+                        else -> throw AssertionError(option.name)
+                    } }
+                }
+                else -> throw AssertionError(method.name)
+            } } as XposedInterface)
+        }
+        installLayoutHook()
+        assertTrue("layout registration stays active", HookRuntime.scope("LayoutCleanupHook").active)
+        assertTrue("unrelated lifecycle hook remains", hooks.containsKey(Component::class.java.getMethod("onViewCreated", View::class.java)))
+        assertTrue(diagnostics.any { it.contains("跳过宿主缺失布局组件") && it.contains("FcpHighTagAssem") })
+    }
+
     @Test fun photoIndicatorsHideOnlyExclusiveContentAndReleaseOnRebind() {
         configure(LayoutElement.PHOTO_INDICATORS.key to true)
         val album = FrameLayout(activity).also(stage::addView)

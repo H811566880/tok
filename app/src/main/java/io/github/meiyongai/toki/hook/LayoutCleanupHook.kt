@@ -253,9 +253,22 @@ object LayoutCleanupHook {
                 }
                 if (variant != null) put(name, element)
             }
-        }.map { (name, element) ->
-            val type = loader.loadClass(name)
-            Triple(type.getMethod("onViewCreated", View::class.java), type, element)
+        }.mapNotNull { (name, element) ->
+            // Feed components are version-dependent. A missing component must not roll
+            // back every unrelated layout hook; retain only validated component contracts.
+            val type = try {
+                loader.loadClass(name)
+            } catch (missing: ClassNotFoundException) {
+                HookRuntime.event(FEATURE, "跳过宿主缺失布局组件：$name")
+                null
+            } ?: return@mapNotNull null
+            val created = try {
+                type.getMethod("onViewCreated", View::class.java)
+            } catch (missing: NoSuchMethodException) {
+                HookRuntime.event(FEATURE, "跳过生命周期契约变化的布局组件：$name")
+                null
+            } ?: return@mapNotNull null
+            Triple(created, type, element)
         }
         val componentTypes = components.map { it.second to it.third }
         // DEX: bo() delegates to getContainerView(); getContentView() is the actual
