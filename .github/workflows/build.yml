@@ -226,13 +226,35 @@ jobs:
         if: inputs.probe_host_4821 == true
         env:
           TOKI_PROBE_HOST_4821: "1"
-        run: ./gradlew :app:testDebugUnitTest --tests '*Host4821ProbeTest' --rerun-tasks --console=plain
+        run: |
+          ./gradlew :app:testDebugUnitTest --tests '*Runtime4821ProbeTest' --rerun-tasks --console=plain
+          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources validation/feed/tiktok-global-48.2.1.apk > app/build/reports/tests/runtime-4821-resources.txt
+          python3 - <<'PY'
+          import pathlib, subprocess, zipfile, os, re
+          apk='validation/feed/tiktok-global-48.2.1.apk'
+          tool=os.environ['ANDROID_HOME']+'/build-tools/37.0.0/aapt2'
+          resources=pathlib.Path('app/build/reports/tests/runtime-4821-resources.txt').read_text()
+          layouts=set()
+          active=False
+          for line in resources.splitlines():
+              if 'resource 0x' in line:
+                  active=':layout/' in line or ' layout/' in line
+              if active:
+                  layouts.update(re.findall(r'res/[^\s()]+\.xml',line))
+          output=pathlib.Path('app/build/reports/tests/runtime-4821-layouts.txt')
+          with output.open('w') as report:
+              for entry in sorted(layouts):
+                  result=subprocess.run([tool,'dump','xmltree',apk,'--file',entry],capture_output=True,text=True,check=True)
+                  report.write('LAYOUT '+entry+'\n'+result.stdout+'\n')
+          assert layouts, 'No layout paths discovered in resource table'
+          PY
+
       - name: Upload TikTok 48.2.1 host probe evidence
         if: inputs.probe_host_4821 == true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tiktok-48.2.1-host-contract-probe
-          path: app/build/reports/tests/host-4821-probe.txt
+          path: app/build/reports/tests/runtime-4821-*.txt
           if-no-files-found: error
       - name: Verify and build unsigned release
         if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true
