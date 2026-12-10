@@ -126,7 +126,7 @@ jobs:
           oid='63b2eb96101f04ac7b1900b2008efaff2b82f7ce474488ef8cd1c903f4efdc3c'
           token=os.environ['GH_TOKEN']
           request=urllib.request.Request('https://github.com/H811566880/tok.git/info/lfs/objects/batch',
-              data=json.dumps({'operation':'download','transfers':['basic'],'objects':[{'oid':oid,'size':494460908]}},separators=(',',':')).encode(),
+              data=json.dumps({'operation':'download','transfers':['basic'],'objects':[{'oid':oid,'size':494460908}]},separators=(',',':')).encode(),
               headers={'Accept':'application/vnd.git-lfs+json','Content-Type':'application/vnd.git-lfs+json','Authorization':'Bearer '+token},method='POST')
           with urllib.request.urlopen(request,timeout=60) as response: payload=json.load(response)
           obj=payload['objects'][0]
