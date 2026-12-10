@@ -11,15 +11,22 @@ import java.nio.file.Path
 /** Read-only candidate inventory from pinned APK DEX; output is evidence, not an adapter contract. */
 class LiveEntryDexProbeTest {
     @Test fun inventoryLiveGeneratorCandidatesAcrossSupportedHosts() {
-        if (System.getenv("TOKI_PROBE_LIVE_DEX") != "1") {
+        val probeLive = System.getenv("TOKI_PROBE_LIVE_DEX") == "1"
+        val probeEffect4821 = System.getenv("TOKI_PROBE_EFFECT_LABEL_4821") == "1"
+        if (!probeLive && !probeEffect4821) {
             assertTrue("probe is opt-in", true)
             return
         }
-        val samples = listOf(
-            "48.0.2" to Path.of("../validation/feed/tiktok-global-48.0.2.apk"),
-            "48.0.4" to Path.of("../validation/feed/tiktok-global-48.0.4.apk"),
-            "48.1.3" to Path.of("../validation/feed/tiktok-global-48.1.3.apk"),
-        )
+        val samples = buildList {
+            if (probeLive) {
+                add("48.0.2" to Path.of("../validation/feed/tiktok-global-48.0.2.apk"))
+                add("48.0.4" to Path.of("../validation/feed/tiktok-global-48.0.4.apk"))
+                add("48.1.3" to Path.of("../validation/feed/tiktok-global-48.1.3.apk"))
+            }
+            if (probeEffect4821) {
+                add("48.2.1" to Path.of("../validation/feed/tiktok-global-48.2.1.apk"))
+            }
+        }
         val report = StringBuilder()
         samples.forEach { (version, apk) ->
             assertTrue("Missing pinned $version sample", Files.isRegularFile(apk))
@@ -55,6 +62,75 @@ class LiveEntryDexProbeTest {
                 }
             }
             report.appendLine("EFFECT_CANDIDATE_COUNT $effectCandidateCount")
+            if (version == "48.2.1") {
+                val videoTagType = "Lcom/ss/android/ugc/aweme/feed/model/VideoTag;"
+                var consumerCount = 0
+                HostDexIndex.visit(listOf(apk.toAbsolutePath().toString())) { type ->
+                    type.methods.forEach methodLoop@{ method ->
+                        val instructions = method.implementation?.instructions?.toList().orEmpty()
+                        val relevantIndexes = instructions.indices.filter { index ->
+                            val reference = (instructions[index] as? ReferenceInstruction)?.reference
+                            (reference is org.jf.dexlib2.iface.reference.FieldReference &&
+                                reference.definingClass == videoTagType && reference.name == "EFFECT") ||
+                                (reference is org.jf.dexlib2.iface.reference.MethodReference &&
+                                    reference.definingClass == videoTagType && reference.name == "getTag")
+                        }
+                        if (relevantIndexes.isEmpty()) return@methodLoop
+                        consumerCount++
+                        report.appendLine("VIDEO_TAG_REFERENCE_CANDIDATE ${type.type}->${method.name}(${method.parameterTypes.joinToString()}):${method.returnType}")
+                        relevantIndexes.forEach { index ->
+                            report.appendLine("  VIDEO_TAG_REF ${instructions[index].opcode} ${(instructions[index] as? ReferenceInstruction)?.reference}")
+                            val from = (index - 8).coerceAtLeast(0)
+                            val to = (index + 8).coerceAtMost(instructions.lastIndex)
+                            for (contextIndex in from..to) {
+                                val instruction = instructions[contextIndex]
+                                report.appendLine("  REF_CONTEXT[$contextIndex] ${instruction.opcode} ${(instruction as? ReferenceInstruction)?.reference} ${(instruction as? org.jf.dexlib2.iface.instruction.WideLiteralInstruction)?.wideLiteral}")
+                            }
+                        }
+                    }
+                }
+                report.appendLine("VIDEO_TAG_CONSUMER_COUNT $consumerCount")
+
+                // The feed label may be rendered through AwemeTextLabelModel rather than
+                // VideoTag.EFFECT. Inventory only the identified feed renderer/trigger and
+                // model accessors; this still does not assert a label-type contract.
+                val feedLabelTypes = setOf(
+                    "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/VideoTagContainer;",
+                    "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/tag/FeedSocialTextViewTagTrigger;",
+                    "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/tag/FeedSocialTextViewTagAssem;",
+                    "Lcom/ss/android/ugc/aweme/feed/model/AwemeTextLabelModel;"
+                )
+                var feedLabelMethodCount = 0
+                HostDexIndex.visit(listOf(apk.toAbsolutePath().toString())) { type ->
+                    val targetType = type.type in feedLabelTypes
+                    type.methods.forEach methodLoop@{ method ->
+                        val instructions = method.implementation?.instructions?.toList().orEmpty()
+                        val modelReference = instructions.any { instruction ->
+                            val reference = (instruction as? ReferenceInstruction)?.reference
+                            reference?.toString()?.contains("AwemeTextLabelModel") == true ||
+                                reference?.toString()?.contains("FeedSocialTextViewTagAssem") == true
+                        }
+                        if (!targetType && !modelReference) return@methodLoop
+                        feedLabelMethodCount++
+                        report.appendLine("FEED_LABEL_METHOD ${type.type}->${method.name}(${method.parameterTypes.joinToString()}):${method.returnType}")
+                        if (targetType || instructions.any { instruction ->
+                                val reference = (instruction as? ReferenceInstruction)?.reference
+                                reference?.toString()?.contains("AwemeTextLabelModel") == true
+                            }) {
+                            instructions.forEachIndexed { index, instruction ->
+                                val reference = (instruction as? ReferenceInstruction)?.reference
+                                val literal = (instruction as? org.jf.dexlib2.iface.instruction.WideLiteralInstruction)?.wideLiteral
+                                report.appendLine("  FEED_OP[$index] ${instruction.opcode} reference=$reference literal=$literal")
+                            }
+                        }
+                    }
+                    if (targetType) {
+                        report.appendLine("FEED_LABEL_TYPE ${type.type} super=${type.superclass} interfaces=${type.interfaces.joinToString()}")
+                        type.fields.forEach { report.appendLine(" FEED_FIELD ${it.name}:${it.type}") }
+                    }
+                }
+                report.appendLine("FEED_LABEL_METHOD_COUNT $feedLabelMethodCount")
+            }
             // Capture the consumer chain as well: a generator body alone does not prove
             // which toolbar implementation a device actually mounts.
             val generator = "Lcom/bytedance/tiktok/homepage/mainfragment/toolbar/LiveIconGenerator;"
