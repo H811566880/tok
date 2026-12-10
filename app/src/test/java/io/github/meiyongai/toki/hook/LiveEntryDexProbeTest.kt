@@ -35,6 +35,34 @@ class LiveEntryDexProbeTest {
                 val toolbarName = type.type.contains("toolbar", ignoreCase = true) || type.type.contains("liveicon", ignoreCase = true)
                 if (toolbarName || (hasLiveString && hasViewField)) candidates += type
             }
+            // Inventory exact effect-label candidates without assuming that a generic tag
+            // container is safe to hide. Keep class/method/field evidence for a narrow adapter.
+            val effectTerms = listOf("effect", "特效", "chic cheek", "beauty effect", "videoeffect")
+            HostDexIndex.visit(listOf(apk.toAbsolutePath().toString())) { type ->
+                val matchingMethods = type.methods.mapNotNull { method ->
+                    val instructions = method.implementation?.instructions?.toList().orEmpty()
+                    val strings = instructions.mapNotNull { instruction ->
+                        ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
+                    }
+                    val haystack = type.type + " " + method.name + " " + strings.joinToString(" ")
+                    val match = effectTerms.any { haystack.contains(it, ignoreCase = true) }
+                    if (match) method to instructions else null
+                }
+                if (matchingMethods.isNotEmpty()) {
+                    report.appendLine("EFFECT_CANDIDATE ${type.type} super=${type.superclass} interfaces=${type.interfaces.joinToString()}")
+                    type.fields.filter { it.type.contains("View") || it.name.contains("LL") }.forEach {
+                        report.appendLine(" FIELD ${it.name}:${it.type} flags=${it.accessFlags}")
+                    }
+                    matchingMethods.forEach { (method, instructions) ->
+                        report.appendLine(" METHOD ${method.name}(${method.parameterTypes.joinToString()}):${method.returnType} flags=${method.accessFlags}")
+                        instructions.forEach { instruction ->
+                            val reference = (instruction as? ReferenceInstruction)?.reference
+                            val literal = (instruction as? org.jf.dexlib2.iface.instruction.WideLiteralInstruction)?.wideLiteral
+                            report.appendLine("  OP ${instruction.opcode} reference=$reference literal=$literal")
+                        }
+                    }
+                }
+            }
             // Capture the consumer chain as well: a generator body alone does not prove
             // which toolbar implementation a device actually mounts.
             val generator = "Lcom/bytedance/tiktok/homepage/mainfragment/toolbar/LiveIconGenerator;"
