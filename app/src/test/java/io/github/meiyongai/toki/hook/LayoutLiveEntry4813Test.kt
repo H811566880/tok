@@ -19,6 +19,7 @@ class LayoutLiveEntry4813Test {
         @JvmField var LLJZ = "live"
         fun getTag() = LLJZ
         fun q2(context: Context): View? = LLJJJIL
+        fun LJIIL(value: Boolean) {}
         fun onDestroyView() {}
     }
     class Generator4802 {
@@ -27,6 +28,7 @@ class LayoutLiveEntry4813Test {
         @JvmField var LLJZ = "live"
         fun getTag() = LLJZ
         fun l2(context: Context): View? = LLJJJIL
+        fun LJIIL(value: Boolean) {}
         fun onDestroyView() {}
     }
     class Generator4804 {
@@ -35,6 +37,7 @@ class LayoutLiveEntry4813Test {
         @JvmField var LLL = "live"
         fun getTag() = LLL
         fun p2(context: Context): View? = LLJJJJJIL
+        fun LJIILIIL(value: Boolean) {}
         fun onDestroyView() {}
     }
     private class WatchedImage : ImageView(RuntimeEnvironment.getApplication()) {
@@ -48,19 +51,23 @@ class LayoutLiveEntry4813Test {
         val unsupported = listOf(null, "", "unknown", "b5704f5f97715fd4664f5b2a0969b6000657c2cdf6382439edb7a3fd15c2a68b")
         unsupported.forEach { assertNull(LayoutLiveEntry4813.contract(it) { error("must not load host") }) }
         val rows = listOf(
-            Triple(HostSymbols.HOST_4802_IDENTITY, Generator4802(), "l2"),
-            Triple(HostSymbols.HOST_4804_IDENTITY, Generator4804(), "p2"),
-            Triple(HostSymbols.HOST_4813_IDENTITY, Generator(), "q2"),
+            Triple(HostSymbols.HOST_4802_IDENTITY, Generator4802(), "l2" to "LJIIL"),
+            Triple(HostSymbols.HOST_4804_IDENTITY, Generator4804(), "p2" to "LJIILIIL"),
+            Triple(HostSymbols.HOST_4813_IDENTITY, Generator(), "q2" to "LJIIL"),
         )
-        rows.forEach { (identity, owner, method) ->
+        rows.forEach { (identity, owner, methods) ->
             val c = LayoutLiveEntry4813.contract(identity) { owner.javaClass }!!
-            assertEquals(method, c.create.name)
+            assertEquals(methods.first, c.create.name)
+            assertEquals(methods.second, c.update.name)
+            assertEquals(Void.TYPE, c.update.returnType)
+            assertArrayEquals(arrayOf(Boolean::class.javaPrimitiveType), c.update.parameterTypes)
             assertEquals(View::class.java, c.create.returnType)
             assertArrayEquals(arrayOf(Context::class.java), c.create.parameterTypes)
             val image = WatchedImage()
             c.image.set(owner, image)
             assertSame(image, c.create.invoke(owner, RuntimeEnvironment.getApplication()))
             assertTrue(c.matches(owner, image))
+            c.update.invoke(owner, true)
             c.tag.invoke(owner)
             c.gravity.setInt(owner, 3)
             assertFalse(c.matches(owner, image))

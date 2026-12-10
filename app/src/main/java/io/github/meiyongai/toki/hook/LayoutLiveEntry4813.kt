@@ -13,17 +13,19 @@ internal object LayoutLiveEntry4813 {
     internal const val TYPE = "com.bytedance.tiktok.homepage.mainfragment.toolbar.LiveIconGenerator"
     internal const val START_CENTER_VERTICAL = 8388627
 
-    internal data class Contract(val create: java.lang.reflect.Method, val destroy: java.lang.reflect.Method,
-        val image: java.lang.reflect.Field, val tag: java.lang.reflect.Method, val gravity: java.lang.reflect.Field) {
+    internal data class Contract(val create: java.lang.reflect.Method, val update: java.lang.reflect.Method,
+        val destroy: java.lang.reflect.Method, val image: java.lang.reflect.Field, val tag: java.lang.reflect.Method,
+        val gravity: java.lang.reflect.Field) {
         fun matches(owner: Any, view: View): Boolean = view is ImageView && image.get(owner) === view &&
             tag.invoke(owner) == "live" && gravity.getInt(owner) == START_CENTER_VERTICAL
     }
 
-    private data class HostShape(val identity: String, val creator: String, val image: String, val tag: String, val gravity: String)
+    private data class HostShape(val identity: String, val creator: String, val updater: String,
+        val image: String, val tag: String, val gravity: String)
     private val supportedShapes = listOf(
-        HostShape(HostSymbols.HOST_4802_IDENTITY, "l2", "LLJJJIL", "LLJZ", "LLJJJ"),
-        HostShape(HostSymbols.HOST_4804_IDENTITY, "p2", "LLJJJJJIL", "LLL", "LLJJJJ"),
-        HostShape(HostSymbols.HOST_4813_IDENTITY, "q2", "LLJJJIL", "LLJZ", "LLJJJ"),
+        HostShape(HostSymbols.HOST_4802_IDENTITY, "l2", "LJIIL", "LLJJJIL", "LLJZ", "LLJJJ"),
+        HostShape(HostSymbols.HOST_4804_IDENTITY, "p2", "LJIILIIL", "LLJJJJJIL", "LLL", "LLJJJJ"),
+        HostShape(HostSymbols.HOST_4813_IDENTITY, "q2", "LJIIL", "LLJJJIL", "LLJZ", "LLJJJ"),
     )
 
     internal fun contract(identity: String?, load: (String) -> Class<*>): Contract? {
@@ -31,17 +33,20 @@ internal object LayoutLiveEntry4813 {
         val type = load(TYPE)
         check(!type.isInterface && !Modifier.isAbstract(type.modifiers))
         val create = type.getDeclaredMethod(shape.creator, Context::class.java)
+        val update = type.getDeclaredMethod(shape.updater, Boolean::class.javaPrimitiveType)
         val destroy = type.getDeclaredMethod("onDestroyView")
         val image = type.getDeclaredField(shape.image)
         val tag = type.getDeclaredMethod("getTag")
         val tagField = type.getDeclaredField(shape.tag)
         val gravity = type.getDeclaredField(shape.gravity)
-        check(create.returnType == View::class.java && destroy.returnType == Void.TYPE && tag.returnType == String::class.java)
-        check(listOf(create, destroy, tag).all { !Modifier.isStatic(it.modifiers) && !Modifier.isAbstract(it.modifiers) && !Modifier.isNative(it.modifiers) })
+        check(create.returnType == View::class.java && update.returnType == Void.TYPE && destroy.returnType == Void.TYPE && tag.returnType == String::class.java)
+        check(listOf(create, update, destroy, tag).all { !Modifier.isStatic(it.modifiers) && !Modifier.isAbstract(it.modifiers) && !Modifier.isNative(it.modifiers) })
         check(image.type == ImageView::class.java && !Modifier.isStatic(image.modifiers))
         check(tagField.type == String::class.java && !Modifier.isStatic(tagField.modifiers))
         check(gravity.type == Int::class.javaPrimitiveType && !Modifier.isStatic(gravity.modifiers))
-        return Contract(create.apply { isAccessible = true }, destroy.apply { isAccessible = true }, image.apply { isAccessible = true }, tag.apply { isAccessible = true }, gravity.apply { isAccessible = true })
+        return Contract(create.apply { isAccessible = true }, update.apply { isAccessible = true },
+            destroy.apply { isAccessible = true }, image.apply { isAccessible = true }, tag.apply { isAccessible = true },
+            gravity.apply { isAccessible = true })
     }
 
     internal class Bindings(private val gate: CleanViewGate, private val active: () -> Boolean = { true }) : AutoCloseable {
@@ -107,9 +112,17 @@ internal object LayoutLiveEntry4813 {
             HookRuntime.event("LayoutLiveEntry", "contract=unsupported code=$identity")
             return
         }
-        HookRuntime.event("LayoutLiveEntry", "contract=installed code=$identity create=${c.create.name} image=${c.image.name} tag=${c.tag.name} gravity=${c.gravity.name}")
-        var reportedCreate = false
+        HookRuntime.event("LayoutLiveEntry", "contract=installed code=$identity create=${c.create.name} update=${c.update.name} image=${c.image.name} tag=${c.tag.name} gravity=${c.gravity.name}")
         val bindings = Bindings(HostViewVisibility.gate) { scope.active }
+        fun bindIfLive(owner: Any, source: String, result: Any? = null) {
+            val view = (result as? View) ?: (c.image.get(owner) as? View)
+            val fieldMatches = view != null && c.image.get(owner) === view
+            val tag = c.tag.invoke(owner)
+            val gravity = c.gravity.getInt(owner)
+            val matched = view is ImageView && fieldMatches && tag == "live" && gravity == START_CENTER_VERTICAL
+            HookRuntime.event("LayoutLiveEntry", "$source code=$identity owner=${owner.javaClass.name} view=${view?.javaClass?.name} field=$fieldMatches tag=$tag gravity=$gravity matches=$matched attached=${view?.isAttachedToWindow}")
+            bindings.bind(owner, view?.takeIf { matched })
+        }
         HookRuntime.onDispose(feature) { bindings.close() }
         HookRuntime.subscribe(feature) { snapshot ->
             val enabled = snapshot?.boolean(LayoutElement.TOP_LIVE.key) == true
@@ -119,19 +132,13 @@ internal object LayoutLiveEntry4813 {
         module.trackHook(feature, c.create, requiresConfiguration = false).intercept { chain ->
             val owner = checkNotNull(chain.thisObject)
             val result = chain.proceed()
-            val returned = result as? View
-            val fieldMatches = returned != null && c.image.get(owner) === returned
-            val tag = c.tag.invoke(owner)
-            val gravity = c.gravity.getInt(owner)
-            val tagMatches = tag == "live"
-            val gravityMatches = gravity == START_CENTER_VERTICAL
-            val matched = returned is ImageView && fieldMatches && tagMatches && gravityMatches
-            if (!reportedCreate || !matched) {
-                HookRuntime.event("LayoutLiveEntry", "create code=$identity owner=${owner.javaClass.name} view=${returned?.javaClass?.name} field=$fieldMatches tag=$tag gravity=$gravity matches=$matched attached=${returned?.isAttachedToWindow}")
-                reportedCreate = true
-            }
-            val view = returned?.takeIf { matched }
-            bindings.bind(owner, view)
+            bindIfLive(owner, "create", result)
+            result
+        }
+        module.trackHook(feature, c.update, requiresConfiguration = false).intercept { chain ->
+            val owner = checkNotNull(chain.thisObject)
+            val result = chain.proceed()
+            bindIfLive(owner, "update")
             result
         }
         module.trackHook(feature, c.destroy, requiresConfiguration = false).intercept { chain ->
