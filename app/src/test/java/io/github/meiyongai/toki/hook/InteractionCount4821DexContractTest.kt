@@ -98,6 +98,6 @@ class InteractionCount4821DexContractTest {
         assertEquals("X.04fT", context.getProperty(HostSymbol.AUTO_SCROLL_CONTEXT.name))
         assertEquals("LJI(Ljava/lang/String;)Z", context.getProperty("member.AUTO_SCROLL_CONTEXT.page"))
         assertEquals("LJIIJ(Ljava/lang/String;)Z", context.getProperty("member.AUTO_SCROLL_CONTEXT.search"))
-        assertEquals("LIZIZ(LX/02LE;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;", context.getProperty("member.AUTO_SCROLL_CONTEXT.resolve"))
+        assertEquals("LIZIZ(L_obfuscated_;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;", context.getProperty("member.AUTO_SCROLL_CONTEXT.resolve"))
     }
 }

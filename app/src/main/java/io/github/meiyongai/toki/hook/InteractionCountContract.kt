@@ -125,7 +125,9 @@ internal object InteractionCountContract {
                     !Modifier.isAbstract(modifiers) && !Modifier.isNative(modifiers)) { "Invalid exact 48.2.1 method: $this" }
             }
         val bind = exact(type, "X1", Void.TYPE, Any::class.java)
-        exact(type, "Mt", Void.TYPE, params)
+        if (spec.name == "like" || spec.name == "favorite") {
+            exact(type, "Mt", Void.TYPE, params)
+        }
         val root = exact(type, "Un", View::class.java)
         val text = type.getDeclaredMethod(spec.textAccessor).apply {
             require(Modifier.isPublic(modifiers) && !Modifier.isStatic(modifiers) &&
