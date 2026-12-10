@@ -19,10 +19,10 @@ class Host4821ProbeTest {
         val paths = listOf(apk.toAbsolutePath().toString())
         val identity = HostDexIndex.identity(paths)
         assertEquals("5fe0a883c6fff3a8f1b6d0dbcd6cf77de610e32fbdc07966a308b2d1059aaaa4", identity)
-        val report = StringBuilder("HOST_PROBE version=48.2.1 identity=$identity\n")
+        val catalog = StringBuilder()
         val rules = checkNotNull(javaClass.getResourceAsStream("/toki-host-rules.tsv")).bufferedReader().use { it.readText() }
         val found = HostDexIndex.scan(paths, rules)
-        found.stringPropertyNames().sorted().forEach { report.appendLine("CATALOG $it=${found.getProperty(it)}") }
+        found.stringPropertyNames().sorted().forEach { catalog.appendLine("CATALOG $it=${found.getProperty(it)}") }
         // The exact 48.1.3 catalog surfaces all known candidate types and exposes their 48.2.1 miss.
         val candidateTypes = found.stringPropertyNames().mapNotNull { key ->
             if (key.startsWith("error.")) null
@@ -38,30 +38,32 @@ class Host4821ProbeTest {
         )
         val needles = listOf("comment_translation", "translate_reverse", "auto_translate",
             "comment_translate", "getAutoScrollAbility enterFrom=", "homepage_series", "search_result")
-        val selected = linkedMapOf<String, ClassDef>()
+        val selectedTypes = linkedSetOf<String>()
         HostDexIndex.visit(paths) { type ->
             if (type.type.removePrefix("L").removeSuffix(";") in candidateTypes ||
                 suffixes.any { type.type.endsWith(it) } ||
                 type.methods.any { method -> method.implementation?.instructions?.any { instruction ->
                     val value = ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
                     value != null && needles.any { value.contains(it, ignoreCase = true) }
-                } == true }) selected[type.type] = type
+                } == true }) selectedTypes += type.type
         }
-        val linked = HostDexIndex.linked(paths, selected.mapValues { HostDexIndex.dependencies(it.value) })
-        selected.values.sortedBy { it.type }.forEach { type ->
+        val report = StringBuilder("HOST_PROBE version=48.2.1 identity=$identity candidates=${selectedTypes.size}\n")
+        report.append(catalog)
+        HostDexIndex.visit(paths) { type ->
+            if (type.type !in selectedTypes) return@visit
             report.appendLine("CLASS ${type.type} super=${type.superclass} flags=${type.accessFlags} interfaces=${type.interfaces}")
-            report.appendLine("FINGERPRINT ${HostDexIndex.shape(type)}\t${HostDexIndex.literals(type)}\t${linked[type.type]}")
+            report.appendLine("FINGERPRINT ${HostDexIndex.shape(type)}\\t${HostDexIndex.literals(type)}")
             type.fields.forEach { report.appendLine(" FIELD ${it.name}:${it.type} flags=${it.accessFlags}") }
             type.methods.forEach { method ->
                 report.appendLine(" METHOD ${method.name}(${method.parameterTypes.joinToString("")}):${method.returnType} flags=${method.accessFlags}")
                 method.implementation?.instructions?.forEachIndexed { index, instruction ->
-                    report.appendLine("  OP[$index] ${instruction.opcode} ref=${(instruction as? ReferenceInstruction)?.reference} literal=${(instruction as? WideLiteralInstruction)?.wideLiteral}")
+                    report.appendLine("  OP[$index] ${instruction.opcode} ref=${(instruction as? ReferenceInstruction)?.reference}")
                 }
             }
         }
         val output = Path.of("build/reports/tests/host-4821-probe.txt")
         Files.createDirectories(output.parent)
         Files.writeString(output, report)
-        println("HOST_PROBE classes=${selected.size} report=$output")
+        println("HOST_PROBE classes=${selectedTypes.size} report=$output")
     }
 }
