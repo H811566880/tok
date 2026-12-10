@@ -1,7 +1,6 @@
 package io.github.meiyongai.toki.hook
 
 import org.jf.dexlib2.iface.instruction.ReferenceInstruction
-import org.jf.dexlib2.iface.instruction.WideLiteralInstruction
 import org.jf.dexlib2.iface.reference.StringReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -39,9 +38,42 @@ class Host4821ProbeTest {
         val needles = listOf("comment_translation", "translate_reverse", "auto_translate",
             "comment_translate", "getAutoScrollAbility enterFrom=", "homepage_series", "search_result")
         val selectedTypes = linkedSetOf<String>()
+        val interactionOwners = setOf(
+            "Lcom/ss/android/ugc/aweme/feed/assem/digg/VideoDiggAssem;",
+            "Lcom/ss/android/ugc/aweme/feed/assem/videocomment/VideoCommentAssem;",
+            "Lcom/ss/android/ugc/aweme/feed/favorite/VideoFavoriteAssem;",
+            "Lcom/ss/android/ugc/aweme/feed/assem/share/VideoShareAssem;"
+        )
+        val interactionAccessors = setOf("Yt", "Ut", "gu")
+        val accessorHelpers = linkedSetOf<String>()
+        HostDexIndex.visit(paths) { type ->
+            if (type.type in interactionOwners) {
+                type.methods.filter { it.name in interactionAccessors && it.parameterTypes.isEmpty() }
+                    .mapTo(accessorHelpers) { it.returnType }
+            }
+        }
+        val helperTypes = linkedSetOf<String>()
+        HostDexIndex.visit(paths) { type ->
+            if (type.type in accessorHelpers) {
+                type.fields.mapTo(helperTypes) { it.type }
+                type.methods.filter { it.parameterTypes.isEmpty() && it.returnType.startsWith("L") }
+                    .mapTo(helperTypes) { it.returnType }
+            }
+        }
+        val helperMemberTypes = linkedSetOf<String>()
+        HostDexIndex.visit(paths) { type ->
+            if (type.type in helperTypes) type.fields.mapTo(helperMemberTypes) { it.type }
+        }
         HostDexIndex.visit(paths) { type ->
             if (type.type.removePrefix("L").removeSuffix(";") in candidateTypes ||
-                suffixes.any { type.type.endsWith(it) } ||
+                suffixes.any { type.type.endsWith(it) } || type.type in accessorHelpers ||
+                type.type in helperTypes || type.type in helperMemberTypes ||
+                type.type in setOf("Lcom/bytedance/assem/arch/reused/ReusedUIAssem;",
+                    "Lcom/bytedance/assem/arch/reused/ReusedUISlotAssem;",
+                    "Lcom/ss/android/ugc/feed/platform/cell/BaseCellSlotComponent;",
+                    "Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;",
+                    "Lcom/ss/android/ugc/aweme/feed/model/AwemeStatistics;",
+                    "Lcom/ss/android/ugc/aweme/feed/model/Aweme;") ||
                 type.methods.any { method -> method.implementation?.instructions?.any { instruction ->
                     val value = ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
                     value != null && needles.any { value.contains(it, ignoreCase = true) }
