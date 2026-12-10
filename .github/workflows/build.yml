@@ -57,7 +57,7 @@ jobs:
       - name: Install Android SDK
         run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
       - name: Retrieve private 48.0.2 sample on runner
-        if: inputs.probe_effect_label_4821 != true
+        if: inputs.probe_effect_label_4821 != true || inputs.probe_effect_label_compat == true
         env:
           GH_TOKEN: ${{ github.token }}
           SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
