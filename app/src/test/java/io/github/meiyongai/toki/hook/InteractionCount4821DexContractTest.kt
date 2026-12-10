@@ -24,9 +24,6 @@ class InteractionCount4821DexContractTest {
     private fun method(type: ClassDef, name: String, parameters: String, returns: String): Method =
         type.methods.single { it.name == name && it.parameterTypes.joinToString("") == parameters && it.returnType == returns }
 
-    private fun refs(method: Method): List<String> = checkNotNull(method.implementation)
-        .instructions.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
-
     @Test fun exactPinnedDexMatchesAllFourProductionInteractionCountContracts() {
         if (System.getenv("TOKI_VERIFY_4821") != "1") {
             assertEquals("5fe0a883c6fff3a8f1b6d0dbcd6cf77de610e32fbdc07966a308b2d1059aaaa4", HostSymbols.HOST_4821_IDENTITY)
