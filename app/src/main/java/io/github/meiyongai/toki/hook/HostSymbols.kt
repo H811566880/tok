@@ -104,11 +104,24 @@ internal object HostSymbols {
     }
 
     /** Final scanner input; legacy and unknown identities keep byte-identical original rules. */
-    internal fun finalRulesForIdentity(identity: String): String = rulesForIdentity(identity) + when (identity) {
-        HOST_4804_IDENTITY -> translation4804Rules
-        HOST_4813_IDENTITY -> exact4813Rules
-        HOST_4821_IDENTITY -> exact4821Rules
-        else -> ""
+    internal fun finalRulesForIdentity(identity: String): String = when (identity) {
+        HOST_4804_IDENTITY -> rulesForIdentity(identity) + translation4804Rules
+        HOST_4813_IDENTITY -> rulesForIdentity(identity) + exact4813Rules
+        HOST_4821_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4821Rules)
+        else -> rulesForIdentity(identity)
+    }
+
+    /**
+     * An exact identity catalog replaces complete symbol contracts, including every method role.
+     * Appending a stricter method rule leaves the old broad alternatives active and ambiguous.
+     * Only symbols present in the exact catalog are replaced; unrelated verified rules survive.
+     */
+    internal fun replaceExactRules(base: String, exact: String): String {
+        val replaced = exact.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }
+            .map { it.substringBefore('\t') }.toSet()
+        val retained = base.lineSequence().filter { it.substringBefore('\t') !in replaced }
+            .joinToString("\n").trimEnd('\n')
+        return "$retained\n$exact"
     }
 
     /**

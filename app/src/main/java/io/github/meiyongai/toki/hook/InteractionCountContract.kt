@@ -222,34 +222,13 @@ internal object InteractionCountContract {
         } catch (_: Exception) {
         } catch (_: LinkageError) {
         }
-        val complete4821Shape = try {
-            specs4821.all { spec ->
-                val type = loader.loadClass(spec.className)
-                val bind = type.getDeclaredMethod("X1", Any::class.java)
-                val root = type.getDeclaredMethod("Un")
-                val typedBind = type.getDeclaredMethod("Mt", loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams"))
-                val label = type.getDeclaredMethod(spec.textAccessor)
-                val helperField = when (spec.name) {
-                    "like" -> type.getDeclaredField("LLLI")
-                    "comment" -> type.getDeclaredField("LLLFFI")
-                    "favorite" -> type.getDeclaredField("LLLF")
-                    "share" -> type.getDeclaredField("LLLF")
-                    else -> error("Unknown count spec")
-                }
-                val labelType = if (spec.name == "comment") {
-                    require(spec.textField == null)
-                    label.returnType
-                } else label.returnType.getDeclaredField(requireNotNull(spec.textField)).type
-                bind.returnType == Void.TYPE && typedBind.returnType == Void.TYPE &&
-                    root.returnType == View::class.java && label.returnType == helperField.type && TextView::class.java.isAssignableFrom(labelType)
+        val resolved4821 = try {
+            specs4821.map { spec ->
+                spec to resolve4821(loader, loader.loadClass(spec.className), params, spec)
             }
-        } catch (_: Exception) { false }
-        catch (_: LinkageError) { false }
-        if (complete4821Shape) {
-            return try { specs4821.map { spec -> spec to resolve4821(loader, loader.loadClass(spec.className), params, spec) } }
-            catch (_: Exception) { emptyList() }
-            catch (_: LinkageError) { emptyList() }
-        }
+        } catch (_: Exception) { null }
+        catch (_: LinkageError) { null }
+        if (resolved4821 != null) return resolved4821
         val completeNewShape = try {
             specs4804.all { spec ->
                 val type = loader.loadClass(spec.className)

@@ -60,6 +60,8 @@ class Runtime4821ProbeTest {
                 references += referenced(type)
             }
         }
+        selected += found.stringPropertyNames().asSequence().filter { it !in setOf("error", "error.SYMBOL") && !it.startsWith("error.") && !it.startsWith("member.") }
+            .mapNotNull { found.getProperty(it) }.map { "L${it.replace('.', '/')};" }.toList()
         selected += references.filter { it.startsWith("LX/") || it.startsWith("Lcom/") }
         val deps = linkedMapOf<String, Set<String>>()
         HostDexIndex.visit(paths) { type -> if (type.type in selected) deps[type.type] = HostDexIndex.dependencies(type) }

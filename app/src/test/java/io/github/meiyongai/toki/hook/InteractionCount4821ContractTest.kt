@@ -30,7 +30,6 @@ class InteractionCount4821ContractTest {
     class Comment : BaseCellSlotComponent() {
         @JvmField var LLLFFI: TextView? = null
         fun X1(v: Any) { v as Params }
-        fun Mt(v: Params) = Unit
         fun Un(): View = throw UnsupportedOperationException()
         fun Yt(): TextView? = LLLFFI
         fun onViewCreated(v: View) = Unit
@@ -46,7 +45,6 @@ class InteractionCount4821ContractTest {
     class Share : BaseCellSlotComponent() {
         @JvmField var LLLF = ShareHelper()
         fun X1(v: Any) { v as Params }
-        fun Mt(v: Params) = Unit
         fun Un(): View = throw UnsupportedOperationException()
         fun hu() = LLLF
         fun onViewCreated(v: View) = Unit

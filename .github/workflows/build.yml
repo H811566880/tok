@@ -181,14 +181,14 @@ jobs:
         if: inputs.verify_tiktok_4821 == true
         env:
           TOKI_VERIFY_4821: "1"
-        run: ./gradlew :app:testDebugUnitTest --tests '*InteractionCount4821DexContractTest' --tests '*InteractionCount4821ContractTest' --tests '*Tiktok4813FinalCatalogDexTest' --tests '*Host4821ProbeTest' --console=plain
+        run: ./gradlew :app:testDebugUnitTest --tests '*4821*' --console=plain
       - name: Verify all previously supported exact host contracts
         if: inputs.verify_tiktok_4821 == true
         env:
           TOKI_VERIFY_4804: "1"
           TOKI_VERIFY_4813: "1"
           TOKI_VERIFY_4821: "1"
-        run: ./gradlew :app:testDebugUnitTest --tests '*AutoScroll4804DexContractTest' --tests '*Translation4804DexContractTest' --tests '*Tiktok4804FinalCatalogDexTest' --tests '*PublishMetadata4804DexContractTest' --tests '*InteractionCount4804DexContractTest' --tests '*4813*' --tests '*InteractionCountContractDexTest' --tests '*InteractionCountsDexTest' --tests '*InteractionCountHookTest' --tests '*InteractionCountRuntimeTest' --console=plain
+        run: ./gradlew :app:testDebugUnitTest --tests '*AutoScroll4804DexContractTest' --tests '*Translation4804DexContractTest' --tests '*PublishMetadata4804DexContractTest' --tests '*InteractionCount4804DexContractTest' --tests '*Tiktok4804FinalCatalogDexTest' --tests '*4813*' --tests '*InteractionCountContractDexTest' --tests '*InteractionCountsDexTest' --tests '*InteractionCountHookTest' --tests '*InteractionCountRuntimeTest' --console=plain
       - name: Inspect description resource layout
         if: inputs.diagnostics == true
         run: |
@@ -236,9 +236,10 @@ jobs:
           resources=pathlib.Path('app/build/reports/tests/runtime-4821-resources.txt').read_text()
           layouts=set()
           active=False
+          relevant=re.compile(r'(?i)(?:author|caption|desc|live|info[_-]?area|common_feed_info|publish)')
           for line in resources.splitlines():
               if 'resource 0x' in line:
-                  active=':layout/' in line or ' layout/' in line
+                  active=(':layout/' in line or ' layout/' in line) and relevant.search(line) is not None
               if active:
                   layouts.update(re.findall(r'res/[^\s()]+\.xml',line))
           output=pathlib.Path('app/build/reports/tests/runtime-4821-layouts.txt')
@@ -259,9 +260,38 @@ jobs:
       - name: Verify and build unsigned release
         if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true
         env:
-          TOKI_VERIFY_4804: ${{ inputs.verify_tiktok_4804 == true && '1' || '0' }}
-          TOKI_VERIFY_4813: ${{ inputs.verify_tiktok_4813 == true && '1' || '0' }}
+          TOKI_VERIFY_4804: ${{ (inputs.verify_tiktok_4804 == true || inputs.verify_tiktok_4821 == true) && '1' || '0' }}
+          TOKI_VERIFY_4813: ${{ (inputs.verify_tiktok_4813 == true || inputs.verify_tiktok_4821 == true) && '1' || '0' }}
+          TOKI_VERIFY_4821: ${{ inputs.verify_tiktok_4821 == true && '1' || '0' }}
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
+      - name: Require final reports for all four supported hosts
+        if: inputs.verify_tiktok_4821 == true
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, xml.etree.ElementTree as ET
+          required = [
+              'InteractionCountContractDexTest',
+              'Tiktok4804FinalCatalogDexTest',
+              'Tiktok4813FinalCatalogDexTest',
+              'InteractionCount4821DexContractTest',
+              'TranslationAutoScroll4821DexContractTest',
+              'PublishMetadata4821DexContractTest',
+          ]
+          reports = Path('app/build/test-results/testDebugUnitTest')
+          summary = ['### Supported-host contract reports', '', '| Suite | Tests | Failures | Errors | Skipped |', '| --- | ---: | ---: | ---: | ---: |']
+          for name in required:
+              matches = list(reports.glob('TEST-*.' + name + '.xml'))
+              assert len(matches) == 1, f'Missing or duplicate final report: {name}'
+              root = ET.parse(matches[0]).getroot()
+              counts = {key: int(root.get(key, '0')) for key in ('tests', 'failures', 'errors', 'skipped')}
+              assert counts['tests'] > 0 and all(counts[key] == 0 for key in ('failures', 'errors', 'skipped')), (name, counts)
+              summary.append('| ' + name + ' | ' + ' | '.join(str(counts[key]) for key in ('tests', 'failures', 'errors', 'skipped')) + ' |')
+          text = '\n'.join(summary) + '\n'
+          print(text)
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as output:
+              output.write(text)
+          PY
       - name: Sign release with original certificate
         if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true
         run: |

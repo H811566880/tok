@@ -29,7 +29,13 @@ class Tiktok4813FinalCatalogDexTest {
         assertEquals(extended+t4804,HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4804_IDENTITY))
         assertEquals(extended+resource("/toki-host-rules-4813.tsv"),HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4813_IDENTITY))
         assertEquals(extended,HostSymbols.rulesForIdentity(HostSymbols.HOST_4821_IDENTITY))
-        assertEquals(extended+resource("/toki-host-rules-4821.tsv"),HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4821_IDENTITY))
+        val overrides4821 = resource("/toki-host-rules-4821.tsv")
+        val overriddenSymbols = overrides4821.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }
+            .map { it.substringBefore('\t') }.toSet()
+        val retained = extended.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") && it.substringBefore('\t') !in overriddenSymbols }.toList()
+        val expected4821 = retained + overrides4821.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }.toList()
+        assertEquals(expected4821, HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4821_IDENTITY)
+            .lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }.toList())
         assertEquals(legacy,HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4821_IDENTITY.dropLast(1)+"0"))
         assertEquals(9,java.io.File("src/main/resources/toki-host-profiles").listFiles()!!.count { it.extension=="properties" })
         assertNull(HostBundledProfiles.load(HostSymbols.HOST_4813_IDENTITY,HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4813_IDENTITY)))
@@ -42,7 +48,7 @@ class Tiktok4813FinalCatalogDexTest {
         val rules=resource("/toki-host-rules-4813.tsv")
         val rules4821=resource("/toki-host-rules-4821.tsv")
         assertEquals(0,HostNativeIndex.classQueries(rules4821).size)
-        assertEquals(setOf("page","search","resolve"),rules4821.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }.map { it.substringAfterLast('\t') }.toSet())
+        assertEquals(setOf("page","search","resolve"),rules4821.lineSequence().filter { it.startsWith("AUTO_SCROLL_CONTEXT\t") }.map { it.substringAfterLast('\t') }.toSet())
         val q=HostNativeIndex.classQueries(rules)
         assertEquals(6,q.size)
         q.forEach { query ->

@@ -1,0 +1,354 @@
+package io.github.meiyongai.toki.hook
+
+import android.app.Activity
+import android.app.Application
+import android.content.Context
+import android.content.SharedPreferences
+import android.os.Bundle
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import io.github.libxposed.api.XposedInterface
+import io.github.meiyongai.toki.model.LayoutElement
+import io.github.meiyongai.toki.provider.ConfigClient
+import io.github.meiyongai.toki.provider.ConfigStore
+import java.lang.reflect.Executable
+import java.lang.reflect.Method
+import java.lang.reflect.Proxy
+import java.util.Properties
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.LooperMode
+
+/** Enter through production init/install, then execute the intercepted host callbacks.
+ * Stand-ins expose only 48.2.1 host method names; DEX tests independently pin that ABI. */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, manifest = Config.NONE, sdk = [28, 35], qualifiers = "w1080dp-h1920dp-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@LooperMode(LooperMode.Mode.PAUSED)
+class PublishMetadata4821RuntimeTest {
+    class User(val region: String?, val uid: String? = "author")
+    class Aweme(val aid: String?, val desc: String?, val createTime: Long, val author: User?)
+    class Params(val aweme: Aweme?)
+    class Tux(context: Context) : TextView(context)
+    open class UI {
+        var container: View? = null
+        fun getContainerView(): View? = container
+    }
+    open class Slot : UI() {
+        var content: View? = null
+        fun getContentView(): View? = content
+    }
+    open class Base : Slot()
+    class Author : Base() {
+        @JvmField var LLJLL: Tux? = null
+        @JvmField var LLJLILLLLZIIL: Tux? = null
+        @JvmField var LLL: View? = null
+        fun Mt(item: Params?) = Unit
+        fun X1(item: Any?) = Unit
+        fun Un(): View? = getContainerView()
+        fun onViewCreated(view: View) { container = view }
+    }
+    class Desc : Base() {
+        fun Mt(item: Params?) = Unit
+        fun X1(item: Any?) = Unit
+        fun Un(): View? = getContainerView()
+        fun onViewCreated(view: View) { container = view }
+        fun onDestroyView() { container = null; content = null }
+        fun onHostDestroy() { container = null; content = null }
+    }
+    class Cell {
+        // Real 48.2.1 VIDEO_CELL methods, not supplementary fixture-only callbacks.
+        fun LJFF(item: Aweme?) = Unit
+        fun su(selected: Boolean) = Unit
+    }
+    class Live {
+        @JvmField var LLJJJIL: ImageView? = null
+        @JvmField var LLJZ = "live"
+        @JvmField var LLJJJ = 8388627
+        fun getTag() = LLJZ
+        fun x2(context: Context): View? = LLJJJIL
+        fun LJIIL(enabled: Boolean) = Unit
+        fun onDestroyView() = Unit
+    }
+    class PreviousDesc : Base() {
+        fun Ws(item: Params?) = Unit
+        fun Y1(item: Any?) = Unit
+        fun Yn(): View? = getContainerView()
+        fun onViewCreated(view: View) = Unit
+        fun onDestroyView() = Unit
+        fun onHostDestroy() = Unit
+    }
+    class WrongLive {
+        @JvmField var LLJJJIL: ImageView? = null
+        @JvmField var LLJZ = "live"
+        @JvmField var LLJJJ = 8388627
+        fun getTag() = LLJZ
+        fun x2(context: Context): ImageView? = LLJJJIL // Real ABI returns View, not ImageView.
+        fun LJIIL(enabled: Boolean) = Unit
+        fun onDestroyView() = Unit
+    }
+    private val hooks = linkedMapOf<Method, XposedInterface.Hooker>()
+    private val loader = object : ClassLoader(javaClass.classLoader) {
+        override fun loadClass(name: String): Class<*> = when (name) {
+            "com.ss.android.ugc.aweme.profile.model.User" -> User::class.java
+            "com.ss.android.ugc.aweme.feed.model.Aweme" -> Aweme::class.java
+            "com.ss.android.ugc.aweme.feed.model.VideoItemParams" -> Params::class.java
+            "com.ss.android.ugc.aweme.feed.assem.desc.VideoDescAssem" -> Desc::class.java
+            "com.ss.android.ugc.aweme.feed.assem.videoauthorinfo.VideoAuthorInfoRelationAssem" -> Author::class.java
+            "com.bytedance.tux.input.TuxTextView" -> Tux::class.java
+            "com.ss.android.ugc.feed.platform.cell.BaseCellSlotComponent" -> Base::class.java
+            "com.bytedance.assem.arch.reused.ReusedUISlotAssem" -> Slot::class.java
+            "com.bytedance.assem.arch.reused.ReusedUIAssem" -> UI::class.java
+            LayoutLiveEntry4813.TYPE -> Live::class.java
+            Cell::class.java.name -> Cell::class.java
+            else -> super.loadClass(name)
+        }
+    }
+    private lateinit var activity: Activity
+    private lateinit var stage: LinearLayout
+    private lateinit var prefs: SharedPreferences
+    private lateinit var symbols: Properties
+    private var identity: Any? = null
+    private var revision = 1L
+    private lateinit var module: TokiModule
+    private fun field(type: Class<*>, name: String) = type.getDeclaredField(name).apply { isAccessible = true }
+    private fun proxy(type: Class<*>, action: (Method, Array<out Any?>?) -> Any?): Any =
+        Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { self, method, args ->
+            if (method.name in setOf("setExceptionMode", "setPriority")) self else action(method, args)
+        }
+    @Before fun setUp() {
+        HookRuntime.start("metadata-live-4821-runtime") { _, _ -> }
+        reset()
+        symbols = field(HostSymbols::class.java, "resolved").get(null) as Properties
+        identity = field(HostSymbols::class.java, "verifiedIdentity").get(null)
+        field(HostSymbols::class.java, "verifiedIdentity").set(null, HostSymbols.HOST_4821_IDENTITY)
+        field(HostSymbols::class.java, "resolved").set(null, Properties().apply {
+            setProperty(HostSymbol.VIDEO_CELL.name, Cell::class.java.name)
+            setProperty("member.VIDEO_CELL.bind", "LJFF")
+            setProperty("member.VIDEO_CELL.unselect", "su")
+        })
+        activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
+        stage = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        activity.setContentView(stage)
+        prefs = RuntimeEnvironment.getApplication().getSharedPreferences("metadata-live-4821-runtime", Context.MODE_PRIVATE)
+        assertTrue(prefs.edit().clear().putInt(ConfigStore.PROTOCOL, 1).putLong(ConfigStore.REVISION, revision)
+            .putBoolean("publish_metadata_enabled", true).putBoolean("publish_metadata_rainbow", false)
+            .putString("publish_time_color", "#448AFF").putString("publish_metadata_locale", "en")
+            .putBoolean(LayoutElement.TOP_LIVE.key, true).commit())
+        assertTrue(ConfigClient.initHost({ prefs }) {})
+        val framework = proxy(XposedInterface::class.java) { method, args ->
+            when (method.name) {
+                "log" -> null
+                "hook" -> {
+                    val executable = args!![0] as Executable
+                    proxy(method.returnType) { option, options ->
+                        when (option.name) {
+                            "intercept" -> {
+                                check(executable is Method)
+                                check(hooks.put(executable, options!![0] as XposedInterface.Hooker) == null)
+                                proxy(option.returnType) { handle, _ -> when (handle.name) {
+                                    "unhook" -> null
+                                    "getExecutable" -> executable
+                                    else -> throw AssertionError(handle.name)
+                                } }
+                            }
+                            else -> throw AssertionError(option.name)
+                        }
+                    }
+                }
+                else -> throw AssertionError(method.name)
+            }
+        } as XposedInterface
+        module = TokiModule().apply { attachFramework(framework) {} }
+    }
+    private fun invoke(owner: Any, name: String, vararg args: Any?): Any? {
+        val method = owner.javaClass.declaredMethods.single { it.name == name }
+        var proceeded = 0
+        val chain = proxy(XposedInterface.Chain::class.java) { access, _ -> when (access.name) {
+            "getThisObject" -> owner
+            "getArgs" -> args.toList()
+            "proceed" -> { proceeded++; method.invoke(owner, *args) }
+            else -> throw AssertionError(access.name)
+        } } as XposedInterface.Chain
+        val result = checkNotNull(hooks[method]) { "Unregistered real callback: $method" }.intercept(chain)
+        assertEquals(1, proceeded)
+        return result
+    }
+    private fun configure(key: String, enabled: Boolean) {
+        assertTrue(prefs.edit().putLong(ConfigStore.REVISION, ++revision).putBoolean(key, enabled).commit())
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+    private fun frame() {
+        val decor = activity.window.decorView
+        repeat(4) {
+            decor.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY))
+            decor.layout(0, 0, 1080, 1920)
+            decor.viewTreeObserver.dispatchOnPreDraw()
+        }
+    }
+    private fun rows(view: View): List<PublishMetadataRow> = buildList {
+        (view.tag as? PublishMetadataRow)?.let(::add)
+        if (view is ViewGroup) for (i in 0 until view.childCount) addAll(rows(view.getChildAt(i)))
+    }
+    @Test fun publicEntrypointsRejectMixedMetadataOrWrongLiveReturnBeforeHookingAnything() {
+        val mixed = object : ClassLoader(loader) {
+            override fun loadClass(name: String): Class<*> = if (name == "com.ss.android.ugc.aweme.feed.assem.desc.VideoDescAssem")
+                PreviousDesc::class.java else super.loadClass(name)
+        }
+        assertTrue(runCatching { PublishMetadataHook.init(module, mixed, HostSymbols) }.isFailure)
+        assertTrue(hooks.isEmpty())
+        val wrongLive = object : ClassLoader(loader) {
+            override fun loadClass(name: String): Class<*> = if (name == LayoutLiveEntry4813.TYPE)
+                WrongLive::class.java else super.loadClass(name)
+        }
+        assertTrue(runCatching { LayoutLiveEntry4813.install(module, wrongLive, "LayoutCleanupHook") }.isFailure)
+        assertTrue(hooks.isEmpty())
+        field(HostSymbols::class.java, "verifiedIdentity").set(null, "unknown")
+        LayoutLiveEntry4813.install(module, object : ClassLoader(loader) {
+            override fun loadClass(name: String): Class<*> = error("Unknown identity must not load host: $name")
+        }, "LayoutCleanupHook")
+        assertTrue(hooks.isEmpty())
+    }
+    @Test fun initRegistersOnlyReal4821MethodsAndCallbacksMountRebindDisableDestroy() {
+        PublishMetadataHook.init(module, loader, HostSymbols)
+        assertEquals(setOf("Mt", "X1", "onViewCreated"), hooks.keys.filter { it.declaringClass == Author::class.java }.map { it.name }.toSet())
+        assertEquals(setOf("Mt", "X1", "onViewCreated", "onDestroyView", "onHostDestroy"),
+            hooks.keys.filter { it.declaringClass == Desc::class.java }.map { it.name }.toSet())
+        assertEquals(setOf("LJFF", "su"), hooks.keys.filter { it.declaringClass == Cell::class.java }.map { it.name }.toSet())
+        assertEquals(10, hooks.size)
+        val spec = PublishMetadataLayoutSpec.forMembers(PublishMetadataContract.resolve(loader, Desc::class.java, Author::class.java))
+        assertNotEquals("48.2.1 must not silently select old resource IDs", PublishMetadataLayoutSpec.LEGACY, spec)
+        assertNotEquals("48.2.1 requires its own verified layout", PublishMetadataLayoutSpec.EXACT_4813, spec)
+        val wrapper = FrameLayout(activity)
+        val caption = LinearLayout(activity).apply { id = spec.caption; orientation = LinearLayout.VERTICAL }
+        val description = TextView(activity).apply { id = spec.description; text = "caption" }
+        caption.addView(description); wrapper.addView(caption); stage.addView(wrapper)
+        val desc = Desc().apply { content = caption }
+        invoke(desc, "onViewCreated", wrapper)
+        val first = Params(Aweme("one", "caption", 1700000000L, User("JP")))
+        invoke(desc, "X1", first); frame()
+        val row = rows(stage).single()
+        assertSame(spec, row.layout)
+        assertSame(caption, row.row.parent)
+        assertEquals(1700000000L to "JP", row.snapshot())
+        assertTrue(row.hasVisibleTime())
+        invoke(desc, "Mt", Params(Aweme("two", "caption", 1800000000L, User("GB")))); frame()
+        assertEquals(1800000000L to "GB", rows(stage).single().snapshot())
+        configure("publish_metadata_enabled", false); frame()
+        assertEquals(View.GONE, rows(stage).single().row.visibility)
+        configure("publish_metadata_enabled", true); frame()
+        assertTrue(rows(stage).single().hasVisibleTime())
+        invoke(desc, "onDestroyView")
+        assertTrue(rows(stage).isEmpty())
+        invoke(desc, "onHostDestroy")
+        assertTrue(rows(stage).isEmpty())
+    }
+    @Test fun authorCallbacksUseExactNativeFieldsAndKeepFallbackScopedToCurrentVideo() {
+        PublishMetadataHook.init(module, loader, HostSymbols)
+        val spec = PublishMetadataLayoutSpec.forMembers(PublishMetadataContract.resolve(loader, Desc::class.java, Author::class.java))
+        fun linear(id: Int, orientation: Int) = LinearLayout(activity).apply { this.id = id; this.orientation = orientation }
+        val outer = linear(spec.outer, LinearLayout.VERTICAL)
+        val slot = linear(spec.slot, LinearLayout.VERTICAL)
+        val wrapper = linear(spec.wrapper, LinearLayout.HORIZONTAL)
+        val authorRoot = FrameLayout(activity).apply { id = spec.author }
+        val strip = linear(spec.strip, LinearLayout.HORIZONTAL)
+        val nickname = Tux(activity).apply { id = spec.nickname; text = "creator stays intact" }
+        val native = Tux(activity).apply { id = spec.nativeTime; text = "relative host date" }
+        strip.addView(nickname); strip.addView(native); authorRoot.addView(strip)
+        wrapper.addView(authorRoot); slot.addView(wrapper); outer.addView(slot); stage.addView(outer)
+        val owner = Author().apply {
+            content = authorRoot; LLJLL = native; LLJLILLLLZIIL = nickname; LLL = strip
+        }
+        invoke(owner, "onViewCreated", wrapper)
+        invoke(owner, "X1", Params(Aweme("no-caption", "", 1700000000L, User("JP"))))
+        frame()
+        val fallback = rows(stage).single()
+        assertSame(spec, fallback.layout)
+        assertSame(slot, (fallback.row.parent as View).parent)
+        assertTrue(fallback.hasVisibleTime())
+        assertEquals(View.GONE, native.visibility)
+        assertEquals("relative host date", native.text.toString())
+        assertEquals("creator stays intact", nickname.text.toString())
+        assertEquals(View.VISIBLE, nickname.visibility)
+        invoke(owner, "Mt", Params(Aweme("another-video", "", 1800000000L, User("GB"))))
+        frame()
+        assertEquals(1800000000L to "GB", rows(stage).single().snapshot())
+        invoke(owner, "X1", null)
+        frame()
+        assertTrue(rows(stage).isEmpty())
+        assertEquals(View.VISIBLE, native.visibility)
+        assertEquals(View.VISIBLE, nickname.visibility)
+    }
+    @Test fun liveInstallUsesX2AndReleasesOnReplacementConfigurationAndDestroy() {
+        LayoutLiveEntry4813.install(module, loader, "LayoutCleanupHook")
+        assertEquals(setOf("x2", "LJIIL", "onDestroyView"), hooks.keys.map { it.name }.toSet())
+        val first = ImageView(activity).apply { visibility = View.INVISIBLE }
+        val owner = Live().apply { LLJJJIL = first }
+        assertSame(first, invoke(owner, "x2", activity))
+        assertEquals(View.GONE, first.visibility)
+        configure(LayoutElement.TOP_LIVE.key, false)
+        assertEquals(View.INVISIBLE, first.visibility)
+        configure(LayoutElement.TOP_LIVE.key, true)
+        assertEquals(View.GONE, first.visibility)
+        val next = ImageView(activity)
+        owner.LLJJJIL = next
+        invoke(owner, "LJIIL", true)
+        assertEquals(View.INVISIBLE, first.visibility)
+        assertEquals(View.GONE, next.visibility)
+        owner.LLJZ = "other"
+        invoke(owner, "LJIIL", true)
+        assertEquals(View.VISIBLE, next.visibility)
+        owner.LLJZ = "live"; owner.LLJJJ = 3
+        invoke(owner, "LJIIL", true)
+        assertEquals(View.VISIBLE, next.visibility)
+        owner.LLJJJ = 8388627
+        invoke(owner, "LJIIL", true)
+        assertEquals(View.GONE, next.visibility)
+        invoke(owner, "onDestroyView")
+        assertEquals(View.VISIBLE, next.visibility)
+    }
+    @After fun tearDown() {
+        reset()
+        field(HostSymbols::class.java, "resolved").set(null, symbols)
+        field(HostSymbols::class.java, "verifiedIdentity").set(null, identity)
+        activity.finish()
+    }
+    private fun reset() {
+        shadowOf(Looper.getMainLooper()).idle()
+        val resources = field(HookRuntime::class.java, "resources").get(null) as MutableMap<*, *>
+        resources.values.toList().forEach { owned ->
+            (owned as List<*>).toList().asReversed().forEach { (it as AutoCloseable).close() }
+        }
+        PublishMetadataHook.disposeRows()
+        shadowOf(Looper.getMainLooper()).idle()
+        for (name in listOf("resources", "handles", "scopes"))
+            (field(HookRuntime::class.java, name).get(null) as MutableMap<*, *>).clear()
+        val features = field(HookRuntime::class.java, "features").get(null) as Bundle
+        features.remove("PublishMetadataHook"); features.remove("LayoutCleanupHook")
+        val listener = field(ConfigClient::class.java, "preferenceListener").get(null) as SharedPreferences.OnSharedPreferenceChangeListener
+        val store = field(ConfigClient::class.java, "store").get(null)
+        (field(ConfigStore::class.java, "remote").get(store) as? SharedPreferences)?.unregisterOnSharedPreferenceChangeListener(listener)
+        for (name in listOf("listeners", "stateListeners"))
+            (field(ConfigClient::class.java, name).get(null) as MutableCollection<*>).clear()
+        for (name in listOf("initialized", "host")) field(ConfigClient::class.java, name).set(null, false)
+        for (name in listOf("connectionChanged", "hostSessionTransform", "effectiveCache")) field(ConfigClient::class.java, name).set(null, null)
+        for (name in listOf("current", "syncError", "local", "remote")) field(ConfigStore::class.java, name).set(store, null)
+        for (name in listOf("isReady", "host")) field(ConfigStore::class.java, name).set(store, false)
+        hooks.clear()
+    }
+}

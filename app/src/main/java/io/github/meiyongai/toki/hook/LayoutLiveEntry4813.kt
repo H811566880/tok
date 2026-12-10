@@ -8,7 +8,7 @@ import io.github.meiyongai.toki.model.LayoutElement
 import java.lang.ref.WeakReference
 import java.lang.reflect.Modifier
 
-/** Exact 48.1.3 LiveIconGenerator result binding; never guesses on other identities. */
+/** Pinned LiveIconGenerator result bindings; never guesses on other identities. */
 internal object LayoutLiveEntry4813 {
     internal const val TYPE = "com.bytedance.tiktok.homepage.mainfragment.toolbar.LiveIconGenerator"
     internal const val START_CENTER_VERTICAL = 8388627
@@ -26,6 +26,8 @@ internal object LayoutLiveEntry4813 {
         HostShape(HostSymbols.HOST_4802_IDENTITY, "l2", "LJIIL", "LLJJJIL", "LLJZ", "LLJJJ"),
         HostShape(HostSymbols.HOST_4804_IDENTITY, "p2", "LJIILIIL", "LLJJJJJIL", "LLL", "LLJJJJ"),
         HostShape(HostSymbols.HOST_4813_IDENTITY, "q2", "LJIIL", "LLJJJIL", "LLJZ", "LLJJJ"),
+        // 48.2.1 DEX: x2 stores/returns LLJJJIL; getTag reads LLJZ.
+        HostShape(HostSymbols.HOST_4821_IDENTITY, "x2", "LJIIL", "LLJJJIL", "LLJZ", "LLJJJ"),
     )
 
     internal fun contract(identity: String?, load: (String) -> Class<*>): Contract? {
