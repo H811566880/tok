@@ -70,6 +70,10 @@ class Runtime4821ProbeTest {
         Files.createDirectories(output.parent)
         Files.newBufferedWriter(output).use { writer ->
             writer.appendLine("RUNTIME_PROBE identity=$identity selected=${selected.size}")
+            bound.toSortedMap().forEach { (id, fields) ->
+                val hex = id.toString(16).padStart(8, '0')
+                writer.appendLine("AUTHOR_BIND id=0x$hex fields=${fields.sorted().joinToString(",")}")
+            }
             found.stringPropertyNames().sorted().forEach { writer.appendLine("CATALOG $it=${found.getProperty(it)}") }
             HostDexIndex.visit(paths) { type ->
                 if (type.type !in selected) return@visit

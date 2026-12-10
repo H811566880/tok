@@ -230,25 +230,39 @@ jobs:
           ./gradlew :app:testDebugUnitTest --tests '*Runtime4821ProbeTest' --rerun-tasks --console=plain
           "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources validation/feed/tiktok-global-48.2.1.apk > app/build/reports/tests/runtime-4821-resources.txt
           python3 - <<'PY'
-          import pathlib, subprocess, zipfile, os, re
+          import pathlib, re, struct, subprocess, zipfile, os
           apk='validation/feed/tiktok-global-48.2.1.apk'
           tool=os.environ['ANDROID_HOME']+'/build-tools/37.0.0/aapt2'
-          relevant=re.compile(r'(?i)(?:author|caption|desc|live|info[_-]?area|common_feed_info|publish)')
+          report_path=pathlib.Path('app/build/reports/tests/runtime-4821-layouts.txt')
+          probe=pathlib.Path('app/build/reports/tests/runtime-4821-probe.txt').read_text()
+          resources=pathlib.Path('app/build/reports/tests/runtime-4821-resources.txt').read_text()
+          ids=sorted({int(value,16) for value in re.findall(r'^AUTHOR_BIND id=0x([0-9a-fA-F]+)',probe,re.M)})
+          assert ids, 'DEX probe did not emit author resource bindings'
+          resource_ids={struct.pack('<I',value):value for value in ids}
+          layout_paths=set()
+          active=False
+          for line in resources.splitlines():
+              if 'resource 0x' in line:
+                  active=bool(re.search(r'\bresource 0x[0-9a-fA-F]+\s+layout/',line))
+              if active:
+                  path_match=re.search(r'\(file\)\s+(res/[^\s)]+\.xml)\s+type=XML',line)
+                  if path_match: layout_paths.add(path_match.group(1))
+          matches=[]; absent=[]
           with zipfile.ZipFile(apk) as archive:
-              layouts=sorted(entry for entry in archive.namelist()
-                             if re.fullmatch(r'res/layout[^/]*/[^/]+\.xml', entry))
-          output=pathlib.Path('app/build/reports/tests/runtime-4821-layouts.txt')
-          relevant_layouts=[entry for entry in layouts
-                            if relevant.search(pathlib.PurePosixPath(entry).name)]
-          with output.open('w') as report:
-              report.write(f'LAYOUT_ENTRY_COUNT={len(layouts)}\n')
-              for entry in layouts:
-                  report.write('ENTRY '+entry+'\n')
-              for entry in relevant_layouts:
-                  result=subprocess.run([tool,'dump','xmltree',apk,'--file',entry],capture_output=True,text=True,check=True)
-                  report.write('LAYOUT '+entry+'\n'+result.stdout+'\n')
-              if not relevant_layouts:
-                  report.write('NO_FILENAME_MATCH; use resource table and DEX resource IDs to select layouts.\n')
+              entries=set(archive.namelist())
+              for path in sorted(layout_paths):
+                  if path not in entries:
+                      absent.append(path); continue
+                  data=archive.read(path)
+                  found=[value for needle,value in resource_ids.items() if needle in data]
+                  if found: matches.append((path,found))
+          with report_path.open('w') as report:
+              report.write(f'AUTHOR_BIND_IDS={",".join(f"0x{x:08x}" for x in ids)}\n')
+              report.write(f'RESOURCE_LAYOUT_PATHS={len(layout_paths)} ABSENT_FROM_APK={len(absent)} MATCHED_LAYOUTS={len(matches)}\n')
+              for path,found in matches:
+                  result=subprocess.run([tool,'dump','xmltree',apk,'--file',path],capture_output=True,text=True,check=True)
+                  report.write('LAYOUT '+path+' ids='+','.join(f'0x{x:08x}' for x in found)+'\n'+result.stdout+'\n')
+          print(f'Indexed {len(layout_paths)} layout resources; matched {len(matches)} against DEX-bound IDs.')
           PY
 
       - name: Upload TikTok 48.2.1 host probe evidence
