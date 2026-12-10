@@ -36,14 +36,19 @@ class Host4821ProbeTest {
             "/MultiContainerThresholdResultOperator;", "/TextTranslateAssem;", "/CaptionKevaServiceImpl;",
             "/IMTranslationServiceImpl;", "/AutoScrollComponent;", "/PhotoNumIndicatorAssem;"
         )
-        val selected = linkedMapOf<String, ClassDef>()
-        // Keep the inventory bounded: broad string matches retain thousands of full DEX class graphs.
-        // Exact candidate types and named UI/feature classes are enough for the first evidence pass.
+        val needles = listOf("comment_translation", "translate_reverse", "auto_translate",
+            "comment_translate", "getAutoScrollAbility enterFrom=", "homepage_series", "search_result")
+        val namedTypes = linkedSetOf<String>()
         HostDexIndex.visit(paths) { type ->
-            val exact = type.type.removePrefix("L").removeSuffix(";") in candidateTypes ||
-                suffixes.any { type.type.endsWith(it) }
-            if (exact) selected[type.type] = type
+            if (type.type.removePrefix("L").removeSuffix(";") in candidateTypes ||
+                suffixes.any { type.type.endsWith(it) }) namedTypes += type.type
+            else if (type.methods.any { method -> method.implementation?.instructions?.any { instruction ->
+                    val value = ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
+                    value != null && needles.any { value.contains(it, ignoreCase = true) }
+                } == true }) namedTypes += type.type
         }
+        val selected = linkedMapOf<String, ClassDef>()
+        HostDexIndex.visit(paths) { if (it.type in namedTypes) selected[it.type] = it }
         val linked = HostDexIndex.linked(paths, selected.mapValues { HostDexIndex.dependencies(it.value) })
         selected.values.sortedBy { it.type }.forEach { type ->
             report.appendLine("CLASS ${type.type} super=${type.superclass} flags=${type.accessFlags} interfaces=${type.interfaces}")
