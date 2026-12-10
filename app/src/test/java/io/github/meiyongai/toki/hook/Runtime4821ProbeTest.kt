@@ -66,6 +66,23 @@ class Runtime4821ProbeTest {
         val deps = linkedMapOf<String, Set<String>>()
         HostDexIndex.visit(paths) { type -> if (type.type in selected) deps[type.type] = HostDexIndex.dependencies(type) }
         val linked = HostDexIndex.linked(paths, deps)
+        val bound = sortedMapOf<Int, MutableSet<String>>()
+        HostDexIndex.visit(paths) { type ->
+            if (!type.type.endsWith("/VideoAuthorInfoRelationAssem;")) return@visit
+            type.methods.filter { it.name == "onViewCreated" }.forEach { method ->
+                val code = method.implementation?.instructions?.toList().orEmpty()
+                code.forEachIndexed { index, instruction ->
+                    val id = (instruction as? NarrowLiteralInstruction)?.narrowLiteral ?: return@forEachIndexed
+                    if (id ushr 24 != 0x7f) return@forEachIndexed
+                    val following = code.drop(index + 1).take(16)
+                    if (following.none { (it as? ReferenceInstruction)?.reference?.toString()?.contains("findViewById") == true }) return@forEachIndexed
+                    val fields = following.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+                        .map { it.toString() }
+                    bound.getOrPut(id) { sortedSetOf() }.addAll(fields)
+                    if (fields.isEmpty()) bound.getOrPut(id) { sortedSetOf() }.add("${method.name}#$index")
+                }
+            }
+        }
         val output = Path.of("build/reports/tests/runtime-4821-probe.txt")
         Files.createDirectories(output.parent)
         Files.newBufferedWriter(output).use { writer ->
