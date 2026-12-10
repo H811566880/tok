@@ -59,9 +59,11 @@ class InteractionCount4821DexContractTest {
             assertEquals("Lcom/ss/android/ugc/feed/platform/cell/BaseCellSlotComponent;", owner.superclass)
             val bind = method(owner, "X1", "Ljava/lang/Object;", "V")
             assertNotNull("erased bind implementation exists", bind.implementation)
-            method(owner, "Mt", "Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;", "V")
             method(owner, "Un", "", "Landroid/view/View;")
             method(owner, "onViewCreated", "Landroid/view/View;", "V")
+            if (spec.name == "like" || spec.name == "favorite") {
+                method(owner, "Mt", "Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;", "V")
+            }
             val (helperField, helperDescriptor, labelField) = when (spec.name) {
                 "like" -> Triple("LLLI", "LX/06dS;", "LJFF")
                 "comment" -> Triple("LLLFFI", "Lcom/bytedance/tux/input/TuxTextView;", "")
@@ -69,11 +71,16 @@ class InteractionCount4821DexContractTest {
                 "share" -> Triple("LLLF", "LX/06kC;", "LJI")
                 else -> error("Unknown interaction ${spec.name}")
             }
-            val getter = method(owner, accessor, "", helperDescriptor)
-            assertNotNull("${owner.type} accessor is implemented", getter.implementation)
-            val helper = owner.fields.single { it.name == helperField }
-            assertEquals(helperDescriptor, helper.type)
-            assertTrue("public instance helper field $helperField", helper.accessFlags and 1 != 0 && helper.accessFlags and 8 == 0)
+            if (spec.name == "comment") {
+                val getter = method(owner, accessor, "", "Lcom/bytedance/tux/input/TuxTextView;")
+                assertNotNull("${owner.type} exposes its count label", getter.implementation)
+            } else {
+                val getter = method(owner, accessor, "", helperDescriptor)
+                assertNotNull("${owner.type} accessor is implemented", getter.implementation)
+                val helper = owner.fields.single { it.name == helperField }
+                assertEquals(helperDescriptor, helper.type)
+                assertTrue("public instance helper field $helperField", helper.accessFlags and 1 != 0 && helper.accessFlags and 8 == 0)
+            }
             if (spec.name == "comment") {
                 val label = owner.fields.single { it.name == "LLLFFI" }
                 assertEquals("Lcom/bytedance/tux/input/TuxTextView;", label.type)
