@@ -68,7 +68,7 @@ class LiveEntryDexProbeTest {
                 }
             }
             report.appendLine("EFFECT_CANDIDATE_COUNT $effectCandidateCount")
-            if (version == "48.2.1" || probeEffectCompat) {
+            if (version == "48.2.1" || probeEffectCompat || probeLive) {
                 val videoTagType = "Lcom/ss/android/ugc/aweme/feed/model/VideoTag;"
                 var consumerCount = 0
                 HostDexIndex.visit(listOf(apk.toAbsolutePath().toString())) { type ->
@@ -137,6 +137,36 @@ class LiveEntryDexProbeTest {
                     }
                 }
                 report.appendLine("FEED_LABEL_METHOD_COUNT $feedLabelMethodCount")
+
+                // Follow labelType writes/setters and their nearby constants to locate a
+                // versioned discriminator mapping; do not infer it from text or enum names.
+                var labelTypeWriteCount = 0
+                HostDexIndex.visit(listOf(apk.toAbsolutePath().toString())) { type ->
+                    if (type.type.contains("AwemeTextLabelModel") || type.fields.any { it.name == "labelType" }) {
+                        type.methods.forEach methodLoop@{ method ->
+                            val instructions = method.implementation?.instructions?.toList().orEmpty()
+                            val relevant = instructions.indices.filter { index ->
+                                val reference = (instructions[index] as? ReferenceInstruction)?.reference
+                                (reference is org.jf.dexlib2.iface.reference.FieldReference && reference.name == "labelType") ||
+                                    (reference is org.jf.dexlib2.iface.reference.MethodReference && reference.name == "setLabelType")
+                            }
+                            if (relevant.isEmpty()) return@methodLoop
+                            labelTypeWriteCount++
+                            report.appendLine("LABEL_TYPE_WRITE ${type.type}->${method.name}(${method.parameterTypes.joinToString()}):${method.returnType}")
+                            relevant.forEach { index ->
+                                val from = (index - 5).coerceAtLeast(0)
+                                val to = (index + 5).coerceAtMost(instructions.lastIndex)
+                                for (contextIndex in from..to) {
+                                    val instruction = instructions[contextIndex]
+                                    val reference = (instruction as? ReferenceInstruction)?.reference
+                                    val literal = (instruction as? org.jf.dexlib2.iface.instruction.WideLiteralInstruction)?.wideLiteral
+                                    report.appendLine("  LABEL_TYPE_OP[$contextIndex] ${instruction.opcode} reference=$reference literal=$literal")
+                                }
+                            }
+                        }
+                    }
+                }
+                report.appendLine("LABEL_TYPE_WRITE_COUNT $labelTypeWriteCount")
             }
             // Capture the consumer chain as well: a generator body alone does not prove
             // which toolbar implementation a device actually mounts.
