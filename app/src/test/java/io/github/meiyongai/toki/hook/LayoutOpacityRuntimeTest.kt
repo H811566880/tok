@@ -252,27 +252,29 @@ class LayoutOpacityRuntimeTest {
             .putBoolean("layout_opacity_left_enabled", true).putString("publish_metadata_opacity", "65")
             .putBoolean("layout_opacity_right_enabled", true).putString("layout_opacity_right", "87").commit())
         assertTrue(ConfigClient.initHost({ prefs }) {})
-        val framework = proxy(XposedInterface::class.java) { method, args -> when (method.name) {
-            "log" -> null
-            "hook" -> {
-                val executable = args!![0] as Executable
-                proxy(method.returnType) { option, options -> when (option.name) {
-                    "intercept" -> {
-                        check(hooks.put(executable, options!![0] as XposedInterface.Hooker) == null) { "Duplicate point: $executable" }
-                        proxy(option.returnType) { handle, _ -> when (handle.name) {
-                            "unhook" -> { hooks.remove(executable); null }
-                            "getExecutable" -> executable
-                            else -> throw AssertionError(handle.name)
-                        } }
-                    }
-                    else -> throw AssertionError(option.name)
-                } }
-            }
-            else -> throw AssertionError(method.name)
-        } } as XposedInterface
+        val framework = fakeFramework()
         module = object : XposedModule() {}.apply { attachFramework(framework) {} }
         installLayoutHook(module)
     }
+
+    private fun fakeFramework() = proxy(XposedInterface::class.java) { method, args -> when (method.name) {
+        "log" -> null
+        "hook" -> {
+            val executable = args!![0] as Executable
+            proxy(method.returnType) { option, options -> when (option.name) {
+                "intercept" -> {
+                    check(hooks.put(executable, options!![0] as XposedInterface.Hooker) == null) { "Duplicate point: $executable" }
+                    proxy(option.returnType) { handle, _ -> when (handle.name) {
+                        "unhook" -> { hooks.remove(executable); null }
+                        "getExecutable" -> executable
+                        else -> throw AssertionError(handle.name)
+                    } }
+                }
+                else -> throw AssertionError(option.name)
+            } }
+        }
+        else -> throw AssertionError(method.name)
+    } } as XposedInterface
 
     private fun installLayoutHook(module: XposedModule = this.module) {
         HookRuntime.install("LayoutCleanupHook") { LayoutCleanupHook.init(module, loader) }
@@ -327,26 +329,7 @@ class LayoutOpacityRuntimeTest {
         absentHostClass = "com.ss.android.ugc.feed.platform.cell.interact.info.horiontag.FcpHighTagAssem"
         resetRuntime()
         ConfigClient.initHost({ prefs }) {}
-        module = object : XposedModule() {}.apply {
-            attachFramework(proxy(XposedInterface::class.java) { method, args -> when (method.name) {
-                "log" -> null
-                "hook" -> {
-                    val executable = args!![0] as Executable
-                    proxy(method.returnType) { option, options -> when (option.name) {
-                        "intercept" -> {
-                            check(hooks.put(executable, options!![0] as XposedInterface.Hooker) == null) { "Duplicate point: $executable" }
-                            proxy(option.returnType) { handle, _ -> when (handle.name) {
-                                "unhook" -> { hooks.remove(executable); null }
-                                "getExecutable" -> executable
-                                else -> throw AssertionError(handle.name)
-                            } }
-                        }
-                        else -> throw AssertionError(option.name)
-                    } }
-                }
-                else -> throw AssertionError(method.name)
-            } } as XposedInterface)
-        }
+        module = object : XposedModule() {}.apply { attachFramework(fakeFramework()) {} }
         installLayoutHook()
         assertTrue("layout registration stays active", HookRuntime.scope("LayoutCleanupHook").active)
         assertTrue("unrelated lifecycle hook remains", hooks.containsKey(Component::class.java.getMethod("onViewCreated", View::class.java)))
