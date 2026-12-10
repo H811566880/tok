@@ -57,7 +57,7 @@ jobs:
       - name: Install Android SDK
         run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
       - name: Retrieve private 48.0.2 sample on runner
-        if: inputs.probe_effect_label_4821 != true || inputs.probe_effect_label_compat == true
+        if: inputs.probe_effect_label_4821 != true
         env:
           GH_TOKEN: ${{ github.token }}
           SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
@@ -209,7 +209,7 @@ jobs:
           TOKI_VERIFY_4813: ${{ inputs.verify_tiktok_4813 == true && '1' || '0' }}
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
       - name: Sign release with original certificate
-        if: inputs.probe_effect_label_4821 != true
+        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_compat != true
         run: |
           set -euo pipefail
           SOURCE=https://raw.githubusercontent.com/aosp-mirror/platform_build/045a3d6a3e359633a14853a5a5e1e4f2a11cbdae/target/product/security
@@ -240,7 +240,7 @@ jobs:
             app/build/reports/tests/
           if-no-files-found: ignore
       - name: Upload APK
-        if: inputs.probe_effect_label_4821 != true
+        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_compat != true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tok-apk

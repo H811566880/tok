@@ -104,7 +104,8 @@ class LiveEntryDexProbeTest {
                     "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/VideoTagContainer;",
                     "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/tag/FeedSocialTextViewTagTrigger;",
                     "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/tag/FeedSocialTextViewTagAssem;",
-                    "Lcom/ss/android/ugc/aweme/feed/model/AwemeTextLabelModel;"
+                    "Lcom/ss/android/ugc/aweme/feed/model/AwemeTextLabelModel;",
+                    "Lcom/bytedance/ies/ugc/aweme/rich/model/feed/model/AwemeTextLabelModel;"
                 )
                 var feedLabelMethodCount = 0
                 HostDexIndex.visit(listOf(apk.toAbsolutePath().toString())) { type ->
