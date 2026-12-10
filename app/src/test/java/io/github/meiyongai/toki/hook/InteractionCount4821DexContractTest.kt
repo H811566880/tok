@@ -2,7 +2,6 @@ package io.github.meiyongai.toki.hook
 
 import org.jf.dexlib2.iface.ClassDef
 import org.jf.dexlib2.iface.Method
-import org.jf.dexlib2.iface.instruction.ReferenceInstruction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -48,8 +47,10 @@ class InteractionCount4821DexContractTest {
         )
         val types = mutableMapOf<String, ClassDef>()
         val ownerDescriptors = expected.mapTo(linkedSetOf()) { "L${it.first.replace('.', '/')};" }
-        HostDexIndex.visit(paths) { type -> if (type.type in ownerDescriptors) types[type.type] = type }
-        assertEquals("all exact interaction owners are present", 4, types.size)
+        val helperDescriptors = setOf("LX/06dS;", "LX/06ia;", "LX/06kC;")
+        HostDexIndex.visit(paths) { type -> if (type.type in ownerDescriptors || type.type in helperDescriptors) types[type.type] = type }
+        assertTrue("all exact interaction owners are present", types.keys.containsAll(ownerDescriptors))
+        assertTrue("all exact interaction label helpers are present", types.keys.containsAll(helperDescriptors))
         val specs = InteractionCountContract.specs4821
         assertEquals(4, specs.size)
         specs.forEachIndexed { index, spec ->
@@ -59,14 +60,33 @@ class InteractionCount4821DexContractTest {
             assertEquals(cacheField, spec.textField ?: "")
             val owner = checkNotNull(types["L${ownerName.replace('.', '/')};"])
             assertEquals("Lcom/ss/android/ugc/feed/platform/cell/BaseCellSlotComponent;", owner.superclass)
-            val cache = cacheField.takeIf { it.isNotEmpty() }?.let { field -> owner.fields.single { it.name == field } }
-            if (cache != null) assertTrue("public instance helper/cache field $cacheField", cache.accessFlags and 1 != 0 && cache.accessFlags and 8 == 0)
             val bind = method(owner, "X1", "Ljava/lang/Object;", "V")
             assertNotNull("erased bind implementation exists", bind.implementation)
+            method(owner, "Mt", "Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;", "V")
+            method(owner, "Un", "", "Landroid/view/View;")
             method(owner, "onViewCreated", "Landroid/view/View;", "V")
-            val getter = method(owner, accessor, "", "Lcom/bytedance/tux/input/TuxTextView;")
+            val (helperField, helperDescriptor, labelField) = when (spec.name) {
+                "like" -> Triple("LLLI", "LX/06dS;", "LJFF")
+                "comment" -> Triple("LLLFFI", "Lcom/bytedance/tux/input/TuxTextView;", "")
+                "favorite" -> Triple("LLLF", "LX/06ia;", "LJI")
+                "share" -> Triple("LLLF", "LX/06kC;", "LJI")
+                else -> error("Unknown interaction ${spec.name}")
+            }
+            val getter = method(owner, accessor, "", helperDescriptor)
             assertNotNull("${owner.type} accessor is implemented", getter.implementation)
-            if (cache != null) assertTrue("accessor references the configured field", refs(getter).any { it.contains("->$cacheField:") })
+            val helper = owner.fields.single { it.name == helperField }
+            assertEquals(helperDescriptor, helper.type)
+            assertTrue("public instance helper field $helperField", helper.accessFlags and 1 != 0 && helper.accessFlags and 8 == 0)
+            if (spec.name == "comment") {
+                val label = owner.fields.single { it.name == "LLLFFI" }
+                assertEquals("Lcom/bytedance/tux/input/TuxTextView;", label.type)
+                assertTrue(label.accessFlags and 1 != 0 && label.accessFlags and 8 == 0)
+            } else {
+                val helperClass = checkNotNull(types[helperDescriptor])
+                val label = helperClass.fields.single { it.name == labelField }
+                assertEquals("Lcom/bytedance/tux/input/TuxTextView;", label.type)
+                assertTrue("public native count label $labelField", label.accessFlags and 1 != 0 && label.accessFlags and 8 == 0)
+            }
         }
         val catalog = HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4821_IDENTITY)
         assertTrue("selected catalog contains exact 48.2.1 rules", catalog.contains("AUTO_SCROLL_CONTEXT\tmethod-v1"))
