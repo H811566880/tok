@@ -1,0 +1,4 @@
+# TikTok 48.2.1 context gates, proven from exact DEX identity 5fe0a883c6fff3a8f1b6d0dbcd6cf77de610e32fbdc07966a308b2d1059aaaa4.
+AUTO_SCROLL_CONTEXT	method-v1	(Ljava/lang/String;)Z	static|owner:LX/04fT;|name:LJI|string:homepage_hot|string:homepage_series|string:paid_series_detail_page	page
+AUTO_SCROLL_CONTEXT	method-v1	(Ljava/lang/String;)Z	static|owner:LX/04fT;|name:LJIIJ|string:general_search|string:search_result	search
+AUTO_SCROLL_CONTEXT	method-v1	(LX/02LE;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;	static|owner:LX/04fT;|name:LIZIZ|string:For You|string:getAutoScrollAbility enterFrom=	resolve

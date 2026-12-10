@@ -28,15 +28,21 @@ class Tiktok4813FinalCatalogDexTest {
         assertEquals(legacy,HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4813_IDENTITY.dropLast(1)+"3"))
         assertEquals(extended+t4804,HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4804_IDENTITY))
         assertEquals(extended+resource("/toki-host-rules-4813.tsv"),HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4813_IDENTITY))
+        assertEquals(extended,HostSymbols.rulesForIdentity(HostSymbols.HOST_4821_IDENTITY))
+        assertEquals(extended+resource("/toki-host-rules-4821.tsv"),HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4821_IDENTITY))
+        assertEquals(legacy,HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4821_IDENTITY.dropLast(1)+"0"))
         assertEquals(9,java.io.File("src/main/resources/toki-host-profiles").listFiles()!!.count { it.extension=="properties" })
         assertNull(HostBundledProfiles.load(HostSymbols.HOST_4813_IDENTITY,HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4813_IDENTITY)))
     }
     @Test fun supportedVersionListAddsNewHostWithoutRemovingEitherOldHost() {
-        assertEquals(listOf("v48.1.3","v48.0.4","v48.0.2"),TikTokVersionHelper.SUPPORTED_VERSIONS)
+        assertEquals(listOf("v48.2.1","v48.1.3","v48.0.4","v48.0.2"),TikTokVersionHelper.SUPPORTED_VERSIONS)
         assertFalse(TikTokVersionHelper.SUPPORTED_VERSIONS.contains("v48.1.4"))
     }
     @Test fun newNativeShapeConditionsAreCompleteAndMatchExactCounts() {
         val rules=resource("/toki-host-rules-4813.tsv")
+        val rules4821=resource("/toki-host-rules-4821.tsv")
+        assertEquals(3,HostNativeIndex.classQueries(rules4821).size)
+        assertEquals(setOf("page","search","resolve"),rules4821.lineSequence().filter { !it.startsWith("#") }.map { it.substringAfterLast('\t') }.toSet())
         val q=HostNativeIndex.classQueries(rules)
         assertEquals(6,q.size)
         q.forEach { query ->

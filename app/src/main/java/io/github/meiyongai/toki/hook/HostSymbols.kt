@@ -80,7 +80,7 @@ internal object HostSymbols {
 
     /** Select a ruleset by complete code identity, never by version text or package name. */
     internal fun rulesForIdentity(identity: String): String =
-        if (identity == HOST_4804_IDENTITY || identity == HOST_4813_IDENTITY) extendedRules else legacyRules
+        if (identity == HOST_4804_IDENTITY || identity == HOST_4813_IDENTITY || identity == HOST_4821_IDENTITY) extendedRules else legacyRules
 
     /** Additional verified translation catalog is isolated from the immutable auto-scroll catalog. */
     private val translation4804Rules: String by lazy {
@@ -96,10 +96,18 @@ internal object HostSymbols {
         }.bufferedReader().use { it.readText() }
     }
 
+    /** Exact additions for 48.2.1; older host identity catalogs remain isolated. */
+    private val exact4821Rules: String by lazy {
+        checkNotNull(HostSymbols::class.java.getResourceAsStream("/toki-host-rules-4821.tsv")) {
+            "模块缺少 48.2.1 DEX 特征规则"
+        }.bufferedReader().use { it.readText() }
+    }
+
     /** Final scanner input; legacy and unknown identities keep byte-identical original rules. */
     internal fun finalRulesForIdentity(identity: String): String = rulesForIdentity(identity) + when (identity) {
         HOST_4804_IDENTITY -> translation4804Rules
         HOST_4813_IDENTITY -> exact4813Rules
+        HOST_4821_IDENTITY -> exact4821Rules
         else -> ""
     }
 
