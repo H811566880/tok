@@ -20,6 +20,10 @@ on:
         description: Verify exact TikTok 48.1.3 plus all existing supported contracts
         type: boolean
         default: false
+      verify_tiktok_4821:
+        description: Verify new 48.2.1 interaction-count contracts plus all prior exact host contracts
+        type: boolean
+        default: false
       probe_live_dex:
         description: Inventory LIVE entry candidates from all pinned TikTok APKs
         type: boolean
@@ -173,6 +177,11 @@ jobs:
           TOKI_VERIFY_4813: "1"
           TOKI_VERIFY_4804: ${{ inputs.verify_tiktok_4804 == true && '1' || '0' }}
         run: ./gradlew :app:testDebugUnitTest --tests '*4813*' --stacktrace --console=plain
+      - name: Verify exact TikTok 48.2.1 interaction-count ABI fixtures
+        if: inputs.verify_tiktok_4821 == true
+        env:
+          TOKI_VERIFY_4821: "1"
+        run: ./gradlew :app:testDebugUnitTest --tests '*InteractionCount4821ContractTest' --console=plain
       - name: Inspect description resource layout
         if: inputs.diagnostics == true
         run: |

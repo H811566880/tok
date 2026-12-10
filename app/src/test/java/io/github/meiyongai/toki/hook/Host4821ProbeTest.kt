@@ -45,7 +45,7 @@ class Host4821ProbeTest {
             "Lcom/ss/android/ugc/aweme/feed/favorite/VideoFavoriteAssem;",
             "Lcom/ss/android/ugc/aweme/feed/assem/share/VideoShareAssem;"
         )
-        val interactionAccessors = setOf("Yt", "Ut", "gu")
+        val interactionAccessors = setOf("Yt", "Ut", "hu")
         val accessorHelpers = linkedSetOf<String>()
         HostDexIndex.visit(paths) { type ->
             if (type.type in interactionOwners) {

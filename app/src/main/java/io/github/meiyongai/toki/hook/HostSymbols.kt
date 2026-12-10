@@ -75,6 +75,9 @@ internal object HostSymbols {
     internal const val HOST_4813_IDENTITY =
         "ff5d9ae18cc41880e6aaa1765beb624213ca54abe01a4f9883c5b8d2a64c2e32"
 
+    internal const val HOST_4821_IDENTITY =
+        "5fe0a883c6fff3a8f1b6d0dbcd6cf77de610e32fbdc07966a308b2d1059aaaa4"
+
     /** Select a ruleset by complete code identity, never by version text or package name. */
     internal fun rulesForIdentity(identity: String): String =
         if (identity == HOST_4804_IDENTITY || identity == HOST_4813_IDENTITY) extendedRules else legacyRules

@@ -26,6 +26,14 @@ internal object InteractionCountContract {
     )
 
 
+    /** Exact 48.2.1 owner/helper labels from the pinned DEX, with direct native TuxTextViews. */
+    val specs4821 = listOf(
+        Spec("like", "com.ss.android.ugc.aweme.feed.assem.digg.VideoDiggAssem", "getDiggCount", "X1", true, "Yt", "LJFF"),
+        Spec("comment", "com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem", "getCommentCount", "X1", true, "Yt"),
+        Spec("favorite", "com.ss.android.ugc.aweme.feed.favorite.VideoFavoriteAssem", "getCollectCount", "X1", true, "Ut", "LJI"),
+        Spec("share", "com.ss.android.ugc.aweme.feed.assem.share.VideoShareAssem", "getShareCount", "X1", true, "hu", "LJI")
+    )
+
     /** Exact 48.1.3 getters and helper fields, proven by the pinned DEX bodies. */
     val specs4813 = listOf(
         Spec("like", "com.ss.android.ugc.aweme.feed.assem.digg.VideoDiggAssem", "getDiggCount", "Y1", true, "et", "LJFF"),
@@ -103,6 +111,60 @@ internal object InteractionCountContract {
         return Resolved(bind, root, text, field, created)
     }
 
+    /** Public, concrete exact 48.2.1 owners and nested/native text labels from the pinned DEX. */
+    fun resolve4821(loader: ClassLoader, type: Class<*>, params: Class<*>, spec: Spec): Resolved {
+        require(spec in specs4821) { "Unknown 48.2.1 count spec" }
+        require(loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams") == params)
+        val slotBase = loader.loadClass("com.ss.android.ugc.feed.platform.cell.BaseCellSlotComponent")
+        require(type.superclass == slotBase && !type.isInterface && !Modifier.isAbstract(type.modifiers)) {
+            "Invalid 48.2.1 interaction component hierarchy"
+        }
+        fun exact(owner: Class<*>, name: String, result: Class<*>, vararg args: Class<*>): Method =
+            owner.getDeclaredMethod(name, *args).apply {
+                require(returnType == result && Modifier.isPublic(modifiers) && !Modifier.isStatic(modifiers) &&
+                    !Modifier.isAbstract(modifiers) && !Modifier.isNative(modifiers)) { "Invalid exact 48.2.1 method: $this" }
+            }
+        val bind = exact(type, "X1", Void.TYPE, Any::class.java)
+        exact(type, "Mt", Void.TYPE, params)
+        val root = exact(type, "Un", View::class.java)
+        val text = type.getDeclaredMethod(spec.textAccessor).apply {
+            require(Modifier.isPublic(modifiers) && !Modifier.isStatic(modifiers) &&
+                !Modifier.isAbstract(modifiers) && !Modifier.isNative(modifiers)) { "Invalid 48.2.1 label accessor" }
+        }
+        val labelOwner: Class<*>
+        val field: Field?
+        if (spec.name == "comment") {
+            require(TextView::class.java.isAssignableFrom(text.returnType)) { "Comment label is not a TextView" }
+            labelOwner = type
+            val ownerLabel = labelOwner.getDeclaredField("LLLFFI")
+            require(ownerLabel.type == text.returnType && Modifier.isPublic(ownerLabel.modifiers) &&
+                !Modifier.isStatic(ownerLabel.modifiers)) {
+                "Comment accessor is not bound to its native label field"
+            }
+            field = null
+        } else {
+            val helperName = when (spec.name) {
+                "like" -> "LLLI"
+                "favorite", "share" -> "LLLF"
+                else -> error("Unexpected 48.2.1 count component")
+            }
+            val helperField = type.getDeclaredField(helperName)
+            require(Modifier.isPublic(helperField.modifiers) && !Modifier.isStatic(helperField.modifiers) &&
+                text.returnType == helperField.type) {
+                "Invalid 48.2.1 helper cache"
+            }
+            labelOwner = text.returnType
+            field = labelOwner.getDeclaredField(requireNotNull(spec.textField))
+        }
+        require(Modifier.isPublic(labelOwner.modifiers)) { "Non-public 48.2.1 label owner" }
+        field?.let { value ->
+            require(Modifier.isPublic(value.modifiers) && !Modifier.isStatic(value.modifiers) &&
+                TextView::class.java.isAssignableFrom(value.type)) { "Invalid 48.2.1 native count label field" }
+        }
+        val created = exact(type, "onViewCreated", Void.TYPE, View::class.java)
+        return Resolved(bind, root, text, field, created)
+    }
+
     /** Public, concrete exact 48.1.3 owners, helpers, labels and inherited typed bind. */
     fun resolve4813(loader: ClassLoader, type: Class<*>, params: Class<*>, spec: Spec): Resolved {
         require(spec in specs4813) { "Unknown 48.1.3 count spec" }
@@ -157,6 +219,34 @@ internal object InteractionCountContract {
             return specs.map { spec -> spec to resolve(loader.loadClass(spec.className), params, spec) }
         } catch (_: Exception) {
         } catch (_: LinkageError) {
+        }
+        val complete4821Shape = try {
+            specs4821.all { spec ->
+                val type = loader.loadClass(spec.className)
+                val bind = type.getDeclaredMethod("X1", Any::class.java)
+                val root = type.getDeclaredMethod("Un")
+                val typedBind = type.getDeclaredMethod("Mt", loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams"))
+                val label = type.getDeclaredMethod(spec.textAccessor)
+                val helperField = when (spec.name) {
+                    "like" -> type.getDeclaredField("LLLI")
+                    "comment" -> type.getDeclaredField("LLLFFI")
+                    "favorite" -> type.getDeclaredField("LLLF")
+                    "share" -> type.getDeclaredField("LLLF")
+                    else -> error("Unknown count spec")
+                }
+                val labelType = if (spec.name == "comment") {
+                    require(spec.textField == null)
+                    label.returnType
+                } else label.returnType.getDeclaredField(requireNotNull(spec.textField)).type
+                bind.returnType == Void.TYPE && typedBind.returnType == Void.TYPE &&
+                    root.returnType == View::class.java && label.returnType == helperField.type && TextView::class.java.isAssignableFrom(labelType)
+            }
+        } catch (_: Exception) { false }
+        catch (_: LinkageError) { false }
+        if (complete4821Shape) {
+            return try { specs4821.map { spec -> spec to resolve4821(loader, loader.loadClass(spec.className), params, spec) } }
+            catch (_: Exception) { emptyList() }
+            catch (_: LinkageError) { emptyList() }
         }
         val completeNewShape = try {
             specs4804.all { spec ->
