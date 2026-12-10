@@ -233,21 +233,17 @@ jobs:
           import pathlib, subprocess, zipfile, os, re
           apk='validation/feed/tiktok-global-48.2.1.apk'
           tool=os.environ['ANDROID_HOME']+'/build-tools/37.0.0/aapt2'
-          resources=pathlib.Path('app/build/reports/tests/runtime-4821-resources.txt').read_text()
-          layouts=set()
-          active=False
           relevant=re.compile(r'(?i)(?:author|caption|desc|live|info[_-]?area|common_feed_info|publish)')
-          for line in resources.splitlines():
-              if 'resource 0x' in line:
-                  active=(':layout/' in line or ' layout/' in line) and relevant.search(line) is not None
-              if active:
-                  layouts.update(re.findall(r'res/[^\s()]+\.xml',line))
+          with zipfile.ZipFile(apk) as archive:
+              layouts=sorted(entry for entry in archive.namelist()
+                             if re.fullmatch(r'res/layout[^/]*/[^/]+\.xml', entry)
+                             and relevant.search(pathlib.PurePosixPath(entry).name))
           output=pathlib.Path('app/build/reports/tests/runtime-4821-layouts.txt')
           with output.open('w') as report:
-              for entry in sorted(layouts):
+              for entry in layouts:
                   result=subprocess.run([tool,'dump','xmltree',apk,'--file',entry],capture_output=True,text=True,check=True)
                   report.write('LAYOUT '+entry+'\n'+result.stdout+'\n')
-          assert layouts, 'No layout paths discovered in resource table'
+          assert layouts, 'No relevant layout XML entries found in APK archive'
           PY
 
       - name: Upload TikTok 48.2.1 host probe evidence
