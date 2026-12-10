@@ -33,7 +33,8 @@ class Host4821ProbeTest {
             "/ReusedUISlotAssem;", "/ReusedUIAssem;", "/MainTabStrip;", "/BottomTabAssemBase;",
             "/ScreenAdaptionResult;", "/FeedCellAdaptionComponentV2;", "/VideoAdaptionResult;",
             "/MultiContainerThresholdResultOperator;", "/TextTranslateAssem;", "/CaptionKevaServiceImpl;",
-            "/IMTranslationServiceImpl;", "/AutoScrollComponent;", "/PhotoNumIndicatorAssem;"
+            "/IMTranslationServiceImpl;", "/AutoScrollComponent;", "/PhotoNumIndicatorAssem;",
+            "/06kC;"
         )
         val needles = listOf("comment_translation", "translate_reverse", "auto_translate",
             "comment_translate", "getAutoScrollAbility enterFrom=", "homepage_series", "search_result")
