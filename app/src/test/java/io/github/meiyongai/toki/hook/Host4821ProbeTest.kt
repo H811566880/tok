@@ -23,6 +23,11 @@ class Host4821ProbeTest {
         val rules = checkNotNull(javaClass.getResourceAsStream("/toki-host-rules.tsv")).bufferedReader().use { it.readText() }
         val found = HostDexIndex.scan(paths, rules)
         found.stringPropertyNames().sorted().forEach { report.appendLine("CATALOG $it=${found.getProperty(it)}") }
+        // The exact 48.1.3 catalog surfaces all known candidate types and exposes their 48.2.1 miss.
+        val candidateTypes = found.stringPropertyNames().mapNotNull { key ->
+            if (key.startsWith("error.")) null
+            else found.getProperty(key).split(',').map { it.substringBefore('#') }
+        }.flatten().toSet()
         val suffixes = listOf(
             "/VideoDiggAssem;", "/VideoCommentAssem;", "/VideoFavoriteAssem;", "/VideoShareAssem;",
             "/VideoAuthorInfoRelationAssem;", "/VideoDescAssem;", "/BaseCellSlotComponent;",
@@ -35,8 +40,8 @@ class Host4821ProbeTest {
             "comment_translation", "translate_reverse", "auto_translate", "comment_translate", "MainTabStrip")
         val selected = linkedMapOf<String, ClassDef>()
         HostDexIndex.visit(paths) { type ->
-            val exact = suffixes.any { type.type.endsWith(it) } ||
-                found.stringPropertyNames().any { key -> !key.contains('.') && found.getProperty(key).replace('.', '/') == type.type.removePrefix("L").removeSuffix(";") }
+            val exact = type.type.removePrefix("L").removeSuffix(";") in candidateTypes ||
+                suffixes.any { type.type.endsWith(it) }
             val stringHit = type.methods.any { method -> method.implementation?.instructions?.any { instruction ->
                 val value = ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
                 value != null && needles.any { value.contains(it, ignoreCase = true) }
