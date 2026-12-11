@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.20 — 2026-12-11
+
+### English
+
+- Added verified host-symbol compatibility for official TikTok Global 48.2.3, including comment translation, DM translation, captions translation gates, and automatic scrolling.
+- Kept adaptation rules isolated to the exact TikTok 48.2.3 DEX identity; older supported hosts retain their own contracts.
+- Requires restarting TikTok after updating. Translation availability remains subject to TikTok's own services and settings.
+
+### 中文
+
+- 新增并验证官方 TikTok Global 48.2.3 宿主符号适配，覆盖评论翻译、私信翻译、字幕翻译门控及自动滚动。
+- 规则仅按 TikTok 48.2.3 的完整 DEX identity 启用，已支持的旧版本继续使用各自规则。
+- 更新后需重启 TikTok；翻译可用性仍受 TikTok 自身服务和设置影响。
+
+---
+
 ## 1.0.4 — 2026-10-08
 
 ### English
