@@ -86,5 +86,11 @@ class TranslationAutoScroll4823DexContractTest {
         assertTrue(areaRefs.contains("Ljava/util/Iterator;->hasNext()Z"))
         assertTrue(areaRefs.contains("Ljava/util/Iterator;->next()Ljava/lang/Object;"))
         assertTrue(areaRefs.contains("Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;"))
+        lateinit var areaContext: ClassDef
+        HostDexIndex.visit(paths) { if (it.type == "LX/09cg;") areaContext = it }
+        for (getter in listOf("getStatusBarHeight", "getTopTabHeight", "getBottomTabHeight", "getBottomBannerHeight")) {
+            val member = areaContext.methods.single { it.name == getter && it.parameterTypes.isEmpty() }
+            assertEquals("F", member.returnType)
+        }
     }
 }

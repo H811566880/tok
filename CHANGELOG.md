@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.22 — 2026-12-12
+
+### English
+
+- Added the verified TikTok Global 48.2.3 reserved-area resolver so the immersive/full-screen feature can register its final area hook instead of skipping it.
+- Preserved the existing 48.2.3 screen-constructor and feed-padding hooks, plus all previously supported host-specific contracts.
+- The resolver and its context getters were checked against the pinned 48.2.3 DEX. Restart TikTok after updating and confirm behavior on device.
+- The existing TikTok 48.2.1 publication-metadata resource layout remains unverified and unchanged.
+
+### 中文
+
+- 补上经 TikTok Global 48.2.3 DEX 核实的预留区域解析器，使沉浸/全屏功能可以注册区域 Hook，不再跳过该子 Hook。
+- 保留此前的 48.2.3 屏幕构造、视频间距 Hook，以及已支持版本各自的适配规则。
+- 解析器及上下文 getter 已对照 pinned 48.2.3 DEX 核验；更新后请重启 TikTok 并在设备上确认效果。
+- TikTok 48.2.1 的发布信息布局资源映射仍未验证，本次不作改动。
+
+---
+
 ## 1.0.21 — 2026-12-12
 
 ### English
