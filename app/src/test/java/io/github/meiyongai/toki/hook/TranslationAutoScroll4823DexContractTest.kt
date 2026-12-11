@@ -40,7 +40,7 @@ class TranslationAutoScroll4823DexContractTest {
             found.getProperty("member.AUTO_SCROLL_CONTEXT.resolve"))
         assertEquals("LIZ(Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;Lkotlin/jvm/functions/Function1;)V",
             found.getProperty("member.AUTO_SCROLL_REGISTER.register"))
-        assertEquals("LIZ(Ljava/util/List;ILX/09cg;)F", found.getProperty("member.RESERVED_AREA.resolve"))
+        assertEquals("LIZ(Ljava/util/List;IL_obfuscated_;)F", found.getProperty("member.RESERVED_AREA.resolve"))
 
         val classes = mutableMapOf<String, ClassDef>()
         val owners = symbols.mapTo(hashSetOf()) { "L${found.getProperty(it.name).replace('.', '/')};" }
