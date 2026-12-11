@@ -1,0 +1,105 @@
+package io.github.meiyongai.toki.hook
+
+import org.jf.dexlib2.iface.instruction.ReferenceInstruction
+import org.jf.dexlib2.iface.reference.StringReference
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.nio.file.Files
+import java.nio.file.Path
+
+/** Opt-in, read-only inventory for TikTok 48.2.3; candidates are evidence, never runtime fallbacks. */
+class Host4823ProbeTest {
+    @Test fun inventoryFeatureContracts() {
+        if (System.getenv("TOKI_PROBE_HOST_4823") != "1") return
+        val apk = Path.of("../validation/feed/tiktok-global-48.2.3.apk")
+        assertTrue("probe requires pinned 48.2.3 APK", Files.isRegularFile(apk))
+        val paths = listOf(apk.toAbsolutePath().toString())
+        val identity = HostDexIndex.identity(paths)
+        val rules = checkNotNull(javaClass.getResourceAsStream("/toki-host-rules.tsv"))
+            .bufferedReader().use { it.readText() }
+        val found = HostDexIndex.scan(paths, rules)
+        val candidateTypes = found.stringPropertyNames().mapNotNull { key ->
+            if (key.startsWith("error.")) null
+            else found.getProperty(key).split(',').map { it.substringBefore('#') }
+        }.flatten().toSet()
+        val catalog = found.stringPropertyNames().sorted().joinToString(separator = "") {
+            "CATALOG $it=${found.getProperty(it)}\n"
+        }
+        val suffixes = listOf(
+            "/VideoDiggAssem;", "/VideoCommentAssem;", "/VideoFavoriteAssem;", "/VideoShareAssem;",
+            "/VideoAuthorInfoRelationAssem;", "/VideoDescAssem;", "/BaseCellSlotComponent;",
+            "/ReusedUISlotAssem;", "/ReusedUIAssem;", "/MainTabStrip;", "/BottomTabAssemBase;",
+            "/ScreenAdaptionResult;", "/FeedCellAdaptionComponentV2;", "/VideoAdaptionResult;",
+            "/MultiContainerThresholdResultOperator;", "/TextTranslateAssem;", "/CaptionKevaServiceImpl;",
+            "/IMTranslationServiceImpl;", "/AutoScrollComponent;", "/PhotoNumIndicatorAssem;",
+            "/InteractionAreaCommonAbility;", "/VideoDescVM;", "/06kC;"
+        )
+        val needles = listOf(
+            "comment_translation", "translate_reverse", "auto_translate", "comment_translate",
+            "getAutoScrollAbility enterFrom=", "homepage_series", "search_result",
+            "key_is_dm_translation_toggle_on", "B2C_AUTO_TRANSLATION"
+        )
+        val selectedTypes = linkedSetOf<String>()
+        val interactionOwners = setOf(
+            "Lcom/ss/android/ugc/aweme/feed/assem/digg/VideoDiggAssem;",
+            "Lcom/ss/android/ugc/aweme/feed/assem/videocomment/VideoCommentAssem;",
+            "Lcom/ss/android/ugc/aweme/feed/favorite/VideoFavoriteAssem;",
+            "Lcom/ss/android/ugc/aweme/feed/assem/share/VideoShareAssem;"
+        )
+        val interactionAccessors = setOf("Yt", "Ut", "hu")
+        val accessorHelpers = linkedSetOf<String>()
+        HostDexIndex.visit(paths) { type ->
+            if (type.type in interactionOwners) {
+                type.methods.filter { it.name in interactionAccessors && it.parameterTypes.isEmpty() }
+                    .mapTo(accessorHelpers) { it.returnType }
+            }
+        }
+        val helperTypes = linkedSetOf<String>()
+        HostDexIndex.visit(paths) { type ->
+            if (type.type in accessorHelpers) {
+                type.fields.mapTo(helperTypes) { it.type }
+                type.methods.filter { it.parameterTypes.isEmpty() && it.returnType.startsWith("L") }
+                    .mapTo(helperTypes) { it.returnType }
+            }
+        }
+        val helperMemberTypes = linkedSetOf<String>()
+        HostDexIndex.visit(paths) { type ->
+            if (type.type in helperTypes) type.fields.mapTo(helperMemberTypes) { it.type }
+        }
+        HostDexIndex.visit(paths) { type ->
+            if (type.type.removePrefix("L").removeSuffix(";") in candidateTypes ||
+                suffixes.any { type.type.endsWith(it) } || type.type in accessorHelpers ||
+                type.type in helperTypes || type.type in helperMemberTypes ||
+                type.type in setOf(
+                    "Lcom/bytedance/assem/arch/reused/ReusedUIAssem;",
+                    "Lcom/bytedance/assem/arch/reused/ReusedUISlotAssem;",
+                    "Lcom/ss/android/ugc/feed/platform/cell/BaseCellSlotComponent;",
+                    "Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;",
+                    "Lcom/ss/android/ugc/aweme/feed/model/AwemeStatistics;",
+                    "Lcom/ss/android/ugc/aweme/feed/model/Aweme;"
+                ) || type.methods.any { method -> method.implementation?.instructions?.any { instruction ->
+                    val value = ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
+                    value != null && needles.any { value.contains(it, ignoreCase = true) }
+                } == true }) selectedTypes += type.type
+        }
+        val output = Path.of("build/reports/tests/host-4823-probe.txt")
+        Files.createDirectories(output.parent)
+        Files.newBufferedWriter(output).use { writer ->
+            writer.appendLine("HOST_PROBE version=48.2.3 identity=$identity candidates=${selectedTypes.size}")
+            writer.append(catalog)
+            HostDexIndex.visit(paths) { type ->
+                if (type.type !in selectedTypes) return@visit
+                writer.appendLine("CLASS ${type.type} super=${type.superclass} flags=${type.accessFlags} interfaces=${type.interfaces}")
+                writer.appendLine("FINGERPRINT ${HostDexIndex.shape(type)}\t${HostDexIndex.literals(type)}")
+                type.fields.forEach { writer.appendLine(" FIELD ${it.name}:${it.type} flags=${it.accessFlags}") }
+                type.methods.forEach { method ->
+                    writer.appendLine(" METHOD ${method.name}(${method.parameterTypes.joinToString("")}):${method.returnType} flags=${method.accessFlags}")
+                    method.implementation?.instructions?.forEachIndexed { index, instruction ->
+                        writer.appendLine("  OP[$index] ${instruction.opcode} ref=${(instruction as? ReferenceInstruction)?.reference}")
+                    }
+                }
+            }
+        }
+        println("HOST_PROBE 48.2.3 identity=$identity classes=${selectedTypes.size} report=$output")
+    }
+}
