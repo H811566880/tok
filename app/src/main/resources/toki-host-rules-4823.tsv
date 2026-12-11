@@ -1,0 +1,10 @@
+# TikTok 48.2.3 exact DEX contracts from host probe identity be98063665c74fa25769e553997061806778ea31a712c91d5906c83b83eefad1.
+# The 48.2.1 alternatives for these symbols are replaced, not mixed, to preserve unique matching.
+DM_TRANSLATE	method-v1	()Z	owner:Lcom/ss/android/ugc/aweme/service/CaptionKevaServiceImpl;|name:LJJLIIIJJIZ|string:key_is_dm_translation_toggle_on|call:Lcom/bytedance/keva/Keva;->getBoolean(Ljava/lang/String;Z)Z	toggle
+DM_AUTO_TRANSLATE	method-v1	()Z	owner:Lcom/ss/android/ugc/aweme/im/chatroom/translation/IMTranslationServiceImpl;|name:LJII|call:Lcom/ss/android/ugc/aweme/im/chatroom/translation/IMTranslationServiceImpl;->LJIIZILJ()Z|field:LX/0G5F;->B2C_AUTO_TRANSLATION:LX/0G5F;	auto
+DM_TRANSLATE_BIND	method-v1	(LX/0MBm;Z)V	owner:Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;|name:lt|call:Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;->pt(LX/0MBm;)V|call:Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;->Ft(LX/0MBm;)V	bind
+AUTO_SCROLL_CONTEXT	method-v1	(Ljava/lang/String;)Z	static|owner:LX/078b;|name:LJI|string:homepage_hot|string:homepage_series|string:paid_series_detail_page	page
+AUTO_SCROLL_CONTEXT	method-v1	(Ljava/lang/String;)Z	static|owner:LX/078b;|name:LJIIJ|string:general_search|string:search_result	search
+AUTO_SCROLL_CONTEXT	method-v1	(LX/02LM;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;	static|owner:LX/078b;|name:LIZIZ|string:For You|string:getAutoScrollAbility enterFrom=|field:LX/078b;->LIZ:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;	resolve
+AUTO_SCROLL_REGISTRATION	method-v1	(Ljava/lang/Object;)Ljava/lang/Object;	owner:LX/0Nos;|name:invoke|class:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;	declaration
+AUTO_SCROLL_REGISTER	method-v1	(Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;Lkotlin/jvm/functions/Function1;)V	static|owner:LX/07RY;|name:LIZ|call:Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;	register

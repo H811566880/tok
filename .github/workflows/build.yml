@@ -24,6 +24,10 @@ on:
         description: Verify exact 48.2.1 DEX contracts and run all legacy supported-host contracts
         type: boolean
         default: false
+      verify_tiktok_4823:
+        description: Verify exact 48.2.3 translation and auto-scroll DEX contracts, then build the APK
+        type: boolean
+        default: false
       probe_live_dex:
         description: Inventory LIVE entry candidates from all pinned TikTok APKs
         type: boolean
@@ -160,8 +164,8 @@ jobs:
           PY
           test "$(wc -c < validation/feed/tiktok-global-48.2.1.apk)" -eq 494460908
           echo '63b2eb96101f04ac7b1900b2008efaff2b82f7ce474488ef8cd1c903f4efdc3c  validation/feed/tiktok-global-48.2.1.apk' | sha256sum -c -
-      - name: Retrieve exact TikTok 48.2.3 draft APK for host probe
-        if: inputs.probe_host_4823 == true
+      - name: Retrieve exact TikTok 48.2.3 draft APK for host probe or verification
+        if: inputs.probe_host_4823 == true || inputs.verify_tiktok_4823 == true
         env:
           GH_TOKEN: ${{ github.token }}
           SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
@@ -204,6 +208,11 @@ jobs:
         env:
           TOKI_VERIFY_4821: "1"
         run: ./gradlew :app:testDebugUnitTest --tests '*4821*' --console=plain
+      - name: Verify exact TikTok 48.2.3 DEX mappings
+        if: inputs.verify_tiktok_4823 == true
+        env:
+          TOKI_VERIFY_4823: "1"
+        run: ./gradlew :app:testDebugUnitTest --tests '*4823*' --console=plain
       - name: Verify all previously supported exact host contracts
         if: inputs.verify_tiktok_4821 == true
         env:
@@ -307,7 +316,7 @@ jobs:
           path: app/build/reports/tests/host-4823-probe.txt
           if-no-files-found: error
       - name: Verify and build unsigned release
-        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true && inputs.probe_host_4823 != true && inputs.probe_host_4823 != true
+        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true && inputs.probe_host_4823 != true
         env:
           TOKI_VERIFY_4804: ${{ (inputs.verify_tiktok_4804 == true || inputs.verify_tiktok_4821 == true) && '1' || '0' }}
           TOKI_VERIFY_4813: ${{ (inputs.verify_tiktok_4813 == true || inputs.verify_tiktok_4821 == true) && '1' || '0' }}
