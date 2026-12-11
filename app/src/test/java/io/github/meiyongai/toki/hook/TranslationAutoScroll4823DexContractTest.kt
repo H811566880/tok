@@ -30,7 +30,7 @@ class TranslationAutoScroll4823DexContractTest {
         assertEquals("lt(L_obfuscated_;Z)V", found.getProperty("member.DM_TRANSLATE_BIND.bind"))
         assertEquals("LJI(Ljava/lang/String;)Z", found.getProperty("member.AUTO_SCROLL_CONTEXT.page"))
         assertEquals("LJIIJ(Ljava/lang/String;)Z", found.getProperty("member.AUTO_SCROLL_CONTEXT.search"))
-        assertEquals("LIZIZ(LX/02LM;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;",
+        assertEquals("LIZIZ(L_obfuscated_;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;",
             found.getProperty("member.AUTO_SCROLL_CONTEXT.resolve"))
         assertEquals("LIZ(Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;Lkotlin/jvm/functions/Function1;)V",
             found.getProperty("member.AUTO_SCROLL_REGISTER.register"))
