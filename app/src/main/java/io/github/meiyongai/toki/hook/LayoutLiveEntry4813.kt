@@ -28,6 +28,8 @@ internal object LayoutLiveEntry4813 {
         HostShape(HostSymbols.HOST_4813_IDENTITY, "q2", "LJIIL", "LLJJJIL", "LLJZ", "LLJJJ"),
         // 48.2.1 DEX: x2 stores/returns LLJJJIL; getTag reads LLJZ.
         HostShape(HostSymbols.HOST_4821_IDENTITY, "x2", "LJIIL", "LLJJJIL", "LLJZ", "LLJJJ"),
+        // 48.2.3 DEX: s2(Context) returns the LLJJJIL ImageView; LJIIL(Z) updates visibility.
+        HostShape(HostSymbols.HOST_4823_IDENTITY, "s2", "LJIIL", "LLJJJIL", "LLJZ", "LLJJJ"),
     )
 
     internal fun contract(identity: String?, load: (String) -> Class<*>): Contract? {

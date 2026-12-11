@@ -206,7 +206,7 @@ object PublishMetadataHook {
         val desc = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.desc.VideoDescAssem")
         val videoCell = symbols.resolve(loader, HostSymbol.VIDEO_CELL)
         val authorAssem = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.videoauthorinfo.VideoAuthorInfoRelationAssem")
-        val members = PublishMetadataContract.resolve(loader, desc, authorAssem)
+        val members = PublishMetadataContract.resolve(loader, desc, authorAssem, HostSymbols.currentIdentity())
         val layout = PublishMetadataLayoutSpec.forMembers(members)
         val nativeTimeField = members.nativeTimeField
         val nicknameField = members.nicknameField

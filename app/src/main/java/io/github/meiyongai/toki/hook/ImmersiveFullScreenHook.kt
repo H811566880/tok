@@ -31,18 +31,18 @@ object ImmersiveFullScreenHook {
      * @param areaName 行为规则定位的方法名。
      * Callers: init；ImmersiveLayoutContractTest。
      */
-    internal class LayoutContract(screen: Class<*>, area: Class<*>, areaName: String) {
+    internal class LayoutContract(screen: Class<*>, area: Class<*>, areaName: String, allowMissingReserve: Boolean = false) {
         val screenConstructor = screen.getDeclaredConstructor(
             Int::class.javaPrimitiveType, Int::class.javaPrimitiveType,
             Int::class.javaPrimitiveType, Int::class.javaPrimitiveType,
             Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Integer::class.java
         ).apply { isAccessible = true }
-        val reserve = area.declaredMethods.filter { it.name == areaName }.single().apply {
+        val reserve: Method? = area.declaredMethods.filter { it.name == areaName }.singleOrNull()?.apply {
             check(Modifier.isStatic(modifiers) && returnType == Float::class.javaPrimitiveType &&
                 parameterTypes.size == 3 && parameterTypes[0] == List::class.java &&
                 parameterTypes[1] == Int::class.javaPrimitiveType) { "沉浸区域解析器签名不符合契约" }
             isAccessible = true
-        }
+        }.also { if (it == null && !allowMissingReserve) throw NoSuchMethodException("missing reserved-area resolver $areaName") }
 
         init {
             for (name in listOf("getTopSpaceHeight", "getBottomSpaceHeight", "getContainerHeight")) {
@@ -51,7 +51,7 @@ object ImmersiveFullScreenHook {
                     "屏幕布局 getter 不符合契约：$name"
                 }
             }
-            for (name in listOf("getStatusBarHeight", "getTopTabHeight", "getBottomTabHeight", "getBottomBannerHeight")) {
+            if (reserve != null) for (name in listOf("getStatusBarHeight", "getTopTabHeight", "getBottomTabHeight", "getBottomBannerHeight")) {
                 val getter = reserve.parameterTypes[2].getMethod(name)
                 check(!Modifier.isStatic(getter.modifiers) && getter.returnType == Float::class.javaPrimitiveType) {
                     "视频区域上下文不符合契约：$name"
@@ -92,9 +92,11 @@ object ImmersiveFullScreenHook {
      * Callers: TokiModule.installHost。
      */
     fun init(module: XposedModule, classLoader: ClassLoader) {
+        val identity = HostSymbols.currentIdentity()
         val layout = LayoutContract(classLoader.loadClass(SCREEN),
             HostSymbols.resolve(classLoader, HostSymbol.RESERVED_AREA),
-            HostSymbols.member(HostSymbol.RESERVED_AREA, "resolve"))
+            HostSymbols.member(HostSymbol.RESERVED_AREA, "resolve"),
+            allowMissingReserve = identity == HostSymbols.HOST_4823_IDENTITY)
         val feed = HostSymbols.resolve(classLoader, HostSymbol.FEED_ADAPTION)
         check(feed.name == FEED) { "卡片布局输入所属类不符合契约" }
         val views = ViewContract(feed, classLoader.loadClass(PADDING), classLoader.loadClass(BOTTOM),
@@ -131,9 +133,9 @@ object ImmersiveFullScreenHook {
                 chain.proceed(args)
             } else chain.proceed()
         }
-        module.trackHook("ImmersiveFullScreenHook", layout.reserve).intercept { chain ->
+        layout.reserve?.let { reserve -> module.trackHook("ImmersiveFullScreenHook", reserve).intercept { chain ->
             if (enabled()) 0.0f else chain.proceed()
-        }
+        } } ?: HookRuntime.event("ImmersiveFullScreenHook", "48.2.3 reserved-area resolver unavailable; constructor and feed padding hooks remain active")
         for (input in views.paddingInputs) {
             module.trackHook("ImmersiveFullScreenHook", input).intercept { chain ->
                 if (enabled()) views.paddingConstructor.newInstance(0, 0, 0, 0) else chain.proceed()
@@ -153,7 +155,7 @@ object ImmersiveFullScreenHook {
         val detail = runCatching { classLoader.loadClass("com.ss.android.ugc.aweme.detail.ui.DetailActivity")
             .asSubclass(Activity::class.java) }.getOrNull()
         installWindowPolicy(module, mainActivity.asSubclass(Activity::class.java), setOfNotNull(detail))
-        Log.i(TAG, "沉浸布局入口已注册：${layout.reserve.declaringClass.name}.${layout.reserve.name}；卡片输入=${views.paddingInputs.size}；图文=${photos.calculate.declaringClass.name}.${photos.calculate.name}")
+        Log.i(TAG, "沉浸布局入口已注册：${layout.reserve?.let { "${it.declaringClass.name}.${it.name}" } ?: "reserved-area unavailable"}；卡片输入=${views.paddingInputs.size}；图文=${photos.calculate.declaringClass.name}.${photos.calculate.name}")
     }
 
     /** Exact DEX lifecycle; missing or changed Story contracts fail closed. */

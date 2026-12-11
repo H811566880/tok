@@ -42,8 +42,13 @@ internal object PublishMetadataContract {
     // 48.2.1 DEX retains these three fields, but renames both callbacks and container delegate.
     @JvmField internal val exact4821Abi = Abi("LLJLL", "LLJLILLLLZIIL", "LLL", "Mt", "X1", "Un")
 
-    internal fun resolve(loader: ClassLoader, desc: Class<*>, authorAssem: Class<*>): Members {
+    // 48.2.3 exact owner DEX: both feed assemblers use d2(Object), tt(VideoItemParams), Zn():View.
+    @JvmField internal val exact4823Abi = Abi("LLJLL", "LLJLILLLLZIIL", "LLL", "tt", "d2", "Zn")
+
+    internal fun resolve(loader: ClassLoader, desc: Class<*>, authorAssem: Class<*>, identity: String? = null): Members {
         // No HostSymbols identity accessor is required: every member of one ABI must match.
+        if (identity == HostSymbols.HOST_4823_IDENTITY)
+            return exactModern(loader, desc, authorAssem, exact4823Abi).also(::validate)
         val legacyAttempt = runCatching { legacy(loader, desc, authorAssem).also(::validate) }
         if (legacyAttempt.isSuccess) return legacyAttempt.getOrThrow()
         val exact4804Attempt = runCatching { exact4804(loader, desc, authorAssem).also(::validate) }

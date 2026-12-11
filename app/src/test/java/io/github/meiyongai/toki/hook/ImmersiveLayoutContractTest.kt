@@ -42,8 +42,18 @@ class ImmersiveLayoutContractTest {
         val screen = contract.screenConstructor.newInstance(0, 0, 2400, 1080, 80, 120, 0) as Screen
         assertEquals(2400, screen.containerHeight)
         assertEquals(80, screen.status)
-        assertEquals("renamed", contract.reserve.name)
+        assertEquals("renamed", contract.reserve?.name)
     }
+    class MissingArea
+    @Test fun exact4823MaySkipOnlyTheUnresolvedReservedAreaHook() {
+        val contract = ImmersiveFullScreenHook.LayoutContract(Screen::class.java, MissingArea::class.java,
+            "missing", allowMissingReserve = true)
+        assertNull(contract.reserve)
+        assertEquals(2400, contract.screenConstructor.newInstance(0, 0, 2400, 1080, 80, 120, 0).let {
+            (it as Screen).containerHeight
+        })
+    }
+
     /** 无区域 getter 的同形入口不可注册。无参数，无返回。Callers: JUnit。 */
     @Test fun rejectsUnrelatedContext() {
         assertThrows(NoSuchMethodException::class.java) {

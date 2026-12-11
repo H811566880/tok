@@ -39,6 +39,23 @@ class PublishMetadata4813ContractTest {
         fun onDestroyView() = Unit
         fun onHostDestroy() = Unit
     }
+    class Author4823 : Base() {
+        @JvmField var LLJLL: Tux? = null
+        @JvmField var LLJLILLLLZIIL: Tux? = null
+        @JvmField var LLL: View? = null
+        fun tt(item: Params?) = Unit
+        fun d2(item: Any?) = Unit
+        fun Zn(): View? = getContainerView()
+        fun onViewCreated(view: View) = Unit
+    }
+    class Desc4823 : Base() {
+        fun tt(item: Params?) = Unit
+        fun d2(item: Any?) = Unit
+        fun Zn(): View? = getContainerView()
+        fun onViewCreated(view: View) = Unit
+        fun onDestroyView() = Unit
+        fun onHostDestroy() = Unit
+    }
     // Deliberately no getContentView(): the legacy absent-getter path is supported.
     class OldAuthor {
         @JvmField var LLJLL: TextView? = null
@@ -73,6 +90,17 @@ class PublishMetadata4813ContractTest {
                          overrides: Map<String, Class<*>> = emptyMap()) {
         assertTrue(runCatching { PublishMetadataContract.resolve(loader(overrides), desc, author) }.isFailure)
     }
+    @Test fun exact4823IdentitySelectsItsOwnAbiWithoutChangingOldIdentityFallbacks() {
+        val m = PublishMetadataContract.resolve(loader(), Desc4823::class.java, Author4823::class.java,
+            HostSymbols.HOST_4823_IDENTITY)
+        assertEquals(PublishMetadataContract.Abi("LLJLL", "LLJLILLLLZIIL", "LLL", "tt", "d2", "Zn"),
+            PublishMetadataContract.exact4823Abi)
+        assertEquals("tt", m.authorBind.name); assertEquals("tt", m.rebind.name)
+        assertEquals("d2", m.authorUpdate.name); assertEquals("d2", m.bind.name)
+        assertEquals("Zn", m.authorRoot.name); assertEquals("Zn", m.ownerRoot?.name)
+        assertEquals(Slot::class.java, m.authorContent?.declaringClass)
+    }
+
     @Test fun complete4813AbiResolvesWholeStripAndSeparateInheritedRoots() {
         val m = PublishMetadataContract.resolve(loader(), Desc::class.java, Author::class.java)
         assertEquals(PublishMetadataContract.Abi("LLJLL", "LLJLILLLLZIIL", "LLL", "Ws", "Y1", "Yn"), PublishMetadataContract.exact4813Abi)

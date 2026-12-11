@@ -42,6 +42,14 @@ internal object InteractionCountContract {
         Spec("share", "com.ss.android.ugc.aweme.feed.assem.share.VideoShareAssem", "getShareCount", "Y1", true, "nt", "LJI")
     )
 
+    /** Exact 48.2.3 DEX owner callbacks and native label accessor names. */
+    val specs4823 = listOf(
+        Spec("like", "com.ss.android.ugc.aweme.feed.assem.digg.VideoDiggAssem", "getDiggCount", "d2", true, "Nt"),
+        Spec("comment", "com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem", "getCommentCount", "d2", true, "Nt"),
+        Spec("favorite", "com.ss.android.ugc.aweme.feed.favorite.VideoFavoriteAssem", "getCollectCount", "d2", true, "Lt"),
+        Spec("share", "com.ss.android.ugc.aweme.feed.assem.share.VideoShareAssem", "getShareCount", "d2", true, "au")
+    )
+
     data class Resolved(val bind: Method, val root: Method, val text: Method, val field: Field?, val viewCreated: Method) {
         fun label(owner: Any): TextView? {
             val value = text.invoke(owner) ?: return null
@@ -215,8 +223,49 @@ internal object InteractionCountContract {
         return Resolved(bind, root, text, field, created)
     }
 
-    /** Prefer unchanged legacy/48.0.4 sets; accept 48.1.3 only as a complete strict set. */
+    /** Resolve the complete 48.2.3 contract from exact owner/method/label shapes. */
+    fun resolve4823(loader: ClassLoader, params: Class<*>, spec: Spec): Resolved {
+        require(spec in specs4823 && loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams") == params)
+        val base = loader.loadClass("com.ss.android.ugc.feed.platform.cell.BaseCellSlotComponent")
+        val type = loader.loadClass(spec.className)
+        require(type.superclass == base && !type.isInterface && !Modifier.isAbstract(type.modifiers))
+        val bind = type.getDeclaredMethod("d2", Any::class.java).apply {
+            require(returnType == Void.TYPE && Modifier.isPublic(modifiers) && !Modifier.isStatic(modifiers) && !Modifier.isAbstract(modifiers))
+        }
+        val text = type.getDeclaredMethod(spec.textAccessor).apply {
+            require(Modifier.isPublic(modifiers) && !Modifier.isStatic(modifiers) && !Modifier.isAbstract(modifiers))
+        }
+        val field = if (spec.name == "comment") {
+            require(TextView::class.java.isAssignableFrom(text.returnType))
+            null
+        } else {
+            require(!TextView::class.java.isAssignableFrom(text.returnType))
+            val candidates = text.returnType.declaredFields.filter {
+                !Modifier.isStatic(it.modifiers) && TextView::class.java.isAssignableFrom(it.type)
+            }
+            require(candidates.size == 1) { "48.2.3 count helper must expose one native text label" }
+            candidates.single().apply { isAccessible = true }
+        }
+        require(field != null || TextView::class.java.isAssignableFrom(text.returnType))
+        val root = method(type, "getContainerView").apply {
+            require(View::class.java.isAssignableFrom(returnType))
+        }
+        val created = type.getDeclaredMethod("onViewCreated", View::class.java).apply {
+            require(returnType == Void.TYPE && Modifier.isPublic(modifiers) && !Modifier.isStatic(modifiers))
+        }
+        return Resolved(bind.apply { isAccessible = true }, root, text.apply { isAccessible = true }, field,
+            created.apply { isAccessible = true })
+    }
+
+    /** Prefer unchanged legacy/48.0.4 sets; accept newer generations only as complete strict sets. */
     fun resolveCompatible(loader: ClassLoader, params: Class<*>): List<Pair<Spec, Resolved>> {
+        // InteractionCountHook is installed before HostSymbols scans; this complete four-owner
+        // ABI is strict enough to recognize 48.2.3 without relying on the not-yet-set identity.
+        val resolved4823 = try { specs4823.map { spec ->
+            spec to resolve4823(loader, params, spec)
+        } } catch (_: Exception) { null }
+        catch (_: LinkageError) { null }
+        if (resolved4823 != null) return resolved4823
         try {
             return specs.map { spec -> spec to resolve(loader.loadClass(spec.className), params, spec) }
         } catch (_: Exception) {
