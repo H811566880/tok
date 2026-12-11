@@ -8,3 +8,8 @@ AUTO_SCROLL_CONTEXT	method-v1	(Ljava/lang/String;)Z	static|owner:LX/078b;|name:L
 AUTO_SCROLL_CONTEXT	method-v1	(LX/02LM;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;	static|owner:LX/078b;|name:LIZIZ|string:For You|string:getAutoScrollAbility enterFrom=|field:LX/078b;->LIZ:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;	resolve
 AUTO_SCROLL_REGISTRATION	method-v1	(Ljava/lang/Object;)Ljava/lang/Object;	owner:LX/0Nos;|name:invoke|class:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;	declaration
 AUTO_SCROLL_REGISTER	method-v1	(Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;Lkotlin/jvm/functions/Function1;)V	static|owner:LX/07RY;|name:LIZ|call:Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;	register
+COMMENT_TRANSLATION	method-v1	()Z	static|owner:LX/07WD;|name:LIZJ	button
+COMMENT_TRANSLATION	method-v1	(Z)Z	static|owner:LX/07WD;|name:LIZ	translation
+COMMENT_TRANSLATION	method-v1	()Z	static|owner:LX/07WD;|name:LIZIZ	preload
+DM_SELF_CHECK	method-v1	(Lcom/ss/android/ugc/aweme/im/contacts/api/model/IMContact;)Z	static|owner:LX/13dR;|name:LJII	self
+TRANSLATION_REVERSE	method-v1	()Z	static|owner:LX/0786;|name:LIZ	blocked

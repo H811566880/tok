@@ -17,7 +17,8 @@ class TranslationAutoScroll4823DexContractTest {
         val paths = listOf(apk.toAbsolutePath().toString())
         assertEquals(HostSymbols.HOST_4823_IDENTITY, HostDexIndex.identity(paths))
         val symbols = setOf(HostSymbol.DM_TRANSLATE, HostSymbol.DM_AUTO_TRANSLATE,
-            HostSymbol.DM_TRANSLATE_BIND, HostSymbol.AUTO_SCROLL_CONTEXT,
+            HostSymbol.DM_TRANSLATE_BIND, HostSymbol.DM_SELF_CHECK, HostSymbol.COMMENT_TRANSLATION,
+            HostSymbol.TRANSLATION_REVERSE, HostSymbol.AUTO_SCROLL_CONTEXT,
             HostSymbol.AUTO_SCROLL_REGISTRATION, HostSymbol.AUTO_SCROLL_REGISTER)
         val rules = HostSymbols.selectRules(HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4823_IDENTITY), symbols)
         val found = HostDexIndex.scan(paths, rules)
@@ -27,6 +28,11 @@ class TranslationAutoScroll4823DexContractTest {
         }
         assertEquals("LJJLIIIJJIZ()Z", found.getProperty("member.DM_TRANSLATE.toggle"))
         assertEquals("LJII()Z", found.getProperty("member.DM_AUTO_TRANSLATE.auto"))
+        assertEquals("LJII(Lcom/ss/android/ugc/aweme/im/contacts/api/model/IMContact;)Z", found.getProperty("member.DM_SELF_CHECK.self"))
+        assertEquals("LIZ()Z", found.getProperty("member.TRANSLATION_REVERSE.blocked"))
+        assertEquals("LIZJ()Z", found.getProperty("member.COMMENT_TRANSLATION.button"))
+        assertEquals("LIZ(Z)Z", found.getProperty("member.COMMENT_TRANSLATION.translation"))
+        assertEquals("LIZIZ()Z", found.getProperty("member.COMMENT_TRANSLATION.preload"))
         assertEquals("lt(L_obfuscated_;Z)V", found.getProperty("member.DM_TRANSLATE_BIND.bind"))
         assertEquals("LJI(Ljava/lang/String;)Z", found.getProperty("member.AUTO_SCROLL_CONTEXT.page"))
         assertEquals("LJIIJ(Ljava/lang/String;)Z", found.getProperty("member.AUTO_SCROLL_CONTEXT.search"))
@@ -53,6 +59,14 @@ class TranslationAutoScroll4823DexContractTest {
         val bindCalls = refs(method(bind, "lt", "(LX/0MBm;Z)V"))
         assertTrue(bindCalls.contains(bind.type + "->pt(LX/0MBm;)V"))
         assertTrue(bindCalls.contains(bind.type + "->Ft(LX/0MBm;)V"))
+        val comment = owner(HostSymbol.COMMENT_TRANSLATION)
+        assertTrue(method(comment, "LIZJ", "()Z").accessFlags and 8 != 0)
+        assertTrue(method(comment, "LIZ", "(Z)Z").accessFlags and 8 != 0)
+        assertTrue(method(comment, "LIZIZ", "()Z").accessFlags and 8 != 0)
+        val self = owner(HostSymbol.DM_SELF_CHECK)
+        assertTrue(method(self, "LJII", "(Lcom/ss/android/ugc/aweme/im/contacts/api/model/IMContact;)Z").accessFlags and 8 != 0)
+        val reverse = owner(HostSymbol.TRANSLATION_REVERSE)
+        assertTrue(method(reverse, "LIZ", "()Z").accessFlags and 8 != 0)
         val context = owner(HostSymbol.AUTO_SCROLL_CONTEXT)
         for ((name, signature) in listOf("LJI" to "(Ljava/lang/String;)Z", "LJIIJ" to "(Ljava/lang/String;)Z")) {
             assertTrue(method(context, name, signature).accessFlags and 8 != 0)
