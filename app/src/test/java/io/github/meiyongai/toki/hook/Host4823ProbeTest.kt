@@ -37,7 +37,7 @@ class Host4823ProbeTest {
             "/ScreenAdaptionResult;", "/FeedCellAdaptionComponentV2;", "/VideoAdaptionResult;",
             "/MultiContainerThresholdResultOperator;", "/TextTranslateAssem;", "/CaptionKevaServiceImpl;",
             "/IMTranslationServiceImpl;", "/AutoScrollComponent;", "/PhotoNumIndicatorAssem;",
-            "/InteractionAreaCommonAbility;", "/VideoDescVM;", "/06kC;"
+            "/InteractionAreaCommonAbility;", "/VideoDescVM;", "/06kC;", "/0786;"
         )
         val needles = listOf(
             "comment_translation", "translate_reverse", "auto_translate", "comment_translate",
@@ -87,12 +87,31 @@ class Host4823ProbeTest {
                     value != null && needles.any { value.contains(it, ignoreCase = true) }
                 } == true }) selectedTypes += type.type
         }
+        val specialCandidates = mutableListOf<String>()
+        HostDexIndex.visit(paths) { type ->
+            val methods = type.methods.toList()
+            val names = methods.map { it.name + "(" + it.parameterTypes.joinToString("") + ")" + it.returnType }.toSet()
+            if ("LIZJ()Z" in names && "LIZ(Z)Z" in names && "LIZIZ()Z" in names) {
+                specialCandidates += "COMMENT_GATE_CANDIDATE ${type.type}"
+            }
+            methods.filter { (it.accessFlags and 8) != 0 && it.returnType == "Z" && it.parameterTypes.size == 1 }
+                .filter { method -> method.implementation?.instructions?.any { ins ->
+                    val ref = (ins as? ReferenceInstruction)?.reference?.toString() ?: ""
+                    ref.contains("getUid()Ljava/lang/String;") || ref.contains("getCurUserId()Ljava/lang/String;") ||
+                        ref.contains("getCurrentUserID()Ljava/lang/String;")
+                } == true }
+                .forEach { method -> specialCandidates += "DM_SELF_CANDIDATE ${type.type}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}" }
+            if (type.type == "LX/0786;") specialCandidates += "REVERSE_OWNER ${type.type} methods=" +
+                methods.filter { it.name == "LIZ" && it.returnType == "Z" && it.parameterTypes.isEmpty() }
+                    .joinToString { "${it.name}()${it.returnType}:flags=${it.accessFlags}" }
+        }
         val output = Path.of("build/reports/tests/host-4823-probe.txt")
         Files.createDirectories(output.parent)
         Files.newBufferedWriter(output).use { writer ->
             writer.appendLine("HOST_PROBE version=48.2.3 identity=$identity candidates=${selectedTypes.size}")
             writer.append(catalog)
             writer.append(legacyCatalog)
+            specialCandidates.forEach(writer::appendLine)
             HostDexIndex.visit(paths) { type ->
                 if (type.type !in selectedTypes) return@visit
                 writer.appendLine("CLASS ${type.type} super=${type.superclass} flags=${type.accessFlags} interfaces=${type.interfaces}")
