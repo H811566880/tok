@@ -19,7 +19,7 @@ class TranslationAutoScroll4823DexContractTest {
         val symbols = setOf(HostSymbol.DM_TRANSLATE, HostSymbol.DM_AUTO_TRANSLATE,
             HostSymbol.DM_TRANSLATE_BIND, HostSymbol.DM_SELF_CHECK, HostSymbol.COMMENT_TRANSLATION,
             HostSymbol.TRANSLATION_REVERSE, HostSymbol.AUTO_SCROLL_CONTEXT,
-            HostSymbol.AUTO_SCROLL_REGISTRATION, HostSymbol.AUTO_SCROLL_REGISTER)
+            HostSymbol.AUTO_SCROLL_REGISTRATION, HostSymbol.AUTO_SCROLL_REGISTER, HostSymbol.RESERVED_AREA)
         val rules = HostSymbols.selectRules(HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4823_IDENTITY), symbols)
         val found = HostDexIndex.scan(paths, rules)
         symbols.forEach {
@@ -40,6 +40,7 @@ class TranslationAutoScroll4823DexContractTest {
             found.getProperty("member.AUTO_SCROLL_CONTEXT.resolve"))
         assertEquals("LIZ(Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;Lkotlin/jvm/functions/Function1;)V",
             found.getProperty("member.AUTO_SCROLL_REGISTER.register"))
+        assertEquals("LIZ(Ljava/util/List;ILX/09cg;)F", found.getProperty("member.RESERVED_AREA.resolve"))
 
         val classes = mutableMapOf<String, ClassDef>()
         val owners = symbols.mapTo(hashSetOf()) { "L${found.getProperty(it.name).replace('.', '/')};" }
@@ -77,5 +78,13 @@ class TranslationAutoScroll4823DexContractTest {
             declaration.interfaces.contains("Lkotlin/jvm/functions/Function1;"))
         val register = owner(HostSymbol.AUTO_SCROLL_REGISTER)
         assertTrue(method(register, "LIZ", "(Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;Lkotlin/jvm/functions/Function1;)V").accessFlags and 8 != 0)
+        val area = owner(HostSymbol.RESERVED_AREA)
+        val resolver = method(area, "LIZ", "(Ljava/util/List;ILX/09cg;)F")
+        assertTrue(resolver.accessFlags and 8 != 0)
+        val areaRefs = refs(resolver)
+        assertTrue(areaRefs.contains("Ljava/lang/Iterable;->iterator()Ljava/util/Iterator;"))
+        assertTrue(areaRefs.contains("Ljava/util/Iterator;->hasNext()Z"))
+        assertTrue(areaRefs.contains("Ljava/util/Iterator;->next()Ljava/lang/Object;"))
+        assertTrue(areaRefs.contains("Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;"))
     }
 }

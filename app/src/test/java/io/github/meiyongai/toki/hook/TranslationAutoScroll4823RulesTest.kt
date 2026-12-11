@@ -46,5 +46,6 @@ class TranslationAutoScroll4823RulesTest {
         assertTrue(exact.contains("owner:LX/07WD;|name:LIZIZ"))
         assertTrue(exact.contains("owner:LX/13dR;|name:LJII"))
         assertTrue(exact.contains("owner:LX/0786;|name:LIZ"))
+        assertTrue(exact.contains("(Ljava/util/List;ILX/09cg;)F\tstatic|owner:LX/0C95;|name:LIZ\tresolve"))
     }
 }

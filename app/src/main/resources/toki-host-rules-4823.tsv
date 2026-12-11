@@ -13,3 +13,4 @@ COMMENT_TRANSLATION	method-v1	(Z)Z	static|owner:LX/07WD;|name:LIZ	translation
 COMMENT_TRANSLATION	method-v1	()Z	static|owner:LX/07WD;|name:LIZIZ	preload
 DM_SELF_CHECK	method-v1	(Lcom/ss/android/ugc/aweme/im/contacts/api/model/IMContact;)Z	static|owner:LX/13dR;|name:LJII	self
 TRANSLATION_REVERSE	method-v1	()Z	static|owner:LX/0786;|name:LIZ	blocked
+RESERVED_AREA	method-v1	(Ljava/util/List;ILX/09cg;)F	static|owner:LX/0C95;|name:LIZ	resolve

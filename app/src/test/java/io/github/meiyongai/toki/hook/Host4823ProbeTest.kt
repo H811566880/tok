@@ -114,6 +114,11 @@ class Host4823ProbeTest {
             methods.filter { (it.accessFlags and 8) != 0 && it.returnType == "F" && it.parameterTypes.size == 3 }
                 .filter { it.parameterTypes.firstOrNull() == "Ljava/util/List;" && it.parameterTypes.getOrNull(1) == "I" }
                 .forEach { method -> specialCandidates += "AREA_FLOAT_THIRDPARTY ${type.type}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}" }
+            if (type.type == "LX/09cg;") {
+                type.methods.forEach { method ->
+                    specialCandidates += "AREA_CONTEXT_METHOD ${type.type}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType} flags=${method.accessFlags}"
+                }
+            }
             if (type.type == "LX/0786;") specialCandidates += "REVERSE_OWNER ${type.type} methods=" +
                 methods.filter { it.name == "LIZ" && it.returnType == "Z" && it.parameterTypes.isEmpty() }
                     .joinToString { "${it.name}()${it.returnType}:flags=${it.accessFlags}" }
