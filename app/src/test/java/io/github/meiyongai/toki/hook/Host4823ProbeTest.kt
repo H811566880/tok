@@ -15,15 +15,20 @@ class Host4823ProbeTest {
         assertTrue("probe requires pinned 48.2.3 APK", Files.isRegularFile(apk))
         val paths = listOf(apk.toAbsolutePath().toString())
         val identity = HostDexIndex.identity(paths)
-        val rules = checkNotNull(javaClass.getResourceAsStream("/toki-host-rules.tsv"))
+        val legacyRules = checkNotNull(javaClass.getResourceAsStream("/toki-host-rules.tsv"))
             .bufferedReader().use { it.readText() }
-        val found = HostDexIndex.scan(paths, rules)
-        val candidateTypes = found.stringPropertyNames().mapNotNull { key ->
+        val legacyFound = HostDexIndex.scan(paths, legacyRules)
+        val found = HostDexIndex.scan(paths, HostSymbols.finalRulesForIdentity(identity))
+        val candidateTypes = (legacyFound.stringPropertyNames() + found.stringPropertyNames()).mapNotNull { key ->
+            val source = if (legacyFound.getProperty(key) != null) legacyFound else found
             if (key.startsWith("error.")) null
-            else found.getProperty(key).split(',').map { it.substringBefore('#') }
+            else source.getProperty(key).split(',').map { it.substringBefore('#') }
         }.flatten().toSet()
         val catalog = found.stringPropertyNames().sorted().joinToString(separator = "") {
             "CATALOG $it=${found.getProperty(it)}\n"
+        }
+        val legacyCatalog = legacyFound.stringPropertyNames().sorted().joinToString(separator = "") {
+            "LEGACY $it=${legacyFound.getProperty(it)}\n"
         }
         val suffixes = listOf(
             "/VideoDiggAssem;", "/VideoCommentAssem;", "/VideoFavoriteAssem;", "/VideoShareAssem;",
@@ -87,6 +92,7 @@ class Host4823ProbeTest {
         Files.newBufferedWriter(output).use { writer ->
             writer.appendLine("HOST_PROBE version=48.2.3 identity=$identity candidates=${selectedTypes.size}")
             writer.append(catalog)
+            writer.append(legacyCatalog)
             HostDexIndex.visit(paths) { type ->
                 if (type.type !in selectedTypes) return@visit
                 writer.appendLine("CLASS ${type.type} super=${type.superclass} flags=${type.accessFlags} interfaces=${type.interfaces}")
