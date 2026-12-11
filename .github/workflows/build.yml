@@ -271,7 +271,11 @@ jobs:
           ids=sorted({int(value,16) for value in re.findall(r'^AUTHOR_BIND id=0x([0-9a-fA-F]+)',probe,re.M)})
           assert ids, 'DEX probe did not emit author resource bindings'
           resource_ids={struct.pack('<I',value):value for value in ids}
-          layout_paths=set()
+          layout_paths=set(); content_paths=set()
+          desc_block=probe.split('CLASS Lcom/ss/android/ugc/aweme/feed/assem/desc/VideoDescAssem;',1)[1].split('\nCLASS ',1)[0]
+          content_match=re.search(r'METHOD contentLayoutId\(\):I[^\n]*\n\s+OP\[0\] CONST[^\n]*literal=(\d+)',desc_block)
+          assert content_match, 'DEX probe did not emit VideoDescAssem.contentLayoutId()'
+          content_layout_id=int(content_match.group(1))
           active=False
           for line in resources.splitlines():
               if 'resource 0x' in line:
@@ -279,7 +283,14 @@ jobs:
               if active:
                   path_match=re.search(r'\(file\)\s+(res/[^\s)]+\.xml)\s+type=XML',line)
                   if path_match: layout_paths.add(path_match.group(1))
+          resource_lines=resources.splitlines()
+          for index,line in enumerate(resource_lines):
+              if f'resource 0x{content_layout_id:08x} layout/' in line:
+                  for child in resource_lines[index+1:]:
+                      if 'resource 0x' in child: break
+                      if '(file) ' in child: content_paths.add(child.split('(file) ',1)[1].split()[0])
           matches=[]; absent=[]
+
           with zipfile.ZipFile(apk) as archive:
               entries=set(archive.namelist())
               for path in sorted(layout_paths):
@@ -287,9 +298,9 @@ jobs:
                       absent.append(path); continue
                   data=archive.read(path)
                   found=[value for needle,value in resource_ids.items() if needle in data]
-                  if found: matches.append((path,found))
+                  if found or path in content_paths: matches.append((path,found))
           with report_path.open('w') as report:
-              report.write(f'AUTHOR_BIND_IDS={",".join(f"0x{x:08x}" for x in ids)}\n')
+              report.write(f'AUTHOR_BIND_IDS={",".join(f"0x{x:08x}" for x in ids)} VIDEO_DESC_LAYOUT=0x{content_layout_id:08x}\n')
               report.write(f'RESOURCE_LAYOUT_PATHS={len(layout_paths)} ABSENT_FROM_APK={len(absent)} MATCHED_LAYOUTS={len(matches)}\n')
               for path,found in matches:
                   result=subprocess.run([tool,'dump','xmltree',apk,'--file',path],capture_output=True,text=True,check=True)
