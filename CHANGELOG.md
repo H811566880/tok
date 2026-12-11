@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.21 — 2026-12-12
+
+### English
+
+- Added exact-contract support for TikTok Global 48.2.3's top-left Live icon, author/publication metadata and right-side interaction counters.
+- Kept older host contracts unchanged. The 48.2.3 immersive layout now continues registering its screen-constructor and feed-padding hooks when its reserved-area resolver is unavailable; that one sub-hook is skipped rather than aborting the entire feature.
+- Restart TikTok after updating. Validate the displayed layout on your device; the reserved-area sub-hook is not available on this 48.2.3 build.
+
+### 中文
+
+- 补齐 TikTok Global 48.2.3 左上角直播入口、发布信息和右侧互动数量的精确适配。
+- 不改旧版本的宿主规则。48.2.3 的沉浸布局在预留区域解析器缺失时仍会注册屏幕构造和视频间距 Hook，不再因此整项回滚；仅跳过缺失的预留区域子 Hook。
+- 更新后重启 TikTok；请在设备上确认显示效果。此版 48.2.3 的预留区域子 Hook 仍不可用。
+
+---
+
 ## 1.0.20 — 2026-12-11
 
 ### English
