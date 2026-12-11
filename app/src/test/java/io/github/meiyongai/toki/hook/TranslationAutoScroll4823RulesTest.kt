@@ -42,7 +42,7 @@ class TranslationAutoScroll4823RulesTest {
         assertTrue(exact.contains("owner:LX/0Nos;|name:invoke|class:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;"))
         assertTrue(exact.contains("owner:LX/07RY;|name:LIZ|call:Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;"))
         assertTrue(exact.contains("owner:LX/07WD;|name:LIZJ"))
-        assertTrue(exact.contains("owner:LX/07WD;|name:LIZ|"))
+        assertTrue(exact.contains("owner:LX/07WD;|name:LIZ\t"))
         assertTrue(exact.contains("owner:LX/07WD;|name:LIZIZ"))
         assertTrue(exact.contains("owner:LX/13dR;|name:LJII"))
         assertTrue(exact.contains("owner:LX/0786;|name:LIZ"))
