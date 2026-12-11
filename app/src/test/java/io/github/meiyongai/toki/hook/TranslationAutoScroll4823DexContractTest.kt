@@ -1,0 +1,67 @@
+package io.github.meiyongai.toki.hook
+
+import org.jf.dexlib2.iface.ClassDef
+import org.jf.dexlib2.iface.Method
+import org.jf.dexlib2.iface.instruction.ReferenceInstruction
+import org.junit.Assert.*
+import org.junit.Test
+import java.nio.file.Files
+import java.nio.file.Path
+
+/** Resolves every changed 48.2.3 translation/auto-scroll contract against the pinned production DEX. */
+class TranslationAutoScroll4823DexContractTest {
+    @Test fun pinnedDexResolvesChanged4823TranslationAndAutoScrollContracts() {
+        if (System.getenv("TOKI_VERIFY_4823") != "1") return
+        val apk = Path.of("../validation/feed/tiktok-global-48.2.3.apk")
+        assertTrue("requires the exact pinned TikTok 48.2.3 APK", Files.isRegularFile(apk))
+        val paths = listOf(apk.toAbsolutePath().toString())
+        assertEquals(HostSymbols.HOST_4823_IDENTITY, HostDexIndex.identity(paths))
+        val symbols = setOf(HostSymbol.DM_TRANSLATE, HostSymbol.DM_AUTO_TRANSLATE,
+            HostSymbol.DM_TRANSLATE_BIND, HostSymbol.AUTO_SCROLL_CONTEXT,
+            HostSymbol.AUTO_SCROLL_REGISTRATION, HostSymbol.AUTO_SCROLL_REGISTER)
+        val rules = HostSymbols.selectRules(HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4823_IDENTITY), symbols)
+        val found = HostDexIndex.scan(paths, rules)
+        symbols.forEach {
+            assertNull("${it.name}: ${found.getProperty("error.${it.name}")}", found.getProperty("error.${it.name}"))
+            assertNotNull(it.name, found.getProperty(it.name))
+        }
+        assertEquals("LJJLIIIJJIZ()Z", found.getProperty("member.DM_TRANSLATE.toggle"))
+        assertEquals("LJII()Z", found.getProperty("member.DM_AUTO_TRANSLATE.auto"))
+        assertEquals("lt(LX/0MBm;Z)V", found.getProperty("member.DM_TRANSLATE_BIND.bind"))
+        assertEquals("LJI(Ljava/lang/String;)Z", found.getProperty("member.AUTO_SCROLL_CONTEXT.page"))
+        assertEquals("LJIIJ(Ljava/lang/String;)Z", found.getProperty("member.AUTO_SCROLL_CONTEXT.search"))
+        assertEquals("LIZIZ(LX/02LM;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;",
+            found.getProperty("member.AUTO_SCROLL_CONTEXT.resolve"))
+        assertEquals("LIZ(Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;Lkotlin/jvm/functions/Function1;)V",
+            found.getProperty("member.AUTO_SCROLL_REGISTER.register"))
+
+        val classes = mutableMapOf<String, ClassDef>()
+        val owners = symbols.mapTo(hashSetOf()) { "L${found.getProperty(it.name).replace('.', '/')};" }
+        HostDexIndex.visit(paths) { if (it.type in owners) classes[it.type] = it }
+        fun owner(symbol: HostSymbol) = checkNotNull(classes["L${found.getProperty(symbol.name).replace('.', '/')};"])
+        fun method(type: ClassDef, name: String, signature: String): Method = type.methods.single {
+            it.name == name && "(${it.parameterTypes.joinToString("")})${it.returnType}" == signature
+        }
+        fun refs(method: Method): Set<String> = method.implementation!!.instructions.mapNotNull {
+            (it as? ReferenceInstruction)?.reference?.toString()
+        }.toSet()
+        val toggle = owner(HostSymbol.DM_TRANSLATE)
+        assertTrue(refs(method(toggle, "LJJLIIIJJIZ", "()Z")).any { it.contains("key_is_dm_translation_toggle_on") })
+        val auto = owner(HostSymbol.DM_AUTO_TRANSLATE)
+        assertTrue(refs(method(auto, "LJII", "()Z")).contains(auto.type + "->LJIIZILJ()Z"))
+        val bind = owner(HostSymbol.DM_TRANSLATE_BIND)
+        val bindCalls = refs(method(bind, "lt", "(LX/0MBm;Z)V"))
+        assertTrue(bindCalls.contains(bind.type + "->pt(LX/0MBm;)V"))
+        assertTrue(bindCalls.contains(bind.type + "->Ft(LX/0MBm;)V"))
+        val context = owner(HostSymbol.AUTO_SCROLL_CONTEXT)
+        for ((name, signature) in listOf("LJI" to "(Ljava/lang/String;)Z", "LJIIJ" to "(Ljava/lang/String;)Z")) {
+            assertTrue(method(context, name, signature).accessFlags and 8 != 0)
+        }
+        val declaration = owner(HostSymbol.AUTO_SCROLL_REGISTRATION)
+        assertNotNull(method(declaration, "<init>", "()V").implementation)
+        assertTrue("registration declaration must implement Function1",
+            declaration.interfaces.contains("Lkotlin/jvm/functions/Function1;"))
+        val register = owner(HostSymbol.AUTO_SCROLL_REGISTER)
+        assertTrue(method(register, "LIZ", "(Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;Lkotlin/jvm/functions/Function1;)V").accessFlags and 8 != 0)
+    }
+}
