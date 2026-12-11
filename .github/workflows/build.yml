@@ -322,7 +322,13 @@ jobs:
           TOKI_VERIFY_4804: ${{ (inputs.verify_tiktok_4804 == true || inputs.verify_tiktok_4821 == true) && '1' || '0' }}
           TOKI_VERIFY_4813: ${{ (inputs.verify_tiktok_4813 == true || inputs.verify_tiktok_4821 == true) && '1' || '0' }}
           TOKI_VERIFY_4821: ${{ inputs.verify_tiktok_4821 == true && '1' || '0' }}
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
+          TOKI_VERIFY_4823: ${{ inputs.verify_tiktok_4823 == true && '1' || '0' }}
+        run: |
+          if [ "${{ inputs.verify_tiktok_4823 }}" = "true" ]; then
+            ./gradlew :app:testDebugUnitTest --tests '*4823*' :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
+          else
+            ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
+          fi
       - name: Require final reports for all four supported hosts
         if: inputs.verify_tiktok_4821 == true
         run: |
