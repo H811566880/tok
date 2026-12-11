@@ -101,6 +101,19 @@ class Host4823ProbeTest {
                         ref.contains("getCurrentUserID()Ljava/lang/String;")
                 } == true }
                 .forEach { method -> specialCandidates += "DM_SELF_CANDIDATE ${type.type}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}" }
+            methods.filter { (it.accessFlags and 8) != 0 && it.returnType == "F" &&
+                it.parameterTypes.size == 3 && it.parameterTypes[0] == "Ljava/util/List;" &&
+                it.parameterTypes[1] == "I" && it.parameterTypes[2].startsWith("LX/") }
+                .forEach { method ->
+                    val code = method.implementation?.instructions?.toList().orEmpty()
+                    val refs = code.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
+                    val relevant = refs.filter { it.contains("Iterator;") || it.contains("Float;") ||
+                        it.contains("Iterable;") || it.startsWith("LX/") && it.endsWith("(I)I") }
+                    specialCandidates += "AREA_RESOLVER_CANDIDATE ${type.type}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType} refs=${relevant.joinToString("|")}"
+                }
+            methods.filter { (it.accessFlags and 8) != 0 && it.returnType == "F" && it.parameterTypes.size == 3 }
+                .filter { it.parameterTypes.firstOrNull() == "Ljava/util/List;" && it.parameterTypes.getOrNull(1) == "I" }
+                .forEach { method -> specialCandidates += "AREA_FLOAT_THIRDPARTY ${type.type}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}" }
             if (type.type == "LX/0786;") specialCandidates += "REVERSE_OWNER ${type.type} methods=" +
                 methods.filter { it.name == "LIZ" && it.returnType == "Z" && it.parameterTypes.isEmpty() }
                     .joinToString { "${it.name}()${it.returnType}:flags=${it.accessFlags}" }
