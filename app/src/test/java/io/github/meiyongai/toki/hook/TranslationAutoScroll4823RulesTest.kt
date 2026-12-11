@@ -24,8 +24,9 @@ class TranslationAutoScroll4823RulesTest {
         assertFalse(final.contains("owner:LX/04fT;"))
         assertEquals(resource("/toki-host-rules.tsv"), HostSymbols.finalRulesForIdentity("unknown"))
         val baseSymbols = HostSymbols.rulesForIdentity(HostSymbols.HOST_4821_IDENTITY).lineSequence()
-            .filter { it.substringBefore('\t') !in replaced }.toList()
-        val finalSymbols = final.lineSequence().filter { it.substringBefore('\t') !in replaced }.toList()
+            .filter { it.isNotBlank() && !it.startsWith("#") && it.substringBefore('\t') !in replaced }.toList()
+        val finalSymbols = final.lineSequence()
+            .filter { it.isNotBlank() && !it.startsWith("#") && it.substringBefore('\t') !in replaced }.toList()
         assertEquals(baseSymbols, finalSymbols)
     }
 
