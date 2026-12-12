@@ -234,19 +234,40 @@ class PublishMetadata4821RuntimeTest {
         }, "LayoutCleanupHook")
         assertTrue(hooks.isEmpty())
     }
+    // Exact local shape measured in the user's 48.2.3 mount log: dcb > mxl >
+    // gg9(HORIZONTAL) > bl0 > wfw(HORIZONTAL), with a separate gg9 caption wrapper.
+    private fun mount4823(author: FrameLayout, caption: LinearLayout? = null): LinearLayout {
+        val spec = PublishMetadataLayoutSpec.EXACT_4823
+        val outer = LinearLayout(activity).apply { id = spec.outer; orientation = LinearLayout.VERTICAL }
+        val slot = LinearLayout(activity).apply { id = spec.slot; orientation = LinearLayout.VERTICAL }
+        val wrapper = LinearLayout(activity).apply { id = spec.wrapper; orientation = LinearLayout.HORIZONTAL }
+        wrapper.addView(author); slot.addView(wrapper)
+        if (caption != null) slot.addView(FrameLayout(activity).apply {
+            id = spec.wrapper; visibility = View.GONE; addView(caption)
+        })
+        outer.addView(slot); stage.addView(outer)
+        return slot
+    }
+    private fun assertBelow(author: View, row: PublishMetadataRow) {
+        val authorPosition = IntArray(2); val rowPosition = IntArray(2)
+        author.getLocationOnScreen(authorPosition); row.row.getLocationOnScreen(rowPosition)
+        assertTrue("metadata must start below author, not share its nickname line",
+            rowPosition[1] >= authorPosition[1] + author.height)
+        assertTrue(row.hasVisibleTime())
+    }
     @Test fun exact4823BlankCaptionPublishesThroughContentRootNotZnContainer() {
         val hostIdentity = field(HostSymbols::class.java, "verifiedIdentity").get(null)
         try {
             field(HostSymbols::class.java, "verifiedIdentity").set(null, HostSymbols.HOST_4823_IDENTITY)
             PublishMetadataHook.init(module, loader, HostSymbols)
             val spec = PublishMetadataLayoutSpec.EXACT_4823
-            val outer = FrameLayout(activity)
             val content = FrameLayout(activity).apply { id = spec.author }
-            val strip = LinearLayout(activity).apply { id = 0x7f0a6fd2; orientation = LinearLayout.HORIZONTAL }
+            val strip = LinearLayout(activity).apply { id = spec.strip; orientation = LinearLayout.HORIZONTAL }
             val nickname = Tux(activity).apply { id = spec.nickname; text = "creator" }
             val native = Tux(activity).apply { id = spec.nativeTime; text = "relative date" }
             strip.addView(nickname); strip.addView(native); content.addView(strip)
-            outer.addView(content); stage.addView(outer)
+            val slot = mount4823(content)
+            val outer = content.parent as View
             val owner = Author().apply {
                 container = outer; this.content = content
                 LLJLILLLLZIIL = nickname; LLJLL = native; LLL = strip
@@ -256,13 +277,21 @@ class PublishMetadata4821RuntimeTest {
             invoke(owner, "tt", Params(Aweme("blank-caption-4823", " \n\t", 1700000000L, User("JP"))))
             shadowOf(Looper.getMainLooper()).idle()
             frame()
-            val inlineCount = (field(PublishMetadataHook::class.java, "inlineAuthors").get(null) as Map<*, *>).size
-            val authorCount = (field(PublishMetadataHook::class.java, "ownerAuthors").get(null) as Map<*, *>).size
-            assertTrue("metadata must appear when the exact content root is blank-captioned; text=${nickname.text}, rows=${rows(stage).size}, inline=$inlineCount owner=$authorCount source=${PublishMetadataHook.exact4823InlineFallback(content, nickname, spec) != null} events=${diagnosticEvents.filter { it.contains("PublishMetadata") }.takeLast(12)}",
-                nickname.text.toString().contains(PublishMetadataRow.format(1700000000L)!!))
-            assertTrue(nickname.text.toString().startsWith("creator · "))
-            assertEquals("native relative date text is not mutated", "relative date", native.text.toString())
-            assertTrue("the tested fallback is inline, not an unverified added row", rows(stage).isEmpty())
+            assertEquals("creator", nickname.text.toString())
+            val row = rows(stage).single()
+            assertSame(slot, (row.row.parent as View).parent)
+            assertBelow(outer, row)
+            assertEquals("relative date", native.text.toString())
+            assertEquals(View.GONE, native.visibility)
+            // Host rewrites cannot revive a duplicate relative time on the next frame.
+            native.visibility = View.VISIBLE; frame()
+            assertEquals(View.GONE, native.visibility)
+            configure("publish_metadata_enabled", false); frame()
+            assertEquals(View.VISIBLE, native.visibility)
+            assertEquals(View.GONE, row.row.visibility)
+            configure("publish_metadata_enabled", true); frame()
+            assertEquals(View.GONE, native.visibility)
+            assertEquals("creator", nickname.text.toString())
         } finally {
             PublishMetadataHook.disposeRows()
             shadowOf(Looper.getMainLooper()).idle()
@@ -344,24 +373,50 @@ class PublishMetadata4821RuntimeTest {
         assertNull(PublishMetadataRow.resolve4823CellContent(root, spec))
     }
 
-    @Test fun exact4823CellBlankCaptionWithoutVisibleDescriptionUsesInlineFallback() {
+    @Test fun exact4823CellBlankCaptionWithoutVisibleDescriptionUsesLowerRow() {
         field(HostSymbols::class.java, "verifiedIdentity").set(null, HostSymbols.HOST_4823_IDENTITY)
         PublishMetadataHook.init(module, loader, HostSymbols)
         val spec = PublishMetadataLayoutSpec.EXACT_4823
-        val root = FrameLayout(activity)
         val author = FrameLayout(activity).apply { id = spec.author }
         val nickname = Tux(activity).apply { id = spec.nickname; text = "creator" }
         val native = Tux(activity).apply { id = spec.nativeTime; text = "relative date" }
-        author.addView(LinearLayout(activity).apply { addView(nickname); addView(native) })
-        root.addView(author); stage.addView(root)
+        author.addView(LinearLayout(activity).apply {
+            id = spec.strip; orientation = LinearLayout.HORIZONTAL; addView(nickname); addView(native)
+        })
+        val caption = LinearLayout(activity).apply {
+            id = spec.caption; orientation = LinearLayout.VERTICAL
+            addView(TextView(activity).apply { id = spec.description })
+        }
+        val slot = mount4823(author, caption)
+        val outer = slot.parent as ViewGroup
+        stage.removeView(outer)
+        val root = FrameLayout(activity).apply { addView(outer) }
+        stage.addView(root)
         repeat(300) { root.addView(View(activity)) }
         val cell = Cell().apply { this.root = root }
-        invoke(cell, "LJFF", Aweme("inline-cell-4823", "", 1700000000L, User("JP")))
+        invoke(cell, "LJFF", Aweme("lower-cell-4823", "", 1700000000L, User("JP")))
         frame()
-        assertTrue(nickname.text.toString().contains(PublishMetadataRow.format(1700000000L)!!))
-        assertTrue(rows(stage).isEmpty())
-        invoke(cell, "su", false); frame()
         assertEquals("creator", nickname.text.toString())
+        assertBelow(author, rows(stage).single())
+        assertEquals(View.GONE, native.visibility)
+        assertEquals(View.GONE, (caption.parent as View).visibility)
+        invoke(cell, "LJFF", Aweme("next-cell-4823", "", 1800000000L, User("GB")))
+        frame()
+        assertEquals(1800000000L to "GB", rows(stage).single().snapshot())
+        assertEquals("creator", nickname.text.toString())
+        assertEquals(View.GONE, native.visibility)
+        // Caption is published later: promote to its independent row, retiring fallback.
+        (caption.parent as View).visibility = View.VISIBLE
+        val descOwner = Desc().apply { content = caption; container = caption }
+        invoke(descOwner, "tt", Params(Aweme("next-cell-4823", "caption", 1800000000L, User("GB"))))
+        frame()
+        assertSame(caption, rows(stage).single().row.parent)
+        assertEquals(View.GONE, native.visibility)
+        assertEquals("creator", nickname.text.toString())
+        invoke(cell, "su", false); frame()
+        // The surviving description owner keeps the same video's one row alive.
+        assertEquals(1, rows(stage).size)
+        invoke(descOwner, "onDestroyView"); frame()
         assertEquals("relative date", native.text.toString())
     }
 

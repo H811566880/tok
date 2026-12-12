@@ -23,8 +23,9 @@ internal data class PublishMetadataLayoutSpec(
         // Pinned 48.1.3 b6p/b71 XML, 06Gd constructor and 0FqJ reparent body.
         val EXACT_4813 = PublishMetadataLayoutSpec(0x7f0a1a91, 0x7f0a2057, 0x7f0a94ae, 0x7f0a88ee,
             0x7f0a2ccc, 0x7f0a700c, 0x7f0a1a8c, 0x7f0a1a8f, 0x7f0a3d1b, 0x7f0a09d8)
+        // Pinned bl0/bko roots plus the local gg9/mxl/dcb runtime slot from mount logs.
         val EXACT_4823 = PublishMetadataLayoutSpec(0x7f0a1a56, 0x7f0a2047, 0x7f0a9424, 0x7f0a8875,
-            0x7f0a2ca3, 0, 0, 0, 0, 0)
+            0x7f0a2ca3, 0x7f0a6fd2, 0x7f0a1a51, 0, 0x7f0a3ce9, 0x7f0a09b5)
         fun forMembers(m: PublishMetadataContract.Members): PublishMetadataLayoutSpec = forAbi(
             m.authorBind.name, m.authorUpdate.name, m.authorRoot.name, m.nativeTimeField.name,
             m.nicknameField.name, m.authorStripField.name)
@@ -409,9 +410,36 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             val carrier = wrapper.parent as? LinearLayout ?: return null
             return carrier.takeIf { it.id == layout.carrier && it.orientation == LinearLayout.HORIZONTAL && it.parent === slot }
         }
-        /** The measured 48.0.2 slot; never promote through an unknown ancestor. */
+        /** Exact 48.2.3 author wrapper in the measured local vertical slot.
+         * The author itself is a ConstraintLayout; only add a sibling AFTER its wrapper. */
+        private fun runtime4823Slot(view: View, layout: PublishMetadataLayoutSpec): LinearLayout? {
+            for (candidate in localAncestors(view)) {
+                val slot = (candidate as? LinearLayout)?.takeIf { it.id == layout.slot } ?: continue
+                if (slot.orientation != LinearLayout.VERTICAL) return null
+                val outer = slot.parent as? LinearLayout ?: return null
+                if (outer.id != layout.outer || outer.orientation != LinearLayout.VERTICAL) return null
+                val tree = inspect(slot, layout)
+                if (ambiguous(tree)) return null
+                val author = tree.authors.singleOrNull() as? ViewGroup ?: return null
+                val wrapper = author.parent as? LinearLayout ?: return null
+                if (wrapper.id != layout.wrapper || wrapper.orientation != LinearLayout.HORIZONTAL || wrapper.parent !== slot) return null
+                val strip = author.findViewById<View>(layout.strip) as? LinearLayout ?: return null
+                if (strip.parent !== author || strip.orientation != LinearLayout.HORIZONTAL) return null
+                if (tree.titles.singleOrNull()?.let { contains(strip, it) } != true ||
+                    tree.native.singleOrNull()?.let { contains(strip, it) } != true) return null
+                if (tree.captions.any {
+                    val parent = it.parent as? ViewGroup
+                    parent?.id != layout.wrapper || parent.parent !== slot
+                }) return null
+                return slot
+            }
+            return null
+        }
+        /** The measured local slot; never promote through an unknown ancestor. */
         internal fun runtimeSlot(view: View?, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): LinearLayout? {
-            val initial = view?.let { inspect(it, layout) } ?: return null
+            if (view == null) return null
+            if (layout == PublishMetadataLayoutSpec.EXACT_4823) return runtime4823Slot(view, layout)
+            val initial = inspect(view, layout)
             if (ambiguous(initial)) return null
             val anchor = initial.authors.singleOrNull() ?: view
             for (candidate in localAncestors(anchor)) {

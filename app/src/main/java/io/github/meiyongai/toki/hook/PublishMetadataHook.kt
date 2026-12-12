@@ -423,22 +423,6 @@ object PublishMetadataHook {
             // Prefer the measured runtime slot; keep the verified direct-parent compatibility path.
             val host = PublishMetadataRow.resolveAuthorHost(root, layout)
             if (host == null) {
-                // 48.2.3's pinned bl0.xml gives the author and nickname exact roots, but
-                // its author slot has no verified free vertical fallback container. Keep
-                // the previously supported inline timestamp behavior rather than silently
-                // dropping publication metadata when this exact generation has no caption.
-                if (authorAssem.isInstance(owner) && videoContainer(aid) == null) {
-                    // The 48.2.3 Zn() member is getContainerView(), not the slot's author content root.
-                    // ownerView() has already validated getContentView() against the exact author ID.
-                    val exactContent = root
-                    val nickname = runCatching { nicknameField.get(owner) as? android.widget.TextView }.getOrNull()
-                    exact4823InlineFallback(exactContent, nickname, layout)?.let { label ->
-                        val live = currentRegion(owner)
-                        ensureInlineAuthorForOwner(owner, label, aid, config, times[owner], live?.code)
-                        diagnoseMount(owner, exactContent, source, "exact-4823-inline-author-fallback")
-                        return true
-                    }
-                }
                 val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
                 if (seen.add("author-host:$source")) HookRuntime.event(feature, "author metadata pending: no safe exact-root/runtime-slot-or-direct-parent source=$source rootPresent=${root != null} build=metadata-row-native-v12 nativePreserved=true")
                 diagnoseMount(owner, root, source, "no-safe-author-host")
@@ -617,10 +601,13 @@ object PublishMetadataHook {
                         return true
                     }
                     if (captions[owner] == false) {
-                        exact4823InlineFallback(content.author, content.nickname, layout)?.let { label ->
+                        PublishMetadataRow.resolveAuthorHost(content.author, layout)?.let { host ->
+                            bindNative(owner, content.nativeTime, aid)
+                            releaseInline(aid)
                             val live = currentRegion(owner)
-                            ensureInlineAuthorForOwner(owner, label, aid, config, times[owner], live?.code)
-                            diagnoseMount(owner, root, source, "exact-4823-cell-inline-author-fallback")
+                            ensureAuthorForOwner(owner, host, config, times[owner], live?.code, aid,
+                                layout, workRegion = live?.workRegion == true)
+                            diagnoseMount(owner, root, source, "exact-4823-cell-author-below")
                             return true
                         }
                     }
