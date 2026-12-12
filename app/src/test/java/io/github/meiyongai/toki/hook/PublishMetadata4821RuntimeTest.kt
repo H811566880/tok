@@ -252,7 +252,9 @@ class PublishMetadata4821RuntimeTest {
             invoke(owner, "tt", Params(Aweme("blank-caption-4823", " \\n\\t", 1700000000L, User("JP"))))
             shadowOf(Looper.getMainLooper()).idle()
             frame()
-            assertTrue("metadata must appear when the exact content root is blank-captioned; text=${nickname.text}, rows=${rows(stage).size}, source=${PublishMetadataHook.exact4823InlineFallback(content, nickname, spec) != null}",
+            val inlineCount = (field(PublishMetadataHook::class.java, "inlineAuthors").get(null) as Map<*, *>).size
+            val authorCount = (field(PublishMetadataHook::class.java, "ownerAuthors").get(null) as Map<*, *>).size
+            assertTrue("metadata must appear when the exact content root is blank-captioned; text=${nickname.text}, rows=${rows(stage).size}, inline=$inlineCount owner=$authorCount source=${PublishMetadataHook.exact4823InlineFallback(content, nickname, spec) != null}",
                 nickname.text.toString().contains(PublishMetadataRow.format(1700000000L)!!))
             assertTrue(nickname.text.toString().startsWith("creator · "))
             assertEquals("native relative date text is not mutated", "relative date", native.text.toString())
