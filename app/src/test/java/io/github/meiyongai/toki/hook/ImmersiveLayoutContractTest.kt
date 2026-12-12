@@ -12,7 +12,7 @@ class ImmersiveLayoutContractTest {
 
     @Test fun selectsTheDexVerifiedBottomViewMethodByExactName() {
         assertEquals("Ts", ImmersiveFullScreenHook.selectBottomView(FakeBottom::class.java, "Ts").name)
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows(NoSuchElementException::class.java) {
             ImmersiveFullScreenHook.selectBottomView(FakeBottom::class.java, "missing")
         }
         assertThrows(IllegalArgumentException::class.java) {
