@@ -1,5 +1,21 @@
 # Changelog
 
+## 验收候选：1.0.20（versionCode 30）— 2026-12-12
+
+### English
+
+- For the exact TikTok Global 48.2.3 host, mount blank-caption publication metadata in a separate row below the author area, and suppress the native relative timestamp only while the Toki row is visibly rendered.
+- Add pinned-Dex coverage for the photo-holder bind delegation plus runtime regression checks for gallery-cell placement, recycled bindings, and late caption promotion.
+- Candidate build only; formal release and on-device confirmation are intentionally pending.
+
+### 中文
+
+- 针对精确 TikTok Global 48.2.3 宿主，空文案图集发布信息显示在作者区域下方的独立行；只有 Toki 信息行确实可见时才隐藏原生相对时间。
+- 增加图集 Holder 绑定委托的 pinned DEX 验证，以及图集位置、复用绑定和迟到文案提升的运行时回归测试。
+- 仅为验收候选，不发布正式版；真机确认仍待完成。
+
+---
+
 ## 1.0.23 — 2026-12-12
 
 ### English

@@ -33,7 +33,7 @@
     <string name="home_host_current" formatted="false">"Installed version"</string>
     <string name="home_host_missing" formatted="false">"No supported TikTok app found"</string>
     <string name="home_host_not_installed" formatted="false">"Not installed"</string>
-    <string name="home_supported_versions" formatted="false">"Supported versions"</string>
+    <string name="home_supported_versions" formatted="false">"Supported versions (tested only with APKpure builds)"</string>
     <string name="home_community" formatted="false">"Community"</string>
     <string name="home_github" formatted="false">"GitHub"</string>
     <string name="home_telegram" formatted="false">"Telegram"</string>

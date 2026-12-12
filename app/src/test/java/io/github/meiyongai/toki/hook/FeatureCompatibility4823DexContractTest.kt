@@ -73,6 +73,9 @@ class FeatureCompatibility4823DexContractTest {
             "Lcom/ss/android/ugc/aweme/feed/favorite/VideoFavoriteAssem;",
             "Lcom/ss/android/ugc/aweme/feed/assem/share/VideoShareAssem;",
             "Lcom/ss/android/ugc/aweme/main/assems/mainfragment/BottomTabAssemBase;",
+            "Lcom/ss/android/ugc/aweme/ui/feed/cell/BaseSimpleFeedViewCell;",
+            "Lcom/ss/android/ugc/aweme/ui/feed/cell/FeedPhotosViewHolder;",
+            "Lcom/ss/android/ugc/aweme/feed/adapter/VideoViewCell;",
             "LX/0DWB;", "LX/0DYe;"
         )
         val found = mutableMapOf<String, ClassDef>()
@@ -90,6 +93,18 @@ class FeatureCompatibility4823DexContractTest {
         val bottomView = method(bottom, "Ts", "()Landroid/view/ViewGroup;")
         assertTrue("48.2.3 bottom view selector must return its exact backing container",
             bottomView.implementation!!.instructions.any { (it as? org.jf.dexlib2.iface.instruction.ReferenceInstruction)?.reference?.toString() == "$bottom->LLJJIJI:Landroid/view/ViewGroup;" })
+        val videoCell = "Lcom/ss/android/ugc/aweme/feed/adapter/VideoViewCell;"
+        val photoCell = "Lcom/ss/android/ugc/aweme/ui/feed/cell/BaseSimpleFeedViewCell;"
+        val photoHolder = "Lcom/ss/android/ugc/aweme/ui/feed/cell/FeedPhotosViewHolder;"
+        assertEquals("photo cell must retain the hooked video-cell superclass", videoCell, found[photoCell]!!.superclass)
+        assertEquals("gallery holder must inherit the photo cell bind path", photoCell, found[photoHolder]!!.superclass)
+        val photoBind = method(photoCell, "LJFF", "(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)V")
+        assertTrue("photo bind must delegate into the exact VideoViewCell callback intercepted by metadata",
+            photoBind.implementation!!.instructions.any { instruction ->
+                instruction.opcode.name == "INVOKE_SUPER" &&
+                    (instruction as? org.jf.dexlib2.iface.instruction.ReferenceInstruction)?.reference?.toString() ==
+                    "$videoCell->LJFF(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)V"
+            })
         val descOwner = "Lcom/ss/android/ugc/aweme/feed/assem/desc/VideoDescAssem;"
         val authorOwner = "Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;"
         assertEquals(setOf(2131560755L), literals(method(descOwner, "contentLayoutId", "()I")))

@@ -76,13 +76,14 @@ class PublishMetadata4821RuntimeTest {
         fun onDestroyView() { container = null; content = null }
         fun onHostDestroy() { container = null; content = null }
     }
-    class Cell {
+    open class Cell {
         var root: View? = null
         fun getRootView(): View? = root
         // Real 48.2.1 VIDEO_CELL methods, not supplementary fixture-only callbacks.
-        fun LJFF(item: Aweme?) = Unit
+        open fun LJFF(item: Aweme?) = Unit
         fun su(selected: Boolean) = Unit
     }
+    class FeedPhotosHolder : Cell()
     class Live {
         @JvmField var LLJJJIL: ImageView? = null
         @JvmField var LLJZ = "live"
@@ -186,7 +187,8 @@ class PublishMetadata4821RuntimeTest {
         module = TokiModule().apply { attachFramework(framework) {} }
     }
     private fun invoke(owner: Any, name: String, vararg args: Any?): Any? {
-        val method = owner.javaClass.declaredMethods.single { it.name == name }
+        val method = generateSequence(owner.javaClass as Class<*>?) { it.superclass }
+            .flatMap { it.declaredMethods.asSequence() }.single { it.name == name }
         var proceeded = 0
         val chain = proxy(XposedInterface.Chain::class.java) { access, _ -> when (access.name) {
             "getThisObject" -> owner
@@ -393,7 +395,7 @@ class PublishMetadata4821RuntimeTest {
         val root = FrameLayout(activity).apply { addView(outer) }
         stage.addView(root)
         repeat(300) { root.addView(View(activity)) }
-        val cell = Cell().apply { this.root = root }
+        val cell = FeedPhotosHolder().apply { this.root = root }
         invoke(cell, "LJFF", Aweme("lower-cell-4823", "", 1700000000L, User("JP")))
         frame()
         assertEquals("creator", nickname.text.toString())

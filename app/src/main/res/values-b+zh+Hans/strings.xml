@@ -33,7 +33,7 @@
     <string name="home_host_current" formatted="false">"当前 TikTok 宿主"</string>
     <string name="home_host_missing" formatted="false">"未在设备上检测到已安装的受支持 TikTok"</string>
     <string name="home_host_not_installed" formatted="false">"未安装"</string>
-    <string name="home_supported_versions" formatted="false">"已适配支持版本"</string>
+    <string name="home_supported_versions" formatted="false">"已适配支持版本（仅APKpure渠道测试通过）"</string>
     <string name="home_community" formatted="false">"开源与社区"</string>
     <string name="home_github" formatted="false">"GitHub 项目仓库"</string>
     <string name="home_telegram" formatted="false">"Telegram 群组"</string>
