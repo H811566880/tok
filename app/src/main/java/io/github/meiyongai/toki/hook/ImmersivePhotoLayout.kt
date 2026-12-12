@@ -30,9 +30,13 @@ internal class ImmersivePhotoLayout(dispatcher: Class<*>, name: String) {
         val compact = prefix + arrayOf(Float::class.javaPrimitiveType!!,
             Float::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!,
             String::class.java, calculate.returnType, Map::class.java)
-        calculate.returnType.declaredConstructors.filter {
-            it.parameterTypes.contentEquals(legacy) || it.parameterTypes.contentEquals(compact)
-        }.single().apply { isAccessible = true }
+        val exact4823 = prefix + arrayOf(Float::class.javaPrimitiveType!!, Float::class.javaPrimitiveType!!,
+            Int::class.javaPrimitiveType!!, String::class.java, calculate.returnType, Map::class.java,
+            Float::class.java, Float::class.javaPrimitiveType!!, Float::class.javaPrimitiveType!!)
+        listOf(legacy, compact, exact4823).let { contracts ->
+            calculate.returnType.declaredConstructors.filter { constructor -> contracts.any(constructor.parameterTypes::contentEquals) }
+                .single().apply { isAccessible = true }
+        }
     }
 
     /**
@@ -52,11 +56,12 @@ internal class ImmersivePhotoLayout(dispatcher: Class<*>, name: String) {
         val left = (width - contentWidth) / 2
         val top = (height - contentHeight) / 2
         val content = Rect(left, top, left + contentWidth, top + contentHeight)
-        return if (resultConstructor.parameterCount == 11) {
-            resultConstructor.newInstance(ImageView.ScaleType.FIT_CENTER, 1f, height, height,
-                content, 1f, 0f, 0, "", null, null)
-        } else {
-            resultConstructor.newInstance(ImageView.ScaleType.FIT_CENTER, 1f, height, height,
+        return when {
+            resultConstructor.parameterCount == 11 -> resultConstructor.newInstance(ImageView.ScaleType.FIT_CENTER, 1f,
+                height, height, content, 1f, 0f, 0, "", null, null)
+            resultConstructor.parameterTypes.getOrNull(9) == calculate.returnType -> resultConstructor.newInstance(
+                ImageView.ScaleType.FIT_CENTER, 1f, height, height, content, 1f, 0f, 0, "", null, null, null, 0f, 0f)
+            else -> resultConstructor.newInstance(ImageView.ScaleType.FIT_CENTER, 1f, height, height,
                 content, 1f, null, 0f, 0f, 0, 0, "", null, null)
         }
     }

@@ -41,7 +41,8 @@ class FeatureCompatibility4823DexContractTest {
             "Lcom/ss/android/ugc/aweme/feed/assem/videocomment/VideoCommentAssem;",
             "Lcom/ss/android/ugc/aweme/feed/favorite/VideoFavoriteAssem;",
             "Lcom/ss/android/ugc/aweme/feed/assem/share/VideoShareAssem;",
-            "Lcom/ss/android/ugc/aweme/main/assems/mainfragment/BottomTabAssemBase;"
+            "Lcom/ss/android/ugc/aweme/main/assems/mainfragment/BottomTabAssemBase;",
+            "LX/0DWB;", "LX/0DYe;"
         )
         val found = mutableMapOf<String, ClassDef>()
         HostDexIndex.visit(paths) { if (it.type in names) found[it.type] = it }
@@ -52,6 +53,8 @@ class FeatureCompatibility4823DexContractTest {
         val live = "Lcom/bytedance/tiktok/homepage/mainfragment/toolbar/LiveIconGenerator;"
         assertEquals("Landroid/view/View;", method(live, "s2", "(Landroid/content/Context;)Landroid/view/View;").returnType)
         assertEquals("V", method(live, "LJIIL", "(Z)V").returnType)
+        method("LX/0DWB;", "LIZLLL", "(Lcom/ss/android/ugc/aweme/ui/layout/FeedContentLayoutInfo;IIIIIILX/0DYa;)LX/0DYe;")
+        method("LX/0DYe;", "<init>", "(Landroid/widget/ImageView\$ScaleType;FIILandroid/graphics/Rect;FFILjava/lang/String;LX/0DYe;Ljava/util/Map;Ljava/lang/Float;FF)V")
         val bottom = "Lcom/ss/android/ugc/aweme/main/assems/mainfragment/BottomTabAssemBase;"
         val bottomView = method(bottom, "Ts", "()Landroid/view/ViewGroup;")
         assertTrue("48.2.3 bottom view selector must return its exact backing container",

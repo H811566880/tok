@@ -36,6 +36,31 @@ class ImmersivePhotoLayoutTest {
         }
     }
 
+    class Exact4823Result(val mode: ImageView.ScaleType, val percent: Float, val height: Int, val bottom: Int,
+        val bounds: Rect, val scale: Float, val translation: Float, val category: Int, val debug: String,
+        val previous: Exact4823Result?, val metadata: Map<*, *>?, val optionalScale: Float?, val top: Float, val left: Float)
+    class Exact4823Dispatcher {
+        companion object {
+            @JvmStatic fun plan(info: FeedContentLayoutInfo, iw: Int, ih: Int, w: Int, h: Int,
+                tab: Int, status: Int, context: Context): Exact4823Result = error("host dispatcher")
+        }
+    }
+
+    @Test fun supportsExact4823PhotoResultConstructorAndPreservesCenteredGeometry() {
+        val layout = ImmersivePhotoLayout(Exact4823Dispatcher::class.java, "plan")
+        val result = layout.centered(1920, 1080, 1080, 1920) as Exact4823Result
+        assertEquals(ImageView.ScaleType.FIT_CENTER, result.mode)
+        assertEquals(Rect(0, 656, 1080, 1264), result.bounds)
+        assertEquals(1920, result.height)
+        assertEquals(1920, result.bottom)
+        assertEquals(1f, result.percent)
+        assertEquals(1f, result.scale)
+        assertEquals(0f, result.translation)
+        assertNull(result.previous)
+        assertNull(result.metadata)
+        assertNull(result.optionalScale)
+    }
+
     @Test fun supports4802CompactResultWithoutDiscardingImmersiveGeometry() {
         val layout = ImmersivePhotoLayout(CompactDispatcher::class.java, "plan")
         val result = layout.centered(1920, 1080, 1080, 1920) as CompactResult

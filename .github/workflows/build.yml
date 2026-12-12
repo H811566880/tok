@@ -370,7 +370,15 @@ jobs:
           TOKI_VERIFY_4823: ${{ inputs.verify_tiktok_4823 == true && '1' || '0' }}
         run: |
           if [ "${{ inputs.verify_tiktok_4823 }}" = "true" ]; then
-            ./gradlew :app:testDebugUnitTest --tests '*4823*' :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
+            ./gradlew :app:testDebugUnitTest \
+              --tests '*4823*' \
+              --tests '*ImmersivePhotoLayoutTest' \
+              --tests '*ImmersiveLayoutContractTest' \
+              --tests '*PublishMetadata4813LayoutTest' \
+              --tests '*InteractionCount4813ContractTest' \
+              --tests '*Tiktok4804FinalCatalogDexTest' \
+              --tests '*Tiktok4813FinalCatalogDexTest' \
+              :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
           else
             ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
           fi
@@ -412,13 +420,13 @@ jobs:
           ACTUAL=$(openssl x509 -in "$RUNNER_TEMP/testkey.x509.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')
           test "$ACTUAL" = "A40DA80A59D170CAA950CF15C18C454D47A39B26989D8B640ECD745BA71BF5DC"
           SDK="$ANDROID_HOME/build-tools/37.0.0"
-          "$SDK/apksigner" sign --key "$RUNNER_TEMP/testkey.pk8" --cert "$RUNNER_TEMP/testkey.x509.pem" --out app/build/outputs/apk/release/toki-1.0.22-tiktok-48.2.3.apk app/build/outputs/apk/release/app-release-unsigned.apk
-          "$SDK/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/toki-1.0.22-tiktok-48.2.3.apk
-          sha256sum app/build/outputs/apk/release/toki-1.0.22-tiktok-48.2.3.apk
-          BADGING=$("$SDK/aapt" dump badging app/build/outputs/apk/release/toki-1.0.22-tiktok-48.2.3.apk | head -n 1)
+          "$SDK/apksigner" sign --key "$RUNNER_TEMP/testkey.pk8" --cert "$RUNNER_TEMP/testkey.x509.pem" --out app/build/outputs/apk/release/toki-1.0.23-tiktok-48.2.3.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$SDK/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/toki-1.0.23-tiktok-48.2.3.apk
+          sha256sum app/build/outputs/apk/release/toki-1.0.23-tiktok-48.2.3.apk
+          BADGING=$("$SDK/aapt" dump badging app/build/outputs/apk/release/toki-1.0.23-tiktok-48.2.3.apk | head -n 1)
           printf '%s\n' "$BADGING"
           case "$BADGING" in
-            "package: name='io.github.meiyongai.toki' versionCode='24' versionName='1.0.22'"*) ;;
+            "package: name='io.github.meiyongai.toki' versionCode='25' versionName='1.0.23'"*) ;;
             *) echo "Unexpected APK package metadata" >&2; exit 1 ;;
           esac
       - name: Remove all temporary host samples

@@ -1,20 +1,36 @@
 # Changelog
 
+## 1.0.23 — 2026-12-12
+
+### English
+
+- Fixed the TikTok Global 48.2.3 immersive-video registration failure by matching the exact `FeedContentLayoutInfo` result-constructor ABI from the pinned DEX; added a 48.2.3 photo-result fixture for centered geometry.
+- Corrected publication-metadata layout IDs from the pinned `bko.xml`/`bl0.xml` resources and resolved the exact description and native-time roots without rejecting large host view trees at the generic scan budget.
+- The displayed supported-version list now names 48.2.3 instead of 48.2.1. Exact host rules remain identity-scoped; the 48.2.1 publication-metadata layout remains unverified.
+- CI verifies exact 48.2.3 DEX contracts and runs older 48.0.4/48.1.3 regression contracts. Restart TikTok after updating and confirm on-device behavior.
+
+### 中文
+
+- 修复 TikTok Global 48.2.3 沉浸视频注册失败：按 pinned DEX 匹配 `FeedContentLayoutInfo` 返回对象的真实构造器 ABI，并增加 48.2.3 居中布局测试。
+- 按 pinned `bko.xml` / `bl0.xml` 修正发布信息布局 ID；对精确内容根和原生时间根采用宿主证据验证，不再被通用视图树扫描预算挡住。
+- 界面支持版本列表将 48.2.1 更新为 48.2.3。各宿主规则仍按 DEX identity 隔离；48.2.1 的发布信息布局仍未验证。
+- CI 将验证 48.2.3 DEX 合同并回归 48.0.4/48.1.3。更新后请重启 TikTok 并在设备上确认。
+
+---
+
 ## 1.0.22 — 2026-12-12
 
 ### English
 
-- Added the verified TikTok Global 48.2.3 reserved-area resolver so the immersive/full-screen feature can register its final area hook instead of skipping it.
-- Preserved the existing 48.2.3 screen-constructor and feed-padding hooks, plus all previously supported host-specific contracts.
-- The resolver and its context getters were checked against the pinned 48.2.3 DEX. Restart TikTok after updating and confirm behavior on device.
-- The existing TikTok 48.2.1 publication-metadata resource layout remains unverified and unchanged.
+- Added the DEX-verified TikTok Global 48.2.3 reserved-area method, but this release still failed during immersive-hook initialization because its photo-layout result constructor had a separate ABI change; fixed in 1.0.23.
+- The publication-metadata layout IDs were not yet adapted for 48.2.3 in this release. The pinned XML mapping is corrected in 1.0.23. TikTok 48.2.1 layout compatibility remains unverified.
+- Restart TikTok after updating; validate the final result with 1.0.23 on-device.
 
 ### 中文
 
-- 补上经 TikTok Global 48.2.3 DEX 核实的预留区域解析器，使沉浸/全屏功能可以注册区域 Hook，不再跳过该子 Hook。
-- 保留此前的 48.2.3 屏幕构造、视频间距 Hook，以及已支持版本各自的适配规则。
-- 解析器及上下文 getter 已对照 pinned 48.2.3 DEX 核验；更新后请重启 TikTok 并在设备上确认效果。
-- TikTok 48.2.1 的发布信息布局资源映射仍未验证，本次不作改动。
+- 补上了经 DEX 核实的 48.2.3 预留区域方法，但本版的沉浸 Hook 仍因图文布局结果构造器 ABI 另有变化而初始化失败；该问题已在 1.0.23 修复。
+- 本版尚未适配 48.2.3 的发布信息布局资源 ID，已在 1.0.23 按 pinned XML 修正。TikTok 48.2.1 的布局兼容仍未验证。
+- 更新后重启 TikTok；请安装 1.0.23 后确认设备上的实际效果。
 
 ---
 
