@@ -192,7 +192,9 @@ jobs:
           path: |
             ~/.m2/repository/org/robolectric/android-all-instrumented
             ~/.gradle/caches/modules-2/files-2.1/org.robolectric/nativeruntime-dist-compat
-          key: toki-robolectric-4.17-fixed-${{ runner.os }}-${{ hashFiles('.github/scripts/prefetch_robolectric.py') }}
+          key: toki-robolectric-4.17-fixed-${{ runner.os }}-baseline-v1
+          restore-keys: |
+            toki-robolectric-4.17-fixed-${{ runner.os }}-
       - name: Prefetch and verify fixed official Robolectric dependencies
         if: github.event_name != 'workflow_dispatch' || inputs.verify_tiktok_4804 == true || inputs.verify_tiktok_4813 == true || inputs.verify_tiktok_4821 == true || inputs.verify_tiktok_4823 == true
         timeout-minutes: 12
