@@ -381,11 +381,11 @@ class Story4813GeometryTest {
                 0x7f0a7039 to "v66", 0x7f0a703a to "v67", 0x7f0a6f57 to "v02",
                 0x7f0a6f1a to "uye", 0x7f0a6f1b to "uyf", 0x7f0a6f0a to "uxz",
                 0x7f0a2ed8 to "ixr", 0x7f0a2b0e to "i8j",
-                0x7f0a3d23 to "mz6", 0x7f0a2ea9 to "k_0", 0x7f0a161b to "fo4",
+                0x7f0a3cf1 to "mxt", 0x7f0a2ea9 to "k_0", 0x7f0a161b to "fo4",
                 0x7f0a45f8 to "oma", 0x7f0a14e0 to "ffl", 0x7f0a2f1e to "kc6",
                 0x7f0a6fff to "wh4", 0x7f0a7000 to "wh5", 0x7f0a6f21 to "wb4",
                 0x7f0a6ee4 to "w_g", 0x7f0a6ee5 to "w_h", 0x7f0a6ed4 to "w_1",
-                0x7f0a2ae4 to "jjx")
+                0x7f0a2eae to "k_5", 0x7f0a2ae4 to "jjx")
             var packageName = "com.zhiliaoapp.musically"
             var typeName = "id"
             var fullNameOverride: String? = null
@@ -454,7 +454,7 @@ class Story4813GeometryTest {
             for (id in intArrayOf(0x7f0a6f57, 0x7f0a6f1a, 0x7f0a6f1b, 0x7f0a6f0a, 0x7f0a2ed8)) put(author, frame(id))
             put(this, frame(0x7f0a2b0e))
         }
-        fun story4823(): FrameLayout = constraint(0x7f0a3d23).apply {
+        fun story4823(): FrameLayout = constraint(0x7f0a3cf1).apply {
             put(this, frame(0x7f0a2ea9), 300, 4)
             val section = constraint(0x7f0a161b)
             put(getChildAt(0) as FrameLayout, section, 300, 60)
@@ -464,7 +464,9 @@ class Story4813GeometryTest {
             put(center, frame(0x7f0a2f1e))
             put(center, linear(0x7f0a6fff, android.widget.LinearLayout.HORIZONTAL))
             put(center, frame(0x7f0a7000))
-            for (id in intArrayOf(0x7f0a6f21, 0x7f0a6ee4, 0x7f0a6ee5, 0x7f0a6ed4)) put(section, frame(id))
+            for (id in intArrayOf(0x7f0a6f21, 0x7f0a6ee4, 0x7f0a6ee5)) put(section, frame(id))
+            val rightCenter = frame(0x7f0a6ed4)
+            put(section, rightCenter); put(rightCenter, frame(0x7f0a2eae))
             put(this, frame(0x7f0a2ae4))
         }
         fun guide(): FrameLayout = constraint(0x7f0a3d23).apply {

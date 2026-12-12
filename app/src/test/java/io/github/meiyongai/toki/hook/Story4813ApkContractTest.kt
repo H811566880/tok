@@ -174,8 +174,8 @@ class Story4813ApkContractTest {
     @Test fun exact4823StoryTopAreaMatchesPinnedFfbXmlAndDexNames() {
         val expected = Story4813Contract.anchors4823
         if (System.getenv("TOKI_VERIFY_4823") != "1") {
-            assertEquals("mz6", expected.first().entry)
-            assertEquals(0x7f0a3d23, expected.first().id)
+            assertEquals("mxt", expected.first().entry)
+            assertEquals(0x7f0a3cf1, expected.first().id)
             return
         }
         val apk4823 = Path.of("../validation/feed/tiktok-global-48.2.3.apk")
@@ -188,10 +188,15 @@ class Story4813ApkContractTest {
                 setOf(Resource("com.zhiliaoapp.musically:id/${node.entry}", null)), resource(arsc, node.id))
             assertEquals(setOf(Resource("com.zhiliaoapp.musically:layout/fvv", "res/b/ffb.xml")),
                 resource(arsc, 0x7f0d1f77))
+            assertEquals(setOf(Resource("com.zhiliaoapp.musically:layout/fur", "res/b/fe8.xml")),
+                resource(arsc, 0x7f0d1f4e))
+            val parent = xml(entry(z, "res/b/fe8.xml", "762b317077133957f45c6ee3ce0173ab95e68ff147a8e821fd352a85967b8ba8"))
+            val include = parent.single { it.name == "include" && it.attrs["layout"] == 0x7f0d1f77 }
+            assertEquals("include carries the exact synthetic root used by the component", 0x7f0a3cf1, include.attrs["id"])
             val nodes = xml(entry(z, "res/b/ffb.xml", "adee7dfd487d614327ca1b879da9edbded41151c140f182781cf3ad4a3a7b6be"))
             assertEquals(expected.size, nodes.size)
             assertEquals("androidx.constraintlayout.widget.ConstraintLayout", nodes[0].name)
-            assertNull(nodes[0].attrs["id"]) // Host Assem owns the synthetic mz6 container.
+            assertNull(nodes[0].attrs["id"]) // The exact parent include supplies synthetic root mxt.
             expected.forEachIndexed { index, anchor ->
                 val node = nodes[index]
                 if (index > 0) assertEquals(anchor.id, node.attrs["id"])
@@ -212,8 +217,10 @@ class Story4813ApkContractTest {
         val literals = bind.implementation!!.instructions.mapNotNull {
             (it as? NarrowLiteralInstruction)?.narrowLiteral?.toInt()
         }.toSet()
-        assertTrue("every semantic top-area node is read by the pinned owner",
-            expected.drop(3).filter { it.id != 0x7f0a2ae4 }.all { it.id in literals })
+        val dexIds = setOf(0x7f0a45f8, 0x7f0a2f1e, 0x7f0a6fff, 0x7f0a7000,
+            0x7f0a6ee4, 0x7f0a6f21, 0x7f0a6ee5, 0x7f0a6ed4, 0x7f0a2ae4)
+        assertTrue("all DEX-owned top-area lookups must be tied to the pinned ffb tree",
+            dexIds.all { it in literals })
     }
 
     @Test fun guideVariantIsNotTheNormalAuthorContractOrTheBottomProgressLayout() {

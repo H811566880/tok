@@ -29,7 +29,7 @@ internal object Story4813Contract {
     data class StoryNode(val id: Int, val entry: String, val parent: Int, val kind: Kind,
                          val orientation: Int? = null)
     val anchors4823: List<StoryNode> = java.util.Collections.unmodifiableList(listOf(
-        StoryNode(0x7f0a3d23, "mz6", -1, Kind.CONSTRAINT),
+        StoryNode(0x7f0a3cf1, "mxt", -1, Kind.CONSTRAINT),
         StoryNode(0x7f0a2ea9, "k_0", 0, Kind.FRAME),
         StoryNode(0x7f0a161b, "fo4", 1, Kind.CONSTRAINT),
         StoryNode(0x7f0a45f8, "oma", 2, Kind.FRAME),
@@ -41,6 +41,7 @@ internal object Story4813Contract {
         StoryNode(0x7f0a6ee4, "w_g", 2, Kind.FRAME),
         StoryNode(0x7f0a6ee5, "w_h", 2, Kind.FRAME),
         StoryNode(0x7f0a6ed4, "w_1", 2, Kind.FRAME),
+        StoryNode(0x7f0a2eae, "k_5", 11, Kind.FRAME),
         StoryNode(0x7f0a2ae4, "jjx", 0, Kind.FRAME)
     ))
 
@@ -121,7 +122,7 @@ internal object Story4813Contract {
     }.getOrNull()
 
     private fun normal4823Nodes(root: View): List<View>? = runCatching {
-        if (root.id != ROOT_ID) return@runCatching null
+        if (root.id != anchors4823.first().id) return@runCatching null
         val ids = anchors4823.mapIndexed { index, node -> node.id to index }.toMap()
         val found = arrayOfNulls<View>(anchors4823.size)
         val queue = ArrayDeque<View>()
