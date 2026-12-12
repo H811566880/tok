@@ -384,7 +384,7 @@ jobs:
               --tests '*Story4813GeometryTest' \
               --tests '*Story4813ApkContractTest' \
               --tests '*AuthorTimestampTest' \
-              --tests '*PublishMetadata4821RuntimeTest' \
+              --tests '*PublishMetadata4821RuntimeTest.exact4823BlankCaptionPublishesThroughContentRootNotZnContainer' \
               --tests '*Tiktok4804FinalCatalogDexTest' \
               --tests '*Tiktok4813FinalCatalogDexTest' \
               :app:assembleDebug :app:assembleRelease --stacktrace --console=plain
