@@ -1,5 +1,21 @@
 # Changelog
 
+## 验收候选修复：1.0.20（versionCode 33；内部测试候选，非正式发布）— 2026-12-13
+
+### English
+
+- Fix blank-caption publication metadata on TikTok Global 48.2.3 single-photo and gallery cells: cell-local metadata resolution now skips the nested media pager while retaining exact-ID uniqueness and cell boundaries.
+- Add a runtime regression fixture for a blank-caption photo-holder bind with a nested pager and irrelevant decoy metadata.
+- Candidate build only; CI and device confirmation are required before release acceptance.
+
+### 中文
+
+- 修复 TikTok Global 48.2.3 单图/图集无文案作品的发布信息缺失：当前 cell 内精确定位时跳过媒体分页子树，同时继续校验资源 ID 唯一性和 cell 边界。
+- 增加无文案图集 Holder、内嵌媒体分页及分页内干扰节点的运行时回归用例。
+- 仅为验收候选；正式验收前仍须通过 CI 并确认设备效果。
+
+---
+
 ## 验收候选：1.0.20（versionCode 32；内部测试候选，非正式发布）— 2026-12-13
 
 ### English

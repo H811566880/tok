@@ -312,11 +312,34 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         internal data class Cell4823Content(val caption: LinearLayout?, val author: ViewGroup,
                                             val nickname: TextView, val nativeTime: TextView)
         /** Only the current, identity-verified VIDEO_CELL root may use this larger local budget.
-         * bko.xml and bl0.xml provide the semantic roots; scan the complete cell to reject
-         * duplicates rather than accepting the first findViewById result. Never walk its pager. */
+         * bko.xml and bl0.xml provide the semantic roots. Photo posts contain a nested
+         * media ViewPager inside the same cell; it is content, not a neighboring-cell
+         * boundary, so skip that subtree while still validating all metadata siblings. */
+        private fun inspect4823Cell(view: View, layout: PublishMetadataLayoutSpec): LocalTree = LocalTree().also { result ->
+            var visited = 0
+            fun walk(v: View, depth: Int = 0, inCaption: Boolean = false) {
+                if (result.blocked) return
+                if (v !== view && v.javaClass.name.let { it.contains("RecyclerView") || it.contains("ViewPager") }) return
+                result.visited = ++visited
+                if (visited > 4096 || depth > 32) {
+                    result.reject(if (visited > 4096) "cell-node-budget" else "cell-depth-budget"); return
+                }
+                if (v.id == android.R.id.content || v.javaClass.name.contains("DecorView")) {
+                    result.reject("boundary"); return
+                }
+                when (v.id) {
+                    layout.caption -> if (v is LinearLayout && v.orientation == LinearLayout.VERTICAL) result.captions += v else result.reject("wrong-type-${v.id}")
+                    layout.nativeTime -> if (v is TextView) result.native += v else result.reject("wrong-type-${v.id}")
+                    layout.nickname -> if (!inCaption) { if (v is TextView) result.titles += v else result.reject("wrong-type-${v.id}") }
+                    layout.author -> result.authors += v
+                }
+                if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i), depth + 1, inCaption || v.id == layout.caption)
+            }
+            if (boundary(view)) result.reject("root-boundary") else walk(view)
+        }
         internal fun resolve4823CellContent(view: View?, layout: PublishMetadataLayoutSpec): Cell4823Content? {
             if (layout != PublishMetadataLayoutSpec.EXACT_4823 || view == null) return null
-            val tree = inspect(view, layout, nodeLimit = 2048, depthLimit = 32)
+            val tree = inspect4823Cell(view, layout)
             if (ambiguous(tree)) return null
             val author = tree.authors.singleOrNull() as? ViewGroup ?: return null
             val nickname = tree.titles.singleOrNull() ?: return null

@@ -87,6 +87,7 @@ class PublishMetadata4821RuntimeTest {
         override fun LJFF(item: Aweme?) { super.LJFF(item); photoBindDelegations++ }
     }
     class FeedPhotosHolder : BaseSimpleFeedViewCell()
+    class ViewPagerFixture(context: Context) : FrameLayout(context)
     class Live {
         @JvmField var LLJJJIL: ImageView? = null
         @JvmField var LLJZ = "live"
@@ -398,6 +399,16 @@ class PublishMetadata4821RuntimeTest {
         stage.removeView(outer)
         val root = FrameLayout(activity).apply { addView(outer) }
         stage.addView(root)
+        // A multi-photo post hosts its media pager inside the same cell. The pager is
+        // not a neighboring feed item: ignore that branch, but keep exact metadata IDs
+        // inside the current cell and reject duplicates in the active metadata tree.
+        root.addView(ViewPagerFixture(activity).apply {
+            addView(FrameLayout(activity).apply {
+                id = spec.author
+                addView(Tux(activity).apply { id = spec.nickname })
+                addView(Tux(activity).apply { id = spec.nativeTime })
+            })
+        })
         repeat(300) { root.addView(View(activity)) }
         val cell = FeedPhotosHolder().apply { this.root = root }
         invoke(cell, "LJFF", Aweme("lower-cell-4823", "", 1700000000L, User("JP")))
