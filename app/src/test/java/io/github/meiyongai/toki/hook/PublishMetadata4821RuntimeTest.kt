@@ -108,6 +108,7 @@ class PublishMetadata4821RuntimeTest {
         fun onDestroyView() = Unit
     }
     private val hooks = linkedMapOf<Method, XposedInterface.Hooker>()
+    private val diagnosticEvents = mutableListOf<String>()
     private val loader = object : ClassLoader(javaClass.classLoader) {
         override fun loadClass(name: String): Class<*> = when (name) {
             "com.ss.android.ugc.aweme.profile.model.User" -> User::class.java
@@ -137,7 +138,8 @@ class PublishMetadata4821RuntimeTest {
             if (method.name in setOf("setExceptionMode", "setPriority")) self else action(method, args)
         }
     @Before fun setUp() {
-        HookRuntime.start("metadata-live-4821-runtime") { _, _ -> }
+        diagnosticEvents.clear()
+        HookRuntime.start("metadata-live-4821-runtime") { tag, message -> diagnosticEvents += "$tag $message" }
         reset()
         symbols = field(HostSymbols::class.java, "resolved").get(null) as Properties
         identity = field(HostSymbols::class.java, "verifiedIdentity").get(null)
@@ -254,7 +256,7 @@ class PublishMetadata4821RuntimeTest {
             frame()
             val inlineCount = (field(PublishMetadataHook::class.java, "inlineAuthors").get(null) as Map<*, *>).size
             val authorCount = (field(PublishMetadataHook::class.java, "ownerAuthors").get(null) as Map<*, *>).size
-            assertTrue("metadata must appear when the exact content root is blank-captioned; text=${nickname.text}, rows=${rows(stage).size}, inline=$inlineCount owner=$authorCount source=${PublishMetadataHook.exact4823InlineFallback(content, nickname, spec) != null}",
+            assertTrue("metadata must appear when the exact content root is blank-captioned; text=${nickname.text}, rows=${rows(stage).size}, inline=$inlineCount owner=$authorCount source=${PublishMetadataHook.exact4823InlineFallback(content, nickname, spec) != null} events=${diagnosticEvents.filter { it.contains("PublishMetadata") }.takeLast(12)}",
                 nickname.text.toString().contains(PublishMetadataRow.format(1700000000L)!!))
             assertTrue(nickname.text.toString().startsWith("creator · "))
             assertEquals("native relative date text is not mutated", "relative date", native.text.toString())
