@@ -1,6 +1,6 @@
 # Changelog
 
-## 验收候选：1.0.24（versionCode 31）— 2026-12-13
+## 验收候选：1.0.20（versionCode 32；内部测试候选，非正式发布）— 2026-12-13
 
 ### English
 
