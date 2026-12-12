@@ -59,13 +59,19 @@ class PublishMetadata4821RuntimeTest {
         @JvmField var LLL: View? = null
         fun Mt(item: Params?) = Unit
         fun X1(item: Any?) = Unit
+        fun tt(item: Params?) = Unit
+        fun d2(item: Any?) = Unit
         fun Un(): View? = getContainerView()
+        fun Zn(): View? = getContainerView()
         fun onViewCreated(view: View) { container = view }
     }
     class Desc : Base() {
         fun Mt(item: Params?) = Unit
         fun X1(item: Any?) = Unit
+        fun tt(item: Params?) = Unit
+        fun d2(item: Any?) = Unit
         fun Un(): View? = getContainerView()
+        fun Zn(): View? = getContainerView()
         fun onViewCreated(view: View) { container = view }
         fun onDestroyView() { container = null; content = null }
         fun onHostDestroy() { container = null; content = null }
@@ -224,6 +230,62 @@ class PublishMetadata4821RuntimeTest {
         }, "LayoutCleanupHook")
         assertTrue(hooks.isEmpty())
     }
+    @Test fun exact4823BlankCaptionFallbackUsesValidatedContentViewNotZnContainer() {
+        field(HostSymbols::class.java, "verifiedIdentity").set(null, HostSymbols.HOST_4823_IDENTITY)
+        PublishMetadataHook.init(module, loader, HostSymbols)
+        val spec = PublishMetadataLayoutSpec.EXACT_4823
+        val outer = FrameLayout(activity)
+        val authorRoot = FrameLayout(activity).apply { id = spec.author }
+        val strip = LinearLayout(activity).apply {
+            id = 0x7f0a6fd2; orientation = LinearLayout.HORIZONTAL
+        }
+        val nickname = Tux(activity).apply { id = spec.nickname; text = "creator" }
+        val native = Tux(activity).apply { id = spec.nativeTime; text = "relative host date" }
+        strip.addView(nickname); strip.addView(native); authorRoot.addView(strip)
+        outer.addView(authorRoot); stage.addView(outer)
+        val owner = Author().apply {
+            content = authorRoot; container = outer
+            LLJLL = native; LLJLILLLLZIIL = nickname; LLL = strip
+        }
+        assertSame("48.2.3 Zn() models getContainerView, not author content", outer, owner.Zn())
+        invoke(owner, "onViewCreated", outer)
+        invoke(owner, "tt", Params(Aweme("blank-4823", " \n\t", 1700000000L, User("JP"))))
+        frame()
+        assertTrue("blank caption metadata must be appended to the exact nickname field",
+            nickname.text.toString().contains(PublishMetadataRow.format(1700000000L)!!))
+        assertTrue(nickname.text.toString().startsWith("creator · "))
+        assertEquals("do not rewrite native relative-time view", "relative host date", native.text.toString())
+        assertTrue("fallback is inline, not an invented resource/container row", rows(stage).isEmpty())
+        assertEquals("the author content root remains intact", spec.author, authorRoot.id)
+    }
+
+    @Test fun exact4823BlankCaptionPublishesThroughContentRootNotZnContainer() {
+        field(HostSymbols::class.java, "verifiedIdentity").set(null, HostSymbols.HOST_4823_IDENTITY)
+        PublishMetadataHook.init(module, loader, HostSymbols)
+        val spec = PublishMetadataLayoutSpec.EXACT_4823
+        val outer = FrameLayout(activity)
+        val content = FrameLayout(activity).apply { id = spec.author }
+        val strip = LinearLayout(activity).apply { id = 0x7f0a6fd2; orientation = LinearLayout.HORIZONTAL }
+        val nickname = Tux(activity).apply { id = spec.nickname; text = "creator" }
+        val native = Tux(activity).apply { id = spec.nativeTime; text = "relative date" }
+        strip.addView(nickname); strip.addView(native); content.addView(strip)
+        outer.addView(content); stage.addView(outer)
+        val owner = Author().apply {
+            container = outer; this.content = content
+            LLJLILLLLZIIL = nickname; LLJLL = native; LLL = strip
+        }
+        assertSame("pinned 48.2.3 Zn() returns the outer container", outer, owner.Zn())
+        invoke(owner, "onViewCreated", outer)
+        invoke(owner, "tt", Params(Aweme("blank-caption-4823", " \n\t", 1700000000L, User("JP"))))
+        shadowOf(Looper.getMainLooper()).idle()
+        frame()
+        assertTrue("metadata must appear when the exact content root is blank-captioned",
+            nickname.text.toString().contains(PublishMetadataRow.format(1700000000L)!!))
+        assertTrue(nickname.text.toString().startsWith("creator · "))
+        assertEquals("native relative date text is not mutated", "relative date", native.text.toString())
+        assertTrue("the tested fallback is inline, not an unverified added row", rows(stage).isEmpty())
+    }
+
     @Test fun initRegistersOnlyReal4821MethodsAndCallbacksMountRebindDisableDestroy() {
         PublishMetadataHook.init(module, loader, HostSymbols)
         assertEquals(setOf("Mt", "X1", "onViewCreated"), hooks.keys.filter { it.declaringClass == Author::class.java }.map { it.name }.toSet())

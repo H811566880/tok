@@ -9,6 +9,7 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import io.github.meiyongai.toki.provider.ConfigSnapshot
@@ -64,7 +65,10 @@ class AuthorTimestampTest {
         val root = LinearLayout(activity).apply { id = layout.author; orientation = LinearLayout.VERTICAL }
         val nickname = TextView(activity).apply { id = layout.nickname; text = "creator" }
         root.addView(nickname)
+        val containerRoot = FrameLayout(activity).apply { id = 0x7f0a3cf1; addView(root) }
         assertSame(nickname, PublishMetadataHook.exact4823InlineFallback(root, nickname, layout))
+        assertNull("Zn() returns a different container; only validated author getContentView is allowed",
+            PublishMetadataHook.exact4823InlineFallback(containerRoot, nickname, layout))
         assertNull(PublishMetadataHook.exact4823InlineFallback(root, nickname,
             PublishMetadataLayoutSpec.LEGACY))
         assertNull(PublishMetadataHook.exact4823InlineFallback(root, label(), layout))

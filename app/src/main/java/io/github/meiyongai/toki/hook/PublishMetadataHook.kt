@@ -428,12 +428,14 @@ object PublishMetadataHook {
                 // the previously supported inline timestamp behavior rather than silently
                 // dropping publication metadata when this exact generation has no caption.
                 if (authorAssem.isInstance(owner) && videoContainer(aid) == null) {
-                    val exactRoot = runCatching { authorRoot.invoke(owner) as? View }.getOrNull()
+                    // The 48.2.3 Zn() member is getContainerView(), not the slot's author content root.
+                    // ownerView() has already validated getContentView() against the exact author ID.
+                    val exactContent = root
                     val nickname = runCatching { nicknameField.get(owner) as? android.widget.TextView }.getOrNull()
-                    exact4823InlineFallback(exactRoot, nickname, layout)?.let { label ->
+                    exact4823InlineFallback(exactContent, nickname, layout)?.let { label ->
                         val live = currentRegion(owner)
                         ensureInlineAuthorForOwner(owner, label, aid, config, times[owner], live?.code)
-                        diagnoseMount(owner, exactRoot, source, "exact-4823-inline-author-fallback")
+                        diagnoseMount(owner, exactContent, source, "exact-4823-inline-author-fallback")
                         return true
                     }
                 }
