@@ -27,6 +27,7 @@ object LayoutCleanupHook {
         var listener: View.OnAttachStateChangeListener? = null
         var diagnostic = ""
         val photoHideOwner = CleanViewGate.Owner(hiddenVisibility = View.GONE)
+        val effectTagHideOwner = CleanViewGate.Owner(hiddenVisibility = View.GONE)
         var photoIndicator = false
     }
     private val componentOpacity = WeakHashMap<Any, ComponentOpacity>()
@@ -330,9 +331,10 @@ object LayoutCleanupHook {
 
         val opacityGate = LayoutOpacityGate()
         val scope = HookRuntime.scope(FEATURE)
-        fun releaseTargets(state: ComponentOpacity) {
+        fun releaseTargets(state: ComponentOpacity, releaseEffectTags: Boolean = true) {
             state.targets.mapNotNull { it.get() }.forEach { opacityGate.bindRegion(it, null, state.token) }
             state.targets.clear()
+            if (releaseEffectTags) gate.detach(state.effectTagHideOwner)
             gate.detach(state.photoHideOwner)
         }
         fun clearComponent(state: ComponentOpacity) {
@@ -380,13 +382,18 @@ object LayoutCleanupHook {
                     listOfNotNull(opacityTarget(root, element)?.let { it to element.opacityRegion })
                 }
             }.distinct()
-            releaseTargets(state)
+            val effectTags = if (element == LayoutElement.TAGS && root != null && !opacityBoundary(root))
+                EffectTagMatcher.findTargets(root) else emptyList()
+            releaseTargets(state, releaseEffectTags = false)
             state.photoIndicator = element == LayoutElement.PHOTO_INDICATORS
             if (state.photoIndicator) {
                 state.photoHideOwner.clean = owners.getValue(element).clean
                 gate.replace(state.photoHideOwner, targets.map { it.first }.toSet())
                 targets.forEach { gate.refresh(it.first) }
             }
+            state.effectTagHideOwner.clean = owners.getValue(LayoutElement.EFFECT_TAGS).clean
+            gate.replace(state.effectTagHideOwner, effectTags.toSet())
+            effectTags.forEach(gate::refresh)
             targets.forEach { (target, region) ->
                 state.targets += java.lang.ref.WeakReference(target)
                 opacityGate.bindRegion(target, region, state.token)
@@ -402,7 +409,7 @@ object LayoutCleanupHook {
                 }
                 override fun onViewDetachedFromWindow(v: View) {
                     // No listener -> state -> weak-key cycle; never retain the owner.
-                    weakState.get()?.let(::releaseTargets)
+                    weakState.get()?.let { releaseTargets(it) }
                 }
             }
             state.listener = listener
@@ -443,7 +450,16 @@ object LayoutCleanupHook {
             componentOpacity.values.filter { it.photoIndicator }.forEach {
                 it.photoHideOwner.clean = snapshot?.boolean(LayoutElement.PHOTO_INDICATORS.key) == true
             }
+            componentOpacity.values.forEach {
+                it.effectTagHideOwner.clean = snapshot?.boolean(LayoutElement.EFFECT_TAGS.key) == true
+            }
             gate.refresh()
+            onMain {
+                componentOpacity.keys.toList().forEach { owner ->
+                    if (LayoutComponentSelector.select(owner, componentTypes) == LayoutElement.TAGS)
+                        updateComponent(owner, source = "effect-tag-config")
+                }
+            }
             if (snapshot != null) HookRuntime.appliedConfiguration(FEATURE, snapshot)
         }
         module.trackHook(FEATURE, opacityGate.setter, requiresConfiguration = false).intercept { chain ->

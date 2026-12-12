@@ -47,6 +47,7 @@ enum class LayoutElement(val group: LayoutGroup, val title: Int, val tag: String
     DESCRIPTION(LayoutGroup.SIDE, R.string.layout_description),
     MUSIC_TITLE(LayoutGroup.SIDE, R.string.layout_music_title),
     TAGS(LayoutGroup.SIDE, R.string.layout_tags),
+    EFFECT_TAGS(LayoutGroup.SIDE, R.string.layout_effect_tags),
     SEARCH_LABEL(LayoutGroup.SIDE, R.string.layout_search_label),
     AUTO_SCROLL_STOP(LayoutGroup.SIDE, R.string.layout_auto_scroll_stop),
     TAKO(LayoutGroup.SIDE, R.string.layout_tako),
@@ -71,7 +72,7 @@ enum class LayoutElement(val group: LayoutGroup, val title: Int, val tag: String
         BOTTOM_HOME, BOTTOM_FRIENDS, BOTTOM_SHOP, BOTTOM_CREATE, BOTTOM_INBOX,
         BOTTOM_PROFILE, BOTTOM_DISCOVER, BOTTOM_EXPLORE -> LayoutOpacityRegion.BOTTOM
         AUTHOR, DESCRIPTION -> LayoutOpacityRegion.LEFT
-        MUSIC_TITLE, TAGS, SEARCH_LABEL,
+        MUSIC_TITLE, TAGS, EFFECT_TAGS, SEARCH_LABEL,
         AVATAR, FOLLOW, LIKE, COMMENT, FAVORITE, SHARE, MUSIC,
         AUTO_SCROLL_STOP, TAKO, REWARDS, QUICK_COMMENT, PLAYLIST, CREATION_BUTTONS,
         LIVE_NOTICE, LANDSCAPE, PHOTO_INDICATORS, QUICK_MESSAGE, USER_CARD, SURVEY,

@@ -290,6 +290,7 @@
     <string name="layout_description" formatted="false">"文案內容"</string>
     <string name="layout_music_title" formatted="false">"音樂資訊"</string>
     <string name="layout_tags" formatted="false">"資訊標籤"</string>
+    <string name="layout_effect_tags" formatted="false">"濾鏡/特效推廣標籤"</string>
     <string name="layout_search_label" formatted="false">"搜尋標籤"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"停止自動播放按鈕"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

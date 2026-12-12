@@ -291,6 +291,7 @@
     <string name="layout_description" formatted="false">"文案内容"</string>
     <string name="layout_music_title" formatted="false">"音乐信息"</string>
     <string name="layout_tags" formatted="false">"信息标签"</string>
+    <string name="layout_effect_tags" formatted="false">"滤镜/特效推广标签"</string>
     <string name="layout_search_label" formatted="false">"搜索标签"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"停止连播按钮"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

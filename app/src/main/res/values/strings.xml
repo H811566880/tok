@@ -291,6 +291,7 @@
     <string name="layout_description" formatted="false">"Description"</string>
     <string name="layout_music_title" formatted="false">"Music title"</string>
     <string name="layout_tags" formatted="false">"Info labels"</string>
+    <string name="layout_effect_tags" formatted="false">"Filter/effect promotion tags"</string>
     <string name="layout_search_label" formatted="false">"Search suggestion"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"Stop auto scroll button"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

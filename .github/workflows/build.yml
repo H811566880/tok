@@ -379,6 +379,7 @@ jobs:
           if [ "${{ inputs.verify_tiktok_4823 }}" = "true" ]; then
             ./gradlew :app:testDebugUnitTest \
               --tests '*4823*' \
+              --tests '*EffectTagMatcherTest' \
               --tests '*ImmersivePhotoLayoutTest' \
               --tests '*ImmersiveLayoutContractTest' \
               --tests '*PublishMetadata4813ContractTest' \
