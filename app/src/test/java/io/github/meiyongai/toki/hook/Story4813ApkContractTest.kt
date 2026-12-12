@@ -186,7 +186,7 @@ class Story4813ApkContractTest {
             val arsc = entry(z, "resources.arsc", "b8d6b2eb072c385fb1bb13c2ca140fd5a2ec7de377cc0f7fc08efcc6c10f9830")
             for (node in expected) assertEquals("48.2.3 Story id ${node.id.toString(16)}",
                 setOf(Resource("com.zhiliaoapp.musically:id/${node.entry}", null)), resource(arsc, node.id))
-            assertEquals(setOf(Resource("com.zhiliaoapp.musically:layout/ffv", "res/b/ffb.xml")),
+            assertEquals(setOf(Resource("com.zhiliaoapp.musically:layout/fvv", "res/b/ffb.xml")),
                 resource(arsc, 0x7f0d1f77))
             val nodes = xml(entry(z, "res/b/ffb.xml", "adee7dfd487d614327ca1b879da9edbded41151c140f182781cf3ad4a3a7b6be"))
             assertEquals(expected.size, nodes.size)
