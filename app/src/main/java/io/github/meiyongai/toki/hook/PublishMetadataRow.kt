@@ -23,10 +23,18 @@ internal data class PublishMetadataLayoutSpec(
         // Pinned 48.1.3 b6p/b71 XML, 06Gd constructor and 0FqJ reparent body.
         val EXACT_4813 = PublishMetadataLayoutSpec(0x7f0a1a91, 0x7f0a2057, 0x7f0a94ae, 0x7f0a88ee,
             0x7f0a2ccc, 0x7f0a700c, 0x7f0a1a8c, 0x7f0a1a8f, 0x7f0a3d1b, 0x7f0a09d8)
-        fun forMembers(m: PublishMetadataContract.Members): PublishMetadataLayoutSpec =
-            if (m.authorBind.name == "Ws" && m.authorUpdate.name == "Y1" && m.authorRoot.name == "Yn" &&
-                m.nativeTimeField.name == "LLJLL" && m.nicknameField.name == "LLJLILLLLZIIL" &&
-                m.authorStripField.name == "LLL") EXACT_4813 else LEGACY
+        val EXACT_4823 = PublishMetadataLayoutSpec(0x7f0a1a56, 0x7f0a2047, 0x7f0a9424, 0x7f0a8875,
+            0x7f0a2ca3, 0, 0, 0, 0, 0)
+        fun forMembers(m: PublishMetadataContract.Members): PublishMetadataLayoutSpec = forAbi(
+            m.authorBind.name, m.authorUpdate.name, m.authorRoot.name, m.nativeTimeField.name,
+            m.nicknameField.name, m.authorStripField.name)
+        internal fun forAbi(bind: String, update: String, root: String, nativeTime: String,
+                            nickname: String, strip: String): PublishMetadataLayoutSpec = when {
+            bind == "tt" && update == "d2" && root == "Zn" -> EXACT_4823
+            bind == "Ws" && update == "Y1" && root == "Yn" && nativeTime == "LLJLL" &&
+                nickname == "LLJLILLLLZIIL" && strip == "LLL" -> EXACT_4813
+            else -> LEGACY
+        }
     }
 }
 
@@ -307,6 +315,9 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         }
         /** Exact b5t.xml VERTICAL content root; blank/GONE caption text is not a mount gate. */
         internal fun resolveContainer(view: View?, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): LinearLayout? {
+            if (view?.id == layout.caption) return (view as? LinearLayout)?.takeIf {
+                it.orientation == LinearLayout.VERTICAL && !boundary(it)
+            }
             for (candidate in localAncestors(view)) {
                 val tree = inspect(candidate, layout)
                 if (ambiguous(tree)) return null
@@ -315,6 +326,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             return null
         }
         internal fun resolveNativeTime(view: View?, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): TextView? {
+            if (view?.id == layout.author) return view.findViewById<View>(layout.nativeTime) as? TextView
             for (candidate in localAncestors(view)) {
                 val tree = inspect(candidate, layout)
                 if (ambiguous(tree)) return null

@@ -38,7 +38,7 @@ class Host4823ProbeTest {
             "/ScreenAdaptionResult;", "/FeedCellAdaptionComponentV2;", "/VideoAdaptionResult;",
             "/MultiContainerThresholdResultOperator;", "/TextTranslateAssem;", "/CaptionKevaServiceImpl;",
             "/IMTranslationServiceImpl;", "/AutoScrollComponent;", "/PhotoNumIndicatorAssem;",
-            "/InteractionAreaCommonAbility;", "/VideoDescVM;", "/06kC;", "/0786;"
+            "/InteractionAreaCommonAbility;", "/VideoDescVM;", "/06kC;", "/0786;", "/0DWB;"
         )
         val needles = listOf(
             "comment_translation", "translate_reverse", "auto_translate", "comment_translate",

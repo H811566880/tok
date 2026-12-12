@@ -22,6 +22,7 @@ import org.robolectric.annotation.Config
 class PublishMetadata4813LayoutTest {
     private val exact = PublishMetadataLayoutSpec.EXACT_4813
     private val legacy = PublishMetadataLayoutSpec.LEGACY
+    private val exact4823 = PublishMetadataLayoutSpec.EXACT_4823
     private lateinit var activity: Activity
     private val config = ConfigSnapshot(mapOf("publish_metadata_enabled" to true, "publish_metadata_locale" to "en"))
     @Before fun setUp() {
@@ -56,6 +57,27 @@ class PublishMetadata4813LayoutTest {
     }
     private class BoundaryRecyclerView(activity: Activity) : FrameLayout(activity)
     private fun generated(root: ViewGroup) = (0 until root.childCount).count { root.getChildAt(it).tag is PublishMetadataRow }
+
+    @Test fun exact4823NamesAndBoundedRootsAreNotGuessedOrCrossed() {
+        assertEquals(exact4823, PublishMetadataLayoutSpec.forAbi("tt", "d2", "Zn", "LLJLL", "LLJLILLLLZIIL", "LLL"))
+        assertNotEquals(exact, exact4823)
+        val videoDesc = vertical(exact4823.caption).apply {
+            addView(TextView(activity).apply { id = exact4823.description; text = "caption" })
+            repeat(300) { addView(View(activity)) }
+        }
+        assertSame(videoDesc, PublishMetadataRow.resolveContainer(videoDesc, exact4823))
+        val authorLayout = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            id = exact4823.author
+            addView(TextView(activity).apply { id = exact4823.nativeTime; text = "native time" })
+            repeat(300) { addView(View(activity)) }
+        }
+        assertSame(authorLayout.getChildAt(0), PublishMetadataRow.resolveNativeTime(authorLayout, exact4823))
+        assertNull(PublishMetadataRow.resolveContainer(authorLayout, exact4823))
+        val parent = FrameLayout(activity).apply { addView(videoDesc); addView(authorLayout) }
+        assertNull("do not promote across sibling roots to a shared feed parent",
+            PublishMetadataRow.resolveContainer(parent, exact4823))
+    }
 
     @Test fun exactCaptionMountRemountUpdateAndClearUseNewDescription() {
         val caption = vertical(exact.caption)
