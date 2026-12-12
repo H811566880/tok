@@ -26,7 +26,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -183,7 +182,7 @@ class MultilingualLayoutTest {
                 compose.waitForIdle()
                 val expected = if (selected == AppLanguage.SIMPLIFIED_CHINESE)
                     "仅 APKPure 渠道测试通过" else "Tested only with APKPure builds"
-                compose.onNodeWithText(expected).assertExists()
+                compose.onNodeWithText(expected).fetchSemanticsNode()
                 assertNoTextOverflow("APKPure qualifier/${selected.languageTag}/$scale")
             }
         }
