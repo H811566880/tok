@@ -466,7 +466,8 @@ class Story4813GeometryTest {
             put(center, frame(0x7f0a7000))
             for (id in intArrayOf(0x7f0a6f21, 0x7f0a6ee4, 0x7f0a6ee5)) put(section, frame(id))
             val rightCenter = frame(0x7f0a6ed4)
-            put(section, rightCenter); put(rightCenter, frame(0x7f0a2eae))
+            put(section, rightCenter)
+            put(section, frame(0x7f0a2eae))
             put(this, frame(0x7f0a2ae4))
         }
         fun guide(): FrameLayout = constraint(0x7f0a3d23).apply {

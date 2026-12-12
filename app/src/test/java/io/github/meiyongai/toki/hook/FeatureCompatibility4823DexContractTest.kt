@@ -29,7 +29,7 @@ class FeatureCompatibility4823DexContractTest {
             Triple(0x7f0a6fff, "wh4", 4), Triple(0x7f0a7000, "wh5", 4),
             Triple(0x7f0a6f21, "wb4", 2), Triple(0x7f0a6ee4, "w_g", 2),
             Triple(0x7f0a6ee5, "w_h", 2), Triple(0x7f0a6ed4, "w_1", 2),
-            Triple(0x7f0a2eae, "k_5", 11), Triple(0x7f0a2ae4, "jjx", 0))
+            Triple(0x7f0a2eae, "k_5", 2), Triple(0x7f0a2ae4, "jjx", 0))
         assertEquals(expected, Story4813Contract.anchors4823.map { Triple(it.id, it.entry, it.parent) })
         assertEquals(1, Story4813Contract.anchors4823.single { it.id == 0x7f0a14e0 }.orientation)
         assertEquals(0, Story4813Contract.anchors4823.single { it.id == 0x7f0a6fff }.orientation)

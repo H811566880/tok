@@ -41,7 +41,7 @@ internal object Story4813Contract {
         StoryNode(0x7f0a6ee4, "w_g", 2, Kind.FRAME),
         StoryNode(0x7f0a6ee5, "w_h", 2, Kind.FRAME),
         StoryNode(0x7f0a6ed4, "w_1", 2, Kind.FRAME),
-        StoryNode(0x7f0a2eae, "k_5", 11, Kind.FRAME),
+        StoryNode(0x7f0a2eae, "k_5", 2, Kind.FRAME),
         StoryNode(0x7f0a2ae4, "jjx", 0, Kind.FRAME)
     ))
 
