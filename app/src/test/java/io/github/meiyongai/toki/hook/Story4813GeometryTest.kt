@@ -349,7 +349,7 @@ class Story4813GeometryTest {
         root = fixture.story4823()
         mount(root); owner = Owner(root)
         enabled = true
-        repair = StoryTopSafeArea(Owner::class.java, { enabled }, allow4823 = true)
+        repair = StoryTopSafeArea(Owner::class.java, allow4823 = true) { enabled }
         repair.bind(owner, root)
         layout()
         dispatch(24)
@@ -364,7 +364,7 @@ class Story4813GeometryTest {
         fixture = HostViews(activity)
         root = fixture.story4823()
         mount(root); owner = Owner(root)
-        repair = StoryTopSafeArea(Owner::class.java, { enabled })
+        repair = StoryTopSafeArea(Owner::class.java) { enabled }
         repair.bind(owner, root)
         layout()
         dispatch(24)

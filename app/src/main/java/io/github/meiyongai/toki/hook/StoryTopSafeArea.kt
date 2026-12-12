@@ -10,8 +10,9 @@ import java.lang.ref.WeakReference
 import kotlin.math.roundToInt
 
 /** Reversible, owner-local repair; never changes bI1 or shared windows. */
-internal class StoryTopSafeArea(private val ownerType: Class<*>, private val enabled: () -> Boolean,
-                                private val allow4823: Boolean = false) : AutoCloseable {
+internal class StoryTopSafeArea(private val ownerType: Class<*>,
+                                private val allow4823: Boolean = false,
+                                private val enabled: () -> Boolean) : AutoCloseable {
     private val container = ownerType.getMethod("getContainerView").apply {
         check(View::class.java.isAssignableFrom(returnType) && !java.lang.reflect.Modifier.isStatic(modifiers))
     }

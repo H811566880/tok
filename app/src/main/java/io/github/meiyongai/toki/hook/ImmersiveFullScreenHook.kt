@@ -171,7 +171,7 @@ object ImmersiveFullScreenHook {
         val cleanup = runCatching { listOf("unBind", "onHostDestroy").map { type.getDeclaredMethod(it) } }.getOrNull() ?: return
         if ((cleanup + created).any { Modifier.isStatic(it.modifiers) || it.returnType != Void.TYPE }) return
         val allow4823 = HostSymbols.currentIdentity() == HostSymbols.HOST_4823_IDENTITY
-        val safeArea = runCatching { StoryTopSafeArea(type, { ConfigClient.isReady && enabled() }, allow4823) }.getOrNull() ?: return
+        val safeArea = runCatching { StoryTopSafeArea(type, allow4823) { ConfigClient.isReady && enabled() } }.getOrNull() ?: return
         HookRuntime.onDispose("ImmersiveFullScreenHook") { safeArea.close() }
         HookRuntime.subscribe("ImmersiveFullScreenHook") { safeArea.refresh() }
         module.trackHook("ImmersiveFullScreenHook", created, requiresConfiguration = false).intercept { chain ->
