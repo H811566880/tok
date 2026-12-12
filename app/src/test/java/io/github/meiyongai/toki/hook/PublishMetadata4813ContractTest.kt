@@ -101,6 +101,13 @@ class PublishMetadata4813ContractTest {
         assertEquals(Slot::class.java, m.authorContent?.declaringClass)
     }
 
+    @Test fun exact4823AbiIsRejectedForOtherOrUnknownHostIdentities() {
+        for (identity in listOf(null, HostSymbols.HOST_4813_IDENTITY, HostSymbols.HOST_4821_IDENTITY, "unknown")) {
+            assertTrue("4823-only callback ABI must not resolve for identity=$identity", runCatching {
+                PublishMetadataContract.resolve(loader(), Desc4823::class.java, Author4823::class.java, identity)
+            }.isFailure)
+        }
+    }
     @Test fun complete4813AbiResolvesWholeStripAndSeparateInheritedRoots() {
         val m = PublishMetadataContract.resolve(loader(), Desc::class.java, Author::class.java)
         assertEquals(PublishMetadataContract.Abi("LLJLL", "LLJLILLLLZIIL", "LLL", "Ws", "Y1", "Yn"), PublishMetadataContract.exact4813Abi)

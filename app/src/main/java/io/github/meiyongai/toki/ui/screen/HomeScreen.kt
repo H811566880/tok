@@ -310,6 +310,11 @@ private fun HostStatusSection(tikTokStatus: TikTokInstallStatus) {
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+                Text(
+                    text = strings.getString(R.string.home_supported_versions_channel_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(modifier = Modifier.height(8.dp))
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),

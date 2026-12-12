@@ -33,8 +33,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
 
-/** Enter through production init/install, then execute the intercepted host callbacks.
- * Stand-ins expose only 48.2.1 host method names; DEX tests independently pin that ABI. */
+/** Enter through production init/install using ABI-specific fixtures; pinned-Dex suites verify each host contract. */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, manifest = Config.NONE, sdk = [28, 35], qualifiers = "w1080dp-h1920dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -83,7 +82,11 @@ class PublishMetadata4821RuntimeTest {
         open fun LJFF(item: Aweme?) = Unit
         fun su(selected: Boolean) = Unit
     }
-    class FeedPhotosHolder : Cell()
+    open class BaseSimpleFeedViewCell : Cell() {
+        var photoBindDelegations = 0
+        override fun LJFF(item: Aweme?) { super.LJFF(item); photoBindDelegations++ }
+    }
+    class FeedPhotosHolder : BaseSimpleFeedViewCell()
     class Live {
         @JvmField var LLJJJIL: ImageView? = null
         @JvmField var LLJZ = "live"
@@ -187,8 +190,9 @@ class PublishMetadata4821RuntimeTest {
         module = TokiModule().apply { attachFramework(framework) {} }
     }
     private fun invoke(owner: Any, name: String, vararg args: Any?): Any? {
-        val method = generateSequence(owner.javaClass as Class<*>?) { it.superclass }
-            .flatMap { it.declaredMethods.asSequence() }.single { it.name == name }
+        val method = hooks.keys.singleOrNull { it.name == name && it.declaringClass.isAssignableFrom(owner.javaClass) }
+            ?: generateSequence(owner.javaClass as Class<*>?) { it.superclass }
+                .flatMap { it.declaredMethods.asSequence() }.single { it.name == name }
         var proceeded = 0
         val chain = proxy(XposedInterface.Chain::class.java) { access, _ -> when (access.name) {
             "getThisObject" -> owner
@@ -397,12 +401,14 @@ class PublishMetadata4821RuntimeTest {
         repeat(300) { root.addView(View(activity)) }
         val cell = FeedPhotosHolder().apply { this.root = root }
         invoke(cell, "LJFF", Aweme("lower-cell-4823", "", 1700000000L, User("JP")))
+        assertEquals("photo-holder bind must delegate once through the hooked video-cell method", 1, cell.photoBindDelegations)
         frame()
         assertEquals("creator", nickname.text.toString())
         assertBelow(author, rows(stage).single())
         assertEquals(View.GONE, native.visibility)
         assertEquals(View.GONE, (caption.parent as View).visibility)
         invoke(cell, "LJFF", Aweme("next-cell-4823", "", 1800000000L, User("GB")))
+        assertEquals("recycled photo-holder bind must still delegate exactly once", 2, cell.photoBindDelegations)
         frame()
         assertEquals(1800000000L to "GB", rows(stage).single().snapshot())
         assertEquals("creator", nickname.text.toString())
@@ -429,7 +435,7 @@ class PublishMetadata4821RuntimeTest {
             hooks.keys.filter { it.declaringClass == Desc::class.java }.map { it.name }.toSet())
         assertEquals(setOf("LJFF", "su"), hooks.keys.filter { it.declaringClass == Cell::class.java }.map { it.name }.toSet())
         assertEquals(10, hooks.size)
-        val spec = PublishMetadataLayoutSpec.forMembers(PublishMetadataContract.resolve(loader, Desc::class.java, Author::class.java))
+        val spec = PublishMetadataLayoutSpec.forMembers(PublishMetadataContract.resolve(loader, Desc::class.java, Author::class.java), HostSymbols.HOST_4821_IDENTITY)
         // This callback fixture verifies lifecycle behavior with the existing fallback
         // layout; 48.2.1 XML compatibility remains unverified. Do not invent a layout
         // mapping merely to satisfy a fixture built from the selected resource IDs.
@@ -461,7 +467,7 @@ class PublishMetadata4821RuntimeTest {
     }
     @Test fun authorCallbacksUseExactNativeFieldsAndKeepFallbackScopedToCurrentVideo() {
         PublishMetadataHook.init(module, loader, HostSymbols)
-        val spec = PublishMetadataLayoutSpec.forMembers(PublishMetadataContract.resolve(loader, Desc::class.java, Author::class.java))
+        val spec = PublishMetadataLayoutSpec.forMembers(PublishMetadataContract.resolve(loader, Desc::class.java, Author::class.java), HostSymbols.HOST_4821_IDENTITY)
         fun linear(id: Int, orientation: Int) = LinearLayout(activity).apply { this.id = id; this.orientation = orientation }
         val outer = linear(spec.outer, LinearLayout.VERTICAL)
         val slot = linear(spec.slot, LinearLayout.VERTICAL)

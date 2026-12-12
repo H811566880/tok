@@ -26,13 +26,13 @@ internal data class PublishMetadataLayoutSpec(
         // Pinned bl0/bko roots plus the local gg9/mxl/dcb runtime slot from mount logs.
         val EXACT_4823 = PublishMetadataLayoutSpec(0x7f0a1a56, 0x7f0a2047, 0x7f0a9424, 0x7f0a8875,
             0x7f0a2ca3, 0x7f0a6fd2, 0x7f0a1a51, 0, 0x7f0a3ce9, 0x7f0a09b5)
-        fun forMembers(m: PublishMetadataContract.Members): PublishMetadataLayoutSpec = forAbi(
-            m.authorBind.name, m.authorUpdate.name, m.authorRoot.name, m.nativeTimeField.name,
+        fun forMembers(m: PublishMetadataContract.Members, identity: String?): PublishMetadataLayoutSpec = forAbi(
+            identity, m.authorBind.name, m.authorUpdate.name, m.authorRoot.name, m.nativeTimeField.name,
             m.nicknameField.name, m.authorStripField.name)
-        internal fun forAbi(bind: String, update: String, root: String, nativeTime: String,
+        internal fun forAbi(identity: String?, bind: String, update: String, root: String, nativeTime: String,
                             nickname: String, strip: String): PublishMetadataLayoutSpec = when {
-            bind == "tt" && update == "d2" && root == "Zn" -> EXACT_4823
-            bind == "Ws" && update == "Y1" && root == "Yn" && nativeTime == "LLJLL" &&
+            identity == HostSymbols.HOST_4823_IDENTITY && bind == "tt" && update == "d2" && root == "Zn" -> EXACT_4823
+            identity == HostSymbols.HOST_4813_IDENTITY && bind == "Ws" && update == "Y1" && root == "Yn" && nativeTime == "LLJLL" &&
                 nickname == "LLJLILLLLZIIL" && strip == "LLL" -> EXACT_4813
             else -> LEGACY
         }

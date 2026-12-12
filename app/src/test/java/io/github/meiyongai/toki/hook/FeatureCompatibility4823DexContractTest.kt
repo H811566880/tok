@@ -1,5 +1,6 @@
 package io.github.meiyongai.toki.hook
 
+import org.jf.dexlib2.Opcode
 import org.jf.dexlib2.iface.ClassDef
 import org.jf.dexlib2.iface.Method
 import org.junit.Assert.*
@@ -10,7 +11,8 @@ import java.nio.file.Path
 /** Exact 48.2.3 structural evidence for newly restored live, metadata and counter contracts. */
 class FeatureCompatibility4823DexContractTest {
     @Test fun metadataUsesExact4823ResourceRootsAndDexBoundFields() {
-        val spec = PublishMetadataLayoutSpec.forAbi("tt", "d2", "Zn", "LLJLL", "LLJLILLLLZIIL", "LLL")
+        val spec = PublishMetadataLayoutSpec.forAbi(HostSymbols.HOST_4823_IDENTITY,
+            "tt", "d2", "Zn", "LLJLL", "LLJLILLLLZIIL", "LLL")
         assertEquals(PublishMetadataLayoutSpec.EXACT_4823, spec)
         assertEquals(0x7f0a1a56, spec.caption)
         assertEquals(0x7f0a2047, spec.description)
@@ -18,7 +20,13 @@ class FeatureCompatibility4823DexContractTest {
         assertEquals(0x7f0a8875, spec.nickname)
         assertEquals(0x7f0a9424, spec.nativeTime)
         assertEquals("48.2.1 must not inherit 48.2.3 rules", PublishMetadataLayoutSpec.LEGACY,
-            PublishMetadataLayoutSpec.forAbi("Mt", "X1", "Un", "LLJLL", "LLJLILLLLZIIL", "LLL"))
+            PublishMetadataLayoutSpec.forAbi(HostSymbols.HOST_4821_IDENTITY,
+                "Mt", "X1", "Un", "LLJLL", "LLJLILLLLZIIL", "LLL"))
+        for (identity in listOf(null, "unknown", HostSymbols.HOST_4813_IDENTITY, HostSymbols.HOST_4821_IDENTITY)) {
+            assertEquals("4823 resource IDs require the complete pinned identity: $identity",
+                PublishMetadataLayoutSpec.LEGACY, PublishMetadataLayoutSpec.forAbi(identity,
+                    "tt", "d2", "Zn", "LLJLL", "LLJLILLLLZIIL", "LLL"))
+        }
     }
 
     @Test fun story4823ContractUsesExactFfbNodesFromTopAreaDex() {
@@ -101,7 +109,7 @@ class FeatureCompatibility4823DexContractTest {
         val photoBind = method(photoCell, "LJFF", "(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)V")
         assertTrue("photo bind must delegate into the exact VideoViewCell callback intercepted by metadata",
             photoBind.implementation!!.instructions.any { instruction ->
-                instruction.opcode.name == "INVOKE_SUPER" &&
+                (instruction.opcode == Opcode.INVOKE_SUPER || instruction.opcode == Opcode.INVOKE_SUPER_RANGE) &&
                     (instruction as? org.jf.dexlib2.iface.instruction.ReferenceInstruction)?.reference?.toString() ==
                     "$videoCell->LJFF(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)V"
             })
