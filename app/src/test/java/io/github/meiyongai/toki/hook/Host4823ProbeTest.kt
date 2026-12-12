@@ -89,6 +89,17 @@ class Host4823ProbeTest {
                 } == true }) selectedTypes += type.type
         }
         val specialCandidates = mutableListOf<String>()
+        val photoOwner = "L" + checkNotNull(found.getProperty("PHOTO_LAYOUT")).replace('.', '/') + ";"
+        val photoName = checkNotNull(found.getProperty("member.PHOTO_LAYOUT.plan")).substringBefore('(')
+        HostDexIndex.visit(paths) { type ->
+            if (type.type == photoOwner) {
+                type.methods.filter { it.name == photoName && it.parameterTypes.firstOrNull() == "Lcom/ss/android/ugc/aweme/ui/layout/FeedContentLayoutInfo;" }
+                    .forEach { method ->
+                        selectedTypes += method.returnType
+                        specialCandidates += "PHOTO_LAYOUT_RETURN ${type.type}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
+                    }
+            }
+        }
         HostDexIndex.visit(paths) { type ->
             val methods = type.methods.toList()
             val names = methods.map { it.name + "(" + it.parameterTypes.joinToString("") + ")" + it.returnType }.toSet()
