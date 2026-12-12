@@ -251,7 +251,7 @@ class PublishMetadata4821RuntimeTest {
             }
             assertSame("pinned 48.2.3 Zn() returns the outer container", outer, owner.Zn())
             invoke(owner, "onViewCreated", outer)
-            invoke(owner, "tt", Params(Aweme("blank-caption-4823", " \\n\\t", 1700000000L, User("JP"))))
+            invoke(owner, "tt", Params(Aweme("blank-caption-4823", " \n\t", 1700000000L, User("JP"))))
             shadowOf(Looper.getMainLooper()).idle()
             frame()
             val inlineCount = (field(PublishMetadataHook::class.java, "inlineAuthors").get(null) as Map<*, *>).size
