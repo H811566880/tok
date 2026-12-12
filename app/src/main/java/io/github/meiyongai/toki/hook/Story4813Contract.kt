@@ -31,7 +31,7 @@ internal object Story4813Contract {
     val anchors4823: List<StoryNode> = java.util.Collections.unmodifiableList(listOf(
         StoryNode(0x7f0a3cf1, "mxt", -1, Kind.CONSTRAINT),
         StoryNode(0x7f0a2ea9, "k_0", 0, Kind.FRAME),
-        StoryNode(0x7f0a161b, "fo4", 1, Kind.CONSTRAINT),
+        StoryNode(0x7f0a161b, "fo4", 0, Kind.CONSTRAINT),
         StoryNode(0x7f0a45f8, "oma", 2, Kind.FRAME),
         StoryNode(0x7f0a14e0, "ffl", 2, Kind.LINEAR, LinearLayout.VERTICAL),
         StoryNode(0x7f0a2f1e, "kc6", 4, Kind.FRAME),

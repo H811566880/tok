@@ -457,7 +457,7 @@ class Story4813GeometryTest {
         fun story4823(): FrameLayout = constraint(0x7f0a3cf1).apply {
             put(this, frame(0x7f0a2ea9), 300, 4)
             val section = constraint(0x7f0a161b)
-            put(getChildAt(0) as FrameLayout, section, 300, 60)
+            put(this, section, 300, 60)
             put(section, frame(0x7f0a45f8), 32, 32)
             val center = linear(0x7f0a14e0, android.widget.LinearLayout.VERTICAL)
             put(section, center, 160, 50)

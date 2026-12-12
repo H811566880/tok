@@ -24,7 +24,7 @@ class FeatureCompatibility4823DexContractTest {
     @Test fun story4823ContractUsesExactFfbNodesFromTopAreaDex() {
         val expected = listOf(
             Triple(0x7f0a3cf1, "mxt", -1), Triple(0x7f0a2ea9, "k_0", 0),
-            Triple(0x7f0a161b, "fo4", 1), Triple(0x7f0a45f8, "oma", 2),
+            Triple(0x7f0a161b, "fo4", 0), Triple(0x7f0a45f8, "oma", 2),
             Triple(0x7f0a14e0, "ffl", 2), Triple(0x7f0a2f1e, "kc6", 4),
             Triple(0x7f0a6fff, "wh4", 4), Triple(0x7f0a7000, "wh5", 4),
             Triple(0x7f0a6f21, "wb4", 2), Triple(0x7f0a6ee4, "w_g", 2),
