@@ -263,7 +263,7 @@ private fun LSPosedStatusCard(lsposedStatus: LSPosedStatus) {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HostStatusSection(tikTokStatus: TikTokInstallStatus) {
+internal fun HostStatusSection(tikTokStatus: TikTokInstallStatus) {
     val strings = LocalContext.current.resources
     PreferenceSection(title = strings.getString(R.string.home_host_section)) {
         // 第一项：宿主应用安装与版本
@@ -310,11 +310,6 @@ private fun HostStatusSection(tikTokStatus: TikTokInstallStatus) {
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Text(
-                    text = strings.getString(R.string.home_supported_versions_channel_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
                 Spacer(modifier = Modifier.height(8.dp))
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -343,6 +338,12 @@ private fun HostStatusSection(tikTokStatus: TikTokInstallStatus) {
                         )
                     }
                 }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = strings.getString(R.string.home_supported_versions_channel_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

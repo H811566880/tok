@@ -46,8 +46,10 @@ import io.github.meiyongai.toki.ui.screen.HookFeatureReport
 import io.github.meiyongai.toki.ui.screen.HookProcessReport
 import io.github.meiyongai.toki.ui.screen.HookStatusCatalog
 import io.github.meiyongai.toki.ui.screen.HookStatusContent
+import io.github.meiyongai.toki.ui.screen.HostStatusSection
 import io.github.meiyongai.toki.util.AppLanguage
 import io.github.meiyongai.toki.util.LocaleHelper
+import io.github.meiyongai.toki.util.TikTokInstallStatus
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -170,11 +172,9 @@ class MultilingualLayoutTest {
         }
     }
 
-    @Test fun apkpureTestQualificationIsVisibleAcrossEveryUiLanguage() {
+    @Test fun apkpureTestQualificationFollowsSupportedVersionsAcrossEveryUiLanguage() {
         setScene {
-            val strings = LocalContext.current.resources
-            Text(strings.getString(R.string.home_supported_versions))
-            Text(strings.getString(R.string.home_supported_versions_channel_note), style = MaterialTheme.typography.bodySmall)
+            HostStatusSection(TikTokInstallStatus(isInstalled = true, versionName = "48.2.3"))
         }
         for (selected in AppLanguage.entries.filter { it != AppLanguage.SYSTEM }) {
             for (scale in listOf(1f, 1.5f)) {
@@ -182,7 +182,12 @@ class MultilingualLayoutTest {
                 compose.waitForIdle()
                 val expected = if (selected == AppLanguage.SIMPLIFIED_CHINESE)
                     "仅 APKPure 渠道测试通过" else "Tested only with APKPure builds"
-                compose.onNodeWithText(expected).fetchSemanticsNode()
+                val lastVersion = compose.onNodeWithText("v48.0.2").fetchSemanticsNode().boundsInRoot
+                val qualifier = compose.onNodeWithText(expected).fetchSemanticsNode().boundsInRoot
+                assertTrue(
+                    "APKPure qualifier must follow the supported-version chips: ${selected.languageTag}/$scale",
+                    qualifier.top >= lastVersion.bottom
+                )
                 assertNoTextOverflow("APKPure qualifier/${selected.languageTag}/$scale")
             }
         }
