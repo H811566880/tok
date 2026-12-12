@@ -68,7 +68,13 @@ object ImmersiveFullScreenHook {
      * @param paddingNames 已按行为验证的两个布局输入方法名。
      * Callers: init。
      */
-    internal class ViewContract(feed: Class<*>, padding: Class<*>, bottom: Class<*>, paddingNames: List<String>) {
+    internal fun selectBottomView(bottom: Class<*>, bottomViewName: String? = null): Method = bottom.declaredMethods.filter {
+        it.parameterCount == 0 && it.returnType == ViewGroup::class.java && !Modifier.isStatic(it.modifiers)
+    }.let { candidates ->
+        if (bottomViewName == null) candidates.single() else candidates.single { it.name == bottomViewName }
+    }.apply { isAccessible = true }
+
+    internal class ViewContract(feed: Class<*>, padding: Class<*>, bottom: Class<*>, paddingNames: List<String>, bottomViewName: String? = null) {
         val paddingConstructor = padding.getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType,
             Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
         val paddingInputs = paddingNames.also { check(it.size == 2 && it.distinct().size == 2) }
@@ -76,9 +82,7 @@ object ImmersiveFullScreenHook {
                 check(returnType == padding && !Modifier.isStatic(modifiers)) { "卡片布局输入类型不符合契约：$name" }
                 isAccessible = true
             } }
-        val bottomView = bottom.declaredMethods.filter {
-            it.parameterCount == 0 && it.returnType == ViewGroup::class.java && !Modifier.isStatic(it.modifiers)
-        }.single().apply { isAccessible = true }
+        val bottomView = selectBottomView(bottom, bottomViewName)
     }
 
     /** @return 当前会话的沉浸开关。无参数。Callers: init 中注册的 Hook。 */
@@ -101,7 +105,8 @@ object ImmersiveFullScreenHook {
         check(feed.name == FEED) { "卡片布局输入所属类不符合契约" }
         val views = ViewContract(feed, classLoader.loadClass(PADDING), classLoader.loadClass(BOTTOM),
             listOf(HostSymbols.member(HostSymbol.FEED_ADAPTION, "paddingContent"),
-                HostSymbols.member(HostSymbol.FEED_ADAPTION, "paddingViewport")))
+                HostSymbols.member(HostSymbol.FEED_ADAPTION, "paddingViewport")),
+            bottomViewName = if (identity == HostSymbols.HOST_4823_IDENTITY) "Ts" else null)
         val mainActivity = classLoader.loadClass(MAIN_ACTIVITY)
         check(Activity::class.java.isAssignableFrom(mainActivity)) { "首页窗口所属类型不符合契约" }
         val photos = ImmersivePhotoLayout(HostSymbols.resolve(classLoader, HostSymbol.PHOTO_LAYOUT),

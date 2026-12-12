@@ -25,7 +25,8 @@ class FeatureCompatibility4823DexContractTest {
             "Lcom/ss/android/ugc/aweme/feed/assem/digg/VideoDiggAssem;",
             "Lcom/ss/android/ugc/aweme/feed/assem/videocomment/VideoCommentAssem;",
             "Lcom/ss/android/ugc/aweme/feed/favorite/VideoFavoriteAssem;",
-            "Lcom/ss/android/ugc/aweme/feed/assem/share/VideoShareAssem;"
+            "Lcom/ss/android/ugc/aweme/feed/assem/share/VideoShareAssem;",
+            "Lcom/ss/android/ugc/aweme/main/assems/mainfragment/BottomTabAssemBase;"
         )
         val found = mutableMapOf<String, ClassDef>()
         HostDexIndex.visit(paths) { if (it.type in names) found[it.type] = it }
@@ -36,6 +37,10 @@ class FeatureCompatibility4823DexContractTest {
         val live = "Lcom/bytedance/tiktok/homepage/mainfragment/toolbar/LiveIconGenerator;"
         assertEquals("Landroid/view/View;", method(live, "s2", "(Landroid/content/Context;)Landroid/view/View;").returnType)
         assertEquals("V", method(live, "LJIIL", "(Z)V").returnType)
+        val bottom = "Lcom/ss/android/ugc/aweme/main/assems/mainfragment/BottomTabAssemBase;"
+        val bottomView = method(bottom, "Ts", "()Landroid/view/ViewGroup;")
+        assertTrue("48.2.3 bottom view selector must return its exact backing container",
+            bottomView.implementation!!.instructions.any { (it as? org.jf.dexlib2.iface.instruction.ReferenceInstruction)?.reference?.toString() == "$bottom->LLJJIJI:Landroid/view/ViewGroup;" })
         for (owner in names.filter { it.contains("VideoDescAssem") || it.contains("VideoAuthorInfoRelationAssem") }) {
             method(owner, "d2", "(Ljava/lang/Object;)V")
             method(owner, "tt", "(Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;)V")

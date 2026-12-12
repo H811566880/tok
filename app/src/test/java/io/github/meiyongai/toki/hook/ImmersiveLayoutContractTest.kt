@@ -5,6 +5,21 @@ import org.junit.Test
 
 /** 核对宿主类型发生变化时沉浸注册明确失败，避免部分挂载。 */
 class ImmersiveLayoutContractTest {
+    class FakeBottom {
+        fun Ts(): android.view.ViewGroup = throw UnsupportedOperationException()
+        fun unrelated(): android.view.ViewGroup = throw UnsupportedOperationException()
+    }
+
+    @Test fun selectsTheDexVerifiedBottomViewMethodByExactName() {
+        assertEquals("Ts", ImmersiveFullScreenHook.selectBottomView(FakeBottom::class.java, "Ts").name)
+        assertThrows(IllegalArgumentException::class.java) {
+            ImmersiveFullScreenHook.selectBottomView(FakeBottom::class.java, "missing")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ImmersiveFullScreenHook.selectBottomView(FakeBottom::class.java)
+        }
+    }
+
     class Screen(val topSpaceHeight: Int, val bottomSpaceHeight: Int, val height: Int,
         val width: Int, val status: Int, val navigation: Int, val virtual: Int?) {
         val containerHeight: Int get() = height - topSpaceHeight - bottomSpaceHeight

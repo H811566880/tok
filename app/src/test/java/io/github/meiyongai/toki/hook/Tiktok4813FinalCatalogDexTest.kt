@@ -41,7 +41,8 @@ class Tiktok4813FinalCatalogDexTest {
         assertNull(HostBundledProfiles.load(HostSymbols.HOST_4813_IDENTITY,HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4813_IDENTITY)))
     }
     @Test fun supportedVersionListAddsNewHostWithoutRemovingEitherOldHost() {
-        assertEquals(listOf("v48.2.1","v48.1.3","v48.0.4","v48.0.2"),TikTokVersionHelper.SUPPORTED_VERSIONS)
+        assertEquals(listOf("v48.2.3","v48.1.3","v48.0.4","v48.0.2"),TikTokVersionHelper.SUPPORTED_VERSIONS)
+        assertFalse(TikTokVersionHelper.SUPPORTED_VERSIONS.contains("v48.2.1"))
         assertFalse(TikTokVersionHelper.SUPPORTED_VERSIONS.contains("v48.1.4"))
     }
     @Test fun newNativeShapeConditionsAreCompleteAndMatchExactCounts() {

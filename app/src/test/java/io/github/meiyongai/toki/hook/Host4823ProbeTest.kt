@@ -1,5 +1,6 @@
 package io.github.meiyongai.toki.hook
 
+import org.jf.dexlib2.iface.instruction.NarrowLiteralInstruction
 import org.jf.dexlib2.iface.instruction.ReferenceInstruction
 import org.jf.dexlib2.iface.reference.StringReference
 import org.junit.Assert.assertTrue
@@ -138,7 +139,8 @@ class Host4823ProbeTest {
                 type.methods.forEach { method ->
                     writer.appendLine(" METHOD ${method.name}(${method.parameterTypes.joinToString("")}):${method.returnType} flags=${method.accessFlags}")
                     method.implementation?.instructions?.forEachIndexed { index, instruction ->
-                        writer.appendLine("  OP[$index] ${instruction.opcode} ref=${(instruction as? ReferenceInstruction)?.reference}")
+                        val literal = (instruction as? NarrowLiteralInstruction)?.narrowLiteral?.let { " literal=$it" }.orEmpty()
+                        writer.appendLine("  OP[$index] ${instruction.opcode} ref=${(instruction as? ReferenceInstruction)?.reference}$literal")
                     }
                 }
             }
