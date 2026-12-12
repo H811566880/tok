@@ -343,6 +343,34 @@ class Story4813GeometryTest {
         repair.close(); repair.bind(owner, root); layout(); assertTrue(frame()); assertEquals(20, margin())
     }
 
+    @Test fun exact4823StoryLayoutUsesItsOwnPinnedNamesAndParentTree() {
+        repair.close(); stage.removeView(root)
+        fixture = HostViews(activity)
+        root = fixture.story4823()
+        mount(root); owner = Owner(root)
+        enabled = true
+        repair = StoryTopSafeArea(Owner::class.java, { enabled }, allow4823 = true)
+        repair.bind(owner, root)
+        layout()
+        dispatch(24)
+        assertFalse("48.2.3 ffb.xml contract should repair the story top safe area", frame())
+        assertTrue(margin() > 20)
+        repair.unbind(owner)
+        assertEquals(20, margin())
+    }
+
+    @Test fun exact4823StoryLayoutIsNotAcceptedForOtherHostIdentities() {
+        repair.close(); stage.removeView(root)
+        fixture = HostViews(activity)
+        root = fixture.story4823()
+        mount(root); owner = Owner(root)
+        repair = StoryTopSafeArea(Owner::class.java, { enabled })
+        repair.bind(owner, root)
+        layout()
+        dispatch(24)
+        assertEquals("unverified host identities must leave the story tree untouched", 20, margin())
+    }
+
     /** Host ids/names and the XML tree below are an independent f21.xml fixture, not spec-derived. */
     class HostViews(base: android.content.Context) {
         class HostResources(private val original: android.content.res.Resources) : android.content.res.Resources(
@@ -352,7 +380,12 @@ class Story4813GeometryTest {
                 0x7f0a4638 to "nah", 0x7f0a14f3 to "e3l", 0x7f0a2f4b to "j0v",
                 0x7f0a7039 to "v66", 0x7f0a703a to "v67", 0x7f0a6f57 to "v02",
                 0x7f0a6f1a to "uye", 0x7f0a6f1b to "uyf", 0x7f0a6f0a to "uxz",
-                0x7f0a2ed8 to "ixr", 0x7f0a2b0e to "i8j")
+                0x7f0a2ed8 to "ixr", 0x7f0a2b0e to "i8j",
+                0x7f0a3d23 to "mz6", 0x7f0a2ea9 to "k_0", 0x7f0a161b to "fo4",
+                0x7f0a45f8 to "oma", 0x7f0a14e0 to "ffl", 0x7f0a2f1e to "kc6",
+                0x7f0a6fff to "wh4", 0x7f0a7000 to "wh5", 0x7f0a6f21 to "wb4",
+                0x7f0a6ee4 to "w_g", 0x7f0a6ee5 to "w_h", 0x7f0a6ed4 to "w_1",
+                0x7f0a2ae4 to "jjx")
             var packageName = "com.zhiliaoapp.musically"
             var typeName = "id"
             var fullNameOverride: String? = null
@@ -420,6 +453,19 @@ class Story4813GeometryTest {
             put(center, frame(0x7f0a703a))
             for (id in intArrayOf(0x7f0a6f57, 0x7f0a6f1a, 0x7f0a6f1b, 0x7f0a6f0a, 0x7f0a2ed8)) put(author, frame(id))
             put(this, frame(0x7f0a2b0e))
+        }
+        fun story4823(): FrameLayout = constraint(0x7f0a3d23).apply {
+            put(this, frame(0x7f0a2ea9), 300, 4)
+            val section = constraint(0x7f0a161b)
+            put(getChildAt(0) as FrameLayout, section, 300, 60)
+            put(section, frame(0x7f0a45f8), 32, 32)
+            val center = linear(0x7f0a14e0, android.widget.LinearLayout.VERTICAL)
+            put(section, center, 160, 50)
+            put(center, frame(0x7f0a2f1e))
+            put(center, linear(0x7f0a6fff, android.widget.LinearLayout.HORIZONTAL))
+            put(center, frame(0x7f0a7000))
+            for (id in intArrayOf(0x7f0a6f21, 0x7f0a6ee4, 0x7f0a6ee5, 0x7f0a6ed4)) put(section, frame(id))
+            put(this, frame(0x7f0a2ae4))
         }
         fun guide(): FrameLayout = constraint(0x7f0a3d23).apply {
             put(this, frame(0x7f0a2ed3)); val author = constraint(0x7f0a1636)

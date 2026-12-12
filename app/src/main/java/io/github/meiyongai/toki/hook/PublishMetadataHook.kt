@@ -52,7 +52,21 @@ object PublishMetadataHook {
         return controller
     }
 
-    // Kept as an entry point for callback fixtures. Caption emptiness never selects a nickname suffix.
+    internal fun ensureInlineAuthorForOwner(owner: Any, label: android.widget.TextView, aid: String,
+                                            config: ConfigSnapshot?, seconds: Long?, region: String? = null): AuthorTimestamp {
+        ownerAuthors[owner] = java.lang.ref.WeakReference(label)
+        return ensureInlineAuthor(label, aid, config, seconds, region)
+    }
+    internal fun exact4823InlineFallback(authorRoot: View?, nickname: android.widget.TextView?,
+                                         layout: PublishMetadataLayoutSpec): android.widget.TextView? {
+        if (layout != PublishMetadataLayoutSpec.EXACT_4823) return null
+        val exactRoot = authorRoot ?: return null
+        val exactNickname = nickname ?: return null
+        if (exactRoot.id != layout.author || exactNickname.id != layout.nickname) return null
+        return exactNickname.takeIf { exactRoot.findViewById<View>(layout.nickname) === it }
+    }
+
+    // Callback fixture entry point for separate-row placement; runtime fallback is host/root guarded.
     internal fun renderPlacement(owner: Any, caption: LinearLayout?, author: android.widget.TextView?, aid: String?, hasCaption: Boolean?, config: ConfigSnapshot?, seconds: Long?, region: String?, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): Boolean {
         if (aid.isNullOrBlank() || hasCaption == null) return true
         if (caption == null) return false
@@ -409,6 +423,20 @@ object PublishMetadataHook {
             // Prefer the measured runtime slot; keep the verified direct-parent compatibility path.
             val host = PublishMetadataRow.resolveAuthorHost(root, layout)
             if (host == null) {
+                // 48.2.3's pinned bl0.xml gives the author and nickname exact roots, but
+                // its author slot has no verified free vertical fallback container. Keep
+                // the previously supported inline timestamp behavior rather than silently
+                // dropping publication metadata when this exact generation has no caption.
+                if (authorAssem.isInstance(owner) && videoContainer(aid) == null) {
+                    val exactRoot = runCatching { authorRoot.invoke(owner) as? View }.getOrNull()
+                    val nickname = runCatching { nicknameField.get(owner) as? android.widget.TextView }.getOrNull()
+                    exact4823InlineFallback(exactRoot, nickname, layout)?.let { label ->
+                        val live = currentRegion(owner)
+                        ensureInlineAuthorForOwner(owner, label, aid, config, times[owner], live?.code)
+                        diagnoseMount(owner, exactRoot, source, "exact-4823-inline-author-fallback")
+                        return true
+                    }
+                }
                 val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
                 if (seen.add("author-host:$source")) HookRuntime.event(feature, "author metadata pending: no safe exact-root/runtime-slot-or-direct-parent source=$source rootPresent=${root != null} build=metadata-row-native-v12 nativePreserved=true")
                 diagnoseMount(owner, root, source, "no-safe-author-host")

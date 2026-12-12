@@ -38,17 +38,15 @@
 
 ### English
 
-- Added exact-contract support for TikTok Global 48.2.3's top-left Live icon, author/publication metadata and right-side interaction counters.
-- Kept older host contracts unchanged. The 48.2.3 immersive layout now continues registering its screen-constructor and feed-padding hooks when its reserved-area resolver is unavailable; that one sub-hook is skipped rather than aborting the entire feature.
-- Restart TikTok after updating. Validate the displayed layout on your device; the reserved-area sub-hook is not available on this 48.2.3 build.
-- TikTok 48.2.1's existing publication-metadata layout-resource mapping remains unverified and is not changed by this patch.
+- Added identity-scoped TikTok Global 48.2.3 Story top-area support from the exact `ffb.xml`/Story owner DEX contract, without broadening older host matches.
+- Restored publication metadata for empty-caption 48.2.3 videos using the exact author root and nickname field; all other hosts and unverified roots remain on their existing safe placement paths.
+- Added pinned DEX/XML checks and runtime geometry/blank-caption tests. Restart TikTok after updating; on-device verification is still required.
 
 ### 中文
 
-- 补齐 TikTok Global 48.2.3 左上角直播入口、发布信息和右侧互动数量的精确适配。
-- 不改旧版本的宿主规则。48.2.3 的沉浸布局在预留区域解析器缺失时仍会注册屏幕构造和视频间距 Hook，不再因此整项回滚；仅跳过缺失的预留区域子 Hook。
-- 更新后重启 TikTok；请在设备上确认显示效果。此版 48.2.3 的预留区域子 Hook 仍不可用。
-- TikTok 48.2.1 现有的发布信息布局资源映射尚未验证，本次未改变该版本规则。
+- 按精确 `ffb.xml` 与 Story 顶部组件 DEX 合同，增加仅对 TikTok Global 48.2.3 生效的限时动态顶部适配，不放宽旧宿主匹配。
+- 对 48.2.3 空文案视频，依据精确作者根与昵称字段恢复发布信息；其他宿主和未验证根继续走原有安全放置逻辑。
+- 增加 pinned DEX/XML 检查、布局几何与空文案测试。更新后需重启 TikTok，仍需真机确认。
 
 ---
 

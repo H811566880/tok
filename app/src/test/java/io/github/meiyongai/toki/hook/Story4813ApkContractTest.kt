@@ -171,6 +171,51 @@ class Story4813ApkContractTest {
                 assertTrue(nodes.none { it.attrs["id"] == legacy })
         }
     }
+    @Test fun exact4823StoryTopAreaMatchesPinnedFfbXmlAndDexNames() {
+        val expected = Story4813Contract.anchors4823
+        if (System.getenv("TOKI_VERIFY_4823") != "1") {
+            assertEquals("mz6", expected.first().entry)
+            assertEquals(0x7f0a3d23, expected.first().id)
+            return
+        }
+        val apk4823 = Path.of("../validation/feed/tiktok-global-48.2.3.apk")
+        assertTrue("requires exact pinned 48.2.3 APK", Files.isRegularFile(apk4823))
+        val paths = listOf(apk4823.toAbsolutePath().toString())
+        assertEquals(HostSymbols.HOST_4823_IDENTITY, HostDexIndex.identity(paths))
+        ZipFile(apk4823.toFile()).use { z ->
+            val arsc = entry(z, "resources.arsc", "b8d6b2eb072c385fb1bb13c2ca140fd5a2ec7de377cc0f7fc08efcc6c10f9830")
+            for (node in expected) assertEquals("48.2.3 Story id ${node.id.toString(16)}",
+                setOf(Resource("com.zhiliaoapp.musically:id/${node.entry}", null)), resource(arsc, node.id))
+            assertEquals(setOf(Resource("com.zhiliaoapp.musically:layout/ffb", "res/b/ffb.xml")),
+                resource(arsc, 0x7f0d1d13))
+            val nodes = xml(entry(z, "res/b/ffb.xml", "adee7dfd487d614327ca1b879da9edbded41151c140f182781cf3ad4a3a7b6be"))
+            assertEquals(expected.size, nodes.size)
+            assertEquals("androidx.constraintlayout.widget.ConstraintLayout", nodes[0].name)
+            assertNull(nodes[0].attrs["id"]) // Host Assem owns the synthetic mz6 container.
+            expected.forEachIndexed { index, anchor ->
+                val node = nodes[index]
+                if (index > 0) assertEquals(anchor.id, node.attrs["id"])
+                val kind = when (anchor.kind) {
+                    Story4813Contract.Kind.CONSTRAINT -> "androidx.constraintlayout.widget.ConstraintLayout"
+                    Story4813Contract.Kind.FRAME -> "FrameLayout"
+                    Story4813Contract.Kind.LINEAR -> "LinearLayout"
+                }
+                assertEquals("ffb node ${anchor.entry}", kind, node.name)
+                assertEquals("ffb parent ${anchor.entry}", anchor.parent, node.parent)
+                anchor.orientation?.let { assertEquals("ffb orientation ${anchor.entry}", it, node.attrs["orientation"]) }
+            }
+        }
+        val owner = "Lcom/ss/android/ugc/aweme/story/feed/immersive/component/toparea/StoryImmersiveTopAreaComponent;"
+        val component = mutableListOf<org.jf.dexlib2.iface.ClassDef>()
+        HostDexIndex.visit(paths) { if (it.type == owner) component += it }
+        val bind = component.single().methods.single { it.name == "bt" && it.parameterTypes.size == 1 }
+        val literals = bind.implementation!!.instructions.mapNotNull {
+            (it as? NarrowLiteralInstruction)?.narrowLiteral?.toInt()
+        }.toSet()
+        assertTrue("every semantic top-area node is read by the pinned owner",
+            expected.drop(3).filter { it.id != 0x7f0a2ae4 }.all { it.id in literals })
+    }
+
     @Test fun guideVariantIsNotTheNormalAuthorContractOrTheBottomProgressLayout() {
         if (System.getenv("TOKI_VERIFY_4813") != "1") return
         sample()

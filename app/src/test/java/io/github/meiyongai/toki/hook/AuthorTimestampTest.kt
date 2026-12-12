@@ -59,6 +59,36 @@ class AuthorTimestampTest {
     private fun mount(label: TextView): LinearLayout = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL; addView(label); activity.setContentView(this)
     }
+    @Test fun exact4823BlankCaptionFallbackRequiresPinnedAuthorAndNicknameRoots() {
+        val layout = PublishMetadataLayoutSpec.EXACT_4823
+        val root = LinearLayout(activity).apply { id = layout.author; orientation = LinearLayout.VERTICAL }
+        val nickname = TextView(activity).apply { id = layout.nickname; text = "creator" }
+        root.addView(nickname)
+        assertSame(nickname, PublishMetadataHook.exact4823InlineFallback(root, nickname, layout))
+        assertNull(PublishMetadataHook.exact4823InlineFallback(root, nickname,
+            PublishMetadataLayoutSpec.LEGACY))
+        assertNull(PublishMetadataHook.exact4823InlineFallback(root, label(), layout))
+        val decoy = TextView(activity).apply { id = layout.nickname }
+        assertNull(PublishMetadataHook.exact4823InlineFallback(root, decoy, layout))
+        assertNull(PublishMetadataHook.exact4823InlineFallback(LinearLayout(activity), nickname, layout))
+    }
+
+    @Test fun exact4823InlineFallbackRendersTheExpectedMetadataWithoutMutatingHostStyle() {
+        val original = SpannableString("creator").apply {
+            setSpan(StyleSpan(android.graphics.Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        val root = LinearLayout(activity).apply { id = PublishMetadataLayoutSpec.EXACT_4823.author; orientation = LinearLayout.VERTICAL }
+        val nickname = TextView(activity).apply { id = PublishMetadataLayoutSpec.EXACT_4823.nickname; text = original }
+        root.addView(nickname); activity.setContentView(root)
+        val target = PublishMetadataHook.exact4823InlineFallback(root, nickname, PublishMetadataLayoutSpec.EXACT_4823)!!
+        val controller = inline(target, "blank-story")
+        assertTrue(nickname.text.toString().startsWith("creator · ${PublishMetadataRow.format(first)}"))
+        assertEquals("creator", (nickname.text as Spanned).subSequence(0, 7).toString())
+        controller.close()
+        assertEquals("creator", nickname.text.toString())
+        assertEquals(1, (nickname.text as Spanned).getSpans(0, 7, StyleSpan::class.java).size)
+    }
+
     @Test fun repeatedBindsAppendExactlyOneTimestampToRealText() {
         val label = label("[🇯🇵JP] creator")
         val author = controller(label)

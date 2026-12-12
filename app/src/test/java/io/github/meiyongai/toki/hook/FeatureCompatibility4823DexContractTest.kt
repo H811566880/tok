@@ -21,6 +21,35 @@ class FeatureCompatibility4823DexContractTest {
             PublishMetadataLayoutSpec.forAbi("Mt", "X1", "Un", "LLJLL", "LLJLILLLLZIIL", "LLL"))
     }
 
+    @Test fun story4823ContractUsesExactFfbNodesFromTopAreaDex() {
+        val expected = listOf(
+            Triple(0x7f0a3d23, "mz6", -1), Triple(0x7f0a2ea9, "k_0", 0),
+            Triple(0x7f0a161b, "fo4", 1), Triple(0x7f0a45f8, "oma", 2),
+            Triple(0x7f0a14e0, "ffl", 2), Triple(0x7f0a2f1e, "kc6", 4),
+            Triple(0x7f0a6fff, "wh4", 4), Triple(0x7f0a7000, "wh5", 4),
+            Triple(0x7f0a6f21, "wb4", 2), Triple(0x7f0a6ee4, "w_g", 2),
+            Triple(0x7f0a6ee5, "w_h", 2), Triple(0x7f0a6ed4, "w_1", 2),
+            Triple(0x7f0a2ae4, "jjx", 0))
+        assertEquals(expected, Story4813Contract.anchors4823.map { Triple(it.id, it.entry, it.parent) })
+        assertEquals(1, Story4813Contract.anchors4823.single { it.id == 0x7f0a14e0 }.orientation)
+        assertEquals(0, Story4813Contract.anchors4823.single { it.id == 0x7f0a6fff }.orientation)
+        val owner = "Lcom/ss/android/ugc/aweme/story/feed/immersive/component/toparea/StoryImmersiveTopAreaComponent;"
+        if (System.getenv("TOKI_VERIFY_4823") != "1") return
+        val apk = Path.of("../validation/feed/tiktok-global-48.2.3.apk")
+        assertTrue("requires exact pinned 48.2.3 APK", Files.isRegularFile(apk))
+        val paths = listOf(apk.toAbsolutePath().toString())
+        assertEquals(HostSymbols.HOST_4823_IDENTITY, HostDexIndex.identity(paths))
+        val found = mutableListOf<ClassDef>()
+        HostDexIndex.visit(paths) { if (it.type == owner) found += it }
+        val component = found.single()
+        val bind = component.methods.single { it.name == "bt" && it.parameterTypes.size == 1 }
+        val refs = bind.implementation!!.instructions.mapNotNull {
+            (it as? org.jf.dexlib2.iface.instruction.NarrowLiteralInstruction)?.narrowLiteral?.toInt()
+        }.toSet()
+        assertTrue("all 48.2.3 ffb.xml top-area IDs must be read from the exact owner container",
+            expected.drop(3).filter { it.first != 0x7f0a2ae4 }.all { it.first in refs })
+    }
+
     @Test fun pinned4823OwnersContainTheMethodsRequiredByIdentitySpecificAdapters() {
         if (System.getenv("TOKI_VERIFY_4823") != "1") {
             assertEquals("be98063665c74fa25769e553997061806778ea31a712c91d5906c83b83eefad1", HostSymbols.HOST_4823_IDENTITY)
