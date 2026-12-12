@@ -13,8 +13,9 @@ class LiveEntryDexProbeTest {
     @Test fun inventoryLiveGeneratorCandidatesAcrossSupportedHosts() {
         val probeLive = System.getenv("TOKI_PROBE_LIVE_DEX") == "1"
         val probeEffect4821 = System.getenv("TOKI_PROBE_EFFECT_LABEL_4821") == "1"
+        val probeEffect4823 = System.getenv("TOKI_PROBE_EFFECT_LABEL_4823") == "1"
         val probeEffectCompat = System.getenv("TOKI_PROBE_EFFECT_LABEL_COMPAT") == "1"
-        if (!probeLive && !probeEffect4821 && !probeEffectCompat) {
+        if (!probeLive && !probeEffect4821 && !probeEffect4823 && !probeEffectCompat) {
             assertTrue("probe is opt-in", true)
             return
         }
@@ -26,6 +27,9 @@ class LiveEntryDexProbeTest {
             }
             if (probeEffect4821) {
                 add("48.2.1" to Path.of("../validation/feed/tiktok-global-48.2.1.apk"))
+            }
+            if (probeEffect4823) {
+                add("48.2.3" to Path.of("../validation/feed/tiktok-global-48.2.3.apk"))
             }
             if (probeEffectCompat) {
                 add("48.0.2" to Path.of("../validation/feed/tiktok-global-48.0.2.apk"))
@@ -68,7 +72,7 @@ class LiveEntryDexProbeTest {
                 }
             }
             report.appendLine("EFFECT_CANDIDATE_COUNT $effectCandidateCount")
-            if (version == "48.2.1" || probeEffectCompat || probeLive) {
+            if (version == "48.2.1" || version == "48.2.3" || probeEffectCompat || probeLive) {
                 val videoTagType = "Lcom/ss/android/ugc/aweme/feed/model/VideoTag;"
                 var consumerCount = 0
                 HostDexIndex.visit(listOf(apk.toAbsolutePath().toString())) { type ->

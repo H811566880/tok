@@ -32,6 +32,10 @@ on:
         description: Inventory LIVE entry candidates from all pinned TikTok APKs
         type: boolean
         default: false
+      probe_effect_label_4823:
+        description: Inventory effect-label candidates in the exact pinned TikTok 48.2.3 sample
+        type: boolean
+        default: false
       probe_effect_label_4821:
         description: Inventory effect-label candidate classes in the exact TikTok 48.2.1 sample
         type: boolean
@@ -165,7 +169,7 @@ jobs:
           test "$(wc -c < validation/feed/tiktok-global-48.2.1.apk)" -eq 494460908
           echo '63b2eb96101f04ac7b1900b2008efaff2b82f7ce474488ef8cd1c903f4efdc3c  validation/feed/tiktok-global-48.2.1.apk' | sha256sum -c -
       - name: Retrieve exact TikTok 48.2.3 draft APK for host probe or verification
-        if: inputs.probe_host_4823 == true || inputs.verify_tiktok_4823 == true
+        if: inputs.probe_host_4823 == true || inputs.probe_effect_label_4823 == true || inputs.verify_tiktok_4823 == true
         env:
           GH_TOKEN: ${{ github.token }}
           SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
@@ -190,6 +194,7 @@ jobs:
             ~/.gradle/caches/modules-2/files-2.1/org.robolectric/nativeruntime-dist-compat
           key: toki-robolectric-4.17-fixed-${{ runner.os }}-${{ hashFiles('.github/scripts/prefetch_robolectric.py') }}
       - name: Prefetch and verify fixed official Robolectric dependencies
+        if: github.event_name != 'workflow_dispatch' || inputs.verify_tiktok_4804 == true || inputs.verify_tiktok_4813 == true || inputs.verify_tiktok_4821 == true || inputs.verify_tiktok_4823 == true
         timeout-minutes: 12
         run: python3 .github/scripts/prefetch_robolectric.py
       - name: Verify exact TikTok 48.0.4 DEX mappings with current source
@@ -240,17 +245,18 @@ jobs:
           ./gradlew :app:testDebugUnitTest --tests '*PublishMetadataDexTest' --tests '*InteractionCountsDexTest' --console=plain
           cat app/build/test-results/testDebugUnitTest/TEST-*PublishMetadataDexTest.xml app/build/test-results/testDebugUnitTest/TEST-*InteractionCountsDexTest.xml
       - name: Inventory LIVE and effect-label candidates in pinned APKs
-        if: inputs.probe_live_dex == true || inputs.probe_effect_label_4821 == true || inputs.probe_effect_label_compat == true
+        if: inputs.probe_live_dex == true || inputs.probe_effect_label_4821 == true || inputs.probe_effect_label_4823 == true || inputs.probe_effect_label_compat == true
         env:
           TOKI_PROBE_LIVE_DEX: ${{ inputs.probe_live_dex == true && '1' || '0' }}
           TOKI_PROBE_EFFECT_LABEL_4821: ${{ inputs.probe_effect_label_4821 == true && '1' || '0' }}
+          TOKI_PROBE_EFFECT_LABEL_4823: ${{ inputs.probe_effect_label_4823 == true && '1' || '0' }}
           TOKI_PROBE_EFFECT_LABEL_COMPAT: ${{ inputs.probe_effect_label_compat == true && '1' || '0' }}
         run: ./gradlew :app:testDebugUnitTest --tests '*LiveEntryDexProbeTest' --rerun-tasks --console=plain
       - name: Upload TikTok effect-label DEX probe evidence
-        if: inputs.probe_effect_label_4821 == true || inputs.probe_effect_label_compat == true
+        if: inputs.probe_effect_label_4821 == true || inputs.probe_effect_label_4823 == true || inputs.probe_effect_label_compat == true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: ${{ inputs.probe_effect_label_compat == true && 'tiktok-effect-label-compat-dex-evidence' || 'tiktok-48.2.1-effect-dex-evidence' }}
+          name: ${{ inputs.probe_effect_label_4823 == true && 'tiktok-48.2.3-effect-dex-evidence' || inputs.probe_effect_label_compat == true && 'tiktok-effect-label-compat-dex-evidence' || 'tiktok-48.2.1-effect-dex-evidence' }}
           path: app/build/reports/tests/live-dex-probe.txt
           if-no-files-found: error
       - name: Inventory existing feature contracts in pinned TikTok 48.2.1
