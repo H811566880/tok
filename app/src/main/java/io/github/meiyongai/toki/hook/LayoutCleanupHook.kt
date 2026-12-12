@@ -30,7 +30,14 @@ object LayoutCleanupHook {
         val effectTagHideOwner = CleanViewGate.Owner(hiddenVisibility = View.GONE)
         var photoIndicator = false
     }
+    private class CellEffectTagState {
+        val owner = CleanViewGate.Owner(hiddenVisibility = View.GONE)
+        var root: java.lang.ref.WeakReference<View>? = null
+        var listener: View.OnAttachStateChangeListener? = null
+        var diagnostic = ""
+    }
     private val componentOpacity = WeakHashMap<Any, ComponentOpacity>()
+    private val cellEffectTags = WeakHashMap<Any, CellEffectTagState>()
     private val main = Handler(Looper.getMainLooper())
     private fun onMain(action: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) action() else main.post(action)
@@ -150,6 +157,20 @@ object LayoutCleanupHook {
      * Callers: TokiModule.installHost。
      */
     fun init(module: XposedModule, loader: ClassLoader) {
+        // The 48.2.3 effect chip is hosted by the active VideoViewCell, not necessarily
+        // by VideoInfoGenreTagContainerAssem. Keep this wider search on the exact DEX ABI.
+        val exact4823 = HostSymbols.currentIdentity() == HostSymbols.HOST_4823_IDENTITY
+        val effectCellBinding = if (exact4823) {
+            val videoCell = HostSymbols.resolve(loader, HostSymbol.VIDEO_CELL)
+            val aweme = loader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")
+            val bind = videoCell.getDeclaredMethod(HostSymbols.member(HostSymbol.VIDEO_CELL, "bind"), aweme)
+                .apply { isAccessible = true }
+            val root = videoCell.getMethod("getRootView").apply {
+                check(View::class.java.isAssignableFrom(returnType))
+                isAccessible = true
+            }
+            bind to root
+        } else null
         val top = HostSymbols.resolve(loader, HostSymbol.LAYOUT_TOP_TABS).declaredMethods.single {
             it.name == HostSymbols.member(HostSymbol.LAYOUT_TOP_TABS, "bind")
         }.apply { isAccessible = true }
@@ -331,6 +352,66 @@ object LayoutCleanupHook {
 
         val opacityGate = LayoutOpacityGate()
         val scope = HookRuntime.scope(FEATURE)
+        fun updateCellEffectTags(cell: Any, source: String) {
+            if (!scope.active || !exact4823 || effectCellBinding == null) return
+            val (bindMethod, rootMethod) = effectCellBinding
+            if (!bindMethod.declaringClass.isInstance(cell)) return
+            val root = try { rootMethod.invoke(cell) as? View } catch (_: ReflectiveOperationException) { null } ?: return
+            val state = cellEffectTags.getOrPut(cell) { CellEffectTagState() }
+            val previousRoot = state.root?.get()
+            if (previousRoot !== root) {
+                state.listener?.let { previousRoot?.removeOnAttachStateChangeListener(it) }
+                gate.detach(state.owner)
+                state.listener = null
+                state.root = java.lang.ref.WeakReference(root)
+            }
+            state.owner.clean = owners.getValue(LayoutElement.EFFECT_TAGS).clean
+            if (state.listener == null) {
+                val weakCell = java.lang.ref.WeakReference(cell)
+                val weakState = java.lang.ref.WeakReference(state)
+                state.listener = object : View.OnAttachStateChangeListener {
+                    override fun onViewAttachedToWindow(v: View) {
+                        weakCell.get()?.let { updateCellEffectTags(it, "cell-attach") }
+                    }
+                    override fun onViewDetachedFromWindow(v: View) {
+                        weakState.get()?.let { gate.detach(it.owner) }
+                    }
+                }.also(root::addOnAttachStateChangeListener)
+            }
+            val layout = PublishMetadataLayoutSpec.EXACT_4823
+            val excludedMetadata = listOf(layout.caption, layout.description, layout.nickname, layout.nativeTime,
+                layout.author, layout.strip, layout.wrapper, layout.carrier, layout.slot, layout.outer)
+                .filter { it != 0 }.toSet()
+            val scan = if (state.owner.clean) EffectTagMatcher.scan(root,
+                nodeLimit = EffectTagMatcher.MAX_CELL_NODES, excludedIds = excludedMetadata,
+                stopAtNestedFeedContainers = true)
+            else EffectTagMatcher.ScanResult(emptyList(), 0, false)
+            gate.replace(state.owner, scan.targets.toSet())
+            scan.targets.forEach(gate::refresh)
+            val targetKinds = scan.targets.take(6).joinToString("|") { target ->
+                val entry = if (target.id == View.NO_ID) null else runCatching {
+                    target.resources.getResourceEntryName(target.id)
+                }.getOrNull()
+                "${target.javaClass.simpleName}:${entry ?: "idless"}"
+            }
+            val diagnostic = "scope=exact-4823-video-cell source=$source enabled=${state.owner.clean} " +
+                "root=${root.javaClass.simpleName} visited=${scan.visitedViews} matched=${scan.targets.size} " +
+                "truncated=${scan.truncated} targetKinds=$targetKinds"
+            if (state.diagnostic != diagnostic) {
+                state.diagnostic = diagnostic
+                HookRuntime.event("EffectTagDiag", diagnostic)
+            }
+            if (source == "cell-bind") {
+                val weakCell = java.lang.ref.WeakReference(cell)
+                root.postOnAnimation { weakCell.get()?.let { updateCellEffectTags(it, "cell-post-layout") } }
+            }
+        }
+        fun releaseCellEffectTags(state: CellEffectTagState) {
+            state.listener?.let { listener -> state.root?.get()?.removeOnAttachStateChangeListener(listener) }
+            state.listener = null
+            state.root = null
+            gate.detach(state.owner)
+        }
         fun releaseTargets(state: ComponentOpacity, releaseEffectTags: Boolean = true) {
             state.targets.mapNotNull { it.get() }.forEach { opacityGate.bindRegion(it, null, state.token) }
             state.targets.clear()
@@ -435,6 +516,7 @@ object LayoutCleanupHook {
             opacity = null
             onMain {
                 componentOpacity.values.toList().forEach(::clearComponent); componentOpacity.clear()
+                cellEffectTags.values.toList().forEach(::releaseCellEffectTags); cellEffectTags.clear()
                 metadataOpacity.close(); opacityGate.close()
             }
             owners.values.forEach(gate::detach)
@@ -455,6 +537,7 @@ object LayoutCleanupHook {
             }
             gate.refresh()
             onMain {
+                cellEffectTags.keys.toList().forEach { cell -> updateCellEffectTags(cell, "effect-tag-config") }
                 componentOpacity.keys.toList().forEach { owner ->
                     if (LayoutComponentSelector.select(owner, componentTypes) == LayoutElement.TAGS)
                         updateComponent(owner, source = "effect-tag-config")
@@ -500,6 +583,14 @@ object LayoutCleanupHook {
             val tag = checkNotNull(tags[chain.args[0]]) { "底栏控件未经过原生标签初始化" }
             bind(chain.thisObject as View, LayoutElement.navigation(LayoutGroup.BOTTOM, tag))
             result
+        }
+        effectCellBinding?.first?.let { cellBind ->
+            module.trackHook(FEATURE, cellBind, requiresConfiguration = false).intercept { chain ->
+                val result = chain.proceed()
+                val cell = checkNotNull(chain.thisObject)
+                onMain { updateCellEffectTags(cell, "cell-bind") }
+                result
+            }
         }
         for (method in components.map { it.first }.distinct()) {
             module.trackHook(FEATURE, method, requiresConfiguration = false).intercept { chain ->

@@ -25,6 +25,12 @@ class HostFeaturePlanTest {
         assertTrue(plan.requiresRestart("BackgroundAudioHook", disabled))
         assertTrue(plan.apply(disabled).boolean("background_audio_unlock"))
     }
+    @Test fun effectTagCleanupIncludesTheVerifiedFeedCellRoot() {
+        val plan = HostFeaturePlan(config("layout_hide_effect_tags" to true))
+        assertTrue("LayoutCleanupHook" in plan.features)
+        assertTrue("effect tags may live outside the genre-tag Assem; scan is still cell-local",
+            HostSymbol.VIDEO_CELL in plan.symbols)
+    }
     /** 字幕菜单依赖菜单契约与原生启用门控，失败时停用入口解锁。无参数，无返回。Callers: JUnit。 */
     @Test fun captionMenuRequiresAclAndEnableGate() {
         val requested = config("video_translate_enabled" to true)

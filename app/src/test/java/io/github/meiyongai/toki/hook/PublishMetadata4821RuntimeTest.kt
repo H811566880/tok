@@ -377,7 +377,11 @@ class PublishMetadata4821RuntimeTest {
         assertNull(PublishMetadataRow.resolve4823CellContent(root, spec))
         root.removeView(boundary)
         repeat(2050) { root.addView(View(activity)) }
-        assertNull(PublishMetadataRow.resolve4823CellContent(root, spec))
+        assertNotNull("the exact 48.2.3 video-cell budget includes this large but bounded feed row",
+            PublishMetadataRow.resolve4823CellContent(root, spec))
+        repeat(2100) { root.addView(View(activity)) }
+        assertNull("the cell scan fails closed once it exceeds its bounded node budget",
+            PublishMetadataRow.resolve4823CellContent(root, spec))
     }
 
     @Test fun exact4823CellBlankCaptionWithoutVisibleDescriptionUsesLowerRow() {

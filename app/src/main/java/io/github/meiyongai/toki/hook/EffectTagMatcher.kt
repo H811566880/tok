@@ -9,7 +9,10 @@ import android.widget.TextView
 internal object EffectTagMatcher {
     private val resourceNames = setOf("feed_multi_tag_layout", "b62", "b5y")
     private val textHints = listOf("为你量身定制的滤镜", "CapCut ·")
-    private const val MAX_VISITED_VIEWS = 512
+    internal const val MAX_COMPONENT_NODES = 512
+    internal const val MAX_CELL_NODES = 4096
+
+    internal data class ScanResult(val targets: List<View>, val visitedViews: Int, val truncated: Boolean)
 
     /** Exact reference-module signatures; date, author, and ordinary tag text remain unmatched. */
     fun matches(resourceName: String?, text: CharSequence?, contentDescription: CharSequence?): Boolean =
@@ -18,14 +21,21 @@ internal object EffectTagMatcher {
             textHints.any { hint -> candidate.contains(hint, ignoreCase = true) }
         }
 
-    /** Collect only matching views from a bounded, component-owned feed subtree. */
-    fun findTargets(root: View): List<View> {
+    /** Collect matching nodes in a bounded owner subtree; optional boundaries keep a cell scan local. */
+    fun scan(
+        root: View,
+        nodeLimit: Int = MAX_COMPONENT_NODES,
+        excludedIds: Set<Int> = emptySet(),
+        stopAtNestedFeedContainers: Boolean = false,
+    ): ScanResult {
+        require(nodeLimit > 0)
         val pending = java.util.ArrayDeque<View>()
         val targets = mutableListOf<View>()
         pending.add(root)
         var visited = 0
-        while (pending.isNotEmpty() && visited < MAX_VISITED_VIEWS) {
+        while (pending.isNotEmpty() && visited < nodeLimit) {
             val view = pending.removeFirst()
+            if (view !== root && (view.id in excludedIds || stopAtNestedFeedContainers && isFeedBoundary(view))) continue
             visited++
             val resourceName = if (view.id == View.NO_ID) null else try {
                 view.resources.getResourceEntryName(view.id)
@@ -38,6 +48,15 @@ internal object EffectTagMatcher {
                 for (index in 0 until view.childCount) pending.add(view.getChildAt(index))
             }
         }
-        return targets
+        return ScanResult(targets, visited, pending.isNotEmpty())
+    }
+
+    /** Compatibility helper for small component-owned subtrees. */
+    fun findTargets(root: View): List<View> = scan(root).targets
+
+    private fun isFeedBoundary(view: View): Boolean {
+        val name = view.javaClass.name
+        return view.id == android.R.id.content || name.contains("RecyclerView") || name.contains("ViewPager") ||
+            name.contains("DecorView") || name.contains("SurfaceView") || name.contains("TextureView")
     }
 }

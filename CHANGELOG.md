@@ -1,5 +1,21 @@
 # Changelog
 
+## 验收候选修复：1.0.20（versionCode 34；内部测试候选，非正式发布）— 2026-12-13
+
+### English
+
+- Fix effect-tag hiding for exact TikTok Global 48.2.3 by scanning the bound `VideoViewCell` root, where the promoted chip may live outside the genre-tag component; emit bounded hit diagnostics and keep scans within the cell.
+- Exclude verified caption, author, timestamp and metadata slot IDs from the effect scan; add regressions proving effect chips are found while caption-like text in blank-caption publication metadata stays visible.
+- Increase and explicitly test the exact-host bounded publication scan; CI and on-device confirmation are required before release acceptance.
+
+### 中文
+
+- 修复精确 TikTok Global 48.2.3 特效推广标签隐藏无效：改在实际绑定的 `VideoViewCell` 根节点内扫描，覆盖标签位于题材标签组件之外的情况；记录有界命中诊断，不越出当前视频节点。
+- 特效扫描排除已验证的文案、作者、时间戳和发布信息槽位 ID；回归测试确认能找到特效标签，同时无文案发布信息里的相似文字仍可见。
+- 明确验证扩大的精确宿主发布信息扫描上限；正式验收前仍需通过 CI 并确认设备效果。
+
+---
+
 ## 验收候选修复：1.0.20（versionCode 33；内部测试候选，非正式发布）— 2026-12-13
 
 ### English
