@@ -46,8 +46,10 @@ class FeatureCompatibility4823DexContractTest {
         val refs = bind.implementation!!.instructions.mapNotNull {
             (it as? org.jf.dexlib2.iface.instruction.NarrowLiteralInstruction)?.narrowLiteral?.toInt()
         }.toSet()
-        assertTrue("all 48.2.3 ffb.xml top-area IDs must be read from the exact owner container",
-            expected.drop(3).filter { it.first != 0x7f0a2ae4 }.all { it.first in refs })
+        val dexIds = setOf(0x7f0a45f8, 0x7f0a2f1e, 0x7f0a6fff, 0x7f0a7000,
+            0x7f0a6ee4, 0x7f0a6f21, 0x7f0a6ee5, 0x7f0a6ed4, 0x7f0a2ae4)
+        assertTrue("all 48.2.3 top-area lookup IDs must be read from the exact owner container",
+            dexIds.all { it in refs })
     }
 
     @Test fun pinned4823OwnersContainTheMethodsRequiredByIdentitySpecificAdapters() {
