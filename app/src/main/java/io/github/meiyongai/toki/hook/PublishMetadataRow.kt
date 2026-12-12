@@ -286,12 +286,12 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             val authors = mutableListOf<View>()
         }
         // Do not even descend into list/window boundaries. Exact IDs never justify a global search.
-        private fun inspect(view: View, layout: PublishMetadataLayoutSpec): LocalTree = LocalTree().also { result ->
+        private fun inspect(view: View, layout: PublishMetadataLayoutSpec, nodeLimit: Int = 256, depthLimit: Int = 16): LocalTree = LocalTree().also { result ->
             var visited = 0
             fun walk(v: View, depth: Int = 0, inCaption: Boolean = false) {
                 if (result.blocked) return
                 result.visited = ++visited
-                if (visited > 256 || depth > 16) { result.reject(if (visited > 256) "node-budget" else "depth-budget"); return }
+                if (visited > nodeLimit || depth > depthLimit) { result.reject(if (visited > nodeLimit) "node-budget" else "depth-budget"); return }
                 if (boundary(v)) { result.reject("boundary"); return }
                 when (v.id) {
                     layout.caption -> if (v is LinearLayout && v.orientation == LinearLayout.VERTICAL) result.captions += v else result.reject("wrong-type-${v.id}")
@@ -308,6 +308,23 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         private fun contains(ancestor: View, descendant: View) = generateSequence(descendant) { it.parent as? View }.any { it === ancestor }
         private fun ambiguous(tree: LocalTree) = tree.blocked || tree.native.size > 1 || tree.captions.size > 1 || tree.authors.size > 1 ||
             tree.titles.count { title -> tree.captions.none { contains(it, title) } } > 1
+        internal data class Cell4823Content(val caption: LinearLayout?, val author: ViewGroup,
+                                            val nickname: TextView, val nativeTime: TextView)
+        /** Only the current, identity-verified VIDEO_CELL root may use this larger local budget.
+         * bko.xml and bl0.xml provide the semantic roots; scan the complete cell to reject
+         * duplicates rather than accepting the first findViewById result. Never walk its pager. */
+        internal fun resolve4823CellContent(view: View?, layout: PublishMetadataLayoutSpec): Cell4823Content? {
+            if (layout != PublishMetadataLayoutSpec.EXACT_4823 || view == null) return null
+            val tree = inspect(view, layout, nodeLimit = 2048, depthLimit = 32)
+            if (ambiguous(tree)) return null
+            val author = tree.authors.singleOrNull() as? ViewGroup ?: return null
+            val nickname = tree.titles.singleOrNull() ?: return null
+            val native = tree.native.singleOrNull() ?: return null
+            if (!contains(author, nickname) || !contains(author, native)) return null
+            val caption = tree.captions.singleOrNull()
+            if (caption != null && (contains(author, caption) || contains(caption, author))) return null
+            return Cell4823Content(caption, author, nickname, native)
+        }
         /** Bounded structural diagnostics only; never include content, aid or account data. */
         internal fun rejectionSummary(view: View?, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): String = localAncestors(view).joinToString(";") { root ->
             val tree = inspect(root, layout)
@@ -336,6 +353,11 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         }
         internal fun sharesLocalTree(one: View, other: View, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): Boolean {
             for (candidate in localAncestors(one)) {
+                // Preserve the same exact author/description proof when native-time
+                // suppression revisits the larger 48.2.3 cell-local subtree.
+                resolve4823CellContent(candidate, layout)?.let { content ->
+                    if (content.nativeTime === one && content.caption === other) return true
+                }
                 val tree = inspect(candidate, layout)
                 if (ambiguous(tree)) return false
                 if (contains(candidate, other)) return true

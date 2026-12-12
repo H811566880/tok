@@ -599,6 +599,33 @@ object PublishMetadataHook {
             val aid = videoIds[owner]?.takeIf { it.isNotBlank() } ?: return true
             val root = ownerView(owner, view)
             observeRegion(owner, root)
+            // Cell binding can be the only callback for a recycled blank-caption video.
+            // Its complete tree exceeds the small assem resolver's budget (observed n257).
+            // Resolve only this verified cell's exact bko/bl0 roots; retain all ambiguity
+            // and pager/window checks, and never extend the generic ancestor search.
+            if (symbols.currentIdentity() == HostSymbols.HOST_4823_IDENTITY && videoCell.isInstance(owner)) {
+                PublishMetadataRow.resolve4823CellContent(root, layout)?.let { content ->
+                    val captionHost = content.caption?.takeIf {
+                        captions[owner] != false || PublishMetadataRow.canHostDescription(it)
+                    }
+                    if (captionHost != null) {
+                        bindNative(owner, content.nativeTime, aid)
+                        val live = currentRegion(owner)
+                        ensureForOwner(owner, captionHost, config, times[owner], live?.code,
+                            videoAid = aid, layout = layout, workRegion = live?.workRegion == true)
+                        diagnoseMount(owner, root, source, "exact-4823-cell-description")
+                        return true
+                    }
+                    if (captions[owner] == false) {
+                        exact4823InlineFallback(content.author, content.nickname, layout)?.let { label ->
+                            val live = currentRegion(owner)
+                            ensureInlineAuthorForOwner(owner, label, aid, config, times[owner], live?.code)
+                            diagnoseMount(owner, root, source, "exact-4823-cell-inline-author-fallback")
+                            return true
+                        }
+                    }
+                }
+            }
             if (observeSlot(owner, root)) return true
             nativeTime(root, owner)?.let { bindNative(owner, it, aid) }
             val valid = PublishMetadataRow.resolveContainer(root, layout)

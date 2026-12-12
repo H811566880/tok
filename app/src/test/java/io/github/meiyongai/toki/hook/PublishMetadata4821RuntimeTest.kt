@@ -77,6 +77,8 @@ class PublishMetadata4821RuntimeTest {
         fun onHostDestroy() { container = null; content = null }
     }
     class Cell {
+        var root: View? = null
+        fun getRootView(): View? = root
         // Real 48.2.1 VIDEO_CELL methods, not supplementary fixture-only callbacks.
         fun LJFF(item: Aweme?) = Unit
         fun su(selected: Boolean) = Unit
@@ -267,6 +269,100 @@ class PublishMetadata4821RuntimeTest {
             field(HostSymbols::class.java, "verifiedIdentity").set(null, hostIdentity)
             reset()
         }
+    }
+
+    @Test fun exact4823CellLargeTreeMountsBlankCaptionAndRetiresRecycledBinding() {
+        field(HostSymbols::class.java, "verifiedIdentity").set(null, HostSymbols.HOST_4823_IDENTITY)
+        PublishMetadataHook.init(module, loader, HostSymbols)
+        val spec = PublishMetadataLayoutSpec.EXACT_4823
+        val root = FrameLayout(activity)
+        val local = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(local); stage.addView(root)
+        val author = FrameLayout(activity).apply { id = spec.author }
+        val nickname = Tux(activity).apply { id = spec.nickname; text = "creator" }
+        val native = Tux(activity).apply { id = spec.nativeTime; text = "relative date" }
+        author.addView(LinearLayout(activity).apply { addView(nickname); addView(native) })
+        val caption = LinearLayout(activity).apply {
+            id = spec.caption; orientation = LinearLayout.VERTICAL
+            addView(TextView(activity).apply { id = spec.description; visibility = View.GONE })
+        }
+        local.addView(author); local.addView(caption)
+        // Reproduce the log: one semantic root of each kind, but unrelated cell children
+        // exhaust the generic n257 budget AFTER those roots have already been visited.
+        repeat(300) { local.addView(View(activity), LinearLayout.LayoutParams(1, 1)) }
+        assertTrue(PublishMetadataRow.rejectionSummary(root, spec).contains("node-budget:n257"))
+        assertNull(PublishMetadataRow.resolveContainer(root, spec))
+        val cell = Cell().apply { this.root = root }
+        invoke(cell, "LJFF", Aweme("cell-blank-4823", " \n\t", 1700000000L, User("JP")))
+        frame()
+        assertSame(caption, rows(stage).single().row.parent)
+        assertEquals(1700000000L to "JP", rows(stage).single().snapshot())
+        assertTrue(rows(stage).single().hasVisibleTime())
+        assertEquals("creator", nickname.text.toString())
+        assertEquals("relative date", native.text.toString())
+        assertEquals(View.GONE, native.visibility)
+        invoke(cell, "LJFF", Aweme("cell-recycled-4823", "", 1800000000L, User("GB")))
+        frame()
+        assertEquals(1800000000L to "GB", rows(stage).single().snapshot())
+        configure("publish_metadata_enabled", false); frame()
+        assertEquals(View.GONE, rows(stage).single().row.visibility)
+        assertEquals(View.VISIBLE, native.visibility)
+        configure("publish_metadata_enabled", true); frame()
+        assertTrue(rows(stage).single().hasVisibleTime())
+        invoke(cell, "su", false); frame()
+        assertTrue(rows(stage).isEmpty())
+        assertEquals(View.VISIBLE, native.visibility)
+    }
+
+    @Test fun exact4823CellContentRejectsAmbiguityBoundariesAndOlderLayout() {
+        val spec = PublishMetadataLayoutSpec.EXACT_4823
+        val root = FrameLayout(activity)
+        fun author() = FrameLayout(activity).apply {
+            id = spec.author
+            addView(Tux(activity).apply { id = spec.nickname })
+            addView(Tux(activity).apply { id = spec.nativeTime })
+        }
+        val one = author(); root.addView(one)
+        assertNotNull(PublishMetadataRow.resolve4823CellContent(root, spec))
+        assertNull(PublishMetadataRow.resolve4823CellContent(root, PublishMetadataLayoutSpec.LEGACY))
+        val duplicate = author(); root.addView(duplicate)
+        assertNull(PublishMetadataRow.resolve4823CellContent(root, spec))
+        root.removeView(duplicate)
+        val wrongCaption = FrameLayout(activity).apply { id = spec.caption }
+        root.addView(wrongCaption)
+        assertNull(PublishMetadataRow.resolve4823CellContent(root, spec))
+        root.removeView(wrongCaption)
+        val native = one.findViewById<View>(spec.nativeTime)
+        one.removeView(native); root.addView(native)
+        assertNull("native time must belong to this exact author root", PublishMetadataRow.resolve4823CellContent(root, spec))
+        root.removeView(native); one.addView(native)
+        val boundary = FrameLayout(activity).apply { id = android.R.id.content }
+        root.addView(boundary)
+        assertNull(PublishMetadataRow.resolve4823CellContent(root, spec))
+        root.removeView(boundary)
+        repeat(2050) { root.addView(View(activity)) }
+        assertNull(PublishMetadataRow.resolve4823CellContent(root, spec))
+    }
+
+    @Test fun exact4823CellBlankCaptionWithoutVisibleDescriptionUsesInlineFallback() {
+        field(HostSymbols::class.java, "verifiedIdentity").set(null, HostSymbols.HOST_4823_IDENTITY)
+        PublishMetadataHook.init(module, loader, HostSymbols)
+        val spec = PublishMetadataLayoutSpec.EXACT_4823
+        val root = FrameLayout(activity)
+        val author = FrameLayout(activity).apply { id = spec.author }
+        val nickname = Tux(activity).apply { id = spec.nickname; text = "creator" }
+        val native = Tux(activity).apply { id = spec.nativeTime; text = "relative date" }
+        author.addView(LinearLayout(activity).apply { addView(nickname); addView(native) })
+        root.addView(author); stage.addView(root)
+        repeat(300) { root.addView(View(activity)) }
+        val cell = Cell().apply { this.root = root }
+        invoke(cell, "LJFF", Aweme("inline-cell-4823", "", 1700000000L, User("JP")))
+        frame()
+        assertTrue(nickname.text.toString().contains(PublishMetadataRow.format(1700000000L)!!))
+        assertTrue(rows(stage).isEmpty())
+        invoke(cell, "su", false); frame()
+        assertEquals("creator", nickname.text.toString())
+        assertEquals("relative date", native.text.toString())
     }
 
     @Test fun initRegistersOnlyReal4821MethodsAndCallbacksMountRebindDisableDestroy() {

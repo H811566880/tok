@@ -4,17 +4,13 @@
 
 ### English
 
-- Fixed the TikTok Global 48.2.3 immersive-video registration failure by matching the exact `FeedContentLayoutInfo` result-constructor ABI from the pinned DEX; added a 48.2.3 photo-result fixture for centered geometry.
-- Corrected publication-metadata layout IDs from the pinned `bko.xml`/`bl0.xml` resources and resolved the exact description and native-time roots without rejecting large host view trees at the generic scan budget.
-- The displayed supported-version list now names 48.2.3 instead of 48.2.1. Exact host rules remain identity-scoped; the 48.2.1 publication-metadata layout remains unverified.
-- CI verifies exact 48.2.3 DEX contracts and runs older 48.0.4/48.1.3 regression contracts. Restart TikTok after updating and confirm on-device behavior.
+- Fixed publication metadata failing to mount on TikTok Global 48.2.3 when the current video-cell tree exceeds the generic local scan budget. Resolve verified caption and author content roots within that cell, including the existing blank-caption inline fallback.
+- Added regression coverage for large cell trees and rejected ambiguous or foreign roots. Update Toki, restart TikTok and confirm publication metadata on-device before release acceptance.
 
 ### 中文
 
-- 修复 TikTok Global 48.2.3 沉浸视频注册失败：按 pinned DEX 匹配 `FeedContentLayoutInfo` 返回对象的真实构造器 ABI，并增加 48.2.3 居中布局测试。
-- 按 pinned `bko.xml` / `bl0.xml` 修正发布信息布局 ID；对精确内容根和原生时间根采用宿主证据验证，不再被通用视图树扫描预算挡住。
-- 界面支持版本列表将 48.2.1 更新为 48.2.3。各宿主规则仍按 DEX identity 隔离；48.2.1 的发布信息布局仍未验证。
-- CI 将验证 48.2.3 DEX 合同并回归 48.0.4/48.1.3。更新后请重启 TikTok 并在设备上确认。
+- 修复 TikTok Global 48.2.3 当前视频节点较多时，发布信息被通用扫描预算拦住而无法挂载的问题；在当前视频内解析已验证的文案与作者内容根，并复用空文案回退显示。
+- 增加大视图树及歧义、外部根拒绝的回归测试。更新 Toki 后需重启 TikTok，并在设备上确认发布信息效果后验收。
 
 ---
 
