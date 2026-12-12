@@ -367,7 +367,7 @@ jobs:
           path: app/build/reports/tests/host-4823-*.txt
           if-no-files-found: error
       - name: Verify and build unsigned release
-        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true && inputs.probe_host_4823 != true
+        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_4823 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true && inputs.probe_host_4823 != true
         env:
           TOKI_VERIFY_4804: ${{ (inputs.verify_tiktok_4804 == true || inputs.verify_tiktok_4821 == true) && '1' || '0' }}
           TOKI_VERIFY_4813: ${{ (inputs.verify_tiktok_4813 == true || inputs.verify_tiktok_4821 == true) && '1' || '0' }}
@@ -420,7 +420,7 @@ jobs:
               output.write(text)
           PY
       - name: Sign release with original certificate
-        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true && inputs.probe_host_4823 != true
+        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_4823 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true && inputs.probe_host_4823 != true
         run: |
           set -euo pipefail
           SOURCE=https://raw.githubusercontent.com/aosp-mirror/platform_build/045a3d6a3e359633a14853a5a5e1e4f2a11cbdae/target/product/security
@@ -451,7 +451,7 @@ jobs:
             app/build/reports/tests/
           if-no-files-found: ignore
       - name: Upload APK
-        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true && inputs.probe_host_4823 != true
+        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_4823 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true && inputs.probe_host_4823 != true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tok-apk
