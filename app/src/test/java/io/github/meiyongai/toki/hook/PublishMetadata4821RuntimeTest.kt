@@ -233,7 +233,7 @@ class PublishMetadata4821RuntimeTest {
         assertTrue(hooks.isEmpty())
     }
     @Test fun exact4823BlankCaptionPublishesThroughContentRootNotZnContainer() {
-        val hostIdentity = identity
+        val hostIdentity = field(HostSymbols::class.java, "verifiedIdentity").get(null)
         try {
             field(HostSymbols::class.java, "verifiedIdentity").set(null, HostSymbols.HOST_4823_IDENTITY)
             PublishMetadataHook.init(module, loader, HostSymbols)
