@@ -32,7 +32,7 @@ internal class ImmersivePhotoLayout(dispatcher: Class<*>, name: String) {
             String::class.java, calculate.returnType, Map::class.java)
         val exact4823 = prefix + arrayOf(Float::class.javaPrimitiveType!!, Float::class.javaPrimitiveType!!,
             Int::class.javaPrimitiveType!!, String::class.java, calculate.returnType, Map::class.java,
-            Float::class.java, Float::class.javaPrimitiveType!!, Float::class.javaPrimitiveType!!)
+            Float::class.javaObjectType, Float::class.javaPrimitiveType!!, Float::class.javaPrimitiveType!!)
         listOf(legacy, compact, exact4823).let { contracts ->
             calculate.returnType.declaredConstructors.filter { constructor -> contracts.any(constructor.parameterTypes::contentEquals) }
                 .single().apply { isAccessible = true }
