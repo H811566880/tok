@@ -31,7 +31,7 @@ class FeatureCompatibility4823DexContractTest {
         val paths = listOf(apk.toAbsolutePath().toString())
         assertEquals(HostSymbols.HOST_4823_IDENTITY, HostDexIndex.identity(paths))
         fun literals(method: Method): Set<Long> = method.implementation!!.instructions.mapNotNull {
-            (it as? org.jf.dexlib2.iface.instruction.NarrowLiteralInstruction)?.narrowLiteral
+            (it as? org.jf.dexlib2.iface.instruction.NarrowLiteralInstruction)?.narrowLiteral?.toLong()
         }.toSet()
         val names = setOf(
             "Lcom/bytedance/tiktok/homepage/mainfragment/toolbar/LiveIconGenerator;",
