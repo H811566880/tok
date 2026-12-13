@@ -60,7 +60,10 @@ internal object EffectTagMatcher {
                 null
             }
             val text = (view as? TextView)?.text
-            if (matches(view.id, resourceName, text, view.contentDescription, exactIds)) targets += view
+            if (matches(view.id, resourceName, text, view.contentDescription, exactIds)) {
+                targets += view
+                continue // One complete chip owner; do not separately hide its text children.
+            }
             if (view is ViewGroup) {
                 for (index in 0 until view.childCount) pending.add(view.getChildAt(index))
             }
