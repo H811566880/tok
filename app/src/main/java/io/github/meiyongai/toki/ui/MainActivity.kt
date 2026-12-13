@@ -251,27 +251,30 @@ fun MainAppScreen(hostPackage: String? = null, onHostRestarted: () -> Unit = {},
                             3 -> strings.getString(R.string.language_title)
                             else -> strings.getString(R.string.page_features)
                         }
-                        androidx.compose.foundation.layout.Column {
-                            Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
-                            if (hostPackage != null && pageIndex == 1) {
-                                val version = remember(hostPackage) {
-                                    runCatching { context.packageManager.getPackageInfo(hostPackage, 0).versionName }
-                                        .getOrNull()?.takeIf { it.isNotBlank() }
-                                }
-                                val zh = strings.configuration.locales[0].language == "zh"
-                                val status = when {
-                                    version == null -> if (zh) "版本未知" else "Unknown version"
-                                    verified4823 && version == "48.2.3" -> if (zh) "已适配" else "Supported"
-                                    "v$version" in io.github.meiyongai.toki.util.TikTokVersionHelper.SUPPORTED_VERSIONS ->
-                                        if (zh) "适配未确认" else "Unverified"
-                                    else -> if (zh) "未适配" else "Unsupported"
-                                }
-                                val hostLabel = version?.let { "TikTok $it" } ?: "TikTok"
-                                Text(if (zh) "（$hostLabel · $status）" else "($hostLabel · $status)",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        if (hostPackage != null && pageIndex == 1) {
+                            val version = remember(hostPackage) {
+                                runCatching { context.packageManager.getPackageInfo(hostPackage, 0).versionName }
+                                    .getOrNull()?.takeIf { it.isNotBlank() }
                             }
+                            val zh = strings.configuration.locales[0].language == "zh"
+                            val status = when {
+                                verified4823 && version == "48.2.3" -> if (zh) "当前版本已适配" else "Supported"
+                                version == null || "v$version" in io.github.meiyongai.toki.util.TikTokVersionHelper.SUPPORTED_VERSIONS ->
+                                    if (zh) "适配未确认" else "Unverified"
+                                else -> if (zh) "当前版本未适配" else "Unsupported"
+                            }
+                            val hint = androidx.compose.ui.text.SpanStyle(
+                                fontSize = MaterialTheme.typography.titleMedium.fontSize,
+                                fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(androidx.compose.ui.text.buildAnnotatedString {
+                                append(if (zh) "功能设置" else title)
+                                pushStyle(hint)
+                                append(if (zh) "（$status）" else " ($status)")
+                                pop()
+                            }, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge,
+                                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        } else {
+                            Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
                         }
                     }
                 },
