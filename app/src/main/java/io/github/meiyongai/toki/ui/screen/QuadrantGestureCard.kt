@@ -1,6 +1,9 @@
 package io.github.meiyongai.toki.ui.screen
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -60,43 +63,56 @@ internal fun QuadrantGestureCard() {
                 val regions = if (nine) nineRegions else corners
                 val slotKey = if (nine) ConfigSchema.NINE_SLOTS else ConfigSchema.QUADRANT_SLOTS
                 val defaults = if (nine) ConfigSchema.nineDefaults else QuadrantSettings().slots
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (useNine in listOf(false, true)) {
-                        FilterChip(selected = nine == useNine, onClick = {
-                            if (nine != useNine) ConfigClient.putBoolean(context, ConfigSchema.QUADRANT_NINE, useNine)
-                        }, label = {
-                            Text(stringResource(if (useNine) R.string.quadrant_nine else R.string.quadrant_four))
-                        })
+                var fourSelection by rememberSaveable { mutableIntStateOf(0) }
+                var nineSelection by rememberSaveable { mutableIntStateOf(4) }
+                val selected = if (nine) nineSelection else fourSelection
+                val colors = MaterialTheme.colorScheme
+                Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainerHighest) {
+                    Row(Modifier.fillMaxWidth().padding(4.dp).height(IntrinsicSize.Min)) {
+                        for (useNine in listOf(false, true)) {
+                            val active = nine == useNine
+                            Surface(selected = active, onClick = {
+                                if (!active) ConfigClient.putBoolean(context, ConfigSchema.QUADRANT_NINE, useNine)
+                            }, modifier = Modifier.weight(1f).fillMaxHeight(), shape = MaterialTheme.shapes.medium,
+                                color = if (active) colors.surface else colors.surfaceContainerHighest,
+                                contentColor = if (active) colors.primary else colors.onSurfaceVariant) {
+                                CenteredLabel(stringResource(if (useNine) R.string.quadrant_nine else R.string.quadrant_four))
+                            }
+                        }
                     }
                 }
                 val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
                 repeat(side) { row ->
-                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         repeat(side) { column ->
                             val region = row * side + (if (rtl) side - 1 - column else column)
-                            Surface(modifier = Modifier.weight(1f).fillMaxHeight(),
-                                shape = MaterialTheme.shapes.small,
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                                Column(Modifier.padding(8.dp)) {
-                                    Text(stringResource(regions[region]), style = MaterialTheme.typography.titleSmall)
-                                    repeat(2) { gesture ->
-                                        val slot = region * 2 + gesture
-                                        key(side, slot) {
-                                            GestureMenu(gesture, slots[slot]) { action ->
-                                                val next = slots.replaceRange(slot, slot + 1, action.toString())
-                                                ConfigClient.putString(context, slotKey, next)
-                                            }
-                                        }
-                                    }
+                            val active = selected == region
+                            Surface(selected = active, onClick = {
+                                if (nine) nineSelection = region else fourSelection = region
+                            }, modifier = Modifier.weight(1f).fillMaxHeight(), shape = MaterialTheme.shapes.medium,
+                                color = if (active) colors.primary else colors.surface,
+                                contentColor = if (active) colors.onPrimary else colors.onSurface) {
+                                CenteredLabel(stringResource(regions[region]))
+                            }
+                        }
+                    }
+                }
+                Surface(shape = MaterialTheme.shapes.medium, color = colors.surface) {
+                    Column(Modifier.fillMaxWidth()) {
+                        repeat(2) { gesture ->
+                            if (gesture == 1) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = colors.outlineVariant)
+                            val slot = selected * 2 + gesture
+                            key(side, slot) {
+                                GestureMenu(gesture, slots[slot]) { action ->
+                                    ConfigClient.putString(context, slotKey, slots.replaceRange(slot, slot + 1, action.toString()))
                                 }
                             }
                         }
                     }
                 }
                 TextButton(onClick = { ConfigClient.putString(context, slotKey, null) },
-                    enabled = slots != defaults) {
-                    Text(stringResource(R.string.quadrant_reset))
+                    modifier = Modifier.align(Alignment.CenterHorizontally), enabled = slots != defaults) {
+                    Text(stringResource(R.string.quadrant_reset), textAlign = TextAlign.Center)
                 }
             }
         }
@@ -106,22 +122,44 @@ internal fun QuadrantGestureCard() {
 @Composable
 private fun GestureMenu(gesture: Int, action: Char, onSelect: (Char) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
-        TextButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(vertical = 4.dp)) {
-            Column(Modifier.fillMaxWidth()) {
-                Text(stringResource(if (gesture == 0) R.string.quadrant_hold else R.string.quadrant_double),
-                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(stringResource(actions.getValue(action)))
-            }
+    val label = stringResource(if (gesture == 0) R.string.quadrant_hold else R.string.quadrant_double)
+    Surface(onClick = { expanded = true }, color = MaterialTheme.colorScheme.surface) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(actions.getValue(action)), Modifier.weight(2f), textAlign = TextAlign.End,
+                style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            Text("›", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            actions.forEach { (code, label) ->
-                DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
-                    expanded = false
-                    if (code != action) onSelect(code)
-                })
-            }
-        }
+    }
+    if (expanded) {
+        AlertDialog(onDismissRequest = { expanded = false }, title = { Text(label) },
+            text = {
+                androidx.compose.foundation.lazy.LazyColumn {
+                    items(actions.size) { index ->
+                        val code = actions.keys.elementAt(index)
+                        Surface(selected = action == code, onClick = {
+                            expanded = false
+                            if (code != action) onSelect(code)
+                        }, shape = MaterialTheme.shapes.medium,
+                            color = if (action == code) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh) {
+                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(actions.getValue(code)), Modifier.weight(1f))
+                                RadioButton(selected = action == code, onClick = null)
+                            }
+                        }
+                    }
+                }
+            }, confirmButton = {}, dismissButton = {
+                TextButton(onClick = { expanded = false }) { Text(stringResource(android.R.string.cancel)) }
+            })
+    }
+}
+
+@Composable
+private fun CenteredLabel(label: String) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(6.dp), contentAlignment = Alignment.Center) {
+        Text(label, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
     }
 }
