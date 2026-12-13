@@ -1,5 +1,6 @@
 package io.github.meiyongai.toki.hook
 
+import android.view.View
 import java.lang.reflect.Modifier
 
 /**
@@ -16,7 +17,12 @@ internal class SmartVideoLayout(feed: Class<*>, result: Class<*>, private val op
         !Modifier.isStatic(it.modifiers) && it.returnType == Void.TYPE &&
             it.parameterTypes.contentEquals(arrayOf(result, String::class.java))
     }.apply { isAccessible = true }
+    private val getContainerView = runCatching { feed.getMethod("getContainerView") }
+        .getOrNull()?.takeIf { it.parameterCount == 0 && View::class.java.isAssignableFrom(it.returnType) &&
+            !Modifier.isStatic(it.modifiers) }
     private val getOperator = result.getMethod("getResultOperator")
+    private val getWidth = result.getMethod("getWidth")
+    private val getHeight = result.getMethod("getHeight")
     private val resultConstructor = result.getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType,
         java.lang.Float::class.java, java.lang.Float::class.java, getOperator.returnType)
     private val getParams = operator.getMethod("getVideoAdaptionParams")
@@ -43,17 +49,34 @@ internal class SmartVideoLayout(feed: Class<*>, result: Class<*>, private val op
         check(feed.superclass.getDeclaredMethod(apply.name, result, String::class.java).returnType == Void.TYPE)
     }
 
+    /** Read the measured feed-cell viewport from the exact layout owner, if available. */
+    fun viewport(owner: Any?): View? = owner?.let { target ->
+        runCatching { getContainerView?.invoke(target) as? View }.getOrNull()
+    }
+
     /**
-     * 对支持的宿主策略构造居中等比结果，未测量及其他策略沿用原结果。
+     * 对支持的宿主策略构造居中等比结果；空策略只在 cell 已测量时依据真实视口回退，
+     * 其他未知策略、未测量结果继续沿用原对象。
      * @param original 宿主当前计算结果，可以为空。
+     * @param viewportView 当前视频 cell 的容器视图。
      * @return 新结果或原对象；不原地修改宿主缓存中的结果。
      * Callers: ImmersiveFullScreenHook 的视频提交拦截；SmartVideoLayoutTest。
      */
-    fun replace(original: Any?): Any? {
+    fun replace(original: Any?, viewportView: View? = null): Any? {
         if (original == null) return null
         val source = getOperator.invoke(original)
         if (!operator.isInstance(source)) {
-            lastGeometry = "宿主特殊适配策略，保留原结果 operator=${source?.javaClass?.name ?: "null"}"
+            if (source == null && viewportView != null && viewportView.width > 0 && viewportView.height > 0) {
+                val width = getWidth.invoke(original) as Int
+                val height = getHeight.invoke(original) as Int
+                val size = VideoFillGeometry.calculate(width, height, viewportView.width, viewportView.height)
+                if (size != null) {
+                    lastGeometry = "operator=null video=${width}x${height} viewport=${viewportView.width}x${viewportView.height} result=${size.width}x${size.height} crop=${size.cropped}"
+                    return resultConstructor.newInstance(size.width, size.height, 0f, 0f, null)
+                }
+            }
+            lastGeometry = "宿主特殊适配策略，保留原结果 operator=${source?.javaClass?.name ?: "null"}" +
+                if (source == null) " viewport=${viewportView?.width ?: 0}x${viewportView?.height ?: 0}" else ""
             return original
         }
         val params = getParams.invoke(source)

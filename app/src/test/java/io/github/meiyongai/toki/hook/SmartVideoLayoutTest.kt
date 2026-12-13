@@ -1,8 +1,14 @@
 package io.github.meiyongai.toki.hook
 
+import android.view.View
 import org.junit.Assert.*
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [35])
 class SmartVideoLayoutTest {
     enum class Align { WIDTH, HEIGHT, MATCH_PARENT }
     enum class Scale { FIT, CROP }
@@ -13,6 +19,7 @@ class SmartVideoLayoutTest {
         val alignType: Align, val areaDiff: Float, val videoAdaptionParams: Params, val ocrEffective: Boolean?) : Operator
     data class Result(val width: Int, val height: Int, val translateX: Float?, val translateY: Float?, val resultOperator: Operator?)
     open class Base {
+        var containerView: View? = null
         /** 宿主提交契约测试替身。@param result 布局结果。@param reason 原因。@return Unit。Callers: Feed。 */
         open fun submit(result: Result?, reason: String) = Unit
     }
@@ -38,6 +45,27 @@ class SmartVideoLayoutTest {
         assertEquals(20f, original.translateY)
         assertEquals(Align.MATCH_PARENT, op.alignType)
     }
+    /** 空 operator 的 Follow/For You 视频按实际 cell 视口回退，未测量则保留原布局。 */
+    @Test fun nullOperatorUsesMeasuredCellViewport() {
+        val contract = SmartVideoLayout(Feed::class.java, Result::class.java, Multi::class.java)
+        val owner = Feed()
+        val viewport = View(org.robolectric.RuntimeEnvironment.getApplication()).apply { layout(0, 0, 1272, 2800) }
+        owner.containerView = viewport
+        assertSame(viewport, contract.viewport(owner))
+
+        val original = Result(720, 1280, null, null, null)
+        val changed = contract.replace(original, contract.viewport(owner)) as Result
+        assertNotSame(original, changed)
+        assertEquals(1575, changed.width)
+        assertEquals(2800, changed.height)
+        assertNull(changed.resultOperator)
+        assertTrue(contract.lastGeometry.contains("operator=null video=720x1280 viewport=1272x2800"))
+
+        val unmeasured = View(org.robolectric.RuntimeEnvironment.getApplication())
+        owner.containerView = unmeasured
+        assertSame(original, contract.replace(original, contract.viewport(owner)))
+    }
+
     /** 无参数。验证横屏完整显示、未测量和不支持的策略保留。返回 Unit。Callers: JUnit。 */
     @Test fun landscapeIsContainedAndOtherStrategiesStayUntouched() {
         val contract = SmartVideoLayout(Feed::class.java, Result::class.java, Multi::class.java)
