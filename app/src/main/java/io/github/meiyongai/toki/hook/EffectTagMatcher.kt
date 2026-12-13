@@ -17,10 +17,20 @@ internal object EffectTagMatcher {
     internal const val FEED_ROW_PRIMARY = 0x7f0a2c79
     internal const val FEED_ROW_SECONDARY = 0x7f0a2c7a
 
-    fun isFeedRow(view: View): Boolean = view is android.widget.FrameLayout &&
+    private val currentRow = RowIds(FEED_ROW_PRIMARY, FEED_ROW_SECONDARY)
+    data class RowIds(val primary: Int, val secondary: Int)
+    fun feedRowIds(identity: String?): RowIds? = when (identity) {
+        HostSymbols.HOST_4802_IDENTITY, HostSymbols.HOST_4804_IDENTITY -> RowIds(0x7f0a2cf3, 0x7f0a2cf4)
+        HostSymbols.HOST_4813_IDENTITY -> RowIds(0x7f0a2ca2, 0x7f0a2ca3)
+        HostSymbols.HOST_4821_IDENTITY -> RowIds(0x7f0a2c7b, 0x7f0a2c7c)
+        HostSymbols.HOST_4823_IDENTITY -> RowIds(FEED_ROW_PRIMARY, FEED_ROW_SECONDARY)
+        else -> null
+    }
+
+    fun isFeedRow(view: View, ids: RowIds = currentRow): Boolean = view is android.widget.FrameLayout &&
         view.id == View.NO_ID && view.childCount >= 2 &&
-        view.getChildAt(0).id == FEED_ROW_PRIMARY &&
-        view.getChildAt(1).id == FEED_ROW_SECONDARY && view.getChildAt(1) is android.widget.FrameLayout
+        view.getChildAt(0).id == ids.primary &&
+        view.getChildAt(1).id == ids.secondary && view.getChildAt(1) is android.widget.FrameLayout
 
     internal data class ScanResult(val targets: List<View>, val visitedViews: Int, val truncated: Boolean)
 

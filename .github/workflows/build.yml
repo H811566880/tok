@@ -252,7 +252,7 @@ jobs:
           for p in sorted(pathlib.Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml')):
               root=et.parse(p).getroot();name=root.get('name').split('.')[-1]
               c=[int(root.get(k,0)) for k in ['tests','failures','errors','skipped']];print('SUITE',name,*c);counts=[a+b for a,b in zip(counts,c)]
-              for f in root.findall('testcase/failure'):print('ISSUE',name,f.get('message','')[:360])
+              for f in root.findall('testcase/failure'):print('ISSUE',name,f.get('message','')[:2000])
           print('COUNTS',*counts);assert counts[0]>0 and not any(counts[1:])
           PY
           test "${{ steps.rows.outcome }}" = success

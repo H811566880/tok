@@ -16,6 +16,30 @@ import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 class EffectTagMatcherTest {
+    @Test fun pinnedFeedRowsRemainIsolatedAndReversible() {
+        val versions = mapOf(HostSymbols.HOST_4802_IDENTITY to 0x7f0a2cf3, HostSymbols.HOST_4804_IDENTITY to 0x7f0a2cf3,
+            HostSymbols.HOST_4813_IDENTITY to 0x7f0a2ca2, HostSymbols.HOST_4821_IDENTITY to 0x7f0a2c7b,
+            HostSymbols.HOST_4823_IDENTITY to 0x7f0a2c79)
+        assertTrue(EffectTagMatcher.feedRowIds("unknown") == null)
+        for ((host, primary) in versions) {
+            val ids = checkNotNull(EffectTagMatcher.feedRowIds(host))
+            val context = RuntimeEnvironment.getApplication()
+            val row = FrameLayout(context)
+            row.addView(FrameLayout(context).apply { id = primary })
+            row.addView(FrameLayout(context).apply { id = primary + 1 })
+            assertTrue(EffectTagMatcher.isFeedRow(row, ids))
+            val gate = CleanViewGate()
+            val owner = CleanViewGate.Owner(true, View.GONE)
+            gate.bind(owner, row); gate.refresh(row)
+            assertEquals(View.GONE, row.visibility)
+            owner.clean = false; gate.refresh()
+            assertEquals(View.VISIBLE, row.visibility)
+            row.getChildAt(1).id = View.NO_ID
+            assertFalse(EffectTagMatcher.isFeedRow(row, ids))
+            assertFalse(EffectTagMatcher.isFeedRow(row, EffectTagMatcher.RowIds(primary + 2, primary + 3)))
+        }
+    }
+
     @Test fun matchingUsesContainerIdentityAndNeverLabelText() {
         val verifiedId = EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID
         assertEquals(0x7f0a2c97, verifiedId)

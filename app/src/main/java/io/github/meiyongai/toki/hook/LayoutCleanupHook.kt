@@ -617,7 +617,8 @@ object LayoutCleanupHook {
             bind(chain.thisObject as View, LayoutElement.navigation(LayoutGroup.BOTTOM, tag))
             result
         }
-        if (exact4823) runCatching {
+        val rowIds = EffectTagMatcher.feedRowIds(HostSymbols.currentIdentity())
+        if (rowIds != null) runCatching {
             loader.loadClass("com.ss.android.ugc.aweme.fcpanchor.access.VideoFeedMultiTagAssem")
                 .getDeclaredMethod("onViewCreated", View::class.java).apply {
                     check(returnType == Void.TYPE)
@@ -631,8 +632,8 @@ object LayoutCleanupHook {
                 val result = chain.proceed()
                 val root = chain.args.firstOrNull() as? View
                 if (root != null) onMain {
-                    val row = root.findViewById<View>(EffectTagMatcher.FEED_ROW_PRIMARY)?.parent as? View
-                    if (scope.active && row != null && EffectTagMatcher.isFeedRow(row)) {
+                    val row = root.findViewById<View>(rowIds.primary)?.parent as? View
+                    if (scope.active && row != null && EffectTagMatcher.isFeedRow(row, rowIds)) {
                         gate.bind(rowOwner, row)
                         gate.refresh(row)
                         HookRuntime.count(FEATURE, "视频标签行绑定")
