@@ -67,7 +67,8 @@ internal class ModuleResources(applicationInfo: ApplicationInfo, private val cla
      */
     @Suppress("DEPRECATION") // API 28 起可用的公开 Resources 构造器，不使用 hidden AssetManager API。
     fun createActivityContext(activity: Activity): Context {
-        val configuration = localizedConfiguration(activity, ConfigClient.getString("publish_metadata_locale", "system"))
+        val language = ConfigClient.requestedSnapshotOrNull()?.string("publish_metadata_locale", "system")
+        val configuration = localizedConfiguration(activity, language)
         val resources = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             activity.packageManager.getResourcesForApplication(moduleInfo, configuration)
         } else {
