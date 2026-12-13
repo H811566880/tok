@@ -87,6 +87,25 @@ class TokiModule : XposedModule() {
             chain.proceed()
         }
         applicationHookInstalled = true
+        val percent = initial?.string("tiktok_dpi_percent")?.toIntOrNull() ?: 100
+        if (percent == 100 || percent !in 75..125 || processName !in SUPPORTED_PACKAGES) return
+        runCatching {
+            val attach = android.app.Activity::class.java.getDeclaredMethod(
+                "attachBaseContext", android.content.Context::class.java)
+            hook(attach).setExceptionMode(XposedInterface.ExceptionMode.PASSTHROUGH).intercept { chain ->
+                val base = chain.args[0] as? android.content.Context
+                if (base == null || base.packageName != processName) return@intercept chain.proceed()
+                val scaled = runCatching {
+                    val dpi = base.resources.configuration.densityDpi
+                    require(dpi > 0)
+                    val override = android.content.res.Configuration().apply {
+                        densityDpi = (dpi * percent + 50) / 100
+                    }
+                    base.createConfigurationContext(override)
+                }.getOrNull()
+                if (scaled == null) chain.proceed() else chain.proceed(arrayOf(scaled))
+            }
+        }.onFailure { log(Log.WARN, TAG, "DPI: ${it.javaClass.simpleName}") }
     }
 
     private fun refreshConfiguration(app: Application) {

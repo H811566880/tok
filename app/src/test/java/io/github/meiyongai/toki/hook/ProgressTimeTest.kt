@@ -44,6 +44,18 @@ class ProgressTimeTest {
         assertNull(progressTimeTop(2510, 3, 54, 2560))
     }
 
+    @Test fun dpiLimitsAndSystemDefault() {
+        for (value in listOf("75", "90", "100", "125")) {
+            val config = mapOf("tiktok_dpi_percent" to value)
+            assertEquals(config, ConfigSchema.validate(config))
+        }
+        for (value in listOf("74", "126", "0", "90%")) {
+            assertThrows(IllegalArgumentException::class.java) {
+                ConfigSchema.validate(mapOf("tiktok_dpi_percent" to value))
+            }
+        }
+    }
+
     @Test fun rejectsInvalidStyles() {
         for ((key, value) in mapOf("color" to "#abc", "size" to "7", "alpha" to "101", "left" to "-1", "bottom" to "201")) {
             assertTrue(runCatching { ConfigSchema.validate(mapOf("progress_time_$key" to value)) }.exceptionOrNull() is IllegalArgumentException)

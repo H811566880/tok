@@ -41,9 +41,21 @@ internal fun ProgressTimeCard(shape: Shape) {
             ConfigClient.putString(context, "progress_time_color", style.color)
         }
     }
+    var dpi by remember(snapshot.string("tiktok_dpi_percent")) {
+        mutableIntStateOf(snapshot.string("tiktok_dpi_percent")?.toIntOrNull() ?: 100)
+    }
     Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            TimeSlider("TikTok DPI", "tiktok_dpi_percent", dpi, 75..125, "%") { dpi = it }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.restart_tiktok), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                TextButton(enabled = dpi != 100, onClick = {
+                    dpi = 100
+                    ConfigClient.putString(context, "tiktok_dpi_percent", "100")
+                }) { Text(stringResource(R.string.language_system)) }
+            }
+            HorizontalDivider()
             CompactPreferenceSwitch(title = stringResource(R.string.progress_time),
                 summary = stringResource(R.string.progress_time_help), checked = enabled,
                 onCheckedChange = { ConfigClient.putBoolean(context, "progress_time_enabled", it) })
@@ -69,17 +81,17 @@ internal fun ProgressTimeCard(shape: Shape) {
                     if (value.length <= 6 && value.all { it in "0123456789ABCDEF" }) choose(value)
                 }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.progress_time_color)) },
                     prefix = { Text("#") }, singleLine = true, isError = hex.length != 6)
-                TimeSlider(R.string.progress_time_size, "progress_time_size", style.size, 8..32, "sp") { style = style.copy(size = it) }
-                TimeSlider(R.string.progress_time_alpha, "progress_time_alpha", style.alpha, 0..100, "%") { style = style.copy(alpha = it) }
-                TimeSlider(R.string.progress_time_left, "progress_time_left", style.left, 0..200, "dp") { style = style.copy(left = it) }
-                TimeSlider(R.string.progress_time_bottom, "progress_time_bottom", style.bottom, 0..200, "dp") { style = style.copy(bottom = it) }
+                TimeSlider(stringResource(R.string.progress_time_size), "progress_time_size", style.size, 8..32, "sp") { style = style.copy(size = it) }
+                TimeSlider(stringResource(R.string.progress_time_alpha), "progress_time_alpha", style.alpha, 0..100, "%") { style = style.copy(alpha = it) }
+                TimeSlider(stringResource(R.string.progress_time_left), "progress_time_left", style.left, 0..200, "dp") { style = style.copy(left = it) }
+                TimeSlider(stringResource(R.string.progress_time_bottom), "progress_time_bottom", style.bottom, 0..200, "dp") { style = style.copy(bottom = it) }
             }
         }
     }
 }
 
 @Composable
-private fun TimeSlider(label: Int, key: String, value: Int, range: IntRange, unit: String, change: (Int) -> Unit) {
+private fun TimeSlider(title: String, key: String, value: Int, range: IntRange, unit: String, change: (Int) -> Unit) {
     val context = LocalContext.current
     var current by remember(key, value) { mutableIntStateOf(value) }
     fun update(next: Int) {
@@ -87,7 +99,6 @@ private fun TimeSlider(label: Int, key: String, value: Int, range: IntRange, uni
         change(current)
     }
     fun save() { ConfigClient.putString(context, key, current.toString()) }
-    val title = stringResource(label)
     Text("$title  $value $unit", style = MaterialTheme.typography.bodyMedium)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         FilledTonalIconButton(enabled = value > range.first, onClick = { update(current - 1); save() }) {
