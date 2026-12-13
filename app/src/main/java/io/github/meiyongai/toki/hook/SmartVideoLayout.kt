@@ -53,7 +53,7 @@ internal class SmartVideoLayout(feed: Class<*>, result: Class<*>, private val op
         if (original == null) return null
         val source = getOperator.invoke(original)
         if (!operator.isInstance(source)) {
-            lastGeometry = "宿主特殊适配策略，保留原结果"
+            lastGeometry = "宿主特殊适配策略，保留原结果 operator=${source?.javaClass?.name ?: "null"}"
             return original
         }
         val params = getParams.invoke(source)

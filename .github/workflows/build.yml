@@ -380,6 +380,8 @@ jobs:
             ./gradlew :app:testDebugUnitTest \
               --tests '*4823*' \
               --tests '*EffectTagMatcherTest' \
+              --tests '*SmartVideoLayoutTest' \
+              --tests '*VideoFillGeometryTest' \
               --tests '*HostFeaturePlanTest' \
               --tests '*ImmersivePhotoLayoutTest' \
               --tests '*ImmersiveLayoutContractTest' \

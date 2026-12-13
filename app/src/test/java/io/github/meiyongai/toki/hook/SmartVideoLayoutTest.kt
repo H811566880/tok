@@ -49,6 +49,7 @@ class SmartVideoLayoutTest {
         assertEquals(Scale.FIT, (changed.resultOperator as Multi).adaptionScaleType)
         val special = Result(1, 1, null, null, object : Operator {})
         assertSame(special, contract.replace(special))
+        assertTrue(contract.lastGeometry.contains("operator=${special.resultOperator!!.javaClass.name}"))
         val unmeasured = Result(1, 1, null, null, op.copy(videoAdaptionParams = Params(0, 0, 1080, 2356)))
         assertSame(unmeasured, contract.replace(unmeasured))
         assertNull(contract.replace(null))
