@@ -27,6 +27,15 @@ class ProgressTimeTest {
         assertFalse(ConfigSnapshot(emptyMap()).boolean("progress_time_enabled"))
     }
 
+    @Test fun playbackTimeAvoidsNavigationIcons() {
+        val icons = listOf(535 until 630, 150 until 240, 920 until 1020)
+        assertEquals(240, progressTimeLeft(62, 190, 1163, icons))
+        assertEquals(300, progressTimeLeft(300, 190, 1163, icons))
+        assertEquals(730, progressTimeLeft(850, 190, 1163, icons))
+        assertNull(progressTimeLeft(62, 310, 1163, icons))
+        assertEquals(62, progressTimeLeft(62, 190, 1163, emptyList()))
+    }
+
     @Test fun timeStaysBelowTrackAndInsideViewport() {
         assertEquals(1, ProgressTimeStyle.from(ConfigSnapshot(emptyMap())).bottom)
         assertEquals(2404, progressTimeTop(2404, 0, 54, 2560))

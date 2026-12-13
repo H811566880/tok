@@ -30,3 +30,26 @@ internal fun clockTime(seconds: Long): String {
     val hours = if (seconds >= 3600) "${seconds / 3600}:" else ""
     return "$hours${two(seconds / 60 % 60)}:${two(seconds % 60)}"
 }
+
+/** Find the closest free start position between occupied horizontal spans (end exclusive). */
+internal fun progressTimeLeft(preferred: Int, width: Int, viewport: Int, occupied: List<IntRange>): Int? {
+    if (width > viewport) return null
+    var start = 0
+    var best: Int? = null
+    var distance = Int.MAX_VALUE
+    fun consider(end: Int) {
+        if (end - start < width) return
+        val x = preferred.coerceIn(start, end - width)
+        val delta = kotlin.math.abs(x - preferred)
+        if (delta < distance) {
+            best = x
+            distance = delta
+        }
+    }
+    for (span in occupied.sortedBy { it.first }) {
+        consider(span.first.coerceAtMost(viewport))
+        start = maxOf(start, span.last + 1)
+    }
+    consider(viewport)
+    return best
+}

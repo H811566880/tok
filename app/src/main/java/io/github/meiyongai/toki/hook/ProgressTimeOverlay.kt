@@ -9,6 +9,7 @@ import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.util.TypedValue
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.AbsSeekBar
 import java.lang.ref.WeakReference
@@ -102,6 +103,31 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         return true
     }
 
+    private val occupied = ArrayList<IntRange>()
+    private val location = IntArray(2)
+    private val clearance = kotlin.math.ceil(3 * metrics.density).toInt()
+    private var nextScan = 0L
+    private var safeLeft: Int? = null
+    private var scanTop = -1
+    private var scanWidth = -1
+    private var scanHostWidth = -1
+    private var scanLeft = -1
+
+    private fun collectControls(v: View, bar: View, top: Int, bottom: Int) {
+        if (v === bar || v.visibility != View.VISIBLE || v.alpha <= 0f || v.width == 0 || v.height == 0) return
+        v.getLocationInWindow(location)
+        val y = location[1] - origin[1]
+        if (y >= bottom + clearance || y + v.height <= top - clearance) return
+        if (v is ViewGroup && v.childCount > 0) {
+            for (i in 0 until v.childCount) collectControls(v.getChildAt(i), bar, top, bottom)
+        } else if (v.height <= 96 * metrics.density &&
+            (v is android.widget.ImageView || v is android.widget.TextView || v.isClickable ||
+                v.contentDescription != null || v.background != null && v.width <= 64 * metrics.density)) {
+            val x = location[0] - origin[0]
+            occupied.add((x - clearance) until (x + v.width + clearance))
+        }
+    }
+
     private fun update(host: View, anchor: View, controller: Any): Boolean {
         if (!anchor.isShown || anchor.alpha <= 0f || !anchor.getGlobalVisibleRect(visible)) return false
         val bar = source.bar(anchor) ?: return false
@@ -118,12 +144,24 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         }
         host.getLocationInWindow(origin)
         bar.getLocationInWindow(xy)
-        val x = (xy[0] - origin[0] + style.left * metrics.density).toInt().coerceIn(0, (host.width - width).coerceAtLeast(0))
+        val preferred = (xy[0] - origin[0] + style.left * metrics.density).toInt().coerceIn(0, (host.width - width).coerceAtLeast(0))
         val trackBottom = xy[1] - origin[1] + bar.paddingTop +
             (bar.height - bar.paddingTop - bar.paddingBottom + 1) / 2 + kotlin.math.ceil(metrics.density).toInt()
         val height = (descent - ascent).toInt() + 6
         val top = progressTimeTop(trackBottom, (style.bottom * metrics.density).toInt(), height, host.height)
             ?: return false
+        val tick = android.os.SystemClock.uptimeMillis()
+        if (tick >= nextScan || scanTop != top || scanWidth != width || scanHostWidth != host.width || scanLeft != preferred) {
+            occupied.clear()
+            collectControls(host, bar, top, top + height)
+            safeLeft = progressTimeLeft(preferred, width, host.width, occupied)
+            nextScan = tick + 300L
+            scanTop = top
+            scanWidth = width
+            scanHostWidth = host.width
+            scanLeft = preferred
+        }
+        val x = safeLeft ?: return false
         if (bounds.left != x || bounds.top != top || bounds.width() != width) {
             invalidateSelf()
             setBounds(x, top, x + width, top + height)
