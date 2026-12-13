@@ -31,10 +31,8 @@ object LayoutCleanupHook {
         var photoIndicator = false
     }
     private class CellEffectTagState {
-        val owner = CleanViewGate.Owner(hiddenVisibility = View.GONE)
         var root: java.lang.ref.WeakReference<View>? = null
-        var listener: View.OnAttachStateChangeListener? = null
-        var diagnostic = ""
+        var binding: EffectTagCellBinding? = null
     }
     private val componentOpacity = WeakHashMap<Any, ComponentOpacity>()
     private val cellEffectTags = WeakHashMap<Any, CellEffectTagState>()
@@ -358,53 +356,34 @@ object LayoutCleanupHook {
             if (!bindMethod.declaringClass.isInstance(cell)) return
             val root = try { rootMethod.invoke(cell) as? View } catch (_: ReflectiveOperationException) { null } ?: return
             val state = cellEffectTags.getOrPut(cell) { CellEffectTagState() }
-            val previousRoot = state.root?.get()
-            if (previousRoot !== root) {
-                state.listener?.let { previousRoot?.removeOnAttachStateChangeListener(it) }
-                gate.detach(state.owner)
-                state.listener = null
+            if (state.root?.get() !== root || state.binding == null) {
+                state.binding?.close()
                 state.root = java.lang.ref.WeakReference(root)
-            }
-            state.owner.clean = owners.getValue(LayoutElement.EFFECT_TAGS).clean
-            if (state.listener == null) {
-                val weakCell = java.lang.ref.WeakReference(cell)
-                val weakState = java.lang.ref.WeakReference(state)
-                state.listener = object : View.OnAttachStateChangeListener {
-                    override fun onViewAttachedToWindow(v: View) {
-                        weakCell.get()?.let { updateCellEffectTags(it, "cell-attach") }
+                val weakRoot = java.lang.ref.WeakReference(root)
+                state.binding = EffectTagCellBinding(root, gate) { scanSource, enabled, scan ->
+                    val currentRoot = weakRoot.get() ?: return@EffectTagCellBinding
+                    val targetKinds = scan.targets.take(6).joinToString("|") { target ->
+                        val entry = if (target.id == View.NO_ID) null else runCatching {
+                            target.resources.getResourceEntryName(target.id)
+                        }.getOrNull()
+                        "${target.javaClass.simpleName}:${entry ?: target.id}:" +
+                            "v${target.visibility}:shown=${target.isShown}:attached=${target.isAttachedToWindow}:" +
+                            "children=${(target as? ViewGroup)?.childCount ?: 0}:" +
+                            "instance=${System.identityHashCode(target)}"
                     }
-                    override fun onViewDetachedFromWindow(v: View) {
-                        weakState.get()?.let { gate.detach(it.owner) }
-                    }
-                }.also(root::addOnAttachStateChangeListener)
+                    HookRuntime.event("EffectTagDiag", "build=effect-cell-layout-v2 " +
+                        "scope=exact-4823-video-cell source=$scanSource enabled=$enabled " +
+                        "root=${currentRoot.javaClass.simpleName} rootInstance=${System.identityHashCode(currentRoot)} " +
+                        "visited=${scan.visitedViews} matched=${scan.targets.size} " +
+                        "truncated=${scan.truncated} targetKinds=$targetKinds")
+                }
             }
-            val scan = if (state.owner.clean) EffectTagMatcher.scan4823Cell(root)
-            else EffectTagMatcher.ScanResult(emptyList(), 0, false)
-            gate.replace(state.owner, scan.targets.toSet())
-            scan.targets.forEach(gate::refresh)
-            val targetKinds = scan.targets.take(6).joinToString("|") { target ->
-                val entry = if (target.id == View.NO_ID) null else runCatching {
-                    target.resources.getResourceEntryName(target.id)
-                }.getOrNull()
-                "${target.javaClass.simpleName}:${entry ?: "idless"}"
-            }
-            val diagnostic = "scope=exact-4823-video-cell source=$source enabled=${state.owner.clean} " +
-                "root=${root.javaClass.simpleName} visited=${scan.visitedViews} matched=${scan.targets.size} " +
-                "truncated=${scan.truncated} targetKinds=$targetKinds"
-            if (state.diagnostic != diagnostic) {
-                state.diagnostic = diagnostic
-                HookRuntime.event("EffectTagDiag", diagnostic)
-            }
-            if (source == "cell-bind") {
-                val weakCell = java.lang.ref.WeakReference(cell)
-                root.postOnAnimation { weakCell.get()?.let { updateCellEffectTags(it, "cell-post-layout") } }
-            }
+            state.binding?.update(owners.getValue(LayoutElement.EFFECT_TAGS).clean, source)
         }
         fun releaseCellEffectTags(state: CellEffectTagState) {
-            state.listener?.let { listener -> state.root?.get()?.removeOnAttachStateChangeListener(listener) }
-            state.listener = null
+            state.binding?.close()
+            state.binding = null
             state.root = null
-            gate.detach(state.owner)
         }
         fun releaseTargets(state: ComponentOpacity, releaseEffectTags: Boolean = true) {
             state.targets.mapNotNull { it.get() }.forEach { opacityGate.bindRegion(it, null, state.token) }
