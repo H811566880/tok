@@ -17,14 +17,24 @@ internal class AutoScrollDefaults {
         if (stopped()) {
             start()
             handled[target] = !stopped()
+            if (handled[target] == false) rejected[target] = true
         }
     }
 
-    fun forget(target: Any) { handled.remove(target) }
+    private val rejected = WeakHashMap<Any, Boolean>()
+
+    fun allowFallback(target: Any, state: String): Boolean = when (state) {
+        "AUTO_SCROLL_STATE_START" -> { rejected.remove(target); true }
+        "AUTO_SCROLL_STATE_STOP" -> target !in handled || target in rejected
+        else -> false
+    }
+
+    fun forget(target: Any) { handled.remove(target); rejected.remove(target) }
 
     fun release(stop: (Any) -> Unit) {
         val owned = handled.filterValues { it }.keys.toList()
         handled.clear()
+        rejected.clear()
         owned.forEach(stop)
     }
 }
@@ -52,6 +62,10 @@ internal class AutoScrollDefault4823(
     private val destroy = root.getDeclaredMethod("onDestroy")
     private val main = Handler(Looper.getMainLooper())
     private val defaults = AutoScrollDefaults()
+    private val social = SocialScroll4823(loader) { owner ->
+        val target = pages.current { pageOf(it) === owner }
+        foreground(owner) && (target == null || defaults.allowFallback(target, (status.invoke(target) as Enum<*>).name))
+    }
     private val roots = WeakHashMap<Any, Boolean>()
     private var disposed = false
     private var enabled = false
@@ -101,6 +115,7 @@ internal class AutoScrollDefault4823(
     }
 
     fun install(module: XposedModule) {
+        social.install(module)
         HookRuntime.onDispose("AutoScrollHook") {
             disposed = true
             main.removeCallbacksAndMessages(null)

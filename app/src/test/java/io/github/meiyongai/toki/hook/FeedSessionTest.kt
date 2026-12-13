@@ -1,0 +1,48 @@
+package io.github.meiyongai.toki.hook
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class FeedSessionTest {
+    @Test fun manualChoiceOutlivesPlaybackAndRecycling() {
+        val state = CleanPlaybackState().apply { visible = true; select(true) }
+        state.stop()
+        assertTrue(state.cleanForSession(true))
+        state.release()
+        assertTrue(state.cleanForSession(true))
+        state.clear()
+        assertFalse(state.cleanForSession(true))
+        state.select()
+        state.play()
+        assertTrue(state.cleanForSession(true))
+        state.enabled = true
+        assertFalse(state.cleanForSession(false))
+        assertTrue(state.cleanForSession(null))
+        state.visible = false
+        assertFalse(state.cleanForSession(true))
+    }
+
+    @Test fun liveNeedsTenContinuousSecondsOnSameCard() {
+        val timer = LiveDwell()
+        val a = Any()
+        val b = Any()
+        assertFalse(timer.due(a, 0))
+        assertFalse(timer.due(a, 9999))
+        assertFalse(timer.due(b, 10000))
+        assertFalse(timer.due(null, 19000))
+        assertFalse(timer.due(b, 20000))
+        assertTrue(timer.due(b, 30000))
+        assertFalse(timer.due(b, 30500))
+    }
+
+    @Test fun nativePauseAndManualStopBlockFallback() {
+        val defaults = AutoScrollDefaults()
+        val target = Any()
+        defaults.applyOnce(target, { true }) {}
+        assertTrue(defaults.allowFallback(target, "AUTO_SCROLL_STATE_STOP"))
+        assertTrue(defaults.allowFallback(target, "AUTO_SCROLL_STATE_START"))
+        assertFalse(defaults.allowFallback(target, "AUTO_SCROLL_STATE_PAUSE"))
+        assertFalse(defaults.allowFallback(target, "AUTO_SCROLL_STATE_STOP"))
+    }
+}

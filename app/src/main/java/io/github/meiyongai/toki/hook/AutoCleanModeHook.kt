@@ -6,6 +6,7 @@ import android.view.View
 import android.view.SurfaceView
 import android.view.TextureView
 import android.widget.FrameLayout
+import android.widget.Toast
 import io.github.meiyongai.toki.provider.ConfigSnapshot
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
@@ -23,6 +24,7 @@ object AutoCleanModeHook {
     private val pagers = WeakHashMap<Any, Pager>()
     private val shells = WeakHashMap<Any, Shell>()
     private val views = HostViewVisibility.gate
+    private var manual: Boolean? = null
     private var configuration: ConfigSnapshot? = null
     private lateinit var panelContext: Method
     private lateinit var panelFragment: Field
@@ -42,7 +44,6 @@ object AutoCleanModeHook {
         var list = WeakReference<Any>(null)
         var binding: CleanSceneBinding? = null
         val controls = WeakHashMap<View, Unit>()
-        var manual: Boolean? = null
         var reported = ""
     }
     /** @param page 卡片所属页面。 */
@@ -60,13 +61,16 @@ object AutoCleanModeHook {
 
     internal fun toggleClean(pager: View) {
         val page = pagers[pager]?.page ?: return
-        page.manual = !page.owner.clean
+        val clean = !page.owner.clean
+        manual = clean
         commit("gesture")
+        Toast.makeText(pager.context.applicationContext,
+            if (clean) "已开启清屏模式" else "已关闭清屏模式", Toast.LENGTH_SHORT).show()
     }
 
     internal fun resetGestures() {
-        if (pages.values.none { it.manual != null }) return
-        pages.values.forEach { it.manual = null }
+        if (manual == null) return
+        manual = null
         commit("gestureReset")
     }
 
@@ -98,7 +102,7 @@ object AutoCleanModeHook {
     private fun resolve(fragment: Any?, enabled: Boolean): Boolean {
         if (fragment == null) return enabled
         shells[fragment]?.let { return resolve(it.current(), enabled) }
-        pages[fragment]?.let { return it.manual ?: (enabled && it.state.hidesControls) }
+        pages[fragment]?.let { return it.state.hideForNavigation(enabled, manual) }
         return enabled && (mainFragment.isInstance(fragment) || feedFragment.isInstance(fragment))
     }
 
@@ -113,11 +117,10 @@ object AutoCleanModeHook {
         val enabled = configuration?.boolean(KEY_CLEAN_MODE_ON_PLAY) == true
         for (page in pages.values) {
             page.state.enabled = enabled
-            if (!page.state.visible || !page.state.selected || configuration == null) page.manual = null
-            page.owner.clean = page.manual ?: page.state.shouldClean
+            page.owner.clean = configuration != null && page.state.cleanForSession(manual)
         }
         for (component in components.values) component.owner.clean = component.page.owner.clean
-        for (shell in shells.values) shell.binding.owner.clean = (enabled || pages.values.any { it.manual == true }) && resolve(shell.current(), enabled)
+        for (shell in shells.values) shell.binding.owner.clean = configuration != null && (manual ?: enabled) && resolve(shell.current(), manual ?: enabled)
         views.refresh()
         for (page in pages.values) {
             val snapshot = "phase=${page.state.phase} visible=${page.state.visible} clean=${page.owner.clean}"
@@ -146,7 +149,6 @@ object AutoCleanModeHook {
             return null
         }
         if (page.cell.get() !== cell) {
-            page.manual = null
             page.state.select()
             page.cell = WeakReference(cell)
         }
@@ -468,6 +470,7 @@ object AutoCleanModeHook {
     /** 撤销功能安装同时释放页面监听、显示所有权及播放身份。 */
     private fun dispose() {
         configuration = null
+        manual = null
         pages.values.forEach { it.binding?.close(); views.detach(it.owner) }
         shells.values.forEach { it.binding.close() }
         components.values.forEach { it.binding.close() }

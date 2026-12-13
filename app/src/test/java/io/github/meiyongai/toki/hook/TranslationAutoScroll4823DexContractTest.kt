@@ -46,7 +46,10 @@ class TranslationAutoScroll4823DexContractTest {
         val owners = symbols.mapTo(hashSetOf()) { "L${found.getProperty(it.name).replace('.', '/')};" }
         val panel = "Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;"
         val playback = "Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;"
-        owners.addAll(listOf(panel, playback, "LX/02zz;", "LX/06xE;", "LX/039j;", "LX/0AhA;", "LX/0mWS;"))
+        val listPanel = "Lcom/ss/android/ugc/aweme/feed/panel/BaseListFragmentPanel;"
+        val videoCell = "Lcom/ss/android/ugc/aweme/feed/adapter/VideoViewCell;"
+        val pager = "Lcom/ss/android/ugc/aweme/common/widget/VerticalViewPager;"
+        owners.addAll(listOf(listPanel, videoCell, pager, panel, playback, "LX/02zz;", "LX/06xE;", "LX/039j;", "LX/0AhA;", "LX/0mWS;"))
         HostDexIndex.visit(paths) { if (it.type in owners) classes[it.type] = it }
         fun owner(symbol: HostSymbol) = checkNotNull(classes["L${found.getProperty(symbol.name).replace('.', '/')};"])
         fun method(type: ClassDef, name: String, signature: String): Method = type.methods.single {
@@ -55,6 +58,14 @@ class TranslationAutoScroll4823DexContractTest {
         fun refs(method: Method): Set<String> = method.implementation!!.instructions.mapNotNull {
             (it as? ReferenceInstruction)?.reference?.toString()
         }.toSet()
+        val list = classes.getValue(listPanel)
+        for (name in listOf("onResume", "onPause", "onDestroyView")) method(list, name, "()V")
+        method(list, "LLIILZL", "()$pager")
+        method(list, "LIZLLL", "()Lcom/ss/android/ugc/aweme/feed/model/Aweme;")
+        method(list, "getEventType", "()Ljava/lang/String;")
+        method(classes.getValue(videoCell), "onPlayCompleted", "(Ljava/lang/String;)V")
+        method(classes.getValue(videoCell), "getFragment", "()Landroidx/fragment/app/Fragment;")
+        method(classes.getValue(pager), "setCurrentItemWithDefaultVelocity", "(I)V")
         val root = classes.getValue(panel)
         method(root, "onResume", "()V")
         method(root, "onPageResume", "(I)V")

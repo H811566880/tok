@@ -10,6 +10,12 @@ internal class CleanPlaybackState {
     var selected = false
         private set
 
+    // A manual choice survives cell recycling, pauses and temporary navigation away from the feed.
+    fun hideForNavigation(automatic: Boolean, manual: Boolean?): Boolean =
+        manual?.let { it && phase != Phase.NON_VIDEO } ?: (automatic && hidesControls)
+
+    fun cleanForSession(manual: Boolean?): Boolean = visible && hideForNavigation(enabled, manual)
+
     /** 已选导航分支的显示策略。@return 是否隐藏控件；无入参。Callers: AutoCleanModeHook.resolve。 */
     val hidesControls: Boolean get() = phase == Phase.LOADING || phase == Phase.PLAYING
     /** 独立视频页面的显示策略。@return 是否清屏；无入参。Callers: AutoCleanModeHook.commit。 */

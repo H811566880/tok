@@ -57,7 +57,7 @@ internal object QuadrantGestureHook {
         settings = next
         sessions.values.forEach { it.reset() }
         sessions.clear()
-        AutoCleanModeHook.resetGestures()
+        if (!next.enabled) AutoCleanModeHook.resetGestures()
     }
 
     private fun controls(v: View, x: Int, y: Int, width: Int, height: Int, bounds: Rect, commentHold: Boolean): Boolean {
