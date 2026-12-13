@@ -204,22 +204,35 @@ jobs:
           from loguru import logger
           logger.remove()
           from androguard.core.dex import DEX
-          ids=set()
-          for line in open('/tmp/resources'):
-              if line.strip().startswith('resource '): item=line.strip()
-              if re.search('试用特效|試用特效|Try effect|Try this effect|Try Effect',line) and len(line)<200: ids.add(int(item.split()[1],16))
+          import struct
           z=zipfile.ZipFile('validation/feed/tiktok-global-48.2.3.apk')
-          def scan(d):
+          seen=set()
+          def scan(name,types,depth):
+              d=DEX(z.read(name))
               for c in d.get_classes():
                   n=c.get_name()
-                  if re.search('(?i)(sticker|effect).*anchor|anchor.*(sticker|effect)|feed.*(sticker|effect).*assem',n) and '$' not in n: print('TYPE',n,c.get_superclassname(),flush=True)
+                  if n not in types or n in seen: continue
+                  seen.add(n)
+                  print('CLASS',n,c.get_superclassname(),c.get_interfaces(),flush=True)
                   for m in c.get_methods():
-                      if not m.get_code(): continue
-                      raw=m.get_code().get_bc().get_raw()
-                      if not any(i.to_bytes(4,'little') in raw for i in ids):continue
-                      print('HIT',n,m.get_name(),m.get_descriptor(),flush=True)
+                      print('METHOD',n,m.get_name(),m.get_descriptor())
+                      if not m.get_code():continue
                       for ins in m.get_instructions():
-                          if ins.get_name().startswith(('invoke','const','iget','sget','iput','new-instance')): print(ins.get_name(),ins.get_output()[:220])
+                          t=ins.get_output()
+                          if depth==0 or re.search('(?i)sticker|effect|anchor|view;|gettype|layout|const',t+' '+ins.get_name()): print(' ',ins.get_name(),t[:300])
+                          if depth==0 and ins.get_name()=='new-instance': more.add(t.split()[-1])
+                  more.add(c.get_superclassname())
+          index={}
           for name in z.namelist():
-              if re.fullmatch(r'classes[0-9]*[.]dex',name): scan(DEX(z.read(name)));gc.collect()
+              if not re.fullmatch(r'classes[0-9]*[.]dex',name): continue
+              data=z.read(name)
+              def u(i):return struct.unpack_from('<I',data,i)[0]
+              for i in range(u(96)):
+                  a=u(u(60)+4*u(u(68)+4*u(u(100)+32*i)))
+                  while data[a]>127:a+=1
+                  index[data[a+1:data.index(b'\0',a+1)].decode(errors='replace')]=name
+          more={n for n in index if n.endswith(('/StickerAnchorMaker;','/StickerCustomAnchorViewServiceImpl;','/StickerCustomAnchorViewService;','/EffectAnchorServiceImpl;'))}
+          for depth in range(2):
+              types=more-seen; more=set()
+              for name in set(index[n] for n in types if n in index):scan(name,types,depth);gc.collect()
           PY
