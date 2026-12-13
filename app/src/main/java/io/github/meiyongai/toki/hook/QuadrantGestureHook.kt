@@ -4,7 +4,8 @@ import android.content.Context
 import android.graphics.Rect
 import io.github.meiyongai.toki.R
 import io.github.meiyongai.toki.provider.ConfigClient
-import android.os.SystemClock
+import android.view.SurfaceView
+import android.view.TextureView
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -73,7 +74,8 @@ internal object QuadrantGestureHook {
         if (v.visibility != View.VISIBLE || v.alpha <= 0f || !v.getGlobalVisibleRect(bounds) || !bounds.contains(x, y)) return false
         if (v is AbsSeekBar || ProgressBarHook.ownsInteractionView(v) || comments.containsKey(v)) return true
         val interactive = when {
-            holdComment -> false
+            customDouble && (v is SurfaceView || v is TextureView) -> false
+            holdComment && !customDouble -> false
             customDouble -> v.isEnabled && v.hasOnClickListeners() &&
                 (v !is ViewGroup || (v.width < width * .8f && v.height < height * .6f) ||
                     !v.contentDescription.isNullOrBlank())
@@ -116,7 +118,11 @@ internal object QuadrantGestureHook {
         private val config = ViewConfiguration.get(pager.context)
         private var cell = WeakReference<Any>(null)
         private var down: MotionEvent? = null
-        private var pending: MotionEvent? = null
+        private class Tap(val down: MotionEvent, val up: MotionEvent) {
+            fun recycle() { down.recycle(); up.recycle() }
+        }
+        private var pending: Tap? = null
+        private val origin = IntArray(2)
         private var slot = -1
         private var second = false
         private var doubleAction = 'N'
@@ -129,24 +135,23 @@ internal object QuadrantGestureHook {
             val action = settings.slots[slot]
             if (action == 'N') {
                 // Keep both quick taps private. Hand a genuine native hold back with its original downTime.
-                send(v, start, MotionEvent.ACTION_DOWN, start.downTime)
+                send(v, start)
                 reset()
             } else fire(v, action)
         }
 
         private fun valid(v: ViewGroup) = ready(v) && cell.get() != null && currentCell(v) === cell.get()
 
-        private fun send(v: ViewGroup, e: MotionEvent, action: Int, time: Long) {
-            val copy = if (action == MotionEvent.ACTION_DOWN && e.actionMasked == action && time == e.downTime) MotionEvent.obtain(e)
-                else MotionEvent.obtain(time, SystemClock.uptimeMillis(), action, e.x, e.y, e.metaState)
+        // Keep source, pointer data, downTime and the original spacing between taps.
+        private fun send(v: ViewGroup, e: MotionEvent) {
+            val copy = MotionEvent.obtain(e)
             replay = true
             try { v.dispatchTouchEvent(copy) } finally { replay = false; copy.recycle() }
         }
 
-        private fun tap(v: ViewGroup, e: MotionEvent) {
-            val now = SystemClock.uptimeMillis()
-            send(v, e, MotionEvent.ACTION_DOWN, now)
-            send(v, e, MotionEvent.ACTION_UP, now)
+        private fun tap(v: ViewGroup, start: MotionEvent, end: MotionEvent) {
+            send(v, start)
+            send(v, end)
         }
 
         private fun flush() {
@@ -154,7 +159,7 @@ internal object QuadrantGestureHook {
             pending = null
             val v = ref.get()
             v?.removeCallbacks(single)
-            try { if (v != null && valid(v)) tap(v, e) } finally { e.recycle() }
+            try { if (v != null && valid(v)) tap(v, e.down, e.up) } finally { e.recycle() }
         }
 
         fun reset() {
@@ -166,13 +171,13 @@ internal object QuadrantGestureHook {
             cell.clear()
         }
 
-        private fun fire(v: ViewGroup, action: Char) {
+        private fun fire(v: ViewGroup, action: Char, up: MotionEvent? = null) {
             val e = down ?: return
-            dispatchAction?.let { it(action); return }
             HookRuntime.count(FEATURE, if (second) "双击:$action" else "长按:$action")
             HookRuntime.count(FEATURE, "触发手势:$action")
             claimed = true
             v.removeCallbacks(hold)
+            dispatchAction?.let { it(action); return }
             runCatching {
                 when (action) {
                     'O' -> if (commentTarget(v)?.performClick() != true) {
@@ -180,7 +185,10 @@ internal object QuadrantGestureHook {
                         android.widget.Toast.makeText(v.context, text(v.context, R.string.gm_comments), android.widget.Toast.LENGTH_SHORT).show()
                     }
                     'C' -> AutoCleanModeHook.toggleClean(v)
-                    'P' -> tap(v, e)
+                    'P' -> if (up != null) tap(v, e, up) else {
+                        val release = MotionEvent.obtain(e).apply { this.action = MotionEvent.ACTION_UP }
+                        try { tap(v, e, release) } finally { release.recycle() }
+                    }
                     'A', 'B' -> {
                         val index = current.invoke(v) as Int
                         if (action == 'B' || index > 0) select.invoke(v, if (action == 'B') index + 1 else index - 1)
@@ -208,12 +216,14 @@ internal object QuadrantGestureHook {
                 val previous = pending
                 // The first tap owns the action, even at a grid boundary. A new post never inherits it.
                 val match = previous != null && hit >= 0 && active != null && active === cell.get() &&
-                    e.eventTime - previous.eventTime in 0..ViewConfiguration.getDoubleTapTimeout().toLong() &&
-                    near(previous, e, config.scaledDoubleTapSlop)
+                    e.eventTime - previous.up.eventTime in 0..ViewConfiguration.getDoubleTapTimeout().toLong() &&
+                    near(previous.down, e, config.scaledDoubleTapSlop)
                 val index = if (match) slot else hit
+                // getGlobalVisibleRect uses root coordinates, rawX/Y use screen coordinates.
+                v.rootView.getLocationOnScreen(origin)
                 val eligible = active != null && index >= 0 && ready(v) &&
                     (settings.slots[index] != 'N' || settings.slots[index + 1] != 'N') &&
-                    !controls(v, e.rawX.toInt(), e.rawY.toInt(), v.width, v.height, Rect(),
+                    !controls(v, (e.rawX - origin[0]).toInt(), (e.rawY - origin[1]).toInt(), v.width, v.height, Rect(),
                         settings.slots[index] == 'O', settings.slots[index + 1] != 'N')
                 if (!match || !eligible) flush()
                 reset()
@@ -234,21 +244,21 @@ internal object QuadrantGestureHook {
             if (action == MotionEvent.ACTION_CANCEL || !valid(v)) { reset(); return true }
             val slop = if (doubleAction == 'N') config.scaledTouchSlop else maxOf(config.scaledTouchSlop, (12 * v.resources.displayMetrics.density).toInt())
             if (e.pointerCount != 1 || !near(start, e, slop)) {
-                send(v, start, MotionEvent.ACTION_DOWN, start.downTime)
+                send(v, start)
                 reset()
                 return false
             }
             if (action != MotionEvent.ACTION_UP) return true
             v.removeCallbacks(hold)
             if (second) {
-                fire(v, doubleAction)
+                fire(v, doubleAction, e)
                 reset()
             } else if (doubleAction != 'N' && e.eventTime - start.eventTime < ViewConfiguration.getLongPressTimeout()) {
-                pending = MotionEvent.obtain(e)
-                start.recycle(); down = null
+                pending = Tap(start, MotionEvent.obtain(e))
+                down = null
                 v.postDelayed(single, ViewConfiguration.getDoubleTapTimeout().toLong())
             } else {
-                tap(v, start)
+                tap(v, start, e)
                 reset()
             }
             return true

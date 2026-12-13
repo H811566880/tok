@@ -276,6 +276,8 @@ object DownloadHook {
      *     - `io.github.meiyongai.toki.hook.DownloadHook.hookMediaStoreRelativePath`: 写入拦截改写。
      */
     private fun redirectRelativePath(original: String, contentValues: ContentValues): String {
+        // Audio rows must stay in an audio-compatible directory (e.g. Music/Toki).
+        if (contentValues.getAsString("mime_type")?.startsWith("audio/", ignoreCase = true) == true) return original
         return if (isImageMedia(original, contentValues)) {
             resolveConfiguredImagePath()
         } else {

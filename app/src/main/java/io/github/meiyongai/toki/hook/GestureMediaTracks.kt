@@ -58,6 +58,70 @@ internal object GestureMediaTracks {
         } finally { pending.forEach { it.delete() } }
     }
 
+    /** Prefer the exact mix saved by video download, including a repaired silent picture. */
+    fun prepareAudio(
+        cache: File, clean: List<String>, playback: List<String>, muted: Boolean,
+        fetch: (String, File) -> Unit,
+        probe: (File) -> Tracks = ::inspect,
+        combine: (File, Int, File, Int, File) -> Unit = ::remux,
+        export: (File, Int, File) -> Unit = ::exportTrack,
+        isMp3: (File, Int) -> Boolean = { file, index -> extract(file) { input ->
+            input.trackCount == 1 && input.getTrackFormat(index).getString(MediaFormat.KEY_MIME) == "audio/mpeg"
+        } }
+    ): File {
+        check(!muted)
+        fun render(input: File): File {
+            val tracks = probe(input)
+            val index = checkNotNull(tracks.audio)
+            val mp3 = tracks.video == null && isMp3(input, index)
+            val output = File.createTempFile("toki", if (mp3) ".mp3" else ".m4a", cache)
+            try {
+                if (mp3) input.copyTo(output, overwrite = true) else export(input, index, output)
+                val result = probe(output)
+                check(result.video == null && result.audio != null && output.length() > 0)
+                return output
+            } catch (failure: Throwable) {
+                output.delete()
+                throw failure
+            }
+        }
+        if (clean.isNotEmpty()) {
+            try {
+                val prepared = prepare(cache, clean, playback, false, fetch, probe, combine)
+                try { return render(prepared) } finally { prepared.delete() }
+            } catch (_: Exception) {
+                // A failed video merge may still leave a usable standalone playback track.
+            }
+        }
+        for (url in (playback + clean).distinct()) {
+            val input = File.createTempFile("toki", ".part", cache)
+            try {
+                fetch(url, input)
+                return render(input)
+            } catch (_: Exception) {
+                // Retry the entire conversion, including sample writes and output validation.
+            } finally { input.delete() }
+        }
+        error("缺少可导出的原声音轨")
+    }
+
+    private fun exportTrack(source: File, index: Int, output: File) = extract(source) { input ->
+        val mux = MediaMuxer(output.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+        try {
+            val stream = Stream(input, index, mux)
+            mux.start()
+            val info = MediaCodec.BufferInfo()
+            var buffer = ByteBuffer.allocateDirect(64 * 1024)
+            while (stream.time != Long.MAX_VALUE) {
+                val size = input.sampleSize
+                check(size in 1L..MAX_SAMPLE.toLong())
+                if (size > buffer.capacity()) buffer = ByteBuffer.allocateDirect(size.toInt())
+                stream.write(mux, buffer, info)
+            }
+            mux.stop()
+        } finally { mux.release() }
+    }
+
     private inline fun <T> extract(file: File, block: (MediaExtractor) -> T): T {
         val extractor = MediaExtractor()
         try {

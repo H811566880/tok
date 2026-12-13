@@ -11,10 +11,6 @@ import android.content.res.Resources
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.graphics.BitmapFactory
-import android.media.MediaCodec
-import android.media.MediaExtractor
-import android.media.MediaFormat
-import android.media.MediaMuxer
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -22,7 +18,6 @@ import android.provider.MediaStore
 import android.widget.Toast
 import java.io.File
 import java.net.URL
-import java.nio.ByteBuffer
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.net.ssl.HttpsURLConnection
@@ -92,15 +87,16 @@ internal object GestureMedia {
         val video = videoSources(model)
         val muted = policy.call("getMute") == true
         val playback = originalSources(model, muted)
-        val original = (video + playback).distinct()
-        val audio = if (!muted && images.isNotEmpty()) post.call("getMusic").call("getPlayUrl").urls() else original
+        val audio = if (!muted && images.isNotEmpty()) post.call("getMusic").call("getPlayUrl").urls() else playback
         val choices = linkedMapOf<String, () -> Unit>()
         if (images.isEmpty()) choices[text(activity, R.string.gm_clean)] = {
             if (video.isEmpty()) notify(app, text(activity, R.string.gm_unavailable))
             else save(app, Kind.VIDEO, listOf(video), playback, muted)
         }
-        if (audio.isNotEmpty() && !muted) {
-            choices[if (original.isEmpty()) text(activity, R.string.gm_music) else text(activity, R.string.gm_original)] = { save(app, Kind.AUDIO, listOf(audio)) }
+        if (!muted && (video.isNotEmpty() || audio.isNotEmpty())) {
+            choices[text(activity, if (images.isEmpty()) R.string.gm_original else R.string.gm_music)] = {
+                save(app, Kind.AUDIO, listOf(video), audio, muted)
+            }
         }
         if (images.any { it.isNotEmpty() }) choices[text(activity, R.string.gm_images, images.size)] = {
             val items = arrayOf(text(activity, R.string.gm_all), *images.indices.map { text(activity, R.string.gm_index, it + 1) }.toTypedArray())
@@ -154,15 +150,16 @@ internal object GestureMedia {
             finally { result.delete() }
             return
         }
+        if (kind == Kind.AUDIO) {
+            val result = GestureMediaTracks.prepareAudio(app.cacheDir, urls, playback, muted, ::fetch)
+            try {
+                val mime = if (result.extension == "mp3") "audio/mpeg" else "audio/mp4"
+                publish(app, kind, result, "$name.${result.extension}", mime)
+            } finally { result.delete() }
+            return
+        }
         val input = File.createTempFile("toki", ".part", app.cacheDir)
         try {
-            if (kind == Kind.AUDIO) {
-                val track = urls.firstNotNullOfOrNull { url -> runCatching {
-                    fetch(url, input)
-                    GestureMediaTracks.inspect(input).audio
-                }.getOrNull() }
-                return exportAudio(app, input, name, checkNotNull(track))
-            }
             check(urls.take(3).any { url -> runCatching { fetch(url, input) }.isSuccess })
             val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(input.path, options)
@@ -170,38 +167,6 @@ internal object GestureMedia {
             val ext = checkNotNull(android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mime))
             publish(app, kind, input, "$name.$ext", mime)
         } finally { input.delete() }
-    }
-
-    private fun exportAudio(app: Context, input: File, name: String, index: Int) {
-        val extractor = MediaExtractor()
-        val output = File.createTempFile("toki", ".m4a", app.cacheDir)
-        try {
-            extractor.setDataSource(input.path)
-            val format = extractor.getTrackFormat(index)
-            if (format.getString(MediaFormat.KEY_MIME) == "audio/mpeg" && extractor.trackCount == 1) {
-                return publish(app, Kind.AUDIO, input, "$name.mp3", "audio/mpeg")
-            }
-            extractor.selectTrack(index)
-            val mux = MediaMuxer(output.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-            try {
-                val track = mux.addTrack(format)
-                mux.start()
-                val buffer = ByteBuffer.allocateDirect(1024 * 1024)
-                val info = MediaCodec.BufferInfo()
-                val first = extractor.sampleTime
-                check(extractor.sampleTrackIndex == index)
-                do {
-                    buffer.clear()
-                    val size = extractor.readSampleData(buffer, 0)
-                    if (size < 0) break
-                    info.set(0, size, extractor.sampleTime - first, MediaCodec.BUFFER_FLAG_KEY_FRAME)
-                    mux.writeSampleData(track, buffer, info)
-                } while (extractor.advance())
-                mux.stop()
-            } finally { mux.release() }
-            check(GestureMediaTracks.inspect(output).audio != null)
-            publish(app, Kind.AUDIO, output, "$name.m4a", "audio/mp4")
-        } finally { extractor.release(); output.delete() }
     }
 
     private fun publish(app: Context, kind: Kind, file: File, name: String, mime: String) {

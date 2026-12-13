@@ -77,6 +77,67 @@ class GestureMediaTracksTest {
         assertTrue(merges.isEmpty())
     }
 
+    private val exports = mutableListOf<String>()
+
+    private fun audio(clean: List<String>, playback: List<String>, muted: Boolean = false) =
+        GestureMediaTracks.prepareAudio(cache.root, clean, playback, muted,
+            fetch = { url, file -> requests.add(url); file.writeText(url) },
+            probe = { file -> when (file.readText()) {
+                "picture" -> Tracks(video = 0)
+                "merged", "mix", "reject", "invalid" -> Tracks(video = 0, audio = 2)
+                "mp3", "aac", "exported" -> Tracks(audio = 0)
+                else -> Tracks()
+            } },
+            combine = { picture, _, source, _, output ->
+                merges.add(picture.readText() to source.readText())
+                output.writeText("merged")
+            },
+            export = { file, index, output ->
+                val source = file.readText()
+                exports.add(source)
+                assertEquals(if (source == "aac") 0 else 2, index)
+                if (source == "reject") error("unsupported codec")
+                output.writeText(if (source == "invalid") "mix" else "exported")
+            },
+            isMp3 = { file, _ -> file.readText() == "mp3" })
+
+    @Test fun audioPrefersPreparedVideoAndCleansIntermediates() {
+        val result = audio(listOf("picture", "mix"), listOf("aac"))
+        assertEquals(listOf("picture", "mix"), requests)
+        assertEquals(listOf("mix"), exports)
+        assertEquals("m4a", result.extension)
+        assertEquals(listOf(result), cache.root.listFiles()!!.toList())
+    }
+
+    @Test fun audioUsesRepairedVideoTrack() {
+        val result = audio(listOf("picture"), listOf("aac"))
+        assertEquals(listOf("picture" to "aac"), merges)
+        assertEquals(listOf("merged"), exports)
+        assertEquals(listOf(result), cache.root.listFiles()!!.toList())
+    }
+
+    @Test fun audioRetriesMuxErrorsAndRejectsOutputWithPicture() {
+        val result = audio(listOf("reject"), listOf("invalid", "aac"))
+        assertEquals(listOf("reject", "invalid", "aac"), exports)
+        assertEquals("exported", result.readText())
+        assertEquals(listOf(result), cache.root.listFiles()!!.toList())
+    }
+
+    @Test fun photoMp3AndStandaloneCleanAudioSurviveWithoutVideo() {
+        val mp3 = audio(emptyList(), listOf("mp3"))
+        assertEquals("mp3", mp3.extension)
+        assertEquals("mp3", mp3.readText())
+        assertEquals("exported", audio(listOf("aac"), emptyList()).readText())
+        assertEquals(listOf("aac"), exports)
+    }
+
+    @Test fun mutedOrUnusableAudioDoesNotPublishOrLeakFiles() {
+        assertThrows(IllegalStateException::class.java) { audio(listOf("mix"), listOf("aac"), true) }
+        assertTrue(requests.isEmpty())
+        assertThrows(IllegalStateException::class.java) { audio(emptyList(), listOf("invalid", "reject")) }
+        assertTrue(cache.root.listFiles()!!.isEmpty())
+    }
+
     class Address(val urlList: List<String>)
     class Video {
         val playAddr = Address(listOf("https://media/play", "http://media/rejected"))
