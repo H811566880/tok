@@ -72,6 +72,13 @@ class TokiModule : XposedModule() {
         hook(method).setExceptionMode(XposedInterface.ExceptionMode.PASSTHROUGH).intercept { chain ->
             val app = chain.args[0] as Application
             HookRuntime.attach(app)
+            if (processName == app.packageName) {
+                val identity = runCatching {
+                    val info = app.applicationInfo
+                    HostDexIndex.identity(listOf(info.sourceDir) + info.splitSourceDirs.orEmpty())
+                }.getOrNull()
+                if (identity == HostSymbols.HOST_4823_IDENTITY) SettingsEntry4823.install(this, app.classLoader)
+            }
             if (plan.requiresScan && processName == app.packageName) {
                 HostScanController.attach(app, ModuleResources(moduleApplicationInfo,
                     checkNotNull(TokiModule::class.java.classLoader)))
@@ -165,15 +172,12 @@ class TokiModule : XposedModule() {
             hookApplication()
             plan.platformFeatures.forEach { install(it) }
         }
-        if (processName == param.packageName) {
+        if (processName == param.packageName && initial?.quadrantSettings()?.enabled == true) {
             val info = param.applicationInfo
             val identity = runCatching { HostDexIndex.identity(listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()) }.getOrNull()
-            if (identity == HostSymbols.HOST_4823_IDENTITY) SettingsEntry4823.install(this, param.classLoader)
-            if (initial?.quadrantSettings()?.enabled == true) {
-                plan = HostFeaturePlan(initial, identity)
-                ConfigClient.refreshHostSession()
-                if ("QuadrantGestureHook" !in plan.features) HookRuntime.state("QuadrantGestureHook", "仅支持 48.2.3")
-            }
+            plan = HostFeaturePlan(initial, identity)
+            ConfigClient.refreshHostSession()
+            if ("QuadrantGestureHook" !in plan.features) HookRuntime.state("QuadrantGestureHook", "仅支持 48.2.3")
         }
         if (plan.directHostFeatures.isNotEmpty()) {
             val loader = param.classLoader
