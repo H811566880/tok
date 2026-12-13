@@ -209,12 +209,12 @@ jobs:
                               active=cls in line
                           if not active:continue
                           if 'name          :' in line:method=line.split("'")[1]
-                          if method in ['contentLayoutId','onViewCreated'] and ('type          :' in line or 'findViewById' in line or ' #int ' in line and '7f0' in line):
+                          if method in ['contentLayoutId','onViewCreated'] and ('type          :' in line or 'findViewById' in line or 'const ' in line):
                               print('ROW',method,line.strip())
-                              if method=='contentLayoutId' and ' #int ' in line:layout=hex(int(line.split('#int ')[1].split()[0]))
+                              if method=='contentLayoutId' and 'const ' in line:layout='0x'+line.split(': ')[1].split()[2]+line.split(': ')[1].split()[1]
                       proc.stdout.close();proc.wait()
                       if active:break
-              if not layout:continue
+              assert layout,apk
               res=s.check_output([tools+'aapt2','dump','resources',apk],text=True,errors='replace')
               block=res.split('resource '+layout+' ')[1].split('resource 0x')[0]
               for path in re.findall(r'res/[^ ]+?\.xml',block):
