@@ -50,13 +50,13 @@ internal fun ProgressTimeCard(shape: Shape) {
             if (enabled) {
                 BoxWithConstraints(Modifier.fillMaxWidth().height(126.dp).background(Color(0xFF25262B), MaterialTheme.shapes.small)) {
                     val available = maxWidth
-                    Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).fillMaxWidth().height(2.dp).background(Color.Gray))
+                    Box(Modifier.align(Alignment.TopCenter).padding(top = 8.dp).fillMaxWidth().height(2.dp).background(Color.Gray))
                     Text("00:12 / 01:35", style = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr),
                         fontSize = style.size.sp, maxLines = 1,
                         color = Color(android.graphics.Color.parseColor(style.color)).copy(alpha = style.alpha / 100f),
-                        modifier = Modifier.align(AbsoluteAlignment.BottomLeft).absoluteOffset(
+                        modifier = Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(
                             x = minOf(200.dp, (available - (style.size * 6.5f).dp).coerceAtLeast(0.dp)) * (style.left / 200f),
-                            y = -(10f + style.bottom * 0.325f).dp))
+                            y = (10f + style.bottom * 0.325f).dp))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     for (color in listOf("FFFFFF", "000000", "FFDD55", "FF6688", "60E9BC", "68BDFF", "CC99FF")) {
@@ -81,9 +81,23 @@ internal fun ProgressTimeCard(shape: Shape) {
 @Composable
 private fun TimeSlider(label: Int, key: String, value: Int, range: IntRange, unit: String, change: (Int) -> Unit) {
     val context = LocalContext.current
-    val latest = remember(key) { mutableIntStateOf(value) }
-    Text("${stringResource(label)}  $value $unit", style = MaterialTheme.typography.bodyMedium)
-    Slider(value = value.toFloat(), valueRange = range.first.toFloat()..range.last.toFloat(),
-        onValueChange = { latest.intValue = it.roundToInt(); change(latest.intValue) },
-        onValueChangeFinished = { ConfigClient.putString(context, key, latest.intValue.toString()) })
+    var current by remember(key, value) { mutableIntStateOf(value) }
+    fun update(next: Int) {
+        current = next.coerceIn(range)
+        change(current)
+    }
+    fun save() { ConfigClient.putString(context, key, current.toString()) }
+    val title = stringResource(label)
+    Text("$title  $value $unit", style = MaterialTheme.typography.bodyMedium)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        FilledTonalIconButton(enabled = value > range.first, onClick = { update(current - 1); save() }) {
+            Text("−", fontSize = 22.sp)
+        }
+        Slider(modifier = Modifier.weight(1f), value = value.toFloat(),
+            valueRange = range.first.toFloat()..range.last.toFloat(),
+            onValueChange = { update(it.roundToInt()) }, onValueChangeFinished = { save() })
+        FilledTonalIconButton(enabled = value < range.last, onClick = { update(current + 1); save() }) {
+            Text("+", fontSize = 22.sp)
+        }
+    }
 }

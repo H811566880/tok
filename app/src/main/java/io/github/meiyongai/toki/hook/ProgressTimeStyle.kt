@@ -9,9 +9,15 @@ internal data class ProgressTimeStyle(val color: String, val size: Int, val alph
             config.string("progress_time_size")?.toIntOrNull() ?: 13,
             config.string("progress_time_alpha")?.toIntOrNull() ?: 100,
             config.string("progress_time_left")?.toIntOrNull() ?: 12,
-            config.string("progress_time_bottom")?.toIntOrNull() ?: 8
+            config.string("progress_time_bottom")?.toIntOrNull() ?: 1
         )
     }
+}
+
+internal fun progressTimeTop(trackBottom: Int, gap: Int, height: Int, viewportBottom: Int): Int? {
+    val lastTop = viewportBottom - height
+    if (lastTop < trackBottom) return null
+    return (trackBottom + gap).coerceIn(trackBottom, lastTop)
 }
 
 internal fun progressSeconds(durationMs: Int, progress: Int, max: Int): Long? {

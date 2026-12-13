@@ -119,11 +119,14 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         host.getLocationInWindow(origin)
         bar.getLocationInWindow(xy)
         val x = (xy[0] - origin[0] + style.left * metrics.density).toInt().coerceIn(0, (host.width - width).coerceAtLeast(0))
-        val y = (xy[1] - origin[1] + bar.height / 2 - style.bottom * metrics.density).toInt()
+        val trackBottom = xy[1] - origin[1] + bar.paddingTop +
+            (bar.height - bar.paddingTop - bar.paddingBottom + 1) / 2 + kotlin.math.ceil(metrics.density).toInt()
         val height = (descent - ascent).toInt() + 6
-        if (bounds.left != x || bounds.bottom != y || bounds.width() != width) {
+        val top = progressTimeTop(trackBottom, (style.bottom * metrics.density).toInt(), height, host.height)
+            ?: return false
+        if (bounds.left != x || bounds.top != top || bounds.width() != width) {
             invalidateSelf()
-            setBounds(x, y - height, x + width, y)
+            setBounds(x, top, x + width, top + height)
             invalidateSelf()
         }
         if (first) host.overlay.add(this) else if (changed) invalidateSelf()

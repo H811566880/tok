@@ -27,6 +27,14 @@ class ProgressTimeTest {
         assertFalse(ConfigSnapshot(emptyMap()).boolean("progress_time_enabled"))
     }
 
+    @Test fun timeStaysBelowTrackAndInsideViewport() {
+        assertEquals(1, ProgressTimeStyle.from(ConfigSnapshot(emptyMap())).bottom)
+        assertEquals(2404, progressTimeTop(2404, 0, 54, 2560))
+        assertEquals(2407, progressTimeTop(2404, 3, 54, 2560))
+        assertEquals(2506, progressTimeTop(2404, 600, 54, 2560))
+        assertNull(progressTimeTop(2510, 3, 54, 2560))
+    }
+
     @Test fun rejectsInvalidStyles() {
         for ((key, value) in mapOf("color" to "#abc", "size" to "7", "alpha" to "101", "left" to "-1", "bottom" to "201")) {
             assertTrue(runCatching { ConfigSchema.validate(mapOf("progress_time_$key" to value)) }.exceptionOrNull() is IllegalArgumentException)
