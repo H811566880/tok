@@ -101,6 +101,7 @@ class ProfileWorkRegionRuntimeTest {
     private lateinit var stage: LinearLayout
     private lateinit var prefs: SharedPreferences
     private lateinit var originalSymbols: Properties
+    private var originalIdentity: String? = null
     private var revision = 1L
     private val first = 1700000000L
     private val second = 1800000000L
@@ -109,6 +110,8 @@ class ProfileWorkRegionRuntimeTest {
         HookRuntime.start("metadata-profile-work-runtime") { _, _ -> }
         resetRuntime()
         originalSymbols = field(HostSymbols::class.java, "resolved").get(null) as Properties
+        originalIdentity = field(HostSymbols::class.java, "verifiedIdentity").get(null) as String?
+        field(HostSymbols::class.java, "verifiedIdentity").set(null, HostSymbols.HOST_4813_IDENTITY)
         activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
         stage = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         activity.setContentView(stage)
@@ -568,9 +571,11 @@ class ProfileWorkRegionRuntimeTest {
     }
 
     @After fun tearDown() {
-        resetRuntime()
-        field(HostSymbols::class.java, "resolved").set(null, originalSymbols)
-        activity.finish()
+        try { resetRuntime() } finally {
+            field(HostSymbols::class.java, "resolved").set(null, originalSymbols)
+            field(HostSymbols::class.java, "verifiedIdentity").set(null, originalIdentity)
+            activity.finish()
+        }
     }
     private fun resetRuntime() {
         shadowOf(Looper.getMainLooper()).idle()

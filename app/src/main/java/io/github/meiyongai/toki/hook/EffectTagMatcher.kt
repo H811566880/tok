@@ -21,12 +21,11 @@ internal object EffectTagMatcher {
             textHints.any { hint -> candidate.contains(hint, ignoreCase = true) }
         }
 
-    /** Structural matcher for pinned IDs/resource names; never inspects rendered copy. */
-    fun matches(viewId: Int, resourceName: String?, exactIds: Set<Int>): Boolean =
-        viewId in exactIds || exactIds.isNotEmpty() && resourceName != null && resourceName in resourceNames
+    /** Structural matcher for pinned container IDs; exact host paths never inspect resource names or copy. */
+    fun matches(viewId: Int, exactIds: Set<Int>): Boolean = viewId in exactIds
 
     fun matches(viewId: Int, resourceName: String?, text: CharSequence?, contentDescription: CharSequence?, exactIds: Set<Int>): Boolean =
-        if (exactIds.isNotEmpty()) matches(viewId, resourceName, exactIds)
+        if (exactIds.isNotEmpty()) matches(viewId, exactIds)
         else matches(resourceName, text, contentDescription)
 
     /** 48.2.3 cell scan is pinned to the verified TagLayout ID; labels and text are irrelevant. */

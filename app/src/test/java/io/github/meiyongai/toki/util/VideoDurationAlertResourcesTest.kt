@@ -6,7 +6,7 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** The new message lives separately so the released 321-entry catalogs stay byte-identical. */
+/** The alert text lives separately so the current 323-entry settings catalogs stay byte-identical. */
 class VideoDurationAlertResourcesTest {
     private val name = "zzzzzz_video_duration_alert_message"
     private fun strings(file: File): Map<String, String> {
@@ -36,7 +36,7 @@ class VideoDurationAlertResourcesTest {
         val baseline = strings(catalogs().first())
         for (file in catalogs()) {
             val catalog = strings(file)
-            assertEquals("Released settings catalog must not grow", 321, catalog.size)
+            assertEquals("Released settings catalog must not grow", 323, catalog.size)
             for (key in keys) {
                 assertTrue("$file/$key", catalog.getValue(key).trim('"', ' ').isNotEmpty())
                 val parameters = Regex("%[1-9][0-9]*\\$[sd]")

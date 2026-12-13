@@ -19,12 +19,14 @@ class EffectTagMatcherTest {
     @Test fun matchingUsesContainerIdentityAndNeverLabelText() {
         val verifiedId = EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID
         assertEquals(0x7f0a2c97, verifiedId)
-        assertTrue(EffectTagMatcher.matches(verifiedId, null, setOf(verifiedId)))
-        assertFalse(EffectTagMatcher.matches(0x7f0a2c96, null, setOf(verifiedId)))
-        assertFalse(EffectTagMatcher.matches(0x7f0a2c96, "b5y", setOf(verifiedId)))
-        // Exact host resource entry names are structural markers; promotional copy is not.
-        assertTrue(EffectTagMatcher.matches(View.NO_ID, "feed_multi_tag_layout", setOf(verifiedId)))
+        assertTrue(EffectTagMatcher.matches(verifiedId, setOf(verifiedId)))
+        assertFalse(EffectTagMatcher.matches(0x7f0a2c96, setOf(verifiedId)))
+        assertFalse(EffectTagMatcher.matches(0x7f0a2c79, setOf(verifiedId)))
+        assertFalse(EffectTagMatcher.matches(0x7f0a2c96, "b5y", "CapCut · template", null, setOf(verifiedId)))
+        // A different ID is not accepted even if it has a familiar resource name.
+        assertFalse(EffectTagMatcher.matches(0x7f0a2c79, "feed_multi_tag_layout", null, null, setOf(verifiedId)))
         assertFalse(EffectTagMatcher.matches(View.NO_ID, "b5y", setOf(verifiedId)))
+        assertTrue(EffectTagMatcher.matches("feed_multi_tag_layout", null, null))
     }
 
     @Test fun cellScanTargetsOnlyVerifiedContainerAndPreservesMatchingTextElsewhere() {
@@ -40,7 +42,7 @@ class EffectTagMatcherTest {
             addView(TextView(context).apply { text = "特效 · bunny idol glow" })
         }
         val wrongContainer = LinearLayout(context).apply {
-            id = 0x7f0a2c96
+            id = 0x7f0a2c79 // resource-name ID is not the DEX-owned TagLayout field
             addView(TextView(context).apply { text = "CapCut · not the verified effect container" })
         }
         root.addView(caption)

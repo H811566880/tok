@@ -95,6 +95,7 @@ class FeatureCompatibility4823DexContractTest {
         }
         val effectOwner = "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/tag/FeedSocialTextViewTagAssem;"
         val effectCreate = method(effectOwner, "onViewCreated", "(Landroid/view/View;)V")
+        assertEquals(0x7f0a2c97, EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID)
         assertTrue("48.2.3 effect component resolves its exact feed TagLayout ID",
             literals(effectCreate).contains(0x7f0a2c97L))
         assertTrue("48.2.3 effect component stores that TagLayout owner field",
