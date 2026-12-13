@@ -2,6 +2,7 @@ package io.github.meiyongai.toki.ui
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import io.github.meiyongai.toki.R
 import io.github.meiyongai.toki.util.LocaleHelper
@@ -18,17 +19,6 @@ import io.github.meiyongai.toki.util.LocaleHelper
  * 配置中心缓存，避免隐藏后状态与真实组件状态脱节。
  */
 object LauncherIconController {
-
-    private const val PREFS = "host_settings_entry"
-    private const val HIDDEN = "icon_hidden"
-
-    internal fun syncForHost(context: Context) {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val desired = prefs.getBoolean(HIDDEN, context.packageManager.getComponentEnabledSetting(aliasComponent()) !=
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
-        if (isIconHidden(context) != desired) setIconHidden(context, desired)
-        else if (!prefs.contains(HIDDEN)) prefs.edit().putBoolean(HIDDEN, desired).apply()
-    }
 
     /** 桌面启动别名组件名（与 Manifest 中 activity-alias 一致） */
     private const val ALIAS_CLASS = "io.github.meiyongai.toki.LauncherAlias"
@@ -47,7 +37,13 @@ object LauncherIconController {
      */
     fun isIconHidden(context: Context): Boolean {
         val state = context.packageManager.getComponentEnabledSetting(aliasComponent())
-        return state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        return state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED && !hasLauncherEntry(context)
+    }
+
+    private fun hasLauncherEntry(context: Context): Boolean {
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            .setPackage(context.packageName)
+        return context.packageManager.queryIntentActivities(intent, 0).isNotEmpty()
     }
 
     /**
@@ -61,26 +57,27 @@ object LauncherIconController {
      *     hidden (Boolean): true 隐藏图标，false 恢复显示。
      *
      * Returns:
-     *     Unit: 无返回值。
+     *     Boolean: 组件状态与桌面入口均符合请求时返回 true。
      *
      * Callers:
      *     - `io.github.meiyongai.toki.ui.screen.HomeScreen`: 「隐藏桌面图标」卡片开关切换。
      */
-    fun setIconHidden(context: Context, hidden: Boolean) {
+    fun setIconHidden(context: Context, hidden: Boolean): Boolean {
         val state =
             if (hidden) PackageManager.COMPONENT_ENABLED_STATE_DISABLED
             else PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(HIDDEN, hidden).apply()
         try {
             context.packageManager.setComponentEnabledSetting(
                 aliasComponent(), state, PackageManager.DONT_KILL_APP
             )
-            if (isIconHidden(context) == hidden) return
+            if (context.packageManager.getComponentEnabledSetting(aliasComponent()) == state &&
+                hasLauncherEntry(context) == !hidden) return true
         } catch (error: RuntimeException) {
             android.util.Log.w("TokiLauncherIcon", "无法更改桌面入口", error)
         }
         val localized = LocaleHelper.wrapContext(context, LocaleHelper.getAppLanguage(context), context.resources.configuration)
         android.widget.Toast.makeText(context, localized.getString(R.string.launcher_change_failed), android.widget.Toast.LENGTH_SHORT).show()
+        return false
     }
 
     /**

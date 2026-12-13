@@ -37,11 +37,4 @@ class HostSettingsActivity : ComponentActivity() {
             }
         }
     }
-
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus && !isFinishing) {
-            LauncherIconController.syncForHost(this)
-        }
-    }
 }

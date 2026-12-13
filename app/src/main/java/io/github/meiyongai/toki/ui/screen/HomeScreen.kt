@@ -144,10 +144,10 @@ fun HomeScreen(
             isIconHidden = isIconHidden,
             onLanguageClick = onLanguageClick,
             onIconHiddenChange = { state ->
-                LauncherIconController.setIconHidden(context, state)
+                val confirmed = LauncherIconController.setIconHidden(context, state)
                 isIconHidden = LauncherIconController.isIconHidden(context)
                 val tip = if (state) strings.getString(R.string.home_icon_hidden) else strings.getString(R.string.home_icon_restored)
-                if (isIconHidden == state) Toast.makeText(context, tip, Toast.LENGTH_SHORT).show()
+                if (confirmed && isIconHidden == state) Toast.makeText(context, tip, Toast.LENGTH_SHORT).show()
             },
         )
 

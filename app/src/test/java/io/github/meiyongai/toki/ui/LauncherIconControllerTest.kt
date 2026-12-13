@@ -28,7 +28,7 @@ class LauncherIconControllerTest {
             .setPackage(context.packageName)
 
         for (hidden in listOf(false, true, false)) {
-            LauncherIconController.setIconHidden(context, hidden)
+            assertTrue(LauncherIconController.setIconHidden(context, hidden))
             assertEquals(hidden, LauncherIconController.isIconHidden(context))
             val matches = context.packageManager.queryIntentActivities(settingsIntent, 0)
             assertEquals("LSPosed must resolve one settings entry (hidden=$hidden)", 1, matches.size)
@@ -53,7 +53,7 @@ class LauncherIconControllerTest {
 
         assertFalse(LauncherIconController.isIconHidden(context))
         for (hidden in listOf(false, true, false)) {
-            LauncherIconController.setIconHidden(context, hidden)
+            assertTrue(LauncherIconController.setIconHidden(context, hidden))
             val matches = context.packageManager.queryIntentActivities(launcherIntent, 0)
             assertEquals(if (hidden) 0 else 1, matches.size)
             if (!hidden) {
