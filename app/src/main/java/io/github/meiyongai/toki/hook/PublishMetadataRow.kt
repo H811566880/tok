@@ -269,6 +269,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             if (removeHost && host.childCount == 0) (host.parent as? ViewGroup)?.removeView(host)
         }
         private val authorFallbackTag = Any()
+        internal fun isMetadataRow(view: View) = (view.tag as? PublishMetadataRow)?.row === view
         private val transitionAlphaGetter = runCatching { View::class.java.getMethod("getTransitionAlpha") }.getOrNull()
         internal fun isAuthorFallback(container: LinearLayout) = container.getTag(0x7f0f7a11) === authorFallbackTag
         internal fun markAuthorFallback(container: LinearLayout) { container.setTag(0x7f0f7a11, authorFallbackTag) }

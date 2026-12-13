@@ -91,6 +91,57 @@ class EffectTagMatcherTest {
         assertEquals(View.VISIBLE, noCaptionImageMetadata.visibility)
     }
 
+    @Test fun sharedBottomSlotKeepsMetadataVisibleWhileHidingBothPromotionChips() {
+        val context = RuntimeEnvironment.getApplication()
+        val layout = PublishMetadataLayoutSpec.EXACT_4823
+        val root = FrameLayout(context)
+        val outer = LinearLayout(context).apply { id = layout.outer }
+        val slot = LinearLayout(context).apply { id = layout.slot }
+        val wrapper = LinearLayout(context).apply { id = layout.wrapper }
+        root.addView(outer); outer.addView(slot); slot.addView(wrapper)
+        val effect = LinearLayout(context).apply {
+            id = EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID
+            addView(TextView(context).apply { text = "特效 · bunny idol glow" })
+        }
+        val capcut = TextView(context).apply { text = "CapCut · 试用此模板" }
+        wrapper.addView(effect); slot.addView(capcut)
+        val author = FrameLayout(context).apply { id = layout.author }
+        val nickname = TextView(context).apply { text = "CapCut · creator"; id = layout.nickname }
+        author.addView(nickname); wrapper.addView(author)
+        val caption = LinearLayout(context).apply { id = layout.caption; orientation = LinearLayout.VERTICAL }
+        caption.addView(TextView(context).apply { id = layout.description; text = "特效 · ordinary caption" })
+        slot.addView(caption)
+        val metadata = PublishMetadataRow(caption, layout = layout)
+        metadata.row.addView(TextView(context).apply { text = "CapCut · protected metadata" })
+        val fallback = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        PublishMetadataRow.markAuthorFallback(fallback)
+        fallback.addView(TextView(context).apply { text = "CapCut · protected photo metadata" })
+        slot.addView(fallback)
+        // Generated rows must also remain protected when reparented outside the caption.
+        caption.removeView(metadata.row); slot.addView(metadata.row)
+
+        val scan = EffectTagMatcher.scan4823Cell(root)
+        assertEquals(listOf(capcut, effect), scan.targets)
+        assertFalse(scan.truncated)
+        val gate = CleanViewGate()
+        val owner = CleanViewGate.Owner(clean = true, hiddenVisibility = View.GONE)
+        gate.replace(owner, scan.targets.toSet()); gate.refresh()
+        assertEquals(View.GONE, effect.visibility)
+        assertEquals(View.GONE, capcut.visibility)
+        listOf(outer, slot, wrapper, author, nickname, caption, metadata.row, fallback).forEach {
+            assertEquals(View.VISIBLE, it.visibility)
+        }
+        owner.clean = false; gate.refresh()
+        assertEquals(View.VISIBLE, effect.visibility)
+        assertEquals(View.VISIBLE, capcut.visibility)
+        metadata.close()
+    }
+
+    @Test fun recognizesScreenshotEffectLabelWithoutMatchingBareEffectWords() {
+        assertTrue(EffectTagMatcher.matches(null, "特效 · bunny idol glow", null))
+        assertFalse(EffectTagMatcher.matches(null, "特效很好看", null))
+    }
+
     @Test fun cellScanReportsBoundWhenTheSubtreeExceedsItsBudget() {
         val root = FrameLayout(RuntimeEnvironment.getApplication())
         repeat(4) { root.addView(View(root.context)) }

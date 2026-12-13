@@ -8,7 +8,7 @@ import android.widget.TextView
 /** Narrowly identifies the filter/effect promotion chip without matching author or publish metadata. */
 internal object EffectTagMatcher {
     private val resourceNames = setOf("feed_multi_tag_layout")
-    private val textHints = listOf("为你量身定制的滤镜", "CapCut ·")
+    private val textHints = listOf("为你量身定制的滤镜", "CapCut ·", "特效 ·")
     internal const val MAX_COMPONENT_NODES = 512
     internal const val MAX_CELL_NODES = 4096
     internal const val TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID = 0x7f0a2c97
@@ -25,6 +25,16 @@ internal object EffectTagMatcher {
     fun matches(viewId: Int, resourceName: String?, text: CharSequence?, contentDescription: CharSequence?, exactIds: Set<Int>): Boolean =
         viewId in exactIds || matches(resourceName, text, contentDescription)
 
+    /** Shared slot/wrapper/outer containers also hold promotion chips. Exclude only
+     * semantic metadata content, including module-owned rows with no resource ID. */
+    fun scan4823Cell(root: View): ScanResult {
+        val layout = PublishMetadataLayoutSpec.EXACT_4823
+        return scan(root, nodeLimit = MAX_CELL_NODES,
+            excludedIds = setOf(layout.caption, layout.description, layout.nickname, layout.nativeTime, layout.author, layout.strip),
+            stopAtNestedFeedContainers = true,
+            exactIds = setOf(TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID))
+    }
+
     /** Collect matching nodes in a bounded owner subtree; optional boundaries keep a cell scan local. */
     fun scan(
         root: View,
@@ -40,6 +50,8 @@ internal object EffectTagMatcher {
         var visited = 0
         while (pending.isNotEmpty() && visited < nodeLimit) {
             val view = pending.removeFirst()
+            if (PublishMetadataRow.isMetadataRow(view) ||
+                view is android.widget.LinearLayout && PublishMetadataRow.isAuthorFallback(view)) continue
             if (view !== root && (view.id in excludedIds || stopAtNestedFeedContainers && isFeedBoundary(view))) continue
             visited++
             val resourceName = if (view.id == View.NO_ID) null else try {

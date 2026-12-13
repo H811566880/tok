@@ -378,14 +378,7 @@ object LayoutCleanupHook {
                     }
                 }.also(root::addOnAttachStateChangeListener)
             }
-            val layout = PublishMetadataLayoutSpec.EXACT_4823
-            val excludedMetadata = listOf(layout.caption, layout.description, layout.nickname, layout.nativeTime,
-                layout.author, layout.strip, layout.wrapper, layout.carrier, layout.slot, layout.outer)
-                .filter { it != 0 }.toSet()
-            val scan = if (state.owner.clean) EffectTagMatcher.scan(root,
-                nodeLimit = EffectTagMatcher.MAX_CELL_NODES, excludedIds = excludedMetadata,
-                stopAtNestedFeedContainers = true,
-                exactIds = setOf(EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID))
+            val scan = if (state.owner.clean) EffectTagMatcher.scan4823Cell(root)
             else EffectTagMatcher.ScanResult(emptyList(), 0, false)
             gate.replace(state.owner, scan.targets.toSet())
             scan.targets.forEach(gate::refresh)
