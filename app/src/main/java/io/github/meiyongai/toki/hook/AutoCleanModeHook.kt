@@ -217,8 +217,13 @@ object AutoCleanModeHook {
         val owner = CleanViewGate.Owner()
         val kind = fragment.javaClass.simpleName
         var firstDraw = true
+        var lastClean = false
         val binding = CleanSceneBinding(root, contentId, views, owner, preserve) {
             commit("frame")
+            if (owner.clean != lastClean) {
+                lastClean = owner.clean
+                HookRuntime.count("AutoCleanModeHook", "$kind 导航${if (lastClean) "隐藏" else "恢复"}")
+            }
             if (firstDraw) {
                 firstDraw = false
                 HookRuntime.event("TokiAutoClean", "sceneFirstDraw type=$kind clean=${owner.clean}")
@@ -304,7 +309,11 @@ object AutoCleanModeHook {
             chain.proceed()
         }
 
-        for (type in listOf(mainFragment, mainPage)) {
+        // Friends has its own horizontal pager between FragmentTabHost and the feed.
+        val friends = try {
+            classLoader.loadClass("com.ss.android.ugc.aweme.ui.FriendsTabContainerFragment")
+        } catch (_: ClassNotFoundException) { null }
+        for (type in listOfNotNull(mainFragment, mainPage, friends)) {
             module.trackScene(type.getMethod("onViewCreated", View::class.java, Bundle::class.java)).intercept { chain ->
                 val result = chain.proceed()
                 val instance = chain.thisObject!!
@@ -313,6 +322,21 @@ object AutoCleanModeHook {
                     val id = view.resources.getIdentifier("viewpager", "id", view.context.packageName)
                     val reference = WeakReference(instance)
                     bindShell(instance, view, id, { reference.get()?.let { homeCurrent.invoke(it) } }, preserve)
+                } else if (type == friends) {
+                    val id = view.resources.getIdentifier("view_pager", "id", view.context.packageName)
+                    val pagerView = checkNotNull(view.findViewById<View>(id)) { "好友页缺少分页容器" }
+                    val getAdapter = pagerView.javaClass.getMethod("getAdapter")
+                    val adapter = checkNotNull(getAdapter.invoke(pagerView)) { "好友页尚未设置分页适配器" }
+                    // Use the primary fragment set by the adapter, never instantiate a cached tab.
+                    val primary = adapter.javaClass.superclass!!.declaredFields.single { it.type == fragment }
+                        .apply { isAccessible = true }
+                    val reference = WeakReference(pagerView)
+                    val noSelectedTab = Any() // Keep navigation available until a child is selected.
+                    bindShell(instance, view, id, {
+                        val active = reference.get()?.let { getAdapter.invoke(it) }
+                        if (primary.declaringClass.isInstance(active)) primary.get(active) ?: noSelectedTab
+                        else noSelectedTab
+                    }, preserve)
                 } else {
                     check(tabHost.isInstance(view)) { "首页导航根视图不符合 FragmentTabHost 契约" }
                     val content = checkNotNull(tabContent.get(view) as? View) { "首页导航尚未设置内容容器" }
