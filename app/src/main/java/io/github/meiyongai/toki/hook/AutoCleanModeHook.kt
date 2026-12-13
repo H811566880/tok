@@ -63,7 +63,7 @@ object AutoCleanModeHook {
 
     internal fun toggleClean(pager: View) {
         val page = pagers[pager]?.page ?: return
-        val clean = !page.owner.clean
+        val clean = !(manual ?: page.state.enabled)
         manual = clean
         commit("gesture")
         val id = if (clean) R.string.clean_session_on else R.string.clean_session_off

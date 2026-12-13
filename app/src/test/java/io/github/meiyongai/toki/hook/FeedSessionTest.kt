@@ -7,10 +7,15 @@ import org.junit.Test
 class FeedSessionTest {
     @Test fun manualChoiceOutlivesPlaybackAndRecycling() {
         val state = CleanPlaybackState().apply { visible = true; select(true) }
+        assertTrue(state.cleanForSession(true))
         state.stop()
+        assertFalse(state.cleanForSession(true))
+        assertFalse(state.hideForNavigation(true, true))
+        state.play()
         assertTrue(state.cleanForSession(true))
+        state.stop()
         state.release()
-        assertTrue(state.cleanForSession(true))
+        assertFalse(state.cleanForSession(true))
         state.clear()
         assertFalse(state.cleanForSession(true))
         state.select()

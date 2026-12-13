@@ -12,7 +12,7 @@ internal class CleanPlaybackState {
 
     // A manual choice survives cell recycling, pauses and temporary navigation away from the feed.
     fun hideForNavigation(automatic: Boolean, manual: Boolean?): Boolean =
-        manual?.let { it && phase != Phase.NON_VIDEO } ?: (automatic && hidesControls)
+        (manual ?: automatic) && hidesControls
 
     fun cleanForSession(manual: Boolean?): Boolean = visible && hideForNavigation(enabled, manual)
 
