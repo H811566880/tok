@@ -39,9 +39,12 @@ internal class AutoScrollDefault4823(
     private val pageOf: (Any) -> Any?,
     private val foreground: (Any) -> Boolean,
 ) {
-    private val key = loader.loadClass("X.02zz").getDeclaredMethod("LIZ", Class::class.java)
-    private val mountComponent = loader.loadClass("X.06xE").getDeclaredMethod(
-        "LJIIJJI", fragment, loader.loadClass("X.039i"))
+    // DEX allows a leading digit in the simple name. Keep these host types out of Java source-name parsing.
+    private fun ClassLoader.hostType(binaryName: String): Class<*> = loadClass(binaryName)
+
+    private val key = loader.hostType("X.02zz").getDeclaredMethod("LIZ", Class::class.java)
+    private val mountComponent = loader.hostType("X.06xE").getDeclaredMethod(
+        "LJIIJJI", fragment, loader.hostType("X.039i"))
     private val status = controller.getDeclaredMethod("Tm2")
     private val start = controller.getDeclaredMethod("oP", Boolean::class.javaPrimitiveType, Boolean::class.javaPrimitiveType)
     private val stop = controller.getDeclaredMethod("wS1", String::class.java, Boolean::class.javaPrimitiveType)
