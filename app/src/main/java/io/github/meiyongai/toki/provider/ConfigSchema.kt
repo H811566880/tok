@@ -2,6 +2,13 @@ package io.github.meiyongai.toki.provider
 
 /** 功能开关、默认值与配置文件校验的共同定义，不包含诊断或宿主缓存。 */
 object ConfigSchema {
+    const val QUADRANT_ENABLED = "quadrant_gestures_enabled"
+    const val QUADRANT_SLOTS = "quadrant_gesture_slots"
+    const val QUADRANT_NINE = "quadrant_nine_grid"
+    const val NINE_SLOTS = "quadrant_nine_slots"
+    val nineDefaults = "N".repeat(18)
+    const val QUADRANT_ACTIONS = "NOCDPAB"
+
     val publicMediaDirectories = setOf("DCIM", "Movies", "Pictures", "Music", "Download",
         "Documents", "Alarms", "Audiobooks", "Notifications", "Podcasts", "Ringtones")
     val featureSwitches: Map<String, List<String>> = linkedMapOf(
@@ -20,6 +27,7 @@ object ConfigSchema {
         "PublishMetadataHook" to listOf("publish_metadata_enabled"),
         "InteractionCountHook" to listOf("interaction_counts_enabled"),
         "ProgressBarHook" to listOf("always_show_progress_bar", "clean_mode_show_progress_bar"),
+        "QuadrantGestureHook" to listOf(QUADRANT_ENABLED),
         "AutoCleanModeHook" to listOf("clean_mode_on_play"),
         "LayoutCleanupHook" to io.github.meiyongai.toki.model.LayoutElement.entries.map { it.key } +
             io.github.meiyongai.toki.model.LayoutGroup.entries.map { it.opacityEnabledKey } +
@@ -38,9 +46,9 @@ object ConfigSchema {
     val booleanDefaults: Map<String, Boolean> = featureSwitches.values.flatten().associateWith { false } +
         listOf("language_follow_region", "timezone_follow_region", "gps_follow_region").associateWith { true } + mapOf("publish_metadata_rainbow" to false,
             "layout_opacity_left_enabled" to false, "layout_opacity_right_enabled" to false,
-            "hide_immersive_navigation_bar" to false)
+            "hide_immersive_navigation_bar" to false, QUADRANT_NINE to false)
     private val rangePrefixes = listOf("feed_filter_views", "feed_filter_likes", "feed_filter_duration")
-    private val stringKeys = setOf("target_region", "sim_operator_code", "sim_operator_name",
+    private val stringKeys = setOf(QUADRANT_SLOTS, NINE_SLOTS, "target_region", "sim_operator_code", "sim_operator_name",
         "custom_language", "custom_timezone", "custom_latitude", "custom_longitude",
         "fixed_speed_value", "speed_expand_list", "download_video_path", "download_image_path",
         "video_duration_alert_threshold", "feed_filter_keywords_json", "video_fit_mode",
@@ -81,6 +89,12 @@ object ConfigSchema {
             }
             require(value.length <= if (key == "feed_filter_keywords_json") 131072 else 4096) { "$key 内容过长" }
             when (key) {
+                NINE_SLOTS -> require(value.length == 18 && value.all { it in QUADRANT_ACTIONS }) {
+                    "九宫格手势必须包含十八个有效动作"
+                }
+                QUADRANT_SLOTS -> require(value.length == 8 && value.all { it in QUADRANT_ACTIONS }) {
+                    "四宫格手势必须包含八个有效动作"
+                }
                 "publish_time_color", "publish_location_color" -> require(value.matches(Regex("#[0-9a-fA-F]{6}"))) { "颜色必须为 #RRGGBB" }
                 "publish_metadata_opacity" -> require(value.toIntOrNull() in 0..100) { "透明度必须为 0 至 100" }
                 "publish_metadata_locale" -> require(value == "system" || value.matches(Regex("[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*"))) { "界面语言标识无效" }

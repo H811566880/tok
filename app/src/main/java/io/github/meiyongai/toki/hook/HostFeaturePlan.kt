@@ -4,10 +4,16 @@ import io.github.meiyongai.toki.provider.ConfigSchema
 import io.github.meiyongai.toki.provider.ConfigSnapshot
 
 /** 一次宿主会话的安装与配置契约，未安装功能不能经交叉调用局部启用。 */
-internal class HostFeaturePlan(private val startup: ConfigSnapshot?) {
+internal class HostFeaturePlan(private val startup: ConfigSnapshot?, identity: String? = null) {
+    private val gestures = identity == HostSymbols.HOST_4823_IDENTITY && startup?.quadrantSettings()?.enabled == true
     private val rejected = mutableSetOf<String>()
     val features: Set<String> = ConfigSchema.featureSwitches.keys.filterTo(linkedSetOf()) {
-        it != "SpeedOptions" && startup != null && enabled(it, startup)
+        when (it) {
+            "SpeedOptions" -> false
+            "QuadrantGestureHook" -> gestures
+            "ProgressBarHook", "AutoCleanModeHook" -> gestures || startup != null && enabled(it, startup)
+            else -> startup != null && enabled(it, startup)
+        }
     }
     val platformFeatures: Set<String> = features.intersect(platform)
     private val downloadRepair = startup?.boolean("download_force_no_watermark") == true
@@ -101,6 +107,7 @@ internal class HostFeaturePlan(private val startup: ConfigSnapshot?) {
             "CommentCopyHook" to setOf(HostSymbol.COMMENT_COPY),
             "AuthorLocationHook" to setOf(HostSymbol.AUTHOR_LOCATION),
             "ProgressBarHook" to setOf(HostSymbol.SEEK_BAR, HostSymbol.DARK_LAYER, HostSymbol.SEEK_CONTROLLER),
+            "QuadrantGestureHook" to setOf(HostSymbol.VIDEO_CELL),
             "AutoCleanModeHook" to setOf(HostSymbol.SEEK_BAR, HostSymbol.VIDEO_CELL, HostSymbol.PLAY_BUTTON),
             "ImmersiveFullScreenHook" to setOf(HostSymbol.RESERVED_AREA, HostSymbol.FEED_ADAPTION, HostSymbol.PHOTO_LAYOUT),
             "AutoScrollHook" to setOf(HostSymbol.SETTINGS, HostSymbol.SEARCH_AUTO_SCROLL,

@@ -31,6 +31,42 @@ class ConfigArchiveTest {
         }
     }
 
+    @Test fun quadrantArchivePreservesEachGestureIndependently() {
+        val defaults = "NNNNONCN"
+        assertEquals(defaults, ConfigSnapshot(emptyMap()).quadrantSettings().slots)
+        for (slot in defaults.indices) for (action in "NOCDPAB") {
+            val slots = defaults.replaceRange(slot, slot + 1, action.toString())
+            val values = mapOf(ConfigSchema.QUADRANT_ENABLED to true, ConfigSchema.QUADRANT_SLOTS to slots)
+            val snapshot = ConfigSnapshot(ConfigArchive.read(ByteArrayInputStream(ConfigArchive.encode(values))))
+            assertEquals(values, snapshot.configuration())
+            assertTrue(snapshot.quadrantSettings().enabled)
+            assertEquals(slots, snapshot.quadrantSettings().slots)
+        }
+    }
+
+    @Test fun gridLayoutPreservesBothSetsAndDoesNotEnableGestures() {
+        val nine = ConfigSchema.QUADRANT_NINE
+        val nineSlots = ConfigSchema.NINE_SLOTS
+        val four = "ABNNONCN"
+        val defaults = "N".repeat(18)
+        assertFalse(ConfigSchema.booleanDefault(nine))
+        assertEquals(defaults, ConfigSnapshot(mapOf(nine to true)).quadrantSettings().slots)
+        for (slot in defaults.indices) for (action in "NOCDPAB") {
+            val custom = defaults.replaceRange(slot, slot + 1, action.toString())
+            val values = mapOf(nine to true, nineSlots to custom, ConfigSchema.QUADRANT_SLOTS to four)
+            val decoded = ConfigArchive.read(ByteArrayInputStream(ConfigArchive.encode(values)))
+            assertEquals(values, decoded)
+            val snapshot = ConfigSnapshot(decoded)
+            assertFalse(snapshot.hasEnabledFeatures())
+            assertEquals(custom, snapshot.quadrantSettings().slots)
+            assertEquals(four, ConfigSnapshot(decoded + (nine to false)).quadrantSettings().slots)
+        }
+        for (invalid in listOf(four, defaults.drop(1), defaults + "N", defaults.drop(1) + "X", true)) {
+            assertThrows(IllegalArgumentException::class.java) { ConfigArchive.validate(mapOf(nineSlots to invalid)) }
+        }
+        assertThrows(IllegalArgumentException::class.java) { ConfigArchive.validate(mapOf(nine to "true")) }
+    }
+
     /** 构建版本一文件。@param values 配置 JSON 对象。@return 完整文件。Callers: 本类测试。 */
     private fun document(values: String): String = """{"format":"toki-config","version":1,"values":$values}"""
 

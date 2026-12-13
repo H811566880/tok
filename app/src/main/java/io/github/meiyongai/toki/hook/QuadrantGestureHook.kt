@@ -1,0 +1,213 @@
+package io.github.meiyongai.toki.hook
+
+import android.graphics.Rect
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewConfiguration
+import android.view.ViewGroup
+import android.widget.AbsSeekBar
+import io.github.libxposed.api.XposedModule
+import java.lang.ref.WeakReference
+import java.util.WeakHashMap
+
+/** Only installed on the verified feed pager. No overlay or Activity-wide interception. */
+internal object QuadrantGestureHook {
+    private const val FEATURE = "QuadrantGestureHook"
+    private val comments = WeakHashMap<View, Unit>()
+    private val sessions = WeakHashMap<ViewGroup, Session>()
+    private var settings = QuadrantSettings()
+    private var replay = false
+    private lateinit var current: java.lang.reflect.Method
+    private lateinit var select: java.lang.reflect.Method
+    private lateinit var idle: java.lang.reflect.Method
+
+    fun init(module: XposedModule, loader: ClassLoader) {
+        check(HostSymbols.currentIdentity() == HostSymbols.HOST_4823_IDENTITY)
+        val pager = loader.loadClass("com.ss.android.ugc.aweme.common.widget.VerticalViewPager")
+        current = pager.getMethod("getCurrentItem")
+        select = pager.getMethod("setCurrentItem", Int::class.javaPrimitiveType)
+        idle = pager.getMethod("getScrollState")
+        val comment = InteractionCountContract.resolve4823(loader,
+            loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams"),
+            InteractionCountContract.specs4823.single { it.name == "comment" })
+        module.trackHook(FEATURE, comment.viewCreated, false).intercept { chain ->
+            val result = chain.proceed()
+            (chain.args[0] as? View)?.let { comments[it] = Unit }
+            result
+        }
+        module.trackHook(FEATURE, pager.getDeclaredMethod("dispatchTouchEvent", MotionEvent::class.java), false).intercept { chain ->
+            val view = chain.thisObject as ViewGroup
+            val e = chain.args[0] as MotionEvent
+            val consumed = !replay && settings.enabled && sessions.getOrPut(view) { Session(view) }.touch(view, e)
+            if (consumed) true else chain.proceed()
+        }
+        HookRuntime.subscribe(FEATURE) { config -> update(config?.quadrantSettings() ?: QuadrantSettings()) }
+        HookRuntime.onDispose(FEATURE) { update(QuadrantSettings()); comments.clear() }
+    }
+
+    private fun update(next: QuadrantSettings) {
+        if (next == settings) return
+        settings = next
+        sessions.values.forEach { it.reset() }
+        sessions.clear()
+        AutoCleanModeHook.resetGestures()
+    }
+
+    private fun controls(v: View, x: Int, y: Int, width: Int, height: Int, bounds: Rect): Boolean {
+        if (v.visibility != View.VISIBLE || v.alpha <= 0f || !v.getGlobalVisibleRect(bounds) || !bounds.contains(x, y)) return false
+        if (v is AbsSeekBar || ProgressBarHook.ownsInteractionView(v) || comments.containsKey(v)) return true
+        if ((v.isClickable || v.isLongClickable) && (v.width < width * .8f || v.height < height * .6f)) return true
+        if (v is ViewGroup) for (i in 0 until v.childCount) {
+            if (controls(v.getChildAt(i), x, y, width, height, bounds)) return true
+        }
+        return false
+    }
+
+    private fun commentTarget(pager: ViewGroup): View? {
+        val bounds = Rect()
+        val root = comments.keys.singleOrNull { v ->
+            var parent = v.parent
+            while (parent is View && parent !== pager) parent = parent.parent
+            parent === pager && v.isShown && v.getGlobalVisibleRect(bounds)
+        } ?: return null
+        fun button(v: View): View? {
+            if (!v.isEnabled || !v.isShown) return null
+            if (v.hasOnClickListeners()) return v
+            if (v is ViewGroup) for (i in 0 until v.childCount) button(v.getChildAt(i))?.let { return it }
+            return null
+        }
+        return button(root)
+    }
+
+    private class Session(pager: ViewGroup) {
+        val ref = WeakReference(pager)
+        private val config = ViewConfiguration.get(pager.context)
+        private var cell = WeakReference<Any>(null)
+        private var down: MotionEvent? = null
+        private var pending: MotionEvent? = null
+        private var slot = -1
+        private var second = false
+        private var claimed = false
+        private val single = Runnable { flush() }
+        private val hold = Runnable {
+            val v = ref.get() ?: return@Runnable
+            if (down != null && valid(v)) fire(v, settings.slots[slot]) else reset()
+        }
+
+        private fun valid(v: ViewGroup) = v.isShown && v.hasWindowFocus() && cell.get() != null &&
+            AutoCleanModeHook.gestureCell(v) === cell.get() && idle.invoke(v) == 0
+
+        private fun send(v: ViewGroup, e: MotionEvent, action: Int, time: Long) {
+            val copy = MotionEvent.obtain(time, SystemClock.uptimeMillis(), action, e.x, e.y, e.metaState)
+            replay = true
+            try { v.dispatchTouchEvent(copy) } finally { replay = false; copy.recycle() }
+        }
+
+        private fun tap(v: ViewGroup, e: MotionEvent) {
+            val now = SystemClock.uptimeMillis()
+            send(v, e, MotionEvent.ACTION_DOWN, now)
+            send(v, e, MotionEvent.ACTION_UP, now)
+        }
+
+        private fun flush() {
+            val e = pending ?: return
+            pending = null
+            val v = ref.get()
+            v?.removeCallbacks(single)
+            try { if (v != null && valid(v)) tap(v, e) } finally { e.recycle() }
+        }
+
+        fun reset() {
+            ref.get()?.let { it.removeCallbacks(hold); it.removeCallbacks(single) }
+            down?.recycle(); down = null
+            pending?.recycle(); pending = null
+            second = false
+            claimed = false
+            cell.clear()
+        }
+
+        private fun fire(v: ViewGroup, action: Char) {
+            val e = down ?: return
+            val target = if (action == 'O') commentTarget(v) else null
+            if (action == 'O' && target == null) {
+                send(v, e, MotionEvent.ACTION_DOWN, e.downTime)
+                reset()
+                return
+            }
+            claimed = true
+            v.removeCallbacks(hold)
+            runCatching {
+                when (action) {
+                    'O' -> target?.performClick()
+                    'C' -> AutoCleanModeHook.toggleClean(v)
+                    'P' -> tap(v, e)
+                    'A', 'B' -> {
+                        val index = current.invoke(v) as Int
+                        if (action == 'B' || index > 0) select.invoke(v, if (action == 'B') index + 1 else index - 1)
+                    }
+                    'D' -> Unit
+                }
+            }.onFailure { HookRuntime.failure(FEATURE, it, "手势执行失败") }
+        }
+
+        fun touch(v: ViewGroup, e: MotionEvent): Boolean {
+            val action = e.actionMasked
+            if (action == MotionEvent.ACTION_DOWN) {
+                if (down != null) reset()
+                val index = settings.slot(e.x, e.y, v.width, v.height)
+                val active = AutoCleanModeHook.gestureCell(v)
+                val previous = pending
+                val match = previous != null && slot == index && active === cell.get() &&
+                    e.eventTime - previous.eventTime in 0..ViewConfiguration.getDoubleTapTimeout().toLong() &&
+                    near(previous, e, config.scaledDoubleTapSlop)
+                if (!match) flush()
+                reset()
+                if (active == null || index < 0 || idle.invoke(v) != 0 || !v.hasWindowFocus() ||
+                    settings.slots.substring(index, index + 2) == "NN" ||
+                    controls(v, e.rawX.toInt(), e.rawY.toInt(), v.width, v.height, Rect())) return false
+                cell = WeakReference(active)
+                slot = index
+                second = match
+                down = MotionEvent.obtain(e)
+                if (settings.slots[index] != 'N') v.postDelayed(hold, ViewConfiguration.getLongPressTimeout().toLong())
+                else if (!second) send(v, e, MotionEvent.ACTION_DOWN, e.downTime)
+                return true
+            }
+            val start = down ?: return false
+            if (claimed) {
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) reset()
+                return true
+            }
+            val forwarded = settings.slots[slot] == 'N' && !second
+            if (action == MotionEvent.ACTION_CANCEL || !valid(v)) { reset(); return !forwarded }
+            if (e.pointerCount != 1 || !near(start, e, config.scaledTouchSlop)) {
+                if (!forwarded) send(v, start, MotionEvent.ACTION_DOWN, start.downTime)
+                reset()
+                return false
+            }
+            if (action != MotionEvent.ACTION_UP) return !forwarded
+            v.removeCallbacks(hold)
+            if (second) {
+                fire(v, settings.slots[slot + 1])
+                reset()
+            } else if (settings.slots[slot + 1] != 'N' && e.eventTime - start.eventTime < ViewConfiguration.getLongPressTimeout()) {
+                if (forwarded) send(v, e, MotionEvent.ACTION_CANCEL, start.downTime)
+                pending = MotionEvent.obtain(e)
+                start.recycle(); down = null
+                v.postDelayed(single, ViewConfiguration.getDoubleTapTimeout().toLong())
+            } else {
+                if (!forwarded) tap(v, start)
+                reset()
+                return !forwarded
+            }
+            return true
+        }
+    }
+
+    internal fun near(a: MotionEvent, b: MotionEvent, radius: Int): Boolean {
+        val x = a.x - b.x
+        val y = a.y - b.y
+        return x * x + y * y <= radius * radius
+    }
+}

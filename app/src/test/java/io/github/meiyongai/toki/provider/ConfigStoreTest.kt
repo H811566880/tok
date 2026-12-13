@@ -101,6 +101,54 @@ class ConfigStoreTest {
         assertEquals("2.0", host.snapshot().string("fixed_speed_value"))
     }
 
+    @Test fun quadrantSettingsPublishReloadDisableAndReset() {
+        val manager = ConfigStore({}, { throw AssertionError(it) })
+        manager.attachLocal(preferences())
+        val remote = preferences()
+        manager.connect { remote }
+        val host = ConfigStore({}, { throw AssertionError(it) })
+        assertTrue(host.attachHost({ remote }, {}))
+        fun verify(enabled: Boolean, slots: String) {
+            host.reloadHost()
+            val settings = host.snapshot().quadrantSettings()
+            assertEquals(enabled, settings.enabled)
+            assertEquals(slots, settings.slots)
+            assertEquals(enabled, host.snapshot().hasEnabledFeatures())
+        }
+        verify(false, "NNNNONCN")
+        val slots = ConfigSchema.QUADRANT_SLOTS
+        val enabled = ConfigSchema.QUADRANT_ENABLED
+        manager.update(mapOf(slots to "DPCONPND"))
+        verify(false, "DPCONPND")
+        manager.update(mapOf(enabled to true))
+        verify(true, "DPCONPND")
+        val revision = manager.snapshot().revision
+        for (invalid in listOf("", "NNNNONC", "NNNNONCNN", "NNNNONCX", "nnnnoncn", true)) {
+            assertThrows(IllegalArgumentException::class.java) { manager.update(mapOf(slots to invalid)) }
+            assertEquals(revision, manager.snapshot().revision)
+        }
+        verify(true, "DPCONPND")
+        val nine = ConfigSchema.QUADRANT_NINE
+        val nineSlots = ConfigSchema.NINE_SLOTS
+        val custom = "AB".repeat(9)
+        manager.update(mapOf(nine to true))
+        verify(true, "N".repeat(18))
+        manager.update(mapOf(nineSlots to custom))
+        verify(true, custom)
+        manager.update(mapOf(nine to false))
+        verify(true, "DPCONPND")
+        manager.update(mapOf(nine to true))
+        verify(true, custom)
+        manager.update(mapOf(nineSlots to null))
+        verify(true, "N".repeat(18))
+        manager.update(mapOf(nine to false))
+        verify(true, "DPCONPND")
+        manager.update(mapOf(enabled to false))
+        verify(false, "DPCONPND")
+        manager.update(mapOf(slots to null))
+        verify(false, "NNNNONCN")
+    }
+
     /** 空白安装显式发布默认配置，不生成任何开启的功能。@return Unit。Callers: JUnit。 */
     @Test fun freshInstallPublishesAnExplicitDefaultSnapshot() {
         val manager = ConfigStore({}, { throw AssertionError(it) })

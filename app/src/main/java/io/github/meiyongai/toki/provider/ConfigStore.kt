@@ -21,6 +21,8 @@ internal class ConfigStore(
     private var remote: SharedPreferences? = null
     private var host = false
 
+    @Synchronized fun readyToRestart() = !host && remote != null && isReady && syncError == null
+
     companion object {
         const val GROUP = "toki_configuration"
         const val LOCAL_NAME = "toki_config"

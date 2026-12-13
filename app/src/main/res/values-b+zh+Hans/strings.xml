@@ -49,7 +49,7 @@
     <string name="feature_progress_summary" formatted="false">"短视频也常驻显示底部播放进度条"</string>
     <string name="feature_immersive" formatted="false">"视频显示"</string>
     <string name="feature_autoplay" formatted="false">"自动连播增强"</string>
-    <string name="feature_autoplay_summary" formatted="false">"解锁所有视频页的长按连播入口"</string>
+    <string name="feature_autoplay_summary" formatted="false">"TikTok 48.2.3 开启后默认连播，无需另开自动滚动。旧版仍需长按视频，在菜单中开启自动滚动。"</string>
     <string name="feature_status_bar" formatted="false">"隐藏系统状态栏"</string>
     <string name="feature_media_section" formatted="false">"内容下载与操作增强"</string>
     <string name="feature_download" formatted="false">"强制无水印下载"</string>

@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">快速重启</string>
+  <string name="restart_pending_sync">设置尚未同步，请检查框架连接后重试。</string>
+</resources>

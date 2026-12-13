@@ -42,6 +42,7 @@ object AutoCleanModeHook {
         var list = WeakReference<Any>(null)
         var binding: CleanSceneBinding? = null
         val controls = WeakHashMap<View, Unit>()
+        var manual: Boolean? = null
         var reported = ""
     }
     /** @param page 卡片所属页面。 */
@@ -50,6 +51,24 @@ object AutoCleanModeHook {
     private class Pager(val page: Page)
     /** @param binding 导航区域。@param current 读取已选子 Fragment，不持有宿主强引用。 */
     private class Shell(val binding: CleanSceneBinding, val current: () -> Any?)
+
+    internal fun gestureCell(pager: View): Any? {
+        val page = pagers[pager]?.page ?: return null
+        val cell = page.cell.get() ?: return null
+        return cell.takeIf { page.state.visible && page.state.selected && isCurrent(page, cell) }
+    }
+
+    internal fun toggleClean(pager: View) {
+        val page = pagers[pager]?.page ?: return
+        page.manual = !page.owner.clean
+        commit("gesture")
+    }
+
+    internal fun resetGestures() {
+        if (pages.values.none { it.manual != null }) return
+        pages.values.forEach { it.manual = null }
+        commit("gestureReset")
+    }
 
     /** 查询进度控制器实际所属页面。@param panel 宿主列表。@return 该页是否清屏。Callers: ProgressBarHook。 */
     internal fun isCleanActive(panel: Any?): Boolean = panel?.let {
@@ -76,11 +95,11 @@ object AutoCleanModeHook {
      * @return 是否隐藏该分支外的页面装饰。
      * Callers: commit。
      */
-    private fun resolve(fragment: Any?): Boolean {
-        if (fragment == null) return true
-        shells[fragment]?.let { return resolve(it.current()) }
-        pages[fragment]?.let { return it.state.hidesControls }
-        return mainFragment.isInstance(fragment) || feedFragment.isInstance(fragment)
+    private fun resolve(fragment: Any?, enabled: Boolean): Boolean {
+        if (fragment == null) return enabled
+        shells[fragment]?.let { return resolve(it.current(), enabled) }
+        pages[fragment]?.let { return it.manual ?: (enabled && it.state.hidesControls) }
+        return enabled && (mainFragment.isInstance(fragment) || feedFragment.isInstance(fragment))
     }
 
     /**
@@ -94,10 +113,11 @@ object AutoCleanModeHook {
         val enabled = configuration?.boolean(KEY_CLEAN_MODE_ON_PLAY) == true
         for (page in pages.values) {
             page.state.enabled = enabled
-            page.owner.clean = page.state.shouldClean
+            if (!page.state.visible || !page.state.selected || configuration == null) page.manual = null
+            page.owner.clean = page.manual ?: page.state.shouldClean
         }
         for (component in components.values) component.owner.clean = component.page.owner.clean
-        for (shell in shells.values) shell.binding.owner.clean = enabled && resolve(shell.current())
+        for (shell in shells.values) shell.binding.owner.clean = (enabled || pages.values.any { it.manual == true }) && resolve(shell.current(), enabled)
         views.refresh()
         for (page in pages.values) {
             val snapshot = "phase=${page.state.phase} visible=${page.state.visible} clean=${page.owner.clean}"
@@ -126,6 +146,7 @@ object AutoCleanModeHook {
             return null
         }
         if (page.cell.get() !== cell) {
+            page.manual = null
             page.state.select()
             page.cell = WeakReference(cell)
         }

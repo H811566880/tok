@@ -166,12 +166,14 @@ private enum class SecondaryPage { HOOK_STATUS, LANGUAGE }
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainAppScreen() {
+fun MainAppScreen(hostPackage: String? = null) {
+    val settingsFirst = hostPackage != null
+    var restarting by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val strings = context.resources
     val coroutineScope = rememberCoroutineScope()
-    var selectedTab by rememberSaveable { mutableStateOf(0) }
-    var dashboardLoaded by rememberSaveable { mutableStateOf(false) }
+    var selectedTab by rememberSaveable { mutableStateOf(if (settingsFirst) 1 else 0) }
+    var dashboardLoaded by rememberSaveable { mutableStateOf(settingsFirst) }
     var secondaryPage by rememberSaveable { mutableStateOf(SecondaryPage.HOOK_STATUS) }
     var showSecondaryPage by rememberSaveable { mutableStateOf(false) }
     val statusTransition = updateTransition(showSecondaryPage, label = "SecondaryPageNavigation")
@@ -188,8 +190,8 @@ fun MainAppScreen() {
     val dashboardScrollState = rememberScrollState()
 
     // 页面双向视差切换动画驱动：进入 250ms，退出 220ms，缓动采用 FastOutSlowInEasing
-    val homeFraction = remember { Animatable(1f) }
-    val dashboardFraction = remember { Animatable(0f) }
+    val homeFraction = remember { Animatable(if (settingsFirst) 0f else 1f) }
+    val dashboardFraction = remember { Animatable(if (settingsFirst) 1f else 0f) }
 
     LaunchedEffect(selectedTab) {
         if (selectedTab == 0) {
@@ -270,27 +272,30 @@ fun MainAppScreen() {
                     }
                 },
                 actions = {
-                    IconButton(
-                        onClick = {
+                    val restart: () -> Unit = {
+                        if (hostPackage != null && !ConfigClient.readyToRestart()) {
+                            Toast.makeText(context, R.string.restart_pending_sync, Toast.LENGTH_LONG).show()
+                        } else if (!restarting) {
+                            restarting = true
                             coroutineScope.launch {
-                                val success = withContext(Dispatchers.IO) {
-                                    RootCommandExecutor.restartTikTok(context)
-                                }
-                                if (!success) {
-                                    Toast.makeText(
-                                        context,
-                                        strings.getString(R.string.restart_root_required),
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                }
+                                try {
+                                    val result = withContext(Dispatchers.IO) {
+                                        if (hostPackage != null) RootCommandExecutor.restartPackage(context, hostPackage)
+                                        else HostRestartResult(RootCommandExecutor.restartTikTok(context), strings.getString(R.string.restart_root_required))
+                                    }
+                                    if (!result.success) Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
+                                } finally { restarting = false }
                             }
-                        },
-                        modifier = Modifier.padding(end = 4.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_top_refresh),
-                            contentDescription = strings.getString(R.string.restart_tiktok)
-                        )
+                        }
+                    }
+                    if (settingsFirst) {
+                        androidx.compose.material3.TextButton(onClick = restart, enabled = !restarting) {
+                            Text(strings.getString(R.string.quick_restart))
+                        }
+                    } else {
+                        IconButton(onClick = restart, enabled = !restarting, modifier = Modifier.padding(end = 4.dp)) {
+                            Icon(painterResource(R.drawable.ic_top_refresh), strings.getString(R.string.restart_tiktok))
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

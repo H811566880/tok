@@ -16,6 +16,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam
 class TokiModule : XposedModule() {
     private var processName = ""
     private lateinit var plan: HostFeaturePlan
+    private var initial: ConfigSnapshot? = null
     private val installed = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private var applicationHookInstalled = false
 
@@ -32,8 +33,9 @@ class TokiModule : XposedModule() {
         val ready = ConfigClient.initHost({ getRemotePreferences(ConfigClient.FRAMEWORK_GROUP) }) {
             ConfigClient.syncError?.let { HookRuntime.failure("ConfigClient", it, "配置未就绪，功能暂停") }
         }
-        plan = HostFeaturePlan(ConfigClient.requestedSnapshotOrNull())
-        ConfigClient.configureHostSession(plan::apply)
+        initial = ConfigClient.requestedSnapshotOrNull()
+        plan = HostFeaturePlan(initial)
+        ConfigClient.configureHostSession { plan.apply(it) }
         ConfigSchema.featureSwitches.keys.forEach { feature ->
             HookRuntime.state(feature, if (feature in plan.features || feature == "SpeedOptions" && "PlaybackSpeedHook" in plan.features)
                 "等待注册" else "本次会话未安装")
@@ -137,6 +139,7 @@ class TokiModule : XposedModule() {
             "PublishMetadataHook" -> { RegionFlagAssets.initialize(moduleApplicationInfo.sourceDir); PublishMetadataHook.init(this, loader, HostSymbols) }
             "InteractionCountHook" -> InteractionCountHook.init(this, loader)
             "ProgressBarHook" -> ProgressBarHook.init(this, loader)
+            "QuadrantGestureHook" -> QuadrantGestureHook.init(this, loader)
             "AutoCleanModeHook" -> AutoCleanModeHook.init(this, loader)
             "LayoutCleanupHook" -> LayoutCleanupHook.init(this, loader)
             "ImmersiveFullScreenHook" -> ImmersiveFullScreenHook.init(this, loader)
@@ -162,6 +165,16 @@ class TokiModule : XposedModule() {
             hookApplication()
             plan.platformFeatures.forEach { install(it) }
         }
+        if (processName == param.packageName) {
+            val info = param.applicationInfo
+            val identity = runCatching { HostDexIndex.identity(listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()) }.getOrNull()
+            if (identity == HostSymbols.HOST_4823_IDENTITY) SettingsEntry4823.install(this, param.classLoader)
+            if (initial?.quadrantSettings()?.enabled == true) {
+                plan = HostFeaturePlan(initial, identity)
+                ConfigClient.refreshHostSession()
+                if ("QuadrantGestureHook" !in plan.features) HookRuntime.state("QuadrantGestureHook", "仅支持 48.2.3")
+            }
+        }
         if (plan.directHostFeatures.isNotEmpty()) {
             val loader = param.classLoader
             plan.directHostFeatures.forEach { install(it, loader) }
@@ -172,9 +185,13 @@ class TokiModule : XposedModule() {
         }
         if (!HostSymbols.initialize(param.applicationInfo, processName == param.packageName, plan.symbols)) return
         // 清屏依赖进度条的安装成功，不能留下半套状态机。
-        val ordered = plan.adaptedFeatures.sortedBy { if (it == "ProgressBarHook") 0 else 1 }
+        val ordered = plan.adaptedFeatures.sortedBy { when (it) { "ProgressBarHook" -> 0; "QuadrantGestureHook" -> 2; else -> 1 } }
         for (feature in ordered) {
-            if (feature == "AutoCleanModeHook" && "ProgressBarHook" !in installed) {
+            if (feature == "QuadrantGestureHook" && "AutoCleanModeHook" !in installed) {
+                plan.reject(feature)
+                ConfigClient.refreshHostSession()
+                HookRuntime.state(feature, "视频页未注册")
+            } else if (feature == "AutoCleanModeHook" && "ProgressBarHook" !in installed) {
                 HookRuntime.failure(feature, IllegalStateException("清屏所需的进度条功能未注册"), "注册失败，已撤销")
             } else install(feature, param.classLoader)
         }

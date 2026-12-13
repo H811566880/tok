@@ -1,5 +1,7 @@
 package io.github.meiyongai.toki.provider
 
+import io.github.meiyongai.toki.hook.QuadrantSettings
+
 /**
  * 不可变配置与共享版本，完整替换时自然清除已删除的键。
  * @param values 存储端返回的完整键值。
@@ -23,6 +25,16 @@ class ConfigSnapshot(values: Map<String, Any>, val revision: Long = 0, val impor
      */
     fun boolean(key: String, defaultValue: Boolean = ConfigSchema.booleanDefaults[key] ?: false): Boolean =
         values[key]?.let { it as Boolean } ?: defaultValue
+
+    /** 按物理方位从左至右逐行读取，每格长按在前、双击在后。 */
+    internal fun quadrantSettings(): QuadrantSettings = QuadrantSettings(
+        enabled = boolean(ConfigSchema.QUADRANT_ENABLED),
+        slots = if (boolean(ConfigSchema.QUADRANT_NINE)) {
+            string(ConfigSchema.NINE_SLOTS) ?: ConfigSchema.nineDefaults
+        } else {
+            string(ConfigSchema.QUADRANT_SLOTS) ?: QuadrantSettings().slots
+        }
+    )
 
     /**
      * 提取可导出的功能配置，不暴露内部版本或诊断字段。

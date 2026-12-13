@@ -42,6 +42,10 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".ui.HostSettingsActivity"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:taskAffinity="" android:exported="true" />
+
         <!-- 桌面启动别名：隐藏图标只禁用该组件，不影响主活动的模块设置入口。 -->
         <activity-alias
             android:name="io.github.meiyongai.toki.LauncherAlias"

@@ -30,6 +30,8 @@ internal class AutoScrollPageState {
     /** @return Unit。无参数。Callers: AutoScrollPages.install 的卸载回调。 */
     @Synchronized fun clear() { states.clear() }
 
+    @Synchronized fun attached(matches: (Any) -> Boolean): Boolean = states.keys.any(matches)
+
     /** @param matches 当前宿主窗口及菜单页面的约束。@return 最近恢复且符合约束的控制器；没有可见视频页时为 null。Callers: AutoScrollPages.install、测试。 */
     @Synchronized fun current(matches: (Any) -> Boolean): Any? = states.entries
         .filter { it.value.resumed && it.value.visible && matches(it.key) }
@@ -81,6 +83,11 @@ internal class AutoScrollPages(loader: ClassLoader, private val controller: Clas
     }
     private val menuContext = ThreadLocal<Any?>()
     private val state = AutoScrollPageState()
+    private val defaults = if (HostSymbols.currentIdentity() == HostSymbols.HOST_4823_IDENTITY) {
+        AutoScrollDefault4823(loader, rootPanel, fragment, controller, state, ::pageOf) { owner ->
+            resumed.invoke(owner) as Boolean && visible.invoke(owner) as Boolean && pageVisible.invoke(owner) as Boolean
+        }
+    } else null
 
     /** @param role 行为规则角色。@return 已验证的页面判断入口。Callers: 初始化。 */
     private fun gate(role: String) = utility.getDeclaredMethod(
@@ -108,6 +115,7 @@ internal class AutoScrollPages(loader: ClassLoader, private val controller: Clas
     /** @param module LSPosed 模块。@return Unit。Callers: AutoScrollHook.init，全部反射契约验证后安装。 */
     fun install(module: XposedModule) {
         HookRuntime.onDispose("AutoScrollHook") { state.clear() }
+        defaults?.install(module)
         module.trackHook("AutoScrollHook", configure).intercept { chain ->
             val panel = chain.args[0]
             if (enabled() && rootPanel.isInstance(panel)) {
@@ -121,6 +129,7 @@ internal class AutoScrollPages(loader: ClassLoader, private val controller: Clas
             val owner = pageOf(instance)
             state.attach(instance, owner != null && resumed.invoke(owner) as Boolean,
                 owner != null && pageVisible.invoke(owner) as Boolean)
+            defaults?.schedule(instance, mount = false)
             result
         }
         for ((name, method) in lifecycle + paging) {
@@ -131,9 +140,14 @@ internal class AutoScrollPages(loader: ClassLoader, private val controller: Clas
                     "onPause" -> state.update(instance, resumed = false)
                     "onPageResume" -> state.update(instance, visible = true)
                     "onPagePause" -> state.update(instance, visible = false)
-                    "onDestroy" -> state.remove(instance)
+                    "onDestroy" -> {
+                        state.remove(instance)
+                        defaults?.forget(instance)
+                    }
                 }
-                chain.proceed()
+                val result = chain.proceed()
+                if (name == "onResume" || name == "onPageResume") defaults?.schedule(instance, mount = false)
+                result
             }
         }
         module.trackHook("AutoScrollHook", resolve).intercept { chain ->

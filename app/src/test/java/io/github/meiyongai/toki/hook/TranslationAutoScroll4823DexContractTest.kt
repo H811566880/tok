@@ -44,6 +44,9 @@ class TranslationAutoScroll4823DexContractTest {
 
         val classes = mutableMapOf<String, ClassDef>()
         val owners = symbols.mapTo(hashSetOf()) { "L${found.getProperty(it.name).replace('.', '/')};" }
+        val panel = "Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;"
+        val playback = "Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;"
+        owners.addAll(listOf(panel, playback, "LX/02zz;", "LX/06xE;", "LX/039j;", "LX/0AhA;", "LX/0mWS;"))
         HostDexIndex.visit(paths) { if (it.type in owners) classes[it.type] = it }
         fun owner(symbol: HostSymbol) = checkNotNull(classes["L${found.getProperty(symbol.name).replace('.', '/')};"])
         fun method(type: ClassDef, name: String, signature: String): Method = type.methods.single {
@@ -52,6 +55,23 @@ class TranslationAutoScroll4823DexContractTest {
         fun refs(method: Method): Set<String> = method.implementation!!.instructions.mapNotNull {
             (it as? ReferenceInstruction)?.reference?.toString()
         }.toSet()
+        val root = classes.getValue(panel)
+        method(root, "onResume", "()V")
+        method(root, "onPageResume", "(I)V")
+        method(root, "onDestroy", "()V")
+        val component = classes.getValue(playback)
+        method(component, "Tm2", "()LX/0AhA;")
+        method(component, "oP", "(ZZ)V")
+        method(component, "wS1", "(Ljava/lang/String;Z)V")
+        assertTrue(classes.getValue("LX/0AhA;").fields.any { it.name == "AUTO_SCROLL_STATE_STOP" })
+        assertTrue(classes.getValue("LX/039j;").interfaces.contains("LX/039i;"))
+        assertTrue(method(classes.getValue("LX/02zz;"), "LIZ", "(Ljava/lang/Class;)LX/039j;").accessFlags and 8 != 0)
+        val mountSignature = "(Landroidx/fragment/app/Fragment;LX/039i;)V"
+        assertTrue(method(classes.getValue("LX/06xE;"), "LJIIJJI", mountSignature).accessFlags and 8 != 0)
+        val action = classes.getValue("LX/0mWS;").methods.single { it.name == "LJIJI" }
+        val calls = refs(action)
+        assertTrue(calls.contains("LX/06xE;->LJIIJJI$mountSignature"))
+        assertTrue(calls.any { it.endsWith("/IAutoAScrollAbility;->oP(ZZ)V") })
         val toggle = owner(HostSymbol.DM_TRANSLATE)
         assertTrue(refs(method(toggle, "LJJLIIIJJIZ", "()Z")).any { it.contains("key_is_dm_translation_toggle_on") })
         val auto = owner(HostSymbol.DM_AUTO_TRANSLATE)

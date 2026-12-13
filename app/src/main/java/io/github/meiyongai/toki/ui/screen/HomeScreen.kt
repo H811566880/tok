@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AssistChip
@@ -56,7 +55,6 @@ import io.github.meiyongai.toki.ui.LauncherIconController
 import io.github.meiyongai.toki.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import io.github.meiyongai.toki.ui.SponsorDialog
 import io.github.meiyongai.toki.ui.component.PreferenceItem
 import io.github.meiyongai.toki.ui.component.PreferenceSection
 import io.github.meiyongai.toki.ui.component.SwitchPreferenceItem
@@ -108,7 +106,6 @@ fun HomeScreen(
     }
     val currentLanguage = LocalAppLanguage.current.language
     var isIconHidden by remember { mutableStateOf(LauncherIconController.isIconHidden(context)) }
-    var showSponsorDialog by remember { mutableStateOf(false) }
 
     val githubUrl = "https://github.com/MeiYongAI/Toki"
     val telegramUrl = "https://t.me/toki_lsposed"
@@ -152,16 +149,11 @@ fun HomeScreen(
                 val tip = if (state) strings.getString(R.string.home_icon_hidden) else strings.getString(R.string.home_icon_restored)
                 Toast.makeText(context, tip, Toast.LENGTH_SHORT).show()
             },
-            onSponsorClick = { showSponsorDialog = true }
         )
 
         Spacer(modifier = Modifier.height(20.dp))
     }
 
-    // 赞助对话框
-    if (showSponsorDialog) {
-        SponsorDialog(onDismiss = { showSponsorDialog = false })
-    }
 }
 
 /**
@@ -413,7 +405,6 @@ private fun OpenSourceSection(
  *     isIconHidden (Boolean): 桌面图标当前隐藏状态。
  *     onLanguageClick (() -> Unit): 界面语言设置项点击回调。
  *     onIconHiddenChange ((Boolean) -> Unit): 隐藏桌面图标开关切换回调。
- *     onSponsorClick (() -> Unit): 支持开发点击回调。
  *
  * Returns:
  *     Unit: 无返回值。
@@ -427,7 +418,6 @@ private fun PreferencesSection(
     isIconHidden: Boolean,
     onLanguageClick: () -> Unit,
     onIconHiddenChange: (Boolean) -> Unit,
-    onSponsorClick: () -> Unit
 ) {
     val strings = LocalContext.current.resources
     PreferenceSection(title = strings.getString(R.string.home_preferences)) {
@@ -435,7 +425,7 @@ private fun PreferencesSection(
         PreferenceItem(
             title = strings.getString(R.string.language_title),
             summary = if (currentLanguage == AppLanguage.SYSTEM) strings.getString(R.string.language_system) else currentLanguage.displayName,
-            shape = getGroupedShape(0, 3),
+            shape = getGroupedShape(0, 2),
             icon = Icons.Outlined.Language,
             onClick = onLanguageClick
         )
@@ -446,17 +436,8 @@ private fun PreferencesSection(
             summary = strings.getString(R.string.home_hide_icon_summary),
             checked = isIconHidden,
             onCheckedChange = onIconHiddenChange,
-            shape = getGroupedShape(1, 3),
+            shape = getGroupedShape(1, 2),
             icon = Icons.Outlined.VisibilityOff
-        )
-
-        // 支持开发
-        PreferenceItem(
-            title = strings.getString(R.string.home_support),
-            summary = strings.getString(R.string.home_support_summary),
-            shape = getGroupedShape(2, 3),
-            icon = Icons.Outlined.Favorite,
-            onClick = onSponsorClick
         )
     }
 }

@@ -521,6 +521,8 @@ fun DashboardScreen(
                 }
             )
 
+            QuadrantGestureCard()
+
             PublishMetadataCard()
 
             InteractionCountsCard()

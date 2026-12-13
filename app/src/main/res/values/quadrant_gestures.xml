@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Grid gestures</string>
+  <string name="quadrant_summary">TikTok 48.2.3 only. Each grid saves its own long-press and double-tap actions.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_middle">Top center</string>
+  <string name="quadrant_middle_left">Middle left</string>
+  <string name="quadrant_center">Center</string>
+  <string name="quadrant_middle_right">Middle right</string>
+  <string name="quadrant_bottom_middle">Bottom center</string>
+  <string name="quadrant_top_left">Top left</string>
+  <string name="quadrant_top_right">Top right</string>
+  <string name="quadrant_bottom_left">Bottom left</string>
+  <string name="quadrant_bottom_right">Bottom right</string>
+  <string name="quadrant_hold">Long press</string>
+  <string name="quadrant_double">Double tap</string>
+  <string name="quadrant_native">TikTok default</string>
+  <string name="quadrant_comments">Open comments</string>
+  <string name="quadrant_clean">Toggle clear mode</string>
+  <string name="quadrant_disable">Disabled</string>
+  <string name="quadrant_play">Play / pause</string>
+  <string name="quadrant_previous">Previous video</string>
+  <string name="quadrant_next">Next video</string>
+  <string name="quadrant_reset">Reset this grid</string>
+</resources>

@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">分区手势</string>
+  <string name="quadrant_summary">仅支持 TikTok 48.2.3。四宫格和九宫格分别保存长按与双击动作。</string>
+  <string name="quadrant_four">四宫格</string>
+  <string name="quadrant_nine">九宫格</string>
+  <string name="quadrant_top_middle">上中</string>
+  <string name="quadrant_middle_left">中左</string>
+  <string name="quadrant_center">中心</string>
+  <string name="quadrant_middle_right">中右</string>
+  <string name="quadrant_bottom_middle">下中</string>
+  <string name="quadrant_top_left">左上</string>
+  <string name="quadrant_top_right">右上</string>
+  <string name="quadrant_bottom_left">左下</string>
+  <string name="quadrant_bottom_right">右下</string>
+  <string name="quadrant_hold">长按</string>
+  <string name="quadrant_double">双击</string>
+  <string name="quadrant_native">原生手势</string>
+  <string name="quadrant_comments">打开评论区</string>
+  <string name="quadrant_clean">切换清屏</string>
+  <string name="quadrant_disable">禁用</string>
+  <string name="quadrant_play">播放 / 暂停</string>
+  <string name="quadrant_previous">上一条</string>
+  <string name="quadrant_next">下一条</string>
+  <string name="quadrant_reset">恢复当前布局的默认手势</string>
+</resources>

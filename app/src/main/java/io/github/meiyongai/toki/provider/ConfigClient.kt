@@ -39,6 +39,7 @@ object ConfigClient {
         main.post(reload)
     }
     val isReady: Boolean get() = store.isReady
+    fun readyToRestart() = store.readyToRestart()
     val syncError: Exception? get() = store.syncError
     val revision: Long get() = store.snapshot().revision
     const val FRAMEWORK_GROUP = ConfigStore.GROUP
