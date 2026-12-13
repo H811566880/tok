@@ -234,7 +234,7 @@ jobs:
                   index[data[a+1:data.index(b'\0',a+1)].decode(errors='replace')]=name
           for n in index:
               if 'anchor' in n.lower() and ('assem' in n.lower() or '/feed/platform' in n) and '$' not in n:print('ASSEM',n)
-          more={'LX/0971;','LX/0Es5;','LX/0Es2;','LX/0FQM;','LX/0F2R;','LX/09Zd;','Lcom/ss/android/ugc/aweme/feed/model/Aweme;','Lcom/ss/android/ugc/aweme/feed/model/AnchorCommonStruct;'}
+          more={n for n in index if '/fcpanchor/access/' in n and '$' not in n}
           for depth in range(1):
               types=more-seen; more=set()
               for name in set(index[n] for n in types if n in index):scan(name,types,depth);gc.collect()
