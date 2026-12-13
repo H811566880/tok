@@ -26,7 +26,7 @@ internal object SettingsEntry4823 {
 
     private fun attach(activity: Activity) {
         if (activity.isFinishing || activity.isDestroyed) return
-        val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
+        val content = checkNotNull(activity.findViewById<ViewGroup>(android.R.id.content))
         val density = activity.resources.displayMetrics.density
         val button = Button(activity).apply {
             text = "Toki"

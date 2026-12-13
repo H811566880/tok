@@ -64,7 +64,9 @@ internal fun HookStatusSection() {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (isActive) {
                 try {
-                    sessions = readHookSessions(HookDiagnostics.request(context))
+                    sessions = readHookSessions(HookDiagnostics.request(context)).map { session ->
+                        session.copy(restartState = RestartMonitor.read(context, session))
+                    }
                     communicationError = if (ConfigClient.syncError == null) null else R.string.status_update_failed
                 } catch (error: SecurityException) {
                     Log.e("TokiHookStatus", "诊断快照读取失败", error)

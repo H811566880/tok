@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">TikTok 內設定入口</string>
+    <string name="status_last_restart">最近一次快速重啟</string>
+    <string name="status_restart_failed">重啟指令執行失敗，請檢查 Root 授權。</string>
+</resources>

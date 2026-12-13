@@ -78,7 +78,8 @@ internal enum class HookVisualState(@param:StringRes val label: Int) {
 internal data class HookFeatureStatus(
     val definition: HookFeatureDefinition,
     val report: HookFeatureReport?,
-    private val speedMenu: HookFeatureReport? = null
+    private val speedMenu: HookFeatureReport? = null,
+    private val restartState: HookVisualState? = null
 ) {
     private val menuEnabled = definition.id == "PlaybackSpeedHook" && speedMenu?.enabled == true
     private val menuIssue = definition.id == "PlaybackSpeedHook" && (speedMenu?.hasError == true ||
@@ -86,6 +87,8 @@ internal data class HookFeatureStatus(
     val state = when {
         report?.hasError == true || menuIssue -> HookVisualState.ISSUE
         report?.restartRequired == true || speedMenu?.restartRequired == true -> HookVisualState.PENDING
+        restartState != null -> restartState
+        definition.id == "SettingsEntry4823" && report?.state == "已注册" && report.registered > 0 -> HookVisualState.NORMAL
         report?.enabled == null -> HookVisualState.PENDING
         report?.appliedEnabled == false -> HookVisualState.DISABLED
         menuEnabled && speedMenu?.state != "菜单数据源已注册；调用次数计入播放倍速" -> HookVisualState.PENDING
@@ -96,6 +99,7 @@ internal data class HookFeatureStatus(
     val problem: Int? = when {
         state == HookVisualState.PENDING && (report?.restartRequired == true || speedMenu?.restartRequired == true) -> R.string.restart_tiktok
         state != HookVisualState.ISSUE -> null
+        restartState == HookVisualState.ISSUE -> R.string.status_restart_failed
         report?.enabled == false -> R.string.status_problem_disabled
         report?.hasError == true -> if (report.state == "注册失败，已撤销") R.string.status_problem_unavailable else R.string.status_problem_runtime
         menuIssue -> R.string.status_problem_speed_menu
@@ -113,11 +117,19 @@ internal data class HookFeatureStatus(
 internal data class HookProcessReport(
     val process: String,
     val updated: Long,
-    val reports: Map<String, HookFeatureReport>
+    val reports: Map<String, HookFeatureReport>,
+    val started: Long? = null,
+    val restartState: HookVisualState = HookVisualState.PENDING,
 ) {
     val isMain = ':' !in process
     val features = HookStatusCatalog.features.map {
         HookFeatureStatus(it, reports[it.id], if (it.id == "PlaybackSpeedHook") reports["SpeedOptions"] else null)
+    }
+    .toMutableList().apply {
+        if (isMain && "SettingsEntry4823" in reports) {
+            add(HookFeatureStatus(HookFeatureDefinition("SettingsEntry4823", R.string.status_settings_entry), reports["SettingsEntry4823"]))
+            add(HookFeatureStatus(HookFeatureDefinition("QuickRestart", R.string.status_last_restart), null, restartState = restartState))
+        }
     }
     val preparationFailed = reports["HostSymbols"]?.hasError == true || reports["ConfigClient"]?.hasError == true
     @get:StringRes

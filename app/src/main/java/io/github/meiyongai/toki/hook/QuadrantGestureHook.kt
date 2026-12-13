@@ -135,6 +135,7 @@ internal object QuadrantGestureHook {
                 reset()
                 return
             }
+            HookRuntime.count(FEATURE, "触发手势:$action")
             claimed = true
             v.removeCallbacks(hold)
             runCatching {

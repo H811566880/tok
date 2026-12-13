@@ -280,7 +280,11 @@ fun MainAppScreen(hostPackage: String? = null) {
                             coroutineScope.launch {
                                 try {
                                     val result = withContext(Dispatchers.IO) {
-                                        if (hostPackage != null) RootCommandExecutor.restartPackage(context, hostPackage)
+                                        if (hostPackage != null) {
+                                            io.github.meiyongai.toki.ui.screen.RestartMonitor.track(context, hostPackage) {
+                                                RootCommandExecutor.restartPackage(context, hostPackage)
+                                            }
+                                        }
                                         else HostRestartResult(RootCommandExecutor.restartTikTok(context), strings.getString(R.string.restart_root_required))
                                     }
                                     if (!result.success) Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()

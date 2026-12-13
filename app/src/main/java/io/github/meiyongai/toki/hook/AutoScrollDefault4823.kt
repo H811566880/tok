@@ -89,7 +89,10 @@ internal class AutoScrollDefault4823(
                 }
                 val target = current() ?: return@guarded
                 if (!mount && target !== source) return@guarded
-                defaults.applyOnce(target, { stopped(target) }) { start.invoke(target, true, false) }
+                defaults.applyOnce(target, { stopped(target) }) {
+                    start.invoke(target, true, false)
+                    HookRuntime.count("AutoScrollHook", "已请求原生连播")
+                }
             }
         }
     }

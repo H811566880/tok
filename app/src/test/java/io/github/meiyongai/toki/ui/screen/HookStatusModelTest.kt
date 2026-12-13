@@ -7,6 +7,22 @@ import org.junit.Test
 
 /** 验证简明功能列表的状态语义与自动会话选择，不依赖宿主和设备。 */
 class HookStatusModelTest {
+    @Test fun settingsAndRestartAppearOnlyForReportingHosts() {
+        val session = process(mapOf("SettingsEntry4823" to HookFeatureReport(state = "已注册", registered = 1)))
+        assertEquals(HookVisualState.NORMAL, session.features.single { it.definition.id == "SettingsEntry4823" }.state)
+        assertEquals(HookVisualState.PENDING, session.features.single { it.definition.id == "QuickRestart" }.state)
+        assertEquals(R.string.status_restart_failed, session.copy(restartState = HookVisualState.ISSUE).features.last().problem)
+        assertEquals(HookVisualState.ISSUE, process(mapOf("SettingsEntry4823" to HookFeatureReport(error = "failure")))
+            .features.single { it.definition.id == "SettingsEntry4823" }.state)
+    }
+
+    @Test fun restartNeedsNewHostAfterSuccessfulCommand() {
+        assertEquals(HookVisualState.ISSUE, RestartMonitor.evaluate(false, 100, 110))
+        assertEquals(HookVisualState.PENDING, RestartMonitor.evaluate(true, 100, null))
+        assertEquals(HookVisualState.PENDING, RestartMonitor.evaluate(true, 100, 99))
+        assertEquals(HookVisualState.PENDING, RestartMonitor.evaluate(true, 100, 61_000))
+        assertEquals(HookVisualState.NORMAL, RestartMonitor.evaluate(true, 100, 110))
+    }
     /** 配置通信失败必须显示准备失败，不能伪装成正常关闭。@return Unit。Callers: JUnit。 */
     @Test fun configurationFailureIsVisibleIndependentlyOfScan() {
         val current = HookProcessReport("com.zhiliaoapp.musically", 1, mapOf(
