@@ -28,12 +28,13 @@ class ProgressTimeTest {
     }
 
     @Test fun playbackTimeAvoidsNavigationIcons() {
-        val icons = listOf(535 until 630, 150 until 240, 920 until 1020)
-        assertEquals(240, progressTimeLeft(62, 190, 1163, icons))
-        assertEquals(300, progressTimeLeft(300, 190, 1163, icons))
-        assertEquals(730, progressTimeLeft(850, 190, 1163, icons))
-        assertNull(progressTimeLeft(62, 310, 1163, icons))
-        assertEquals(62, progressTimeLeft(62, 190, 1163, emptyList()))
+        val icons = listOf(TimeObstacle(155, 2437, 235, 2500), TimeObstacle(540, 2437, 620, 2500))
+        // 1163 px screenshot: the old horizontal search moved the label past the home icon.
+        assertEquals(TimePlacement(2419, 1f), fitProgressTime(35, 136, 18, 2419, 2435, icons))
+        assertEquals(TimePlacement(2435, 1f), fitProgressTime(260, 136, 18, 2419, 2435, icons))
+        assertEquals(TimePlacement(2435, 0.75f), fitProgressTime(35, 160, 30, 2419, 2435, icons))
+        assertNull(fitProgressTime(160, 190, 50, 2419, 2435, icons))
+        assertEquals(TimePlacement(2435, 1f), fitProgressTime(35, 190, 50, 2419, 2435, emptyList()))
     }
 
     @Test fun timeStaysBelowTrackAndInsideViewport() {

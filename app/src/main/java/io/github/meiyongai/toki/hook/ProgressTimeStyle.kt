@@ -31,25 +31,27 @@ internal fun clockTime(seconds: Long): String {
     return "$hours${two(seconds / 60 % 60)}:${two(seconds % 60)}"
 }
 
-/** Find the closest free start position between occupied horizontal spans (end exclusive). */
-internal fun progressTimeLeft(preferred: Int, width: Int, viewport: Int, occupied: List<IntRange>): Int? {
-    if (width > viewport) return null
-    var start = 0
-    var best: Int? = null
-    var distance = Int.MAX_VALUE
-    fun consider(end: Int) {
-        if (end - start < width) return
-        val x = preferred.coerceIn(start, end - width)
-        val delta = kotlin.math.abs(x - preferred)
-        if (delta < distance) {
-            best = x
-            distance = delta
+/** Keep the requested left edge. First reduce the gap, then fit the text before the icon. */
+internal data class TimePlacement(val top: Int, val scale: Float)
+
+internal fun fitProgressTime(left: Int, width: Int, height: Int, trackBottom: Int, preferredTop: Int,
+                             controls: List<TimeObstacle>): TimePlacement? {
+    var top = preferredTop
+    var scale = 1f
+    for (control in controls) {
+        if (control.right <= left || control.left >= left + width || control.bottom <= trackBottom ||
+            control.top >= preferredTop + height) continue
+        val above = control.top - trackBottom
+        if (above >= height) {
+            top = minOf(top, control.top - height)
+            continue
         }
+        val beside = (control.left - left).toFloat() / width
+        val over = above.toFloat() / height
+        if (over >= beside) top = trackBottom
+        scale = minOf(scale, maxOf(beside, over))
     }
-    for (span in occupied.sortedBy { it.first }) {
-        consider(span.first.coerceAtMost(viewport))
-        start = maxOf(start, span.last + 1)
-    }
-    consider(viewport)
-    return best
+    return if (scale >= 0.5f) TimePlacement(top, scale) else null
 }
+
+internal data class TimeObstacle(val left: Int, val top: Int, val right: Int, val bottom: Int)

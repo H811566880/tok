@@ -47,8 +47,7 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         ink.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, style.size.toFloat(), metrics)
         ink.setShadowLayer(2f, 0f, 1f, Color.BLACK)
     }
-    private val ascent = paint.ascent()
-    private val descent = paint.descent()
+    private val inkBounds = Rect()
     private var elapsed = -1L
     private var total = -1L
     private var label = ""
@@ -103,11 +102,12 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         return true
     }
 
-    private val occupied = ArrayList<IntRange>()
+    private val occupied = ArrayList<TimeObstacle>()
     private val location = IntArray(2)
-    private val clearance = kotlin.math.ceil(3 * metrics.density).toInt()
+    private val clearance = kotlin.math.ceil(metrics.density).toInt()
     private var nextScan = 0L
-    private var safeLeft: Int? = null
+    private var placement: TimePlacement? = null
+    private var drawnScale = 1f
     private var scanTop = -1
     private var scanWidth = -1
     private var scanHostWidth = -1
@@ -124,7 +124,7 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
             (v is android.widget.ImageView || v is android.widget.TextView || v.isClickable ||
                 v.contentDescription != null || v.background != null && v.width <= 64 * metrics.density)) {
             val x = location[0] - origin[0]
-            occupied.add((x - clearance) until (x + v.width + clearance))
+            occupied.add(TimeObstacle(x - clearance, y - clearance, x + v.width + clearance, y + v.height + clearance))
         }
     }
 
@@ -140,38 +140,49 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
             elapsed = now
             total = ms / 1000L
             label = "${clockTime(now)} / ${clockTime(total)}"
-            width = kotlin.math.ceil(paint.measureText(label)).toInt() + 6
+            paint.getTextBounds(label, 0, label.length, inkBounds)
+            width = inkBounds.width().coerceAtLeast(1)
         }
         host.getLocationInWindow(origin)
         bar.getLocationInWindow(xy)
         val preferred = (xy[0] - origin[0] + style.left * metrics.density).toInt().coerceIn(0, (host.width - width).coerceAtLeast(0))
         val trackBottom = xy[1] - origin[1] + bar.paddingTop +
             (bar.height - bar.paddingTop - bar.paddingBottom + 1) / 2 + kotlin.math.ceil(metrics.density).toInt()
-        val height = (descent - ascent).toInt() + 6
+        val height = inkBounds.height().coerceAtLeast(1)
         val top = progressTimeTop(trackBottom, (style.bottom * metrics.density).toInt(), height, host.height)
             ?: return false
         val tick = android.os.SystemClock.uptimeMillis()
-        if (tick >= nextScan || scanTop != top || scanWidth != width || scanHostWidth != host.width || scanLeft != preferred) {
+        if (first || changed || tick >= nextScan || scanTop != top || scanWidth != width || scanHostWidth != host.width || scanLeft != preferred) {
             occupied.clear()
-            collectControls(host, bar, top, top + height)
-            safeLeft = progressTimeLeft(preferred, width, host.width, occupied)
+            collectControls(host, bar, trackBottom, top + height)
+            placement = fitProgressTime(preferred, width, height, trackBottom, top, occupied)
             nextScan = tick + 300L
             scanTop = top
             scanWidth = width
             scanHostWidth = host.width
             scanLeft = preferred
         }
-        val x = safeLeft ?: return false
-        if (bounds.left != x || bounds.top != top || bounds.width() != width) {
+        val fit = placement ?: return false
+        val right = preferred + kotlin.math.ceil(width * fit.scale).toInt()
+        val bottom = fit.top + kotlin.math.ceil(height * fit.scale).toInt()
+        if (bounds.left != preferred - 2 || bounds.top != fit.top - 2 || bounds.right != right + 2 ||
+            bounds.bottom != bottom + 3 || drawnScale != fit.scale) {
             invalidateSelf()
-            setBounds(x, top, x + width, top + height)
+            drawnScale = fit.scale
+            setBounds(preferred - 2, fit.top - 2, right + 2, bottom + 3)
             invalidateSelf()
         }
         if (first) host.overlay.add(this) else if (changed) invalidateSelf()
         return true
     }
 
-    override fun draw(canvas: Canvas) = canvas.drawText(label, bounds.left + 2f, bounds.bottom - descent - 2f, paint)
+    override fun draw(canvas: Canvas) {
+        val saved = canvas.save()
+        canvas.translate(bounds.left + 2f, bounds.top + 2f)
+        canvas.scale(drawnScale, drawnScale)
+        canvas.drawText(label, -inkBounds.left.toFloat(), -inkBounds.top.toFloat(), paint)
+        canvas.restoreToCount(saved)
+    }
     override fun setAlpha(alpha: Int) { paint.alpha = alpha }
     override fun setColorFilter(colorFilter: ColorFilter?) { paint.colorFilter = colorFilter }
     @Deprecated("Deprecated in Android")
