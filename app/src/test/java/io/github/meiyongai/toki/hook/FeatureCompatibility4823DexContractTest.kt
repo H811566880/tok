@@ -12,7 +12,7 @@ import java.nio.file.Path
 class FeatureCompatibility4823DexContractTest {
     @Test fun metadataUsesExact4823ResourceRootsAndDexBoundFields() {
         val spec = PublishMetadataLayoutSpec.forAbi(HostSymbols.HOST_4823_IDENTITY,
-            "tt", "d2", "Zn", "LLJLL", "LLJLILLLLZIIL", "LLL")
+            "tt", "d2", "Zn", "LLJLL", "LLJLILLLLZIIL", "LLLF")
         assertEquals(PublishMetadataLayoutSpec.EXACT_4823, spec)
         assertEquals(0x7f0a1a56, spec.caption)
         assertEquals(0x7f0a2047, spec.description)
@@ -25,7 +25,7 @@ class FeatureCompatibility4823DexContractTest {
         for (identity in listOf(null, "unknown", HostSymbols.HOST_4813_IDENTITY, HostSymbols.HOST_4821_IDENTITY)) {
             assertEquals("4823 resource IDs require the complete pinned identity: $identity",
                 PublishMetadataLayoutSpec.LEGACY, PublishMetadataLayoutSpec.forAbi(identity,
-                    "tt", "d2", "Zn", "LLJLL", "LLJLILLLLZIIL", "LLL"))
+                    "tt", "d2", "Zn", "LLJLL", "LLJLILLLLZIIL", "LLLF"))
         }
     }
 
@@ -84,6 +84,7 @@ class FeatureCompatibility4823DexContractTest {
             "Lcom/ss/android/ugc/aweme/ui/feed/cell/BaseSimpleFeedViewCell;",
             "Lcom/ss/android/ugc/aweme/ui/feed/cell/FeedPhotosViewHolder;",
             "Lcom/ss/android/ugc/aweme/feed/adapter/VideoViewCell;",
+            "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/tag/FeedSocialTextViewTagAssem;",
             "LX/0DWB;", "LX/0DYe;"
         )
         val found = mutableMapOf<String, ClassDef>()
@@ -92,6 +93,15 @@ class FeatureCompatibility4823DexContractTest {
         fun method(owner: String, name: String, signature: String): Method = checkNotNull(found[owner]).methods.single {
             it.name == name && "(${it.parameterTypes.joinToString("")})${it.returnType}" == signature
         }
+        val effectOwner = "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/tag/FeedSocialTextViewTagAssem;"
+        val effectCreate = method(effectOwner, "onViewCreated", "(Landroid/view/View;)V")
+        assertTrue("48.2.3 effect component resolves its exact feed TagLayout ID",
+            literals(effectCreate).contains(0x7f0a2c97L))
+        assertTrue("48.2.3 effect component stores that TagLayout owner field",
+            effectCreate.implementation!!.instructions.any { instruction ->
+                (instruction as? org.jf.dexlib2.iface.instruction.ReferenceInstruction)?.reference?.toString() ==
+                    "$effectOwner->LLJZIJLIL:Lcom/ss/android/ugc/aweme/base/ui/TagLayout;"
+            })
         val live = "Lcom/bytedance/tiktok/homepage/mainfragment/toolbar/LiveIconGenerator;"
         assertEquals("Landroid/view/View;", method(live, "s2", "(Landroid/content/Context;)Landroid/view/View;").returnType)
         assertEquals("V", method(live, "LJIIL", "(Z)V").returnType)
@@ -140,6 +150,16 @@ class FeatureCompatibility4823DexContractTest {
         val metadataAuthor = checkNotNull(found["Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;"])
         assertEquals("Lcom/bytedance/tux/input/TuxTextView;", metadataAuthor.fields.single { it.name == "LLJLL" }.type)
         assertEquals("Lcom/bytedance/tux/input/TuxTextView;", metadataAuthor.fields.single { it.name == "LLJLILLLLZIIL" }.type)
-        assertEquals("Landroid/view/View;", metadataAuthor.fields.single { it.name == "LLL" }.type)
+        assertEquals("Landroid/view/View;", metadataAuthor.fields.single { it.name == "LLLF" }.type)
+        val authorCreate = method(authorOwner, "onViewCreated", "(Landroid/view/View;)V")
+        val instructions = authorCreate.implementation!!.instructions.toList()
+        val stripStore = instructions.indexOfFirst { instruction ->
+            instruction.opcode == Opcode.IPUT_OBJECT &&
+                (instruction as? org.jf.dexlib2.iface.instruction.ReferenceInstruction)?.reference?.toString() ==
+                    "$authorOwner->LLLF:Landroid/view/View;"
+        }
+        assertTrue("author strip binding must exist", stripStore >= 3)
+        assertEquals("the LLLF field is bound to the exact strip ID", 0x7f0a6fd2L,
+            (instructions[stripStore - 3] as org.jf.dexlib2.iface.instruction.NarrowLiteralInstruction).narrowLiteral.toLong())
     }
 }

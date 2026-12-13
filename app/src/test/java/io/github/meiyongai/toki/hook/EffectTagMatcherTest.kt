@@ -18,10 +18,16 @@ import org.robolectric.RuntimeEnvironment
 class EffectTagMatcherTest {
     @Test fun matchesOnlyReferenceEffectTagSignatures() {
         assertTrue(EffectTagMatcher.matches("feed_multi_tag_layout", null, null))
-        assertTrue(EffectTagMatcher.matches("b62", null, null))
         assertTrue(EffectTagMatcher.matches(null, "为你量身定制的滤镜", null))
         assertTrue(EffectTagMatcher.matches(null, "CapCut · Spring look", null))
         assertTrue(EffectTagMatcher.matches(null, null, "CapCut · template"))
+        assertEquals(0x7f0a2c97, EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID)
+        assertTrue(EffectTagMatcher.matches(EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID,
+            null, null, null, setOf(EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID)))
+        assertFalse(EffectTagMatcher.matches("b62", null, null))
+        assertFalse(EffectTagMatcher.matches("b5y", null, null))
+        assertFalse(EffectTagMatcher.matches(0x7f0d0630, "b5y", null, null,
+            setOf(EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID)))
     }
 
     @Test fun doesNotMatchPublishInformationOrOrdinaryLabels() {
@@ -46,19 +52,43 @@ class EffectTagMatcherTest {
             addView(noCaptionImageMetadata)
         }
         val effectChip = TextView(context).apply { text = "为你量身定制的滤镜" }
+        val imageOnlyEffect = LinearLayout(context).apply {
+            id = EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID
+            addView(android.widget.ImageView(context))
+        }
+        val wrongResourceId = TextView(context).apply {
+            id = 0x7f0d0630
+            text = "ordinary layout carrier"
+        }
         root.addView(metadata)
         root.addView(metadataSlot)
         root.addView(effectChip)
+        root.addView(imageOnlyEffect)
+        root.addView(wrongResourceId)
         val excluded = listOf(layout.caption, layout.description, layout.nickname, layout.nativeTime,
             layout.author, layout.strip, layout.wrapper, layout.carrier, layout.slot, layout.outer)
             .filter { it != 0 }.toSet()
 
         val result = EffectTagMatcher.scan(root, EffectTagMatcher.MAX_CELL_NODES, excluded,
-            stopAtNestedFeedContainers = true)
+            stopAtNestedFeedContainers = true,
+            exactIds = setOf(EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID))
 
-        assertEquals(listOf(effectChip), result.targets)
+        assertEquals(listOf(effectChip, imageOnlyEffect), result.targets)
         assertFalse(result.truncated)
         assertTrue(noCaptionImageMetadata.visibility == View.VISIBLE)
+        val gate = CleanViewGate()
+        val owner = CleanViewGate.Owner(clean = true, hiddenVisibility = View.GONE)
+        gate.replace(owner, result.targets.toSet())
+        result.targets.forEach(gate::refresh)
+        assertEquals(View.GONE, effectChip.visibility)
+        assertEquals(View.GONE, imageOnlyEffect.visibility)
+        assertEquals(View.VISIBLE, metadataSlot.visibility)
+        assertEquals(View.VISIBLE, noCaptionImageMetadata.visibility)
+        owner.clean = false
+        gate.refresh()
+        assertEquals(View.VISIBLE, effectChip.visibility)
+        assertEquals(View.VISIBLE, imageOnlyEffect.visibility)
+        assertEquals(View.VISIBLE, noCaptionImageMetadata.visibility)
     }
 
     @Test fun cellScanReportsBoundWhenTheSubtreeExceedsItsBudget() {

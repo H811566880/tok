@@ -7,10 +7,11 @@ import android.widget.TextView
 
 /** Narrowly identifies the filter/effect promotion chip without matching author or publish metadata. */
 internal object EffectTagMatcher {
-    private val resourceNames = setOf("feed_multi_tag_layout", "b62", "b5y")
+    private val resourceNames = setOf("feed_multi_tag_layout")
     private val textHints = listOf("为你量身定制的滤镜", "CapCut ·")
     internal const val MAX_COMPONENT_NODES = 512
     internal const val MAX_CELL_NODES = 4096
+    internal const val TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID = 0x7f0a2c97
 
     internal data class ScanResult(val targets: List<View>, val visitedViews: Int, val truncated: Boolean)
 
@@ -21,12 +22,16 @@ internal object EffectTagMatcher {
             textHints.any { hint -> candidate.contains(hint, ignoreCase = true) }
         }
 
+    fun matches(viewId: Int, resourceName: String?, text: CharSequence?, contentDescription: CharSequence?, exactIds: Set<Int>): Boolean =
+        viewId in exactIds || matches(resourceName, text, contentDescription)
+
     /** Collect matching nodes in a bounded owner subtree; optional boundaries keep a cell scan local. */
     fun scan(
         root: View,
         nodeLimit: Int = MAX_COMPONENT_NODES,
         excludedIds: Set<Int> = emptySet(),
         stopAtNestedFeedContainers: Boolean = false,
+        exactIds: Set<Int> = emptySet(),
     ): ScanResult {
         require(nodeLimit > 0)
         val pending = java.util.ArrayDeque<View>()
@@ -43,7 +48,7 @@ internal object EffectTagMatcher {
                 null
             }
             val text = (view as? TextView)?.text
-            if (matches(resourceName, text, view.contentDescription)) targets += view
+            if (matches(view.id, resourceName, text, view.contentDescription, exactIds)) targets += view
             if (view is ViewGroup) {
                 for (index in 0 until view.childCount) pending.add(view.getChildAt(index))
             }
@@ -52,7 +57,8 @@ internal object EffectTagMatcher {
     }
 
     /** Compatibility helper for small component-owned subtrees. */
-    fun findTargets(root: View): List<View> = scan(root).targets
+    fun findTargets(root: View, nodeLimit: Int = MAX_COMPONENT_NODES, exactIds: Set<Int> = emptySet()): List<View> =
+        scan(root, nodeLimit = nodeLimit, exactIds = exactIds).targets
 
     private fun isFeedBoundary(view: View): Boolean {
         val name = view.javaClass.name

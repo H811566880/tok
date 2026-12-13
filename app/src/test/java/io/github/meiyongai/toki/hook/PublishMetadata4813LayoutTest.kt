@@ -59,7 +59,7 @@ class PublishMetadata4813LayoutTest {
     private fun generated(root: ViewGroup) = (0 until root.childCount).count { root.getChildAt(it).tag is PublishMetadataRow }
 
     @Test fun exact4823NamesAndBoundedRootsAreNotGuessedOrCrossed() {
-        assertEquals(exact4823, PublishMetadataLayoutSpec.forAbi(HostSymbols.HOST_4823_IDENTITY, "tt", "d2", "Zn", "LLJLL", "LLJLILLLLZIIL", "LLL"))
+        assertEquals(exact4823, PublishMetadataLayoutSpec.forAbi(HostSymbols.HOST_4823_IDENTITY, "tt", "d2", "Zn", "LLJLL", "LLJLILLLLZIIL", "LLLF"))
         assertNotEquals(exact, exact4823)
         val videoDesc = vertical(exact4823.caption).apply {
             addView(TextView(activity).apply { id = exact4823.description; text = "caption" })

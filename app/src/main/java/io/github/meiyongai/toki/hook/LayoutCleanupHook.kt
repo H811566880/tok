@@ -384,7 +384,8 @@ object LayoutCleanupHook {
                 .filter { it != 0 }.toSet()
             val scan = if (state.owner.clean) EffectTagMatcher.scan(root,
                 nodeLimit = EffectTagMatcher.MAX_CELL_NODES, excludedIds = excludedMetadata,
-                stopAtNestedFeedContainers = true)
+                stopAtNestedFeedContainers = true,
+                exactIds = setOf(EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID))
             else EffectTagMatcher.ScanResult(emptyList(), 0, false)
             gate.replace(state.owner, scan.targets.toSet())
             scan.targets.forEach(gate::refresh)

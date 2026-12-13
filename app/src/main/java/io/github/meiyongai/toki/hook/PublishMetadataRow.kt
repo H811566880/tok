@@ -15,7 +15,7 @@ import java.util.Locale
 internal data class PublishMetadataLayoutSpec(
     val caption: Int, val description: Int, val nativeTime: Int, val nickname: Int,
     val author: Int, val strip: Int, val wrapper: Int, val carrier: Int,
-    val slot: Int, val outer: Int
+    val slot: Int, val outer: Int, val titleCarrier: Int = 0
 ) {
     companion object {
         val LEGACY = PublishMetadataLayoutSpec(2131368691, 2131370170, 2131400082, 2131397052,
@@ -25,7 +25,7 @@ internal data class PublishMetadataLayoutSpec(
             0x7f0a2ccc, 0x7f0a700c, 0x7f0a1a8c, 0x7f0a1a8f, 0x7f0a3d1b, 0x7f0a09d8)
         // Pinned bl0/bko roots plus the local gg9/mxl/dcb runtime slot from mount logs.
         val EXACT_4823 = PublishMetadataLayoutSpec(0x7f0a1a56, 0x7f0a2047, 0x7f0a9424, 0x7f0a8875,
-            0x7f0a2ca3, 0x7f0a6fd2, 0x7f0a1a51, 0, 0x7f0a3ce9, 0x7f0a09b5)
+            0x7f0a2ca3, 0x7f0a6fd2, 0x7f0a1a51, 0, 0x7f0a3ce9, 0x7f0a09b5, 0x7f0a1a54)
         fun forMembers(m: PublishMetadataContract.Members, identity: String?): PublishMetadataLayoutSpec = forAbi(
             identity, m.authorBind.name, m.authorUpdate.name, m.authorRoot.name, m.nativeTimeField.name,
             m.nicknameField.name, m.authorStripField.name)
@@ -311,6 +311,75 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             tree.titles.count { title -> tree.captions.none { contains(it, title) } } > 1
         internal data class Cell4823Content(val caption: LinearLayout?, val author: ViewGroup,
                                             val nickname: TextView, val nativeTime: TextView)
+        private data class Runtime4823Path(
+            val slot: LinearLayout,
+            val outer: LinearLayout,
+            val author: ViewGroup,
+            val wrapper: LinearLayout,
+            val titleCarrier: LinearLayout,
+            val strip: LinearLayout,
+            val nickname: TextView,
+            val nativeTime: TextView,
+            val migrated: Boolean,
+        ) {
+            val placementAnchor: View get() = if (migrated) titleCarrier else wrapper
+        }
+        /** Exact local 48.2.3 proof; a migrated timestamp must be the DEX-owned field. */
+        private fun runtime4823Path(
+            view: View?, layout: PublishMetadataLayoutSpec,
+            expectedNative: TextView? = null, expectedNickname: TextView? = null,
+            expectedStrip: View? = null, expectedContainer: View? = null,
+        ): Runtime4823Path? {
+            if (layout != PublishMetadataLayoutSpec.EXACT_4823 || view == null) return null
+            for (candidate in localAncestors(view)) {
+                val slot = (candidate as? LinearLayout)?.takeIf { it.id == layout.slot } ?: continue
+                if (slot.orientation != LinearLayout.VERTICAL) return null
+                val outer = slot.parent as? LinearLayout ?: return null
+                if (outer.id != layout.outer || outer.orientation != LinearLayout.VERTICAL) return null
+                val tree = inspect(slot, layout)
+                if (ambiguous(tree)) return null
+                val author = tree.authors.singleOrNull() as? ViewGroup ?: return null
+                val nickname = tree.titles.singleOrNull() ?: return null
+                val native = tree.native.singleOrNull() ?: return null
+                val wrapper = author.parent as? LinearLayout ?: return null
+                if (wrapper.id != layout.wrapper || wrapper.orientation != LinearLayout.HORIZONTAL) return null
+                val strip = author.findViewById<View>(layout.strip) as? LinearLayout ?: return null
+                if (strip.parent !== author || strip.orientation != LinearLayout.HORIZONTAL || !contains(strip, nickname)) return null
+                if (expectedNative != null && expectedNative !== native) return null
+                if (expectedNickname != null && expectedNickname !== nickname) return null
+                if (expectedStrip != null && expectedStrip !== strip) return null
+                if (expectedContainer != null && expectedContainer !== outer) return null
+                val migrated = !contains(strip, native)
+                val titleCarrier = if (migrated) {
+                    val carrier = wrapper.parent as? LinearLayout ?: return null
+                    if (layout.titleCarrier == 0 || carrier.id != layout.titleCarrier ||
+                        carrier.orientation != LinearLayout.HORIZONTAL || carrier.parent !== slot ||
+                        native.parent !== carrier) return null
+                    carrier
+                } else {
+                    if (wrapper.parent !== slot) return null
+                    wrapper
+                }
+                if (tree.captions.any {
+                        val parent = it.parent as? ViewGroup
+                        parent?.id != layout.wrapper || parent.parent !== slot
+                    }) return null
+                if (!contains(slot, view)) return null
+                return Runtime4823Path(slot, outer, author, wrapper, titleCarrier, strip, nickname, native, migrated)
+            }
+            return null
+        }
+        /** Require exact Assem fields and Zn()/getContainerView() before accepting DEX migration. */
+        internal fun migratedAuthorSlot4823(
+            author: View?, ownerContainer: View?, nickname: TextView?, native: TextView?, strip: View?,
+            layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.EXACT_4823,
+        ): LinearLayout? {
+            if (layout != PublishMetadataLayoutSpec.EXACT_4823 || author?.id != layout.author ||
+                ownerContainer?.id != layout.outer || nickname == null || native == null || strip == null) return null
+            val path = runtime4823Path(author, layout, native, nickname, strip, ownerContainer) ?: return null
+            return path.slot.takeIf { path.migrated && path.outer === ownerContainer &&
+                path.titleCarrier.id == layout.titleCarrier && path.nativeTime.parent === path.titleCarrier }
+        }
         /** Only the current, identity-verified VIDEO_CELL root may use this larger local budget.
          * bko.xml and bl0.xml provide the semantic roots. Photo posts contain a nested
          * media ViewPager inside the same cell; it is content, not a neighboring-cell
@@ -344,7 +413,10 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             val author = tree.authors.singleOrNull() as? ViewGroup ?: return null
             val nickname = tree.titles.singleOrNull() ?: return null
             val native = tree.native.singleOrNull() ?: return null
-            if (!contains(author, nickname) || !contains(author, native)) return null
+            if (!contains(author, nickname)) return null
+            val authorPath = runtime4823Path(author, layout, native, nickname)
+            if (!contains(author, native) && authorPath?.let { it.migrated && it.author === author && it.nativeTime === native } != true)
+                return null
             val caption = tree.captions.singleOrNull()
             if (caption != null && (contains(author, caption) || contains(caption, author))) return null
             return Cell4823Content(caption, author, nickname, native)
@@ -367,7 +439,9 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             return null
         }
         internal fun resolveNativeTime(view: View?, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): TextView? {
-            if (view?.id == layout.author) return view.findViewById<View>(layout.nativeTime) as? TextView
+            if (view?.id == layout.author) view.findViewById<View>(layout.nativeTime)?.let { return it as? TextView }
+            if (layout == PublishMetadataLayoutSpec.EXACT_4823)
+                return runtime4823Path(view, layout)?.nativeTime
             for (candidate in localAncestors(view)) {
                 val tree = inspect(candidate, layout)
                 if (ambiguous(tree)) return null
@@ -427,6 +501,8 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             return slot
         }
         private fun authorCarrier(author: View, slot: LinearLayout, layout: PublishMetadataLayoutSpec): View? {
+            if (layout == PublishMetadataLayoutSpec.EXACT_4823)
+                return runtime4823Path(author, layout)?.takeIf { it.slot === slot }?.placementAnchor
             val wrapper = author.parent as? LinearLayout ?: return null
             if (wrapper.id != layout.wrapper || wrapper.orientation != LinearLayout.HORIZONTAL) return null
             if (wrapper.parent === slot) return wrapper
@@ -444,12 +520,12 @@ internal class PublishMetadataRow internal constructor(private val container: Li
                 val tree = inspect(slot, layout)
                 if (ambiguous(tree)) return null
                 val author = tree.authors.singleOrNull() as? ViewGroup ?: return null
-                val wrapper = author.parent as? LinearLayout ?: return null
-                if (wrapper.id != layout.wrapper || wrapper.orientation != LinearLayout.HORIZONTAL || wrapper.parent !== slot) return null
+                val nickname = tree.titles.singleOrNull() ?: return null
+                val native = tree.native.singleOrNull() ?: return null
                 val strip = author.findViewById<View>(layout.strip) as? LinearLayout ?: return null
-                if (strip.parent !== author || strip.orientation != LinearLayout.HORIZONTAL) return null
-                if (tree.titles.singleOrNull()?.let { contains(strip, it) } != true ||
-                    tree.native.singleOrNull()?.let { contains(strip, it) } != true) return null
+                if (strip.parent !== author || strip.orientation != LinearLayout.HORIZONTAL || !contains(strip, nickname)) return null
+                val path = runtime4823Path(author, layout, native, nickname, strip) ?: return null
+                if (path.slot !== slot || path.author !== author || path.nativeTime !== native) return null
                 if (tree.captions.any {
                     val parent = it.parent as? ViewGroup
                     parent?.id != layout.wrapper || parent.parent !== slot

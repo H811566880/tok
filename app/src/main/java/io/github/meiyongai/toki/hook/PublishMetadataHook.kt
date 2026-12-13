@@ -336,9 +336,19 @@ object PublishMetadataHook {
             } }
             if (Looper.myLooper() == Looper.getMainLooper()) task.run() else main.post(task)
         }
+        fun migratedAuthorSlot(owner: Any, content: View?, ownerContainer: View?): LinearLayout? {
+            if (!authorAssem.isInstance(owner) || layout != PublishMetadataLayoutSpec.EXACT_4823) return null
+            val nickname = runCatching { nicknameField.get(owner) as? android.widget.TextView }.getOrNull()
+            val native = runCatching { nativeTimeField.get(owner) as? android.widget.TextView }.getOrNull()
+            val strip = runCatching { authorStripField.get(owner) as? View }.getOrNull()
+            return PublishMetadataRow.migratedAuthorSlot4823(content, ownerContainer, nickname, native, strip, layout)
+        }
         fun nativeTime(root: View?, owner: Any): android.widget.TextView? {
             val exact = if (authorAssem.isInstance(owner)) runCatching { nativeTimeField.get(owner) as? android.widget.TextView }.getOrNull() else null
-            if (exact != null && root != null && PublishMetadataRow.sharesLocalTree(exact, root, layout)) return exact
+            if (exact != null && root != null && (PublishMetadataRow.sharesLocalTree(exact, root, layout) ||
+                    (authorAssem.isInstance(owner) && migratedAuthorSlot(owner,
+                        runCatching { authorContent?.invoke(owner) as? View }.getOrNull(),
+                        runCatching { authorRoot.invoke(owner) as? View }.getOrNull()) != null))) return exact
             return PublishMetadataRow.resolveNativeTime(root, layout)
         }
         val mountStates = WeakHashMap<Any, String>()
@@ -390,13 +400,16 @@ object PublishMetadataHook {
                 val resolved = runCatching { getter.invoke(owner) as? View }
                 val content = resolved.getOrNull()
                 val native = if (authorAssem.isInstance(owner)) runCatching { nativeTimeField.get(owner) as? View }.getOrNull() else null
-                // 48.0.2 posts 0EDq to move this exact owner's native time from
-                // LLJZIJLIL into bo().parent=f4o. Do not relax foreign-field checks.
-                val migrated = if (authorAssem.isInstance(owner) && content != null)
-                    PublishMetadataRow.reparentedAuthorSlot(content, container,
+                // 48.0.2 and 48.2.3 move the exact DEX-owned native time out of
+                // the author content, but their parent paths are different and must not mix.
+                val migrated = if (authorAssem.isInstance(owner) && content != null) {
+                    if (layout == PublishMetadataLayoutSpec.EXACT_4823)
+                        migratedAuthorSlot(owner, content, container) != null
+                    else PublishMetadataRow.reparentedAuthorSlot(content, container,
                         runCatching { nicknameField.get(owner) as? android.widget.TextView }.getOrNull(),
                         native as? android.widget.TextView,
-                        runCatching { authorStripField.get(owner) as? View }.getOrNull(), layout) != null else false
+                        runCatching { authorStripField.get(owner) as? View }.getOrNull(), layout) != null
+                } else false
                 val fieldMatches = content != null && (native == null || insideOwner(native, content) || migrated)
                 val ownerMatches = content != null && (if (anchor != null) insideOwner(content, anchor) else native != null && (insideOwner(native, content) || migrated))
                 val exact = exactContent(owner, content) && ownerMatches && fieldMatches

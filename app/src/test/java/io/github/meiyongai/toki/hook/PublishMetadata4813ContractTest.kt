@@ -42,7 +42,7 @@ class PublishMetadata4813ContractTest {
     class Author4823 : Base() {
         @JvmField var LLJLL: Tux? = null
         @JvmField var LLJLILLLLZIIL: Tux? = null
-        @JvmField var LLL: View? = null
+        @JvmField var LLLF: View? = null
         fun tt(item: Params?) = Unit
         fun d2(item: Any?) = Unit
         fun Zn(): View? = getContainerView()
@@ -93,7 +93,7 @@ class PublishMetadata4813ContractTest {
     @Test fun exact4823IdentitySelectsItsOwnAbiWithoutChangingOldIdentityFallbacks() {
         val m = PublishMetadataContract.resolve(loader(), Desc4823::class.java, Author4823::class.java,
             HostSymbols.HOST_4823_IDENTITY)
-        assertEquals(PublishMetadataContract.Abi("LLJLL", "LLJLILLLLZIIL", "LLL", "tt", "d2", "Zn"),
+        assertEquals(PublishMetadataContract.Abi("LLJLL", "LLJLILLLLZIIL", "LLLF", "tt", "d2", "Zn"),
             PublishMetadataContract.exact4823Abi)
         assertEquals("tt", m.authorBind.name); assertEquals("tt", m.rebind.name)
         assertEquals("d2", m.authorUpdate.name); assertEquals("d2", m.bind.name)

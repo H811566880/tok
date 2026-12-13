@@ -42,8 +42,8 @@ internal object PublishMetadataContract {
     // 48.2.1 DEX retains these three fields, but renames both callbacks and container delegate.
     @JvmField internal val exact4821Abi = Abi("LLJLL", "LLJLILLLLZIIL", "LLL", "Mt", "X1", "Un")
 
-    // 48.2.3 exact owner DEX: both feed assemblers use d2(Object), tt(VideoItemParams), Zn():View.
-    @JvmField internal val exact4823Abi = Abi("LLJLL", "LLJLILLLLZIIL", "LLL", "tt", "d2", "Zn")
+    // 48.2.3 onViewCreated binds the author strip to LLLF; LLL is a different container.
+    @JvmField internal val exact4823Abi = Abi("LLJLL", "LLJLILLLLZIIL", "LLLF", "tt", "d2", "Zn")
 
     internal fun resolve(loader: ClassLoader, desc: Class<*>, authorAssem: Class<*>, identity: String? = null): Members {
         // No HostSymbols identity accessor is required: every member of one ABI must match.

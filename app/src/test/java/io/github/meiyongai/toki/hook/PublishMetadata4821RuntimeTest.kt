@@ -56,6 +56,7 @@ class PublishMetadata4821RuntimeTest {
         @JvmField var LLJLL: Tux? = null
         @JvmField var LLJLILLLLZIIL: Tux? = null
         @JvmField var LLL: View? = null
+        @JvmField var LLLF: View? = null
         fun Mt(item: Params?) = Unit
         fun X1(item: Any?) = Unit
         fun tt(item: Params?) = Unit
@@ -274,10 +275,10 @@ class PublishMetadata4821RuntimeTest {
             val native = Tux(activity).apply { id = spec.nativeTime; text = "relative date" }
             strip.addView(nickname); strip.addView(native); content.addView(strip)
             val slot = mount4823(content)
-            val outer = content.parent as View
+            val outer = slot.parent as View
             val owner = Author().apply {
                 container = outer; this.content = content
-                LLJLILLLLZIIL = nickname; LLJLL = native; LLL = strip
+                LLJLILLLLZIIL = nickname; LLJLL = native; LLLF = strip
             }
             assertSame("pinned 48.2.3 Zn() returns the outer container", outer, owner.Zn())
             invoke(owner, "onViewCreated", outer)
@@ -287,11 +288,69 @@ class PublishMetadata4821RuntimeTest {
             assertEquals("creator", nickname.text.toString())
             val row = rows(stage).single()
             assertSame(slot, (row.row.parent as View).parent)
-            assertBelow(outer, row)
+            assertBelow(content.parent as View, row)
             assertEquals("relative date", native.text.toString())
             assertEquals(View.GONE, native.visibility)
             // Host rewrites cannot revive a duplicate relative time on the next frame.
             native.visibility = View.VISIBLE; frame()
+            assertEquals(View.GONE, native.visibility)
+            configure("publish_metadata_enabled", false); frame()
+            assertEquals(View.VISIBLE, native.visibility)
+            assertEquals(View.GONE, row.row.visibility)
+            configure("publish_metadata_enabled", true); frame()
+            assertEquals(View.GONE, native.visibility)
+            assertEquals("creator", nickname.text.toString())
+        } finally {
+            PublishMetadataHook.disposeRows()
+            shadowOf(Looper.getMainLooper()).idle()
+            field(HostSymbols::class.java, "verifiedIdentity").set(null, hostIdentity)
+            reset()
+        }
+    }
+
+    @Test fun exact4823MigratedNativeTimeUsesOuterOwnerAndMountsBelowTitleCarrier() {
+        val hostIdentity = field(HostSymbols::class.java, "verifiedIdentity").get(null)
+        try {
+            field(HostSymbols::class.java, "verifiedIdentity").set(null, HostSymbols.HOST_4823_IDENTITY)
+            PublishMetadataHook.init(module, loader, HostSymbols)
+            val spec = PublishMetadataLayoutSpec.EXACT_4823
+            val outer = LinearLayout(activity).apply { id = spec.outer; orientation = LinearLayout.VERTICAL }
+            val slot = LinearLayout(activity).apply { id = spec.slot; orientation = LinearLayout.VERTICAL }
+            val titleCarrier = LinearLayout(activity).apply { id = spec.titleCarrier; orientation = LinearLayout.HORIZONTAL }
+            val wrapper = LinearLayout(activity).apply { id = spec.wrapper; orientation = LinearLayout.HORIZONTAL }
+            val content = FrameLayout(activity).apply { id = spec.author }
+            val strip = LinearLayout(activity).apply { id = spec.strip; orientation = LinearLayout.HORIZONTAL }
+            val nickname = Tux(activity).apply { id = spec.nickname; text = "creator" }
+            val native = Tux(activity).apply { id = spec.nativeTime; text = "relative date" }
+            strip.addView(nickname); content.addView(strip)
+            wrapper.addView(content); titleCarrier.addView(wrapper); titleCarrier.addView(native)
+            slot.addView(titleCarrier); outer.addView(slot); stage.addView(outer)
+            assertSame(slot, PublishMetadataRow.migratedAuthorSlot4823(content, outer, nickname, native, strip))
+            assertSame(native, PublishMetadataRow.resolveNativeTime(content, spec))
+            assertSame(native, PublishMetadataRow.resolve4823CellContent(outer, spec)?.nativeTime)
+            assertSame(slot, PublishMetadataRow.runtimeSlot(slot, spec))
+            assertNull("Zn() owner root must not be confused with the inner author wrapper",
+                PublishMetadataRow.migratedAuthorSlot4823(content, wrapper, nickname, native, strip))
+            assertNull("foreign strip field must fail closed",
+                PublishMetadataRow.migratedAuthorSlot4823(content, outer, nickname, native, wrapper))
+            val owner = Author().apply {
+                container = outer; this.content = content
+                LLJLILLLLZIIL = nickname; LLJLL = native; LLLF = strip
+            }
+            assertSame("48.2.3 Zn() exposes the outer container", outer, owner.Zn())
+            invoke(owner, "onViewCreated", outer)
+            invoke(owner, "tt", Params(Aweme("migrated-blank-4823", " \n\t", 1700000000L, User("JP"))))
+            shadowOf(Looper.getMainLooper()).idle()
+            frame()
+            val row = rows(stage).single()
+            assertSame(slot, (row.row.parent as View).parent)
+            val carrierPosition = IntArray(2); val rowPosition = IntArray(2)
+            titleCarrier.getLocationOnScreen(carrierPosition); row.row.getLocationOnScreen(rowPosition)
+            assertTrue("fallback starts below host title/timestamp carrier",
+                rowPosition[1] >= carrierPosition[1] + titleCarrier.height)
+            assertTrue(row.hasVisibleTime())
+            assertEquals("creator", nickname.text.toString())
+            assertEquals("relative date", native.text.toString())
             assertEquals(View.GONE, native.visibility)
             configure("publish_metadata_enabled", false); frame()
             assertEquals(View.VISIBLE, native.visibility)
