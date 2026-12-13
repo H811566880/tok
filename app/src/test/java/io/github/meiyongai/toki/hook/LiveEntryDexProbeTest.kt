@@ -101,13 +101,16 @@ class LiveEntryDexProbeTest {
                 }
                 report.appendLine("VIDEO_TAG_CONSUMER_COUNT $consumerCount")
 
-                // The feed label may be rendered through AwemeTextLabelModel rather than
-                // VideoTag.EFFECT. Inventory only the identified feed renderer/trigger and
-                // model accessors; this still does not assert a label-type contract.
+                // Include whole container owners and both label renderers so the probe can
+                // distinguish an inner text/layout from the complete visible effect chip.
                 val feedLabelTypes = setOf(
                     "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/VideoTagContainer;",
                     "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/tag/FeedSocialTextViewTagTrigger;",
                     "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/tag/FeedSocialTextViewTagAssem;",
+                    "Lcom/ss/android/ugc/feed/platform/cell/interact/info/bottomlabel/FcpBottomTagContainerAssem;",
+                    "Lcom/ss/android/ugc/feed/platform/cell/interact/info/bottomlabel/FeedBottomLabelLayout;",
+                    "LX/0NCY;",
+                    "LX/0NDD;",
                     "Lcom/ss/android/ugc/aweme/feed/model/AwemeTextLabelModel;",
                     "Lcom/bytedance/ies/ugc/aweme/rich/model/feed/model/AwemeTextLabelModel;"
                 )
