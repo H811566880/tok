@@ -172,10 +172,13 @@ class LayoutOpacityControlTest {
             "publish_metadata_opacity" to "38", "layout_opacity_side_enabled" to true,
             "layout_opacity_side" to "0"))
         scene { PublishMetadataCard() }
-        compose.onNodeWithText("Nickname, description and module timestamp/region opacity: 38%").assertExists()
+        compose.onNodeWithText("Text opacity").assertExists()
+        compose.onNodeWithText("38%").assertExists()
         compose.onNodeWithText("Module timestamp and region color").assertExists()
-        compose.onNodeWithText("Native gray time, likes, comments, favorites and share still follow Video page global opacity.", substring = true).assertExists()
-        compose.onNodeWithText("Color and rainbow styling affect only module timestamp and country names; flags keep their original colors and follow opacity.", substring = true).assertExists()
+        compose.onNodeWithText("Native time and side buttons", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Details").performClick()
+        compose.onNodeWithText("Native time and side buttons", substring = true).assertExists()
+        compose.onNodeWithText("Flags keep their original colors.", substring = true).assertExists()
         compose.onNodeWithTag("publish-metadata-preview").assert(
             SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Preview opacity: 38%")))
     }
@@ -187,10 +190,14 @@ class LayoutOpacityControlTest {
             "publish_metadata_opacity" to "38", "layout_opacity_side_enabled" to true,
             "layout_opacity_side" to "0"))
         scene { PublishMetadataCard() }
-        compose.onNodeWithText("昵称、文案与模块时间、地区共用透明度：38%").assertExists()
-        compose.onNodeWithText("模块时间与地区颜色").assertExists()
-        compose.onNodeWithText("原生灰色时间及点赞、评论、收藏、分享等控件仍跟随视频页面总透明度。", substring = true).assertExists()
-        compose.onNodeWithText("颜色与炫彩字仅影响模块时间与国名；国旗保持原色并跟随透明度。", substring = true).assertExists()
+        compose.onNodeWithText("文字透明度").assertExists()
+        compose.onNodeWithText("38%").assertExists()
+        compose.onNodeWithText("时间与地区颜色").assertExists()
+        compose.onNodeWithText("原生时间和右侧按钮", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("说明").performClick()
+        compose.onNodeWithText("国旗保留原色", substring = true).assertExists()
+        compose.onNodeWithText("收起").performClick()
+        compose.onNodeWithText("原生时间和右侧按钮", substring = true).assertDoesNotExist()
         compose.onNodeWithTag("publish-metadata-preview").assert(
             SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Preview opacity: 38%")))
     }

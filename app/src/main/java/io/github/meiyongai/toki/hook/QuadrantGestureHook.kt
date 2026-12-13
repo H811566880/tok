@@ -14,7 +14,7 @@ import java.util.WeakHashMap
 /** Only installed on the verified feed pager. No overlay or Activity-wide interception. */
 internal object QuadrantGestureHook {
     private const val FEATURE = "QuadrantGestureHook"
-    private val comments = WeakHashMap<View, Unit>()
+    private val comments = WeakHashMap<View, WeakReference<Any>>()
     private val sessions = WeakHashMap<ViewGroup, Session>()
     private var settings = QuadrantSettings()
     private var replay = false
@@ -31,9 +31,15 @@ internal object QuadrantGestureHook {
         val comment = InteractionCountContract.resolve4823(loader,
             loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams"),
             InteractionCountContract.specs4823.single { it.name == "comment" })
-        module.trackHook(FEATURE, comment.viewCreated, false).intercept { chain ->
+        val model = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams").getMethod("getAweme")
+        module.trackHook(FEATURE, comment.bind, false).intercept { chain ->
             val result = chain.proceed()
-            (chain.args[0] as? View)?.let { comments[it] = Unit }
+            runCatching {
+                val root = comment.root.invoke(chain.thisObject) as? View ?: return@runCatching
+                comments.remove(root)
+                val item = model.invoke(chain.args.firstOrNull()) ?: return@runCatching
+                comments[root] = WeakReference(item)
+            }.onFailure { HookRuntime.count(FEATURE, "评论入口绑定失败") }
             result
         }
         module.trackHook(FEATURE, pager.getDeclaredMethod("dispatchTouchEvent", MotionEvent::class.java), false).intercept { chain ->
@@ -54,19 +60,22 @@ internal object QuadrantGestureHook {
         AutoCleanModeHook.resetGestures()
     }
 
-    private fun controls(v: View, x: Int, y: Int, width: Int, height: Int, bounds: Rect): Boolean {
+    private fun controls(v: View, x: Int, y: Int, width: Int, height: Int, bounds: Rect, commentHold: Boolean): Boolean {
         if (v.visibility != View.VISIBLE || v.alpha <= 0f || !v.getGlobalVisibleRect(bounds) || !bounds.contains(x, y)) return false
         if (v is AbsSeekBar || ProgressBarHook.ownsInteractionView(v) || comments.containsKey(v)) return true
-        if ((v.isClickable || v.isLongClickable) && (v.width < width * .8f || v.height < height * .6f)) return true
+        if (!commentHold && (v.isClickable || v.isLongClickable) && (v.width < width * .8f || v.height < height * .6f)) return true
         if (v is ViewGroup) for (i in 0 until v.childCount) {
-            if (controls(v.getChildAt(i), x, y, width, height, bounds)) return true
+            if (controls(v.getChildAt(i), x, y, width, height, bounds, commentHold)) return true
         }
         return false
     }
 
     private fun commentTarget(pager: ViewGroup): View? {
+        val holder = AutoCleanModeHook.gestureCell(pager) ?: return null
+        val post = runCatching { holder.javaClass.getMethod("getAweme").invoke(holder) }.getOrNull() ?: return null
         val bounds = Rect()
         val root = comments.keys.singleOrNull { v ->
+            if (comments[v]?.get() !== post) return@singleOrNull false
             var parent = v.parent
             while (parent is View && parent !== pager) parent = parent.parent
             parent === pager && v.isShown && v.getGlobalVisibleRect(bounds)
@@ -129,18 +138,15 @@ internal object QuadrantGestureHook {
 
         private fun fire(v: ViewGroup, action: Char) {
             val e = down ?: return
-            val target = if (action == 'O') commentTarget(v) else null
-            if (action == 'O' && target == null) {
-                send(v, e, MotionEvent.ACTION_DOWN, e.downTime)
-                reset()
-                return
-            }
             HookRuntime.count(FEATURE, "触发手势:$action")
             claimed = true
             v.removeCallbacks(hold)
             runCatching {
                 when (action) {
-                    'O' -> target?.performClick()
+                    'O' -> if (commentTarget(v)?.performClick() != true) {
+                        HookRuntime.count(FEATURE, "当前作品评论入口未命中")
+                        android.widget.Toast.makeText(v.context, "未找到当前作品的评论入口", android.widget.Toast.LENGTH_SHORT).show()
+                    }
                     'C' -> AutoCleanModeHook.toggleClean(v)
                     'P' -> tap(v, e)
                     'A', 'B' -> {
@@ -175,7 +181,7 @@ internal object QuadrantGestureHook {
                 reset()
                 if (active == null || index < 0 || idle.invoke(v) != 0 || !v.hasWindowFocus() ||
                     settings.slots.substring(index, index + 2) == "NN" ||
-                    controls(v, e.rawX.toInt(), e.rawY.toInt(), v.width, v.height, Rect())) return false
+                    controls(v, e.rawX.toInt(), e.rawY.toInt(), v.width, v.height, Rect(), settings.slots[index] == 'O')) return false
                 cell = WeakReference(active)
                 slot = index
                 second = match
