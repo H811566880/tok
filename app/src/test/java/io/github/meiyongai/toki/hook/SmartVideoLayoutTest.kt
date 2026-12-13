@@ -10,14 +10,14 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [35])
 class SmartVideoLayoutTest {
-    @Test fun centerKeepsBothEdgesInsideMeasuredBounds() {
+    @Test fun immersiveAndCenterKeepBothEdgesInsideMeasuredBounds() {
         val layout = SmartVideoLayout(Feed::class.java, Result::class.java, Multi::class.java)
         val viewport = View(org.robolectric.RuntimeEnvironment.getApplication()).apply { layout(0, 0, 1080, 2378) }
         val op = Multi(0, 0, 0f, 0f, 2800f, 1272f, Scale.CROP, Align.HEIGHT, 0f,
             Params(1080, 1920, 1272, 2800), null)
         val input = Result(1575, 2800, 10f, 20f, op)
         for (item in listOf(input, input.copy(resultOperator = null))) {
-            val out = layout.replace(item, viewport, allowCrop = false) as Result
+            val out = layout.replace(item, viewport) as Result
             assertEquals(1080, out.width)
             assertEquals(1920, out.height)
             assertEquals(0f, out.translateX)
@@ -50,12 +50,12 @@ class SmartVideoLayoutTest {
         val op = Multi(1, 2, 100f, 200f, 2056f, 1080f, Scale.FIT, Align.MATCH_PARENT, 0.3f, params, true)
         val original = Result(1080, 1920, 10f, 20f, op)
         val changed = contract.replace(original) as Result
-        assertEquals(2356, changed.height)
-        assertTrue(changed.width > 1080)
+        assertEquals(1920, changed.height)
+        assertEquals(1080, changed.width)
         assertEquals(0f, changed.translateY)
         val adjusted = changed.resultOperator as Multi
-        assertEquals(Align.HEIGHT, adjusted.alignType)
-        assertEquals(Scale.CROP, adjusted.adaptionScaleType)
+        assertEquals(Align.WIDTH, adjusted.alignType)
+        assertEquals(Scale.FIT, adjusted.adaptionScaleType)
         assertSame(params, adjusted.videoAdaptionParams)
         assertEquals(true, adjusted.ocrEffective)
         assertEquals(20f, original.translateY)
@@ -72,8 +72,8 @@ class SmartVideoLayoutTest {
         val original = Result(720, 1280, null, null, null)
         val changed = contract.replace(original, contract.viewport(owner)) as Result
         assertNotSame(original, changed)
-        assertEquals(1575, changed.width)
-        assertEquals(2800, changed.height)
+        assertEquals(1272, changed.width)
+        assertEquals(2261, changed.height)
         assertNull(changed.resultOperator)
         assertTrue(contract.lastGeometry.contains("operator=null video=720x1280 viewport=1272x2800"))
 

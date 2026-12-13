@@ -111,8 +111,8 @@ object ImmersiveFullScreenHook {
         check(Activity::class.java.isAssignableFrom(mainActivity)) { "首页窗口所属类型不符合契约" }
         val photos = ImmersivePhotoLayout(HostSymbols.resolve(classLoader, HostSymbol.PHOTO_LAYOUT),
             HostSymbols.member(HostSymbol.PHOTO_LAYOUT, "plan"))
-        val allowCrop = ConfigClient.getString(KEY_VIDEO_FIT_MODE, "center") == "smart"
-        val video = if (allowCrop || HostSymbols.currentIdentity() == HostSymbols.HOST_4823_IDENTITY) SmartVideoLayout(feed,
+        val immersiveMode = ConfigClient.getString(KEY_VIDEO_FIT_MODE, "center") == "smart"
+        val video = if (immersiveMode || identity == HostSymbols.HOST_4823_IDENTITY) SmartVideoLayout(feed,
             classLoader.loadClass("com.ss.android.ugc.aweme.videoadaption.adaptionparams.VideoAdaptionResult"),
             classLoader.loadClass("com.ss.android.ugc.aweme.videoadaption.adaptionparams.resultoperator.MultiContainerThresholdResultOperator")) else null
 
@@ -122,7 +122,7 @@ object ImmersiveFullScreenHook {
             if (enabled()) {
                 val args = chain.args.toTypedArray()
                 val previous = video.lastGeometry
-                args[0] = video.replace(args[0], video.viewport(chain.thisObject), allowCrop)
+                args[0] = video.replace(args[0], video.viewport(chain.thisObject))
                 if (previous != video.lastGeometry) {
                     HookRuntime.detail("ImmersiveFullScreenHook", video.lastGeometry)
                     HookRuntime.event(TAG, video.lastGeometry)
