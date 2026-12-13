@@ -142,6 +142,35 @@ class EffectTagMatcherTest {
         assertFalse(EffectTagMatcher.matches(null, "特效很好看", null))
     }
 
+    @Test fun followingTemplatePromptDoesNotHideAuthorOrCaption() {
+        val root = FrameLayout(RuntimeEnvironment.getApplication())
+        val layout = PublishMetadataLayoutSpec.EXACT_4823
+        val slot = LinearLayout(root.context).apply { id = layout.slot }
+        root.addView(slot)
+        val prompt = FrameLayout(root.context).apply { contentDescription = "发 TikTok 同款模板" }
+        val label = TextView(root.context).apply { text = "发\u00a0TikTok 同款模板" }
+        prompt.addView(label)
+        val author = TextView(root.context).apply { id = layout.nickname; text = "发 TikTok 同款模板" }
+        val caption = TextView(root.context).apply { id = layout.description; text = "发 TikTok 同款模板" }
+        val unrelated = TextView(root.context).apply { text = "今天发 TikTok 同款模板给你看" }
+        listOf(prompt, author, caption, unrelated).forEach { slot.addView(it) }
+
+        assertTrue(EffectTagMatcher.findTargets(root).isEmpty())
+        val targets = EffectTagMatcher.scan4823Cell(root).targets
+        assertEquals(listOf(prompt), targets)
+        val gate = CleanViewGate()
+        val owner = CleanViewGate.Owner(clean = true, hiddenVisibility = View.GONE)
+        gate.replace(owner, targets.toSet())
+        gate.refresh()
+        assertEquals(View.GONE, prompt.visibility)
+        listOf(slot, author, caption, unrelated).forEach { assertEquals(View.VISIBLE, it.visibility) }
+        owner.clean = false
+        gate.refresh()
+        assertEquals(View.VISIBLE, prompt.visibility)
+        prompt.contentDescription = null
+        assertEquals(listOf(label), EffectTagMatcher.scan4823Cell(root).targets)
+    }
+
     @Test fun cellScanReportsBoundWhenTheSubtreeExceedsItsBudget() {
         val root = FrameLayout(RuntimeEnvironment.getApplication())
         repeat(4) { root.addView(View(root.context)) }

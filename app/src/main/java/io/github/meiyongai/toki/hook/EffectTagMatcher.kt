@@ -9,6 +9,7 @@ import android.widget.TextView
 internal object EffectTagMatcher {
     private val resourceNames = setOf("feed_multi_tag_layout")
     private val textHints = listOf("为你量身定制的滤镜", "CapCut ·", "特效 ·")
+    private val templatePrompt4823 = Regex("发[\\s\\u00a0]*TikTok[\\s\\u00a0]*同款模板", RegexOption.IGNORE_CASE)
     internal const val MAX_COMPONENT_NODES = 512
     internal const val MAX_CELL_NODES = 4096
     internal const val TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID = 0x7f0a2c97
@@ -32,7 +33,8 @@ internal object EffectTagMatcher {
         return scan(root, nodeLimit = MAX_CELL_NODES,
             excludedIds = setOf(layout.caption, layout.description, layout.nickname, layout.nativeTime, layout.author, layout.strip),
             stopAtNestedFeedContainers = true,
-            exactIds = setOf(TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID))
+            exactIds = setOf(TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID),
+            exactLabel = templatePrompt4823)
     }
 
     /** Collect matching nodes in a bounded owner subtree; optional boundaries keep a cell scan local. */
@@ -42,6 +44,7 @@ internal object EffectTagMatcher {
         excludedIds: Set<Int> = emptySet(),
         stopAtNestedFeedContainers: Boolean = false,
         exactIds: Set<Int> = emptySet(),
+        exactLabel: Regex? = null,
     ): ScanResult {
         require(nodeLimit > 0)
         val pending = java.util.ArrayDeque<View>()
@@ -60,7 +63,9 @@ internal object EffectTagMatcher {
                 null
             }
             val text = (view as? TextView)?.text
-            if (matches(view.id, resourceName, text, view.contentDescription, exactIds)) {
+            val templatePrompt = exactLabel != null && (
+                text?.trim()?.matches(exactLabel) == true || view.contentDescription?.trim()?.matches(exactLabel) == true)
+            if (templatePrompt || matches(view.id, resourceName, text, view.contentDescription, exactIds)) {
                 targets += view
                 continue // One complete chip owner; do not separately hide its text children.
             }
