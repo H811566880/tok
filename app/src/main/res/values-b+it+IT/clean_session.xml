@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">Modalità schermo pulito attivata</string>
+    <string name="clean_session_off">Modalità schermo pulito disattivata</string>
+</resources>

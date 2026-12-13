@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">クリアモードをオンにしました</string>
+    <string name="clean_session_off">クリアモードをオフにしました</string>
+</resources>

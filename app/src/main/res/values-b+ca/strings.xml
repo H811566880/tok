@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"No hi ha regles de %1$s. Afegeix-ne una a dalt."</string>
     <string name="duration_alert_title" formatted="false">"Avís de vídeo llarg"</string>
-    <string name="duration_alert_summary" formatted="true">"Llindar actual: ≥ %1$s minuts"</string>
+    <string name="duration_alert_summary" formatted="true">"Llindar actual: ≥ %1$s segons"</string>
     <string name="download_video_path" formatted="false">"Carpeta de vídeos"</string>
     <string name="download_image_path" formatted="false">"Carpeta d’imatges"</string>
     <string name="download_path_hint" formatted="false">"La primera carpeta ha de ser una carpeta multimèdia pública, com ara Movies, Pictures o DCIM. Els camins no vàlids fan servir el valor predeterminat del sistema."</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Interval admès: %1$sx a %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Edita la velocitat"</string>
     <string name="duration_threshold_title" formatted="false">"Avís de vídeo llarg"</string>
-    <string name="duration_threshold_hint" formatted="false">"Quan un vídeo arriba a aquesta durada, un missatge en començar la reproducció n’indica la durada en minuts."</string>
-    <string name="duration_threshold_input" formatted="false">"Llindar de durada (minuts)"</string>
-    <string name="duration_threshold_example" formatted="false">"Per exemple: 3 o 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Introdueix un nombre vàlid de minuts superior a 0"</string>
-    <string name="duration_threshold_current" formatted="true">"Configuració actual: avís per a vídeos ≥ %1$s minuts"</string>
+    <string name="duration_threshold_hint" formatted="false">"Quan un vídeo arriba a aquesta durada, un missatge en començar la reproducció n’indica la durada en segons."</string>
+    <string name="duration_threshold_input" formatted="false">"Llindar de durada (segons)"</string>
+    <string name="duration_threshold_example" formatted="false">"Per exemple: 180 o 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Introdueix un nombre vàlid de segons superior a 0"</string>
+    <string name="duration_threshold_current" formatted="true">"Configuració actual: avís per a vídeos ≥ %1$s segons"</string>
     <string name="duration_threshold_presets" formatted="false">"Durades suggerides:"</string>
     <string name="status_feature_feed" formatted="false">"Filtre del canal"</string>
     <string name="status_feature_speed" formatted="false">"Velocitat"</string>

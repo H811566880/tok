@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"Brak reguł dla kategorii %1$s. Dodaj powyżej."</string>
     <string name="duration_alert_title" formatted="false">"Ostrzeżenie o długich filmach"</string>
-    <string name="duration_alert_summary" formatted="true">"Bieżący próg: ≥ %1$s min"</string>
+    <string name="duration_alert_summary" formatted="true">"Bieżący próg: ≥ %1$s s"</string>
     <string name="download_video_path" formatted="false">"Folder filmów"</string>
     <string name="download_image_path" formatted="false">"Folder obrazów"</string>
     <string name="download_path_hint" formatted="false">"Pierwszy folder musi być publicznym folderem multimediów, np. Movies, Pictures lub DCIM. Nieprawidłowe ścieżki używają wartości domyślnej systemu."</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Obsługiwany zakres: od %1$sx do %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Zmień prędkość"</string>
     <string name="duration_threshold_title" formatted="false">"Alert o długich filmach"</string>
-    <string name="duration_threshold_hint" formatted="false">"Gdy film osiąga tę długość, krótki komunikat na początku odtwarzania informuje o jego długości w minutach."</string>
-    <string name="duration_threshold_input" formatted="false">"Próg długości (minuty)"</string>
-    <string name="duration_threshold_example" formatted="false">"Na przykład: 3 lub 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Wpisz prawidłową liczbę minut większą od 0"</string>
-    <string name="duration_threshold_current" formatted="true">"Bieżące ustawienie: ostrzegaj o filmach ≥ %1$s min"</string>
+    <string name="duration_threshold_hint" formatted="false">"Gdy film osiąga tę długość, krótki komunikat na początku odtwarzania informuje o jego długości w sekundach."</string>
+    <string name="duration_threshold_input" formatted="false">"Próg długości (sekundy)"</string>
+    <string name="duration_threshold_example" formatted="false">"Na przykład: 180 lub 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Wpisz prawidłową liczbę sekund większą od 0"</string>
+    <string name="duration_threshold_current" formatted="true">"Bieżące ustawienie: ostrzegaj o filmach ≥ %1$s s"</string>
     <string name="duration_threshold_presets" formatted="false">"Sugerowane długości:"</string>
     <string name="status_feature_feed" formatted="false">"Filtr kanału"</string>
     <string name="status_feature_speed" formatted="false">"Prędkość"</string>

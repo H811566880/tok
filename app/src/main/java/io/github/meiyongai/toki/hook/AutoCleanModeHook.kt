@@ -7,6 +7,7 @@ import android.view.SurfaceView
 import android.view.TextureView
 import android.widget.FrameLayout
 import android.widget.Toast
+import io.github.meiyongai.toki.R
 import io.github.meiyongai.toki.provider.ConfigSnapshot
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
@@ -24,6 +25,7 @@ object AutoCleanModeHook {
     private val pagers = WeakHashMap<Any, Pager>()
     private val shells = WeakHashMap<Any, Shell>()
     private val views = HostViewVisibility.gate
+    private lateinit var messages: ModuleResources
     private var manual: Boolean? = null
     private var configuration: ConfigSnapshot? = null
     private lateinit var panelContext: Method
@@ -64,8 +66,13 @@ object AutoCleanModeHook {
         val clean = !page.owner.clean
         manual = clean
         commit("gesture")
-        Toast.makeText(pager.context.applicationContext,
-            if (clean) "已开启清屏模式" else "已关闭清屏模式", Toast.LENGTH_SHORT).show()
+        val id = if (clean) R.string.clean_session_on else R.string.clean_session_off
+        try {
+            val text = messages.getString(pager.context, id, configuration?.string("publish_metadata_locale", "system"))
+            Toast.makeText(pager.context.applicationContext, text, Toast.LENGTH_SHORT).show()
+        } catch (error: Exception) {
+            HookRuntime.failure("AutoCleanModeHook", error, "无法显示清屏提示")
+        }
     }
 
     internal fun resetGestures() {
@@ -231,6 +238,7 @@ object AutoCleanModeHook {
      * Callers: TokiModule.onPackageReady。
      */
     fun init(module: XposedModule, classLoader: ClassLoader) {
+        messages = ModuleResources(module.moduleApplicationInfo, checkNotNull(javaClass.classLoader))
         HookRuntime.onDispose("AutoCleanModeHook", ::dispose)
         val fragment = classLoader.loadClass("androidx.fragment.app.Fragment")
         mainFragment = classLoader.loadClass("com.ss.android.ugc.aweme.main.MainFragment")

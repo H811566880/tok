@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"Žádná pravidla pro %1$s. Přidejte je výše."</string>
     <string name="duration_alert_title" formatted="false">"Upozornění na dlouhé video"</string>
-    <string name="duration_alert_summary" formatted="true">"Aktuální mez: ≥ %1$s minut"</string>
+    <string name="duration_alert_summary" formatted="true">"Aktuální mez: ≥ %1$s sekund"</string>
     <string name="download_video_path" formatted="false">"Složka videí"</string>
     <string name="download_image_path" formatted="false">"Složka obrázků"</string>
     <string name="download_path_hint" formatted="false">"První složka musí být veřejná složka médií, například Movies, Pictures nebo DCIM. Neplatné cesty použijí výchozí hodnotu systému."</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Podporovaný rozsah: %1$sx až %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Upravit rychlost"</string>
     <string name="duration_threshold_title" formatted="false">"Upozornění na dlouhá videa"</string>
-    <string name="duration_threshold_hint" formatted="false">"Když video dosáhne této délky, krátká zpráva na začátku přehrávání upozorní na jeho délku v minutách."</string>
-    <string name="duration_threshold_input" formatted="false">"Mez délky (minuty)"</string>
-    <string name="duration_threshold_example" formatted="false">"Například: 3 nebo 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Zadejte platný počet minut větší než 0"</string>
-    <string name="duration_threshold_current" formatted="true">"Aktuální nastavení: upozornění pro videa ≥ %1$s minut"</string>
+    <string name="duration_threshold_hint" formatted="false">"Když video dosáhne této délky, krátká zpráva na začátku přehrávání upozorní na jeho délku v sekundách."</string>
+    <string name="duration_threshold_input" formatted="false">"Mez délky (sekundy)"</string>
+    <string name="duration_threshold_example" formatted="false">"Například: 180 nebo 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Zadejte platný počet sekund větší než 0"</string>
+    <string name="duration_threshold_current" formatted="true">"Aktuální nastavení: upozornění pro videa ≥ %1$s sekund"</string>
     <string name="duration_threshold_presets" formatted="false">"Doporučené délky:"</string>
     <string name="status_feature_feed" formatted="false">"Filtr kanálu"</string>
     <string name="status_feature_speed" formatted="false">"Rychlost"</string>

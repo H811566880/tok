@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">Mod ecran curat activat</string>
+    <string name="clean_session_off">Mod ecran curat dezactivat</string>
+</resources>

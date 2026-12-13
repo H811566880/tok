@@ -34,7 +34,7 @@ internal class ModuleResources(applicationInfo: ApplicationInfo, private val cla
      * @param context 只提供显示配置、PackageManager，绝不读取其中的模块资源 ID。
      * @param id 模块字符串资源 ID。
      * @param languageTag 已同步的模块界面语言（null/system 表示跟随当前配置）。
-     * @param formatArgs 已格式化参数（不重新舍入或本地化分钟数）。
+     * @param formatArgs 已格式化参数（不重新舍入或本地化时长）。
      * @return 当前语言下的模块文案。
      * Callers: VideoDurationAlertHook.handleVideoSelectedOrReady。
      */

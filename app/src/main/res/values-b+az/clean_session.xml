@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">Təmiz ekran rejimi aktivdir</string>
+    <string name="clean_session_off">Təmiz ekran rejimi söndürülüb</string>
+</resources>

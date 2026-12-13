@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"%1$s के लिए कोई नियम नहीं। ऊपर से जोड़ें"</string>
     <string name="duration_alert_title" formatted="false">"लंबे वीडियो की अवधि का अलर्ट"</string>
-    <string name="duration_alert_summary" formatted="true">"मौजूदा सीमा: ≥ %1$s मिनट"</string>
+    <string name="duration_alert_summary" formatted="true">"मौजूदा सीमा: ≥ %1$s सेकंड"</string>
     <string name="download_video_path" formatted="false">"वीडियो फ़ोल्डर"</string>
     <string name="download_image_path" formatted="false">"इमेज फ़ोल्डर"</string>
     <string name="download_path_hint" formatted="false">"पहला फ़ोल्डर Movies, Pictures या DCIM जैसा सार्वजनिक मीडिया फ़ोल्डर होना चाहिए। अमान्य पथ के लिए सिस्टम डिफ़ॉल्ट उपयोग होगा"</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"समर्थित सीमा: %1$sx से %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"गति बदलें"</string>
     <string name="duration_threshold_title" formatted="false">"लंबे वीडियो की सूचना"</string>
-    <string name="duration_threshold_hint" formatted="false">"वीडियो इस अवधि तक पहुँचने पर, प्लेबैक शुरू होते ही मिनटों में उसकी लंबाई का छोटा अलर्ट दिखेगा।"</string>
-    <string name="duration_threshold_input" formatted="false">"अवधि की सीमा (मिनट)"</string>
-    <string name="duration_threshold_example" formatted="false">"उदाहरण: 3 या 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"0 से बड़ी मिनटों की मान्य संख्या डालें"</string>
-    <string name="duration_threshold_current" formatted="true">"मौजूदा सेटिंग: ≥ %1$s मिनट के वीडियो पर अलर्ट"</string>
+    <string name="duration_threshold_hint" formatted="false">"वीडियो इस अवधि तक पहुँचने पर, प्लेबैक शुरू होते ही सेकंडों में उसकी लंबाई का छोटा अलर्ट दिखेगा।"</string>
+    <string name="duration_threshold_input" formatted="false">"अवधि की सीमा (सेकंड)"</string>
+    <string name="duration_threshold_example" formatted="false">"उदाहरण: 180 या 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"0 से बड़ी सेकंडों की मान्य संख्या डालें"</string>
+    <string name="duration_threshold_current" formatted="true">"मौजूदा सेटिंग: ≥ %1$s सेकंड के वीडियो पर अलर्ट"</string>
     <string name="duration_threshold_presets" formatted="false">"सुझाई गई अवधियाँ:"</string>
     <string name="status_feature_feed" formatted="false">"फ़ीड फ़िल्टरिंग"</string>
     <string name="status_feature_speed" formatted="false">"प्लेबैक गति"</string>

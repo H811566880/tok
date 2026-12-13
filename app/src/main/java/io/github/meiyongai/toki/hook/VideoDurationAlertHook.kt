@@ -11,15 +11,15 @@ import io.github.meiyongai.toki.provider.ConfigClient
 import io.github.libxposed.api.XposedModule
 import java.lang.reflect.Field
 import java.lang.reflect.Method
-import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 /**
  * 视频播放时长提示 Hook 处理器。
  *
  * 当用户在信息流或详情页中切换到视频并进入起播渲染阶段时，
  * 拦截上游数据实体 [com.ss.android.ugc.aweme.feed.model.Aweme]，
- * 获取视频总时长；若时长达到用户自定义设置的阈值（单位：分钟），
- * 则通过主线程 Toast 提示用户：“请注意！此视频时长xx分钟！”。
+ * 获取视频总时长；若时长达到用户自定义设置的阈值，
+ * 则通过主线程 Toast 提示用户：“请注意！此视频时长xx秒！”。
  */
 object VideoDurationAlertHook {
 
@@ -90,7 +90,7 @@ object VideoDurationAlertHook {
      */
     fun parseThresholdMinutes(raw: String?): Double {
         val parsed = raw?.trim()?.toDoubleOrNull()
-        return if (parsed != null && parsed > 0.0) parsed else 3.0
+        return if (parsed != null && parsed.isFinite() && parsed > 0.0) parsed else 3.0
     }
 
     /**
@@ -221,28 +221,18 @@ object VideoDurationAlertHook {
             return
         }
 
-        val thresholdMinutes = parseThresholdMinutes(
+        val thresholdSeconds = DurationSeconds.fromMinutes(
             ConfigClient.getString(KEY_VIDEO_DURATION_ALERT_THRESHOLD, DEFAULT_THRESHOLD_MINUTES_STRING)
         )
-        val videoTotalMinutes = durationMs / 60000.0
-
-        if (videoTotalMinutes >= thresholdMinutes) {
+        if (durationMs >= thresholdSeconds * 1000.0) {
             lastAlertedAid = aid
-
-            // 格式化提示分钟数：若十分位为 0（如 3.0 分钟）则显示整数 "3"，否则保留 1 位小数（如 "3.5"）
-            val roundedOneDecimal = (videoTotalMinutes * 10).roundToInt() / 10.0
-            val textMinutes = if (roundedOneDecimal % 1.0 == 0.0) {
-                roundedOneDecimal.toInt().toString()
-            } else {
-                roundedOneDecimal.toString()
-            }
-
+            val textSeconds = (durationMs / 1000.0).roundToLong().coerceAtLeast(1L).toString()
             val targetContext = resolveContextFromCell(cellObject) ?: appContext ?: return
 
             mainHandler.post {
                 val alertText = try {
                     moduleResources.getString(targetContext, R.string.zzzzzz_video_duration_alert_message,
-                        ConfigClient.getString("publish_metadata_locale", "system"), textMinutes)
+                        ConfigClient.getString("publish_metadata_locale", "system"), textSeconds)
                 } catch (error: Exception) {
                     // 模块资源不可读时不使用宿主同号资源，也不让提示异常干扰播放。
                     Log.w(TAG, "无法读取模块时长提示文案", error)
@@ -250,7 +240,7 @@ object VideoDurationAlertHook {
                 }
                 Toast.makeText(targetContext.applicationContext, alertText, Toast.LENGTH_SHORT).show()
             }
-            Log.i(TAG, "视频时长达标触发提示: aid=$aid, durationMs=$durationMs, minutes=$textMinutes")
+            Log.i(TAG, "视频时长达标触发提示: durationMs=$durationMs, seconds=$textSeconds")
         }
     }
 
@@ -307,4 +297,17 @@ object VideoDurationAlertHook {
         val view = getRootViewMethod?.invoke(cellObject) as? View
         return view?.context
     }
+}
+
+// Keep the existing backup and preference format. Convert only at the storage boundary.
+internal object DurationSeconds {
+    fun fromMinutes(raw: String?): Double =
+        (VideoDurationAlertHook.parseThresholdMinutes(raw) * 60).let {
+            if (it.isFinite()) kotlin.math.round(it * 1_000_000) / 1_000_000 else 180.0
+        }
+
+    fun display(raw: String?): String = java.math.BigDecimal.valueOf(fromMinutes(raw))
+        .stripTrailingZeros().toPlainString()
+
+    fun toMinutes(seconds: String): String = (seconds.toDouble() / 60.0).toString()
 }

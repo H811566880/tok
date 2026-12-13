@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"Kategorijā %1$s nav kārtulu. Pievienojiet augstāk."</string>
     <string name="duration_alert_title" formatted="false">"Brīdinājums par gariem video"</string>
-    <string name="duration_alert_summary" formatted="true">"Pašreizējais slieksnis: ≥ %1$s minūtes"</string>
+    <string name="duration_alert_summary" formatted="true">"Pašreizējais slieksnis: ≥ %1$s sekundes"</string>
     <string name="download_video_path" formatted="false">"Video mape"</string>
     <string name="download_image_path" formatted="false">"Attēlu mape"</string>
     <string name="download_path_hint" formatted="false">"Pirmajai mapei jābūt publiskai multivides mapei, piemēram, Movies, Pictures vai DCIM. Nederīgiem ceļiem izmanto sistēmas noklusējumu."</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Atbalstītais diapazons: no %1$sx līdz %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Mainīt ātrumu"</string>
     <string name="duration_threshold_title" formatted="false">"Gara video brīdinājums"</string>
-    <string name="duration_threshold_hint" formatted="false">"Kad video sasniedz šo ilgumu, atskaņošanas sākumā īss paziņojums brīdina par tā ilgumu minūtēs."</string>
-    <string name="duration_threshold_input" formatted="false">"Ilguma slieksnis (minūtes)"</string>
-    <string name="duration_threshold_example" formatted="false">"Piemēram: 3 vai 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Ievadiet derīgu minūšu skaitu, kas lielāks par 0"</string>
-    <string name="duration_threshold_current" formatted="true">"Pašreizējais iestatījums: brīdināt par video ≥ %1$s minūtes"</string>
+    <string name="duration_threshold_hint" formatted="false">"Kad video sasniedz šo ilgumu, atskaņošanas sākumā īss paziņojums brīdina par tā ilgumu sekundēs."</string>
+    <string name="duration_threshold_input" formatted="false">"Ilguma slieksnis (sekundes)"</string>
+    <string name="duration_threshold_example" formatted="false">"Piemēram: 180 vai 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Ievadiet derīgu sekunžu skaitu, kas lielāks par 0"</string>
+    <string name="duration_threshold_current" formatted="true">"Pašreizējais iestatījums: brīdināt par video ≥ %1$s sekundes"</string>
     <string name="duration_threshold_presets" formatted="false">"Ieteicamie ilgumi:"</string>
     <string name="status_feature_feed" formatted="false">"Plūsmas filtrs"</string>
     <string name="status_feature_speed" formatted="false">"Ātrums"</string>

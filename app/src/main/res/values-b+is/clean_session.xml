@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">Hrein sýn virk</string>
+    <string name="clean_session_off">Hrein sýn óvirk</string>
+</resources>

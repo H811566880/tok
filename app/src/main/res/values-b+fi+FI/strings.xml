@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"Ei sääntöjä luokalle %1$s. Lisää sääntö yllä."</string>
     <string name="duration_alert_title" formatted="false">"Pitkien videoiden ilmoitus"</string>
-    <string name="duration_alert_summary" formatted="true">"Nykyinen raja: ≥ %1$s minuuttia"</string>
+    <string name="duration_alert_summary" formatted="true">"Nykyinen raja: ≥ %1$s sekuntia"</string>
     <string name="download_video_path" formatted="false">"Videokansio"</string>
     <string name="download_image_path" formatted="false">"Kuvakansio"</string>
     <string name="download_path_hint" formatted="false">"Ensimmäisen kansion on oltava julkinen mediakansio, kuten Movies, Pictures tai DCIM. Virheellinen polku käyttää järjestelmän oletusta."</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Tuettu väli: %1$sx–%2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Muokkaa nopeutta"</string>
     <string name="duration_threshold_title" formatted="false">"Pitkien videoiden ilmoitus"</string>
-    <string name="duration_threshold_hint" formatted="false">"Kun video saavuttaa tämän keston, toiston alussa näkyvä lyhyt viesti ilmoittaa sen pituuden minuutteina."</string>
-    <string name="duration_threshold_input" formatted="false">"Kestoraja (minuutteina)"</string>
-    <string name="duration_threshold_example" formatted="false">"Esimerkiksi: 3 tai 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Kirjoita kelvollinen minuuttimäärä, joka on suurempi kuin 0"</string>
-    <string name="duration_threshold_current" formatted="true">"Nykyinen asetus: ilmoita videoista, joiden kesto ≥ %1$s minuuttia"</string>
+    <string name="duration_threshold_hint" formatted="false">"Kun video saavuttaa tämän keston, toiston alussa näkyvä lyhyt viesti ilmoittaa sen pituuden sekunteina."</string>
+    <string name="duration_threshold_input" formatted="false">"Kestoraja (sekunteina)"</string>
+    <string name="duration_threshold_example" formatted="false">"Esimerkiksi: 180 tai 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Kirjoita kelvollinen sekuntimäärä, joka on suurempi kuin 0"</string>
+    <string name="duration_threshold_current" formatted="true">"Nykyinen asetus: ilmoita videoista, joiden kesto ≥ %1$s sekuntia"</string>
     <string name="duration_threshold_presets" formatted="false">"Ehdotetut kestot:"</string>
     <string name="status_feature_feed" formatted="false">"Syötteen suodatus"</string>
     <string name="status_feature_speed" formatted="false">"Toistonopeus"</string>

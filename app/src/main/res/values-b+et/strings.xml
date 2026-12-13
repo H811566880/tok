@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"Reeglid kategooriale %1$s puuduvad. Lisa üks ülal."</string>
     <string name="duration_alert_title" formatted="false">"Pika video kestuse hoiatus"</string>
-    <string name="duration_alert_summary" formatted="true">"Praegune lävi: ≥ %1$s minutit"</string>
+    <string name="duration_alert_summary" formatted="true">"Praegune lävi: ≥ %1$s sekundit"</string>
     <string name="download_video_path" formatted="false">"Videokaust"</string>
     <string name="download_image_path" formatted="false">"Pildikaust"</string>
     <string name="download_path_hint" formatted="false">"Esimene kaust peab olema avalik meediakaust, näiteks Movies, Pictures või DCIM. Vigase tee korral kasutatakse süsteemi vaikeväärtust."</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Toetatud vahemik: %1$sx kuni %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Muuda kiirust"</string>
     <string name="duration_threshold_title" formatted="false">"Pika video hoiatus"</string>
-    <string name="duration_threshold_hint" formatted="false">"Kui video saavutab selle kestuse, teatab taasesituse alguses ilmuv lühiteade selle pikkuse minutites."</string>
-    <string name="duration_threshold_input" formatted="false">"Kestuse lävi (minutites)"</string>
-    <string name="duration_threshold_example" formatted="false">"Näiteks: 3 või 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Sisesta kehtiv minutite arv, mis on suurem kui 0"</string>
-    <string name="duration_threshold_current" formatted="true">"Praegune seade: hoiatus videote puhul, mille kestus on ≥ %1$s minutit"</string>
+    <string name="duration_threshold_hint" formatted="false">"Kui video saavutab selle kestuse, teatab taasesituse alguses ilmuv lühiteade selle pikkuse sekundites."</string>
+    <string name="duration_threshold_input" formatted="false">"Kestuse lävi (sekundites)"</string>
+    <string name="duration_threshold_example" formatted="false">"Näiteks: 180 või 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Sisesta kehtiv sekundite arv, mis on suurem kui 0"</string>
+    <string name="duration_threshold_current" formatted="true">"Praegune seade: hoiatus videote puhul, mille kestus on ≥ %1$s sekundit"</string>
     <string name="duration_threshold_presets" formatted="false">"Soovitatud kestused:"</string>
     <string name="status_feature_feed" formatted="false">"Voofilter"</string>
     <string name="status_feature_speed" formatted="false">"Kiirus"</string>

@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"%1$s uchun qoidalar yoʻq. Yuqorida qoʻshing."</string>
     <string name="duration_alert_title" formatted="false">"Uzun video ogohlantirishi"</string>
-    <string name="duration_alert_summary" formatted="true">"Joriy chegara: ≥ %1$s daqiqa"</string>
+    <string name="duration_alert_summary" formatted="true">"Joriy chegara: ≥ %1$s soniya"</string>
     <string name="download_video_path" formatted="false">"Video jildi"</string>
     <string name="download_image_path" formatted="false">"Rasm jildi"</string>
     <string name="download_path_hint" formatted="false">"Birinchi jild Movies, Pictures yoki DCIM kabi umumiy media jildi boʻlishi kerak. Notoʻgʻri yoʻl uchun tizimning standart qiymati ishlatiladi."</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Ruxsat etilgan oraliq: %1$sx dan %2$sx gacha"</string>
     <string name="speed_edit_title" formatted="false">"Tezlikni tahrirlash"</string>
     <string name="duration_threshold_title" formatted="false">"Uzun video ogohlantirishi"</string>
-    <string name="duration_threshold_hint" formatted="false">"Video shu davomiylikka yetsa, ijro boshida qisqa xabar uning necha daqiqaligini bildiradi."</string>
-    <string name="duration_threshold_input" formatted="false">"Davomiylik chegarasi (daqiqa)"</string>
-    <string name="duration_threshold_example" formatted="false">"Masalan: 3 yoki 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"0 dan katta yaroqli daqiqalar sonini kiriting"</string>
-    <string name="duration_threshold_current" formatted="true">"Joriy sozlama: ≥ %1$s daqiqali videolar uchun ogohlantirish"</string>
+    <string name="duration_threshold_hint" formatted="false">"Video shu davomiylikka yetsa, ijro boshida qisqa xabar uning necha soniyaligini bildiradi."</string>
+    <string name="duration_threshold_input" formatted="false">"Davomiylik chegarasi (soniya)"</string>
+    <string name="duration_threshold_example" formatted="false">"Masalan: 180 yoki 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"0 dan katta yaroqli soniyalar sonini kiriting"</string>
+    <string name="duration_threshold_current" formatted="true">"Joriy sozlama: ≥ %1$s soniyali videolar uchun ogohlantirish"</string>
     <string name="duration_threshold_presets" formatted="false">"Tavsiya etilgan davomiyliklar:"</string>
     <string name="status_feature_feed" formatted="false">"Tasma filtri"</string>
     <string name="status_feature_speed" formatted="false">"Tezlik"</string>

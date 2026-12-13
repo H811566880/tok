@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"尚無%1$s篩選規則，請在上方輸入以新增"</string>
     <string name="duration_alert_title" formatted="false">"長影片長度提醒"</string>
-    <string name="duration_alert_summary" formatted="true">"目前門檻：≥ %1$s 分鐘"</string>
+    <string name="duration_alert_summary" formatted="true">"目前門檻：≥ %1$s 秒"</string>
     <string name="download_video_path" formatted="false">"影片儲存相對路徑"</string>
     <string name="download_image_path" formatted="false">"圖片儲存相對路徑"</string>
     <string name="download_path_hint" formatted="false">"第一層資料夾必須是公用媒體資料夾（例如 Movies、Pictures、DCIM）；無效路徑將使用系統預設值"</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"支援範圍：%1$sx～%2$sx"</string>
     <string name="speed_edit_title" formatted="false">"修改播放速度"</string>
     <string name="duration_threshold_title" formatted="false">"設定長度提醒門檻"</string>
-    <string name="duration_threshold_hint" formatted="false">"當影片長度達到此設定值時，開始播放時會顯示短暫提示，提醒影片長度為多少分鐘。"</string>
-    <string name="duration_threshold_input" formatted="false">"長度門檻（單位：分鐘）"</string>
-    <string name="duration_threshold_example" formatted="false">"例如：3 或 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"請輸入大於 0 的有效分鐘數"</string>
-    <string name="duration_threshold_current" formatted="true">"目前設定：影片長度 ≥ %1$s 分鐘時提醒"</string>
+    <string name="duration_threshold_hint" formatted="false">"當影片長度達到此設定值時，開始播放時會顯示短暫提示，提醒影片長度為多少秒。"</string>
+    <string name="duration_threshold_input" formatted="false">"長度門檻（單位：秒）"</string>
+    <string name="duration_threshold_example" formatted="false">"例如：180 或 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"請輸入大於 0 的有效秒數"</string>
+    <string name="duration_threshold_current" formatted="true">"目前設定：影片長度 ≥ %1$s 秒時提醒"</string>
     <string name="duration_threshold_presets" formatted="false">"常用建議長度快速填入："</string>
     <string name="status_feature_feed" formatted="false">"動態消息篩選"</string>
     <string name="status_feature_speed" formatted="false">"播放速度"</string>

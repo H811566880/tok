@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"No hay reglas de %1$s. Añade una arriba."</string>
     <string name="duration_alert_title" formatted="false">"Aviso de vídeos largos"</string>
-    <string name="duration_alert_summary" formatted="true">"Umbral actual: ≥ %1$s minutos"</string>
+    <string name="duration_alert_summary" formatted="true">"Umbral actual: ≥ %1$s segundos"</string>
     <string name="download_video_path" formatted="false">"Carpeta de vídeos"</string>
     <string name="download_image_path" formatted="false">"Carpeta de imágenes"</string>
     <string name="download_path_hint" formatted="false">"La primera carpeta debe ser una carpeta multimedia pública, como Movies, Pictures o DCIM. Las rutas no válidas usan el valor predeterminado del sistema."</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Intervalo admitido: %1$sx a %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Editar velocidad"</string>
     <string name="duration_threshold_title" formatted="false">"Aviso de vídeo largo"</string>
-    <string name="duration_threshold_hint" formatted="false">"Cuando un vídeo alcanza esta duración, un aviso al comenzar la reproducción indica su duración en minutos."</string>
-    <string name="duration_threshold_input" formatted="false">"Umbral de duración (minutos)"</string>
-    <string name="duration_threshold_example" formatted="false">"Por ejemplo: 3 o 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Introduce un número válido de minutos superior a 0"</string>
-    <string name="duration_threshold_current" formatted="true">"Ajuste actual: avisar en vídeos de ≥ %1$s minutos"</string>
+    <string name="duration_threshold_hint" formatted="false">"Cuando un vídeo alcanza esta duración, un aviso al comenzar la reproducción indica su duración en segundos."</string>
+    <string name="duration_threshold_input" formatted="false">"Umbral de duración (segundos)"</string>
+    <string name="duration_threshold_example" formatted="false">"Por ejemplo: 180 o 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Introduce un número válido de segundos superior a 0"</string>
+    <string name="duration_threshold_current" formatted="true">"Ajuste actual: avisar en vídeos de ≥ %1$s segundos"</string>
     <string name="duration_threshold_presets" formatted="false">"Duraciones sugeridas:"</string>
     <string name="status_feature_feed" formatted="false">"Filtro del feed"</string>
     <string name="status_feature_speed" formatted="false">"Velocidad"</string>

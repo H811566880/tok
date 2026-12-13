@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"Tiada peraturan %1$s. Tambahkan di atas."</string>
     <string name="duration_alert_title" formatted="false">"Amaran video panjang"</string>
-    <string name="duration_alert_summary" formatted="true">"Ambang semasa: ≥ %1$s minit"</string>
+    <string name="duration_alert_summary" formatted="true">"Ambang semasa: ≥ %1$s saat"</string>
     <string name="download_video_path" formatted="false">"Folder video"</string>
     <string name="download_image_path" formatted="false">"Folder imej"</string>
     <string name="download_path_hint" formatted="false">"Folder pertama mestilah folder media awam seperti Movies, Pictures atau DCIM. Laluan tidak sah menggunakan tetapan lalai sistem."</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Julat yang disokong: %1$sx hingga %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Edit kelajuan"</string>
     <string name="duration_threshold_title" formatted="false">"Amaran video panjang"</string>
-    <string name="duration_threshold_hint" formatted="false">"Apabila video mencapai tempoh ini, mesej ringkas pada permulaan main balik memaklumkan tempohnya dalam minit."</string>
-    <string name="duration_threshold_input" formatted="false">"Ambang tempoh (minit)"</string>
-    <string name="duration_threshold_example" formatted="false">"Contohnya: 3 atau 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Masukkan bilangan minit yang sah dan lebih besar daripada 0"</string>
-    <string name="duration_threshold_current" formatted="true">"Tetapan semasa: amaran untuk video ≥ %1$s minit"</string>
+    <string name="duration_threshold_hint" formatted="false">"Apabila video mencapai tempoh ini, mesej ringkas pada permulaan main balik memaklumkan tempohnya dalam saat."</string>
+    <string name="duration_threshold_input" formatted="false">"Ambang tempoh (saat)"</string>
+    <string name="duration_threshold_example" formatted="false">"Contohnya: 180 atau 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Masukkan bilangan saat yang sah dan lebih besar daripada 0"</string>
+    <string name="duration_threshold_current" formatted="true">"Tetapan semasa: amaran untuk video ≥ %1$s saat"</string>
     <string name="duration_threshold_presets" formatted="false">"Tempoh yang dicadangkan:"</string>
     <string name="status_feature_feed" formatted="false">"Penapis suapan"</string>
     <string name="status_feature_speed" formatted="false">"Kelajuan"</string>

@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"Keine Regeln für %1$s. Füge oben eine hinzu."</string>
     <string name="duration_alert_title" formatted="false">"Hinweis bei langen Videos"</string>
-    <string name="duration_alert_summary" formatted="true">"Aktueller Schwellenwert: ≥ %1$s Minuten"</string>
+    <string name="duration_alert_summary" formatted="true">"Aktueller Schwellenwert: ≥ %1$s Sekunden"</string>
     <string name="download_video_path" formatted="false">"Videoordner"</string>
     <string name="download_image_path" formatted="false">"Bilderordner"</string>
     <string name="download_path_hint" formatted="false">"Der erste Ordner muss ein öffentlicher Medienordner wie Movies, Pictures oder DCIM sein. Bei ungültigen Pfaden wird der Systemstandard verwendet."</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Unterstützter Bereich: %1$sx bis %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Tempo ändern"</string>
     <string name="duration_threshold_title" formatted="false">"Hinweis auf lange Videos"</string>
-    <string name="duration_threshold_hint" formatted="false">"Erreicht ein Video diese Länge, zeigt ein kurzer Hinweis beim Wiedergabestart seine Länge in Minuten an."</string>
-    <string name="duration_threshold_input" formatted="false">"Längenschwelle (Minuten)"</string>
-    <string name="duration_threshold_example" formatted="false">"Zum Beispiel: 3 oder 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Gib eine gültige Minutenzahl größer als 0 ein"</string>
-    <string name="duration_threshold_current" formatted="true">"Aktuelle Einstellung: Hinweis bei Videos ≥ %1$s Minuten"</string>
+    <string name="duration_threshold_hint" formatted="false">"Erreicht ein Video diese Länge, zeigt ein kurzer Hinweis beim Wiedergabestart seine Länge in Sekunden an."</string>
+    <string name="duration_threshold_input" formatted="false">"Längenschwelle (Sekunden)"</string>
+    <string name="duration_threshold_example" formatted="false">"Zum Beispiel: 180 oder 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Gib eine gültige Sekundenzahl größer als 0 ein"</string>
+    <string name="duration_threshold_current" formatted="true">"Aktuelle Einstellung: Hinweis bei Videos ≥ %1$s Sekunden"</string>
     <string name="duration_threshold_presets" formatted="false">"Vorgeschlagene Längen:"</string>
     <string name="status_feature_feed" formatted="false">"Feed-Filter"</string>
     <string name="status_feature_speed" formatted="false">"Tempo"</string>

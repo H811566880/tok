@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"Nuk ka rregulla për %1$s. Shto një më sipër."</string>
     <string name="duration_alert_title" formatted="false">"Paralajmërim për video të gjata"</string>
-    <string name="duration_alert_summary" formatted="true">"Pragu aktual: ≥ %1$s minuta"</string>
+    <string name="duration_alert_summary" formatted="true">"Pragu aktual: ≥ %1$s sekonda"</string>
     <string name="download_video_path" formatted="false">"Dosja e videove"</string>
     <string name="download_image_path" formatted="false">"Dosja e imazheve"</string>
     <string name="download_path_hint" formatted="false">"Dosja e parë duhet të jetë dosje publike mediash, si Movies, Pictures ose DCIM. Shtigjet e pavlefshme përdorin parazgjedhjen e sistemit."</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Intervali i mbështetur: %1$sx deri në %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Ndrysho shpejtësinë"</string>
     <string name="duration_threshold_title" formatted="false">"Paralajmërim për video të gjata"</string>
-    <string name="duration_threshold_hint" formatted="false">"Kur një video arrin këtë kohëzgjatje, një mesazh i shkurtër në nisje të luajtjes njofton gjatësinë e saj në minuta."</string>
-    <string name="duration_threshold_input" formatted="false">"Pragu i kohëzgjatjes (minuta)"</string>
-    <string name="duration_threshold_example" formatted="false">"Për shembull: 3 ose 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Shkruaj një numër të vlefshëm minutash më të madh se 0"</string>
-    <string name="duration_threshold_current" formatted="true">"Cilësimi aktual: paralajmërim për video ≥ %1$s minuta"</string>
+    <string name="duration_threshold_hint" formatted="false">"Kur një video arrin këtë kohëzgjatje, një mesazh i shkurtër në nisje të luajtjes njofton gjatësinë e saj në sekonda."</string>
+    <string name="duration_threshold_input" formatted="false">"Pragu i kohëzgjatjes (sekonda)"</string>
+    <string name="duration_threshold_example" formatted="false">"Për shembull: 180 ose 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Shkruaj një numër të vlefshëm sekondash më të madh se 0"</string>
+    <string name="duration_threshold_current" formatted="true">"Cilësimi aktual: paralajmërim për video ≥ %1$s sekonda"</string>
     <string name="duration_threshold_presets" formatted="false">"Kohëzgjatje të sugjeruara:"</string>
     <string name="status_feature_feed" formatted="false">"Filtrim i rrjedhës"</string>
     <string name="status_feature_speed" formatted="false">"Shpejtësia"</string>

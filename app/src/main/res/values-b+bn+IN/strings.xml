@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"%1$s-এর কোনও নিয়ম নেই। উপরে একটি যোগ করুন।"</string>
     <string name="duration_alert_title" formatted="false">"দীর্ঘ ভিডিওর সতর্কতা"</string>
-    <string name="duration_alert_summary" formatted="true">"বর্তমান সীমা: ≥ %1$s মিনিট"</string>
+    <string name="duration_alert_summary" formatted="true">"বর্তমান সীমা: ≥ %1$s সেকেন্ড"</string>
     <string name="download_video_path" formatted="false">"ভিডিও ফোল্ডার"</string>
     <string name="download_image_path" formatted="false">"ছবির ফোল্ডার"</string>
     <string name="download_path_hint" formatted="false">"প্রথম ফোল্ডারটি Movies, Pictures বা DCIM-এর মতো সর্বজনীন মিডিয়া ফোল্ডার হতে হবে। পথ অবৈধ হলে সিস্টেমের ডিফল্ট মান ব্যবহার করা হবে।"</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"সমর্থিত সীমা: %1$sx থেকে %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"গতি বদলান"</string>
     <string name="duration_threshold_title" formatted="false">"দীর্ঘ ভিডিওর সতর্কতা"</string>
-    <string name="duration_threshold_hint" formatted="false">"ভিডিও এই দৈর্ঘ্যে পৌঁছলে, প্লেব্যাকের শুরুতে একটি সংক্ষিপ্ত বার্তা তার দৈর্ঘ্য মিনিটে জানাবে।"</string>
-    <string name="duration_threshold_input" formatted="false">"দৈর্ঘ্যের সীমা (মিনিট)"</string>
-    <string name="duration_threshold_example" formatted="false">"উদাহরণ: 3 বা 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"0-এর বেশি একটি বৈধ মিনিটের সংখ্যা লিখুন"</string>
-    <string name="duration_threshold_current" formatted="true">"বর্তমান সেটিং: ≥ %1$s মিনিটের ভিডিওর জন্য সতর্কতা"</string>
+    <string name="duration_threshold_hint" formatted="false">"ভিডিও এই দৈর্ঘ্যে পৌঁছলে, প্লেব্যাকের শুরুতে একটি সংক্ষিপ্ত বার্তা তার দৈর্ঘ্য সেকেন্ডে জানাবে।"</string>
+    <string name="duration_threshold_input" formatted="false">"দৈর্ঘ্যের সীমা (সেকেন্ড)"</string>
+    <string name="duration_threshold_example" formatted="false">"উদাহরণ: 180 বা 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"0-এর বেশি একটি বৈধ সেকেন্ডের সংখ্যা লিখুন"</string>
+    <string name="duration_threshold_current" formatted="true">"বর্তমান সেটিং: ≥ %1$s সেকেন্ডের ভিডিওর জন্য সতর্কতা"</string>
     <string name="duration_threshold_presets" formatted="false">"প্রস্তাবিত দৈর্ঘ্য:"</string>
     <string name="status_feature_feed" formatted="false">"ফিড ফিল্টারিং"</string>
     <string name="status_feature_speed" formatted="false">"প্লেব্যাকের গতি"</string>

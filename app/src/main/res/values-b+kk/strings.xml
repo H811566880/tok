@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"%1$s санатында ереже жоқ. Жоғарыдан қосыңыз"</string>
     <string name="duration_alert_title" formatted="false">"Ұзақ бейне туралы ескерту"</string>
-    <string name="duration_alert_summary" formatted="true">"Ағымдағы шек: ≥ %1$s минут"</string>
+    <string name="duration_alert_summary" formatted="true">"Ағымдағы шек: ≥ %1$s секунд"</string>
     <string name="download_video_path" formatted="false">"Бейнелер қалтасы"</string>
     <string name="download_image_path" formatted="false">"Суреттер қалтасы"</string>
     <string name="download_path_hint" formatted="false">"Бірінші қалта Movies, Pictures немесе DCIM сияқты ортақ медиа қалтасы болуы керек. Жарамсыз жол үшін жүйенің әдепкі мәні қолданылады"</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Қолдау көрсетілетін ауқым: %1$sx–%2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Жылдамдықты өзгерту"</string>
     <string name="duration_threshold_title" formatted="false">"Ұзақ бейне ескертуі"</string>
-    <string name="duration_threshold_hint" formatted="false">"Бейне ұзақтығы осы мәнге жетсе, ойнату басталғанда минутпен көрсетілген ұзақтығы туралы қысқа хабарлама шығады."</string>
-    <string name="duration_threshold_input" formatted="false">"Ұзақтық шегі (минут)"</string>
-    <string name="duration_threshold_example" formatted="false">"Мысалы: 3 немесе 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"0-ден үлкен жарамды минут санын енгізіңіз"</string>
-    <string name="duration_threshold_current" formatted="true">"Ағымдағы параметр: ұзақтығы ≥ %1$s минут болса ескерту"</string>
+    <string name="duration_threshold_hint" formatted="false">"Бейне ұзақтығы осы мәнге жетсе, ойнату басталғанда секундпен көрсетілген ұзақтығы туралы қысқа хабарлама шығады."</string>
+    <string name="duration_threshold_input" formatted="false">"Ұзақтық шегі (секунд)"</string>
+    <string name="duration_threshold_example" formatted="false">"Мысалы: 180 немесе 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"0-ден үлкен жарамды секунд санын енгізіңіз"</string>
+    <string name="duration_threshold_current" formatted="true">"Ағымдағы параметр: ұзақтығы ≥ %1$s секунд болса ескерту"</string>
     <string name="duration_threshold_presets" formatted="false">"Ұсынылған ұзақтықтар:"</string>
     <string name="status_feature_feed" formatted="false">"Таспаны сүзу"</string>
     <string name="status_feature_speed" formatted="false">"Жылдамдық"</string>

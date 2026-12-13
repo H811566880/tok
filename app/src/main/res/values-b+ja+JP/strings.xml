@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"%1$sのルールはありません。上の欄から追加してください"</string>
     <string name="duration_alert_title" formatted="false">"長い動画の長さを通知"</string>
-    <string name="duration_alert_summary" formatted="true">"現在のしきい値：%1$s 分以上"</string>
+    <string name="duration_alert_summary" formatted="true">"現在のしきい値：%1$s 秒以上"</string>
     <string name="download_video_path" formatted="false">"動画の保存先"</string>
     <string name="download_image_path" formatted="false">"画像の保存先"</string>
     <string name="download_path_hint" formatted="false">"最上位のフォルダには Movies、Pictures、DCIM などの共有メディアフォルダを指定してください。無効なパスはシステムの初期値に戻ります"</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"対応範囲：%1$sx～%2$sx"</string>
     <string name="speed_edit_title" formatted="false">"速度を編集"</string>
     <string name="duration_threshold_title" formatted="false">"長い動画の通知"</string>
-    <string name="duration_threshold_hint" formatted="false">"動画の長さがこの値以上の場合、再生開始時に動画の長さを分単位で通知します。"</string>
-    <string name="duration_threshold_input" formatted="false">"長さのしきい値（分）"</string>
-    <string name="duration_threshold_example" formatted="false">"例：3 または 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"0 より大きい有効な分数を入力してください"</string>
-    <string name="duration_threshold_current" formatted="true">"現在の設定：動画が %1$s 分以上の場合に通知"</string>
+    <string name="duration_threshold_hint" formatted="false">"動画の長さがこの値以上の場合、再生開始時に動画の長さを秒単位で通知します。"</string>
+    <string name="duration_threshold_input" formatted="false">"長さのしきい値（秒）"</string>
+    <string name="duration_threshold_example" formatted="false">"例：180 または 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"0 より大きい有効な秒数を入力してください"</string>
+    <string name="duration_threshold_current" formatted="true">"現在の設定：動画が %1$s 秒以上の場合に通知"</string>
     <string name="duration_threshold_presets" formatted="false">"おすすめの長さ："</string>
     <string name="status_feature_feed" formatted="false">"フィードフィルター"</string>
     <string name="status_feature_speed" formatted="false">"再生速度"</string>

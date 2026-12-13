@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"ยังไม่มีกฎสำหรับ%1$s เพิ่มกฎได้ด้านบน"</string>
     <string name="duration_alert_title" formatted="false">"แจ้งเตือนวิดีโอยาว"</string>
-    <string name="duration_alert_summary" formatted="true">"เกณฑ์ปัจจุบัน: ≥ %1$s นาที"</string>
+    <string name="duration_alert_summary" formatted="true">"เกณฑ์ปัจจุบัน: ≥ %1$s วินาที"</string>
     <string name="download_video_path" formatted="false">"โฟลเดอร์วิดีโอ"</string>
     <string name="download_image_path" formatted="false">"โฟลเดอร์รูปภาพ"</string>
     <string name="download_path_hint" formatted="false">"โฟลเดอร์แรกต้องเป็นโฟลเดอร์สื่อสาธารณะ เช่น Movies, Pictures หรือ DCIM หากเส้นทางไม่ถูกต้องจะใช้ค่าเริ่มต้นของระบบ"</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"ช่วงที่รองรับ: %1$sx ถึง %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"แก้ไขความเร็ว"</string>
     <string name="duration_threshold_title" formatted="false">"แจ้งเตือนวิดีโอยาว"</string>
-    <string name="duration_threshold_hint" formatted="false">"เมื่อวิดีโอมีความยาวถึงเกณฑ์นี้ ข้อความสั้นเมื่อเริ่มเล่นจะแจ้งความยาวของวิดีโอเป็นนาที"</string>
-    <string name="duration_threshold_input" formatted="false">"เกณฑ์ความยาว (นาที)"</string>
-    <string name="duration_threshold_example" formatted="false">"ตัวอย่าง: 3 หรือ 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"ป้อนจำนวนนาทีที่ถูกต้องและมากกว่า 0"</string>
-    <string name="duration_threshold_current" formatted="true">"การตั้งค่าปัจจุบัน: แจ้งเตือนวิดีโอที่ยาว ≥ %1$s นาที"</string>
+    <string name="duration_threshold_hint" formatted="false">"เมื่อวิดีโอมีความยาวถึงเกณฑ์นี้ ข้อความสั้นเมื่อเริ่มเล่นจะแจ้งความยาวของวิดีโอเป็นวินาที"</string>
+    <string name="duration_threshold_input" formatted="false">"เกณฑ์ความยาว (วินาที)"</string>
+    <string name="duration_threshold_example" formatted="false">"ตัวอย่าง: 180 หรือ 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"ป้อนจำนวนวินาทีที่ถูกต้องและมากกว่า 0"</string>
+    <string name="duration_threshold_current" formatted="true">"การตั้งค่าปัจจุบัน: แจ้งเตือนวิดีโอที่ยาว ≥ %1$s วินาที"</string>
     <string name="duration_threshold_presets" formatted="false">"ความยาวที่แนะนำ:"</string>
     <string name="status_feature_feed" formatted="false">"กรองฟีด"</string>
     <string name="status_feature_speed" formatted="false">"ความเร็วเล่น"</string>

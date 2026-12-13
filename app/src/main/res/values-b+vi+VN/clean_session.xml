@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">Đã bật chế độ màn hình sạch</string>
+    <string name="clean_session_off">Đã tắt chế độ màn hình sạch</string>
+</resources>

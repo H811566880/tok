@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">Selkeä näkymä käytössä</string>
+    <string name="clean_session_off">Selkeä näkymä poistettu käytöstä</string>
+</resources>

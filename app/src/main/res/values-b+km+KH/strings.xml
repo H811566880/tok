@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"មិនមានច្បាប់សម្រាប់ %1$s។ បន្ថែមនៅខាងលើ។"</string>
     <string name="duration_alert_title" formatted="false">"ការជូនដំណឹងវីដេអូវែង"</string>
-    <string name="duration_alert_summary" formatted="true">"កម្រិតបច្ចុប្បន្ន: ≥ %1$s នាទី"</string>
+    <string name="duration_alert_summary" formatted="true">"កម្រិតបច្ចុប្បន្ន: ≥ %1$s វិនាទី"</string>
     <string name="download_video_path" formatted="false">"ថតវីដេអូ"</string>
     <string name="download_image_path" formatted="false">"ថតរូបភាព"</string>
     <string name="download_path_hint" formatted="false">"ថតដំបូងត្រូវជាថតមេឌៀសាធារណៈ ដូចជា Movies, Pictures ឬ DCIM។ ផ្លូវមិនត្រឹមត្រូវនឹងប្រើលំនាំដើមប្រព័ន្ធ។"</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"ចន្លោះដែលគាំទ្រ: %1$sx ដល់ %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"កែល្បឿន"</string>
     <string name="duration_threshold_title" formatted="false">"ជូនដំណឹងវីដេអូវែង"</string>
-    <string name="duration_threshold_hint" formatted="false">"ពេលវីដេអូមានរយៈពេលដល់កម្រិតនេះ សារខ្លីនៅពេលចាប់ផ្ដើមចាក់នឹងប្រាប់រយៈពេលជានាទី។"</string>
-    <string name="duration_threshold_input" formatted="false">"កម្រិតរយៈពេល (នាទី)"</string>
-    <string name="duration_threshold_example" formatted="false">"ឧទាហរណ៍: 3 ឬ 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"បញ្ចូលចំនួននាទីត្រឹមត្រូវដែលធំជាង 0"</string>
-    <string name="duration_threshold_current" formatted="true">"ការកំណត់បច្ចុប្បន្ន: ជូនដំណឹងសម្រាប់វីដេអូ ≥ %1$s នាទី"</string>
+    <string name="duration_threshold_hint" formatted="false">"ពេលវីដេអូមានរយៈពេលដល់កម្រិតនេះ សារខ្លីនៅពេលចាប់ផ្ដើមចាក់នឹងប្រាប់រយៈពេលជាវិនាទី។"</string>
+    <string name="duration_threshold_input" formatted="false">"កម្រិតរយៈពេល (វិនាទី)"</string>
+    <string name="duration_threshold_example" formatted="false">"ឧទាហរណ៍: 180 ឬ 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"បញ្ចូលចំនួនវិនាទីត្រឹមត្រូវដែលធំជាង 0"</string>
+    <string name="duration_threshold_current" formatted="true">"ការកំណត់បច្ចុប្បន្ន: ជូនដំណឹងសម្រាប់វីដេអូ ≥ %1$s វិនាទី"</string>
     <string name="duration_threshold_presets" formatted="false">"រយៈពេលដែលបានណែនាំ:"</string>
     <string name="status_feature_feed" formatted="false">"ច្រោះផ្ទាំងព័ត៌មាន"</string>
     <string name="status_feature_speed" formatted="false">"ល្បឿនចាក់"</string>

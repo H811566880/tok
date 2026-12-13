@@ -6,7 +6,7 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** The alert text lives separately so the current 323-entry settings catalogs stay byte-identical. */
+/** The alert text lives separately so the settings catalogs retain their 323 keys. */
 class VideoDurationAlertResourcesTest {
     private val name = "zzzzzz_video_duration_alert_message"
     private fun strings(file: File): Map<String, String> {
@@ -58,7 +58,7 @@ class VideoDurationAlertResourcesTest {
             assertEquals(1, message.count { it == '%' })
             assertTrue(message.replace("%1\$s", "3.5").trim('"', ' ').isNotEmpty())
         }
-        assertEquals("\"Heads up! Video length: %1\$s min.\"",
+        assertEquals("\"Heads up! Video length: %1\$s s.\"",
             strings(File("src/main/res/values/duration_alert.xml")).getValue(name))
     }
 

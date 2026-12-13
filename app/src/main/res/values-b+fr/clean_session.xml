@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">Mode épuré activé</string>
+    <string name="clean_session_off">Mode épuré désactivé</string>
+</resources>

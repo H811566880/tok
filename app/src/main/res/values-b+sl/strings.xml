@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"Ni pravil za %1$s. Dodajte jih zgoraj."</string>
     <string name="duration_alert_title" formatted="false">"Opozorilo za dolge videe"</string>
-    <string name="duration_alert_summary" formatted="true">"Trenutni prag: ≥ %1$s min"</string>
+    <string name="duration_alert_summary" formatted="true">"Trenutni prag: ≥ %1$s s"</string>
     <string name="download_video_path" formatted="false">"Mapa za videe"</string>
     <string name="download_image_path" formatted="false">"Mapa za slike"</string>
     <string name="download_path_hint" formatted="false">"Prva mapa mora biti javna predstavnostna mapa, na primer Movies, Pictures ali DCIM. Neveljavne poti uporabijo sistemsko privzeto vrednost."</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Podprti razpon: %1$sx do %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Uredi hitrost"</string>
     <string name="duration_threshold_title" formatted="false">"Opozorilo za dolge videe"</string>
-    <string name="duration_threshold_hint" formatted="false">"Ko video doseže to dolžino, kratko sporočilo ob začetku predvajanja opozori na njegovo dolžino v minutah."</string>
-    <string name="duration_threshold_input" formatted="false">"Prag dolžine (minute)"</string>
-    <string name="duration_threshold_example" formatted="false">"Na primer: 3 ali 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Vnesite veljavno število minut, večje od 0"</string>
-    <string name="duration_threshold_current" formatted="true">"Trenutna nastavitev: opozorilo za videe ≥ %1$s min"</string>
+    <string name="duration_threshold_hint" formatted="false">"Ko video doseže to dolžino, kratko sporočilo ob začetku predvajanja opozori na njegovo dolžino v sekundah."</string>
+    <string name="duration_threshold_input" formatted="false">"Prag dolžine (sekunde)"</string>
+    <string name="duration_threshold_example" formatted="false">"Na primer: 180 ali 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Vnesite veljavno število sekund, večje od 0"</string>
+    <string name="duration_threshold_current" formatted="true">"Trenutna nastavitev: opozorilo za videe ≥ %1$s s"</string>
     <string name="duration_threshold_presets" formatted="false">"Predlagane dolžine:"</string>
     <string name="status_feature_feed" formatted="false">"Filtriranje vira"</string>
     <string name="status_feature_speed" formatted="false">"Hitrost"</string>

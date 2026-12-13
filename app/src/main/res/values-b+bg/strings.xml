@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"Няма правила за „%1$s“. Добавете ги по-горе"</string>
     <string name="duration_alert_title" formatted="false">"Известие за дълги видеа"</string>
-    <string name="duration_alert_summary" formatted="true">"Текущ праг: ≥ %1$s мин"</string>
+    <string name="duration_alert_summary" formatted="true">"Текущ праг: ≥ %1$s сек"</string>
     <string name="download_video_path" formatted="false">"Папка за видеа"</string>
     <string name="download_image_path" formatted="false">"Папка за изображения"</string>
     <string name="download_path_hint" formatted="false">"Първата папка трябва да е обща медийна папка, например Movies, Pictures или DCIM. Невалидните пътища използват системната стойност"</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Поддържан диапазон: %1$sx–%2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Редактиране на скоростта"</string>
     <string name="duration_threshold_title" formatted="false">"Известие за дълги видеа"</string>
-    <string name="duration_threshold_hint" formatted="false">"Когато видеото достигне тази продължителност, в началото му се показва кратко известие с дължината в минути."</string>
-    <string name="duration_threshold_input" formatted="false">"Праг на продължителност (минути)"</string>
-    <string name="duration_threshold_example" formatted="false">"Например: 3 или 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Въведете валиден брой минути, по-голям от 0"</string>
-    <string name="duration_threshold_current" formatted="true">"Текуща настройка: известие за видеа ≥ %1$s мин"</string>
+    <string name="duration_threshold_hint" formatted="false">"Когато видеото достигне тази продължителност, в началото му се показва кратко известие с дължината в секунди."</string>
+    <string name="duration_threshold_input" formatted="false">"Праг на продължителност (секунди)"</string>
+    <string name="duration_threshold_example" formatted="false">"Например: 180 или 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Въведете валиден брой секунди, по-голям от 0"</string>
+    <string name="duration_threshold_current" formatted="true">"Текуща настройка: известие за видеа ≥ %1$s сек"</string>
     <string name="duration_threshold_presets" formatted="false">"Препоръчителна продължителност:"</string>
     <string name="status_feature_feed" formatted="false">"Филтър на емисията"</string>
     <string name="status_feature_speed" formatted="false">"Скорост"</string>

@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"Inga regler för %1$s. Lägg till ovan."</string>
     <string name="duration_alert_title" formatted="false">"Varning för långa videor"</string>
-    <string name="duration_alert_summary" formatted="true">"Aktuell gräns: ≥ %1$s minuter"</string>
+    <string name="duration_alert_summary" formatted="true">"Aktuell gräns: ≥ %1$s sekunder"</string>
     <string name="download_video_path" formatted="false">"Videomapp"</string>
     <string name="download_image_path" formatted="false">"Bildmapp"</string>
     <string name="download_path_hint" formatted="false">"Första mappen måste vara en offentlig mediemapp, till exempel Movies, Pictures eller DCIM. Ogiltiga sökvägar använder systemets standardvärde."</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Intervall som stöds: %1$sx till %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Ändra hastighet"</string>
     <string name="duration_threshold_title" formatted="false">"Varning för långa videor"</string>
-    <string name="duration_threshold_hint" formatted="false">"När en video når denna längd visar ett kort meddelande vid uppspelningsstart längden i minuter."</string>
-    <string name="duration_threshold_input" formatted="false">"Längdgräns (minuter)"</string>
-    <string name="duration_threshold_example" formatted="false">"Till exempel: 3 eller 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Ange ett giltigt antal minuter större än 0"</string>
-    <string name="duration_threshold_current" formatted="true">"Aktuell inställning: varning för videor ≥ %1$s minuter"</string>
+    <string name="duration_threshold_hint" formatted="false">"När en video når denna längd visar ett kort meddelande vid uppspelningsstart längden i sekunder."</string>
+    <string name="duration_threshold_input" formatted="false">"Längdgräns (sekunder)"</string>
+    <string name="duration_threshold_example" formatted="false">"Till exempel: 180 eller 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Ange ett giltigt antal sekunder större än 0"</string>
+    <string name="duration_threshold_current" formatted="true">"Aktuell inställning: varning för videor ≥ %1$s sekunder"</string>
     <string name="duration_threshold_presets" formatted="false">"Föreslagna längder:"</string>
     <string name="status_feature_feed" formatted="false">"Flödesfilter"</string>
     <string name="status_feature_speed" formatted="false">"Hastighet"</string>

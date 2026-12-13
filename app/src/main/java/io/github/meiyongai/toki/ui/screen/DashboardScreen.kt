@@ -75,6 +75,7 @@ import io.github.meiyongai.toki.hook.MusicUnlockHook
 import io.github.meiyongai.toki.hook.PlaybackSpeedHook
 import io.github.meiyongai.toki.hook.ProgressBarHook
 import io.github.meiyongai.toki.hook.StatusBarHook
+import io.github.meiyongai.toki.hook.DurationSeconds
 import io.github.meiyongai.toki.hook.VideoDurationAlertHook
 import io.github.meiyongai.toki.hook.VideoTranslateHook
 import io.github.meiyongai.toki.model.KeywordCategory
@@ -352,8 +353,9 @@ fun DashboardScreen(
     }
     var durationAlertThreshold by remember {
         mutableStateOf(
-            ConfigClient.getString(context, VideoDurationAlertHook.KEY_VIDEO_DURATION_ALERT_THRESHOLD, defaultValue = VideoDurationAlertHook.DEFAULT_THRESHOLD_MINUTES_STRING)
-                ?: VideoDurationAlertHook.DEFAULT_THRESHOLD_MINUTES_STRING
+            DurationSeconds.display(ConfigClient.getString(context,
+                VideoDurationAlertHook.KEY_VIDEO_DURATION_ALERT_THRESHOLD,
+                defaultValue = VideoDurationAlertHook.DEFAULT_THRESHOLD_MINUTES_STRING))
         )
     }
     var showDurationAlertDialog by remember { mutableStateOf(false) }
@@ -1022,7 +1024,7 @@ fun DashboardScreen(
             onDismiss = { showDurationAlertDialog = false },
             onSaved = { newThreshold ->
                 durationAlertThreshold = newThreshold
-                ConfigClient.putString(context, VideoDurationAlertHook.KEY_VIDEO_DURATION_ALERT_THRESHOLD, newThreshold)
+                ConfigClient.putString(context, VideoDurationAlertHook.KEY_VIDEO_DURATION_ALERT_THRESHOLD, DurationSeconds.toMinutes(newThreshold))
                 showDurationAlertDialog = false
             }
         )
@@ -1681,7 +1683,7 @@ private fun FilterKeywordsCard(
  *     shape (Shape): 紧凑自适应圆角几何形状。
  *     enabled (Boolean): 时长提示功能开关状态。
  *     onEnabledChange (Function1<Boolean, Unit>): 功能开关状态变化回调。
- *     threshold (String): 当前已配置的阈值分钟数字符串。
+ *     threshold (String): 当前已配置的阈值秒数字符串。
  *     onClick (Function0<Unit>): 点击卡片配置阈值时的回调。
  *
  * Returns:
@@ -2905,7 +2907,7 @@ private fun EditSpeedDialog(
  * 视频播放时长提示阈值配置弹窗。
  *
  * Args:
- *     initialThreshold (String): 当前已配置的阈值分钟数字符串。
+ *     initialThreshold (String): 当前已配置的阈值秒数字符串。
  *     onDismiss (Function0<Unit>): 关闭弹窗回调。
  *     onSaved (Function1<String, Unit>): 保存新阈值字符串回调。
  *
@@ -2924,7 +2926,7 @@ fun VideoDurationAlertDialog(
     val strings = LocalContext.current.resources
     var thresholdInput by remember { mutableStateOf(initialThreshold) }
     var isInputError by remember { mutableStateOf(false) }
-    val quickPresets = listOf("1", "3", "5", "10", "15")
+    val quickPresets = listOf("60", "180", "300", "600", "900")
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -2939,13 +2941,13 @@ fun VideoDurationAlertDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                val parsed = thresholdInput.trim().replace('。', '.').toDoubleOrNull()
-                val isInvalid = parsed == null || parsed <= 0.0
+                val parsed = thresholdInput.trim().replace('。', '.').replace(',', '.').toDoubleOrNull()
+                val isInvalid = parsed == null || !parsed.isFinite() || parsed < 0.001 || parsed > Int.MAX_VALUE
 
                 OutlinedTextField(
                     value = thresholdInput,
                     onValueChange = {
-                        thresholdInput = it.trim().replace('。', '.')
+                        thresholdInput = it.trim().replace('。', '.').replace(',', '.')
                         isInputError = false
                     },
                     label = { Text(strings.getString(R.string.duration_threshold_input)) },
@@ -3006,8 +3008,8 @@ fun VideoDurationAlertDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    val parsed = thresholdInput.trim().replace('。', '.').toDoubleOrNull()
-                    if (parsed == null || parsed <= 0.0) {
+                    val parsed = thresholdInput.trim().replace('。', '.').replace(',', '.').toDoubleOrNull()
+                    if (parsed == null || !parsed.isFinite() || parsed < 0.001 || parsed > Int.MAX_VALUE) {
                         isInputError = true
                     } else {
                         val cleanString = if (parsed % 1.0 == 0.0) parsed.toInt().toString() else parsed.toString()

@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"Нет правил в категории «%1$s». Добавьте их выше"</string>
     <string name="duration_alert_title" formatted="false">"Уведомлять о длинных видео"</string>
-    <string name="duration_alert_summary" formatted="true">"Текущий порог: ≥ %1$s мин"</string>
+    <string name="duration_alert_summary" formatted="true">"Текущий порог: ≥ %1$s с"</string>
     <string name="download_video_path" formatted="false">"Папка для видео"</string>
     <string name="download_image_path" formatted="false">"Папка для изображений"</string>
     <string name="download_path_hint" formatted="false">"Первая папка должна быть общей медиапапкой, например Movies, Pictures или DCIM. Для недопустимых путей используется системное значение"</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Допустимый диапазон: %1$sx–%2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Изменить скорость"</string>
     <string name="duration_threshold_title" formatted="false">"Длинные видео"</string>
-    <string name="duration_threshold_hint" formatted="false">"Если длительность видео достигает этого значения, при начале воспроизведения появится краткое уведомление с длительностью в минутах."</string>
-    <string name="duration_threshold_input" formatted="false">"Порог длительности (минуты)"</string>
-    <string name="duration_threshold_example" formatted="false">"Например: 3 или 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Введите допустимое число минут больше 0"</string>
-    <string name="duration_threshold_current" formatted="true">"Текущая настройка: уведомлять при длительности ≥ %1$s мин"</string>
+    <string name="duration_threshold_hint" formatted="false">"Если длительность видео достигает этого значения, при начале воспроизведения появится краткое уведомление с длительностью в секундах."</string>
+    <string name="duration_threshold_input" formatted="false">"Порог длительности (секунды)"</string>
+    <string name="duration_threshold_example" formatted="false">"Например: 180 или 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Введите допустимое число секунд больше 0"</string>
+    <string name="duration_threshold_current" formatted="true">"Текущая настройка: уведомлять при длительности ≥ %1$s с"</string>
     <string name="duration_threshold_presets" formatted="false">"Рекомендуемая длительность:"</string>
     <string name="status_feature_feed" formatted="false">"Фильтр ленты"</string>
     <string name="status_feature_speed" formatted="false">"Скорость"</string>

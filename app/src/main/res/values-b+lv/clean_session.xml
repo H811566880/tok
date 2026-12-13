@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">Tīrais skats ieslēgts</string>
+    <string name="clean_session_off">Tīrais skats izslēgts</string>
+</resources>

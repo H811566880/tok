@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">Čisti prikaz je vklopljen</string>
+    <string name="clean_session_off">Čisti prikaz je izklopljen</string>
+</resources>

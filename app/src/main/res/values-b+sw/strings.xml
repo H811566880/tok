@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"Hakuna sheria za %1$s. Ongeza hapo juu."</string>
     <string name="duration_alert_title" formatted="false">"Tahadhari ya video ndefu"</string>
-    <string name="duration_alert_summary" formatted="true">"Kizingiti cha sasa: ≥ %1$s dakika"</string>
+    <string name="duration_alert_summary" formatted="true">"Kizingiti cha sasa: ≥ %1$s sekunde"</string>
     <string name="download_video_path" formatted="false">"Folda ya video"</string>
     <string name="download_image_path" formatted="false">"Folda ya picha"</string>
     <string name="download_path_hint" formatted="false">"Folda ya kwanza lazima iwe ya umma ya midia kama Movies, Pictures au DCIM. Njia batili hutumia chaguomsingi la mfumo."</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Masafa yanayotumika: %1$sx hadi %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Hariri kasi"</string>
     <string name="duration_threshold_title" formatted="false">"Tahadhari ya video ndefu"</string>
-    <string name="duration_threshold_hint" formatted="false">"Video ikifikia muda huu, ujumbe mfupi mwanzoni mwa uchezaji hukuonya kuhusu urefu wake kwa dakika."</string>
-    <string name="duration_threshold_input" formatted="false">"Kizingiti cha muda (dakika)"</string>
-    <string name="duration_threshold_example" formatted="false">"Kwa mfano: 3 au 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Ingiza idadi halali ya dakika kubwa kuliko 0"</string>
-    <string name="duration_threshold_current" formatted="true">"Mpangilio wa sasa: tahadhari kwa video ≥ %1$s dakika"</string>
+    <string name="duration_threshold_hint" formatted="false">"Video ikifikia muda huu, ujumbe mfupi mwanzoni mwa uchezaji hukuonya kuhusu urefu wake kwa sekunde."</string>
+    <string name="duration_threshold_input" formatted="false">"Kizingiti cha muda (sekunde)"</string>
+    <string name="duration_threshold_example" formatted="false">"Kwa mfano: 180 au 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Ingiza idadi halali ya sekunde kubwa kuliko 0"</string>
+    <string name="duration_threshold_current" formatted="true">"Mpangilio wa sasa: tahadhari kwa video ≥ %1$s sekunde"</string>
     <string name="duration_threshold_presets" formatted="false">"Muda unaopendekezwa:"</string>
     <string name="status_feature_feed" formatted="false">"Kichujio cha mlisho"</string>
     <string name="status_feature_speed" formatted="false">"Kasi"</string>

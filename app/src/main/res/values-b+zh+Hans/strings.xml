@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"暂无%1$s过滤规则，在上方输入添加"</string>
     <string name="duration_alert_title" formatted="false">"长视频时长提示"</string>
-    <string name="duration_alert_summary" formatted="true">"当前阈值：≥ %1$s 分钟"</string>
+    <string name="duration_alert_summary" formatted="true">"当前阈值：≥ %1$s 秒"</string>
     <string name="download_video_path" formatted="false">"视频保存相对路径"</string>
     <string name="download_image_path" formatted="false">"图片保存相对路径"</string>
     <string name="download_path_hint" formatted="false">"一级目录须为公共媒体目录（如 Movies、Pictures、DCIM 等），非法输入将自动回退为系统默认值"</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"支持范围：%1$sx ~ %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"修改倍速"</string>
     <string name="duration_threshold_title" formatted="false">"设置时长提示阈值"</string>
-    <string name="duration_threshold_hint" formatted="false">"当视频时长达到此设定值时，将在视频切入起播时通过 Toast 提示“请注意！此视频时长xx分钟！”。"</string>
-    <string name="duration_threshold_input" formatted="false">"时长阈值（单位：分钟）"</string>
-    <string name="duration_threshold_example" formatted="false">"例如：3 或 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"请输入大于 0 的有效分钟数"</string>
-    <string name="duration_threshold_current" formatted="true">"当前设置：视频时长 ≥ %1$s 分钟时触发提醒"</string>
+    <string name="duration_threshold_hint" formatted="false">"视频时长达到设定值时，开始播放时会提示视频总秒数。"</string>
+    <string name="duration_threshold_input" formatted="false">"时长阈值（单位：秒）"</string>
+    <string name="duration_threshold_example" formatted="false">"例如：180 或 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"请输入大于 0 的有效秒数"</string>
+    <string name="duration_threshold_current" formatted="true">"当前设置：视频时长 ≥ %1$s 秒时触发提醒"</string>
     <string name="duration_threshold_presets" formatted="false">"常用推荐时长快捷填入："</string>
     <string name="status_feature_feed" formatted="false">"信息流过滤"</string>
     <string name="status_feature_speed" formatted="false">"播放倍速"</string>

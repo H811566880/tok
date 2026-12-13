@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"No %1$s rules. Add one above."</string>
     <string name="duration_alert_title" formatted="false">"Long video alert"</string>
-    <string name="duration_alert_summary" formatted="true">"Alert at ≥ %1$s min"</string>
+    <string name="duration_alert_summary" formatted="true">"Alert at ≥ %1$s s"</string>
     <string name="download_video_path" formatted="false">"Video folder"</string>
     <string name="download_image_path" formatted="false">"Image folder"</string>
     <string name="download_path_hint" formatted="false">"Start with Movies, Pictures or DCIM. Invalid paths use the default folder."</string>
@@ -186,10 +186,10 @@
     <string name="speed_edit_title" formatted="false">"Edit speed"</string>
     <string name="duration_threshold_title" formatted="false">"Long video alert"</string>
     <string name="duration_threshold_hint" formatted="false">"Show the video\'s length when playback starts if it reaches this limit."</string>
-    <string name="duration_threshold_input" formatted="false">"Alert threshold (min)"</string>
-    <string name="duration_threshold_example" formatted="false">"e.g. 3 or 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Enter minutes greater than 0"</string>
-    <string name="duration_threshold_current" formatted="true">"Alert for videos ≥ %1$s min"</string>
+    <string name="duration_threshold_input" formatted="false">"Alert threshold (s)"</string>
+    <string name="duration_threshold_example" formatted="false">"e.g. 180 or 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Enter seconds greater than 0"</string>
+    <string name="duration_threshold_current" formatted="true">"Alert for videos ≥ %1$s s"</string>
     <string name="duration_threshold_presets" formatted="false">"Quick choices"</string>
     <string name="status_feature_feed" formatted="false">"Feed filtering"</string>
     <string name="status_feature_speed" formatted="false">"Playback speed"</string>

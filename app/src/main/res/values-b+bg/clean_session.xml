@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">Изчистеният режим е включен</string>
+    <string name="clean_session_off">Изчистеният режим е изключен</string>
+</resources>

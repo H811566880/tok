@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">साफ़ स्क्रीन मोड चालू है</string>
+    <string name="clean_session_off">साफ़ स्क्रीन मोड बंद है</string>
+</resources>

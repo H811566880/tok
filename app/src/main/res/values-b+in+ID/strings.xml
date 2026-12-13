@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"Belum ada aturan %1$s. Tambahkan di atas."</string>
     <string name="duration_alert_title" formatted="false">"Peringatan durasi video panjang"</string>
-    <string name="duration_alert_summary" formatted="true">"Ambang saat ini: ≥ %1$s menit"</string>
+    <string name="duration_alert_summary" formatted="true">"Ambang saat ini: ≥ %1$s detik"</string>
     <string name="download_video_path" formatted="false">"Folder video"</string>
     <string name="download_image_path" formatted="false">"Folder gambar"</string>
     <string name="download_path_hint" formatted="false">"Folder pertama harus berupa folder media publik seperti Movies, Pictures, atau DCIM. Jalur yang tidak valid menggunakan setelan default sistem."</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Rentang yang didukung: %1$sx hingga %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Edit kecepatan"</string>
     <string name="duration_threshold_title" formatted="false">"Peringatan video panjang"</string>
-    <string name="duration_threshold_hint" formatted="false">"Saat video mencapai durasi ini, pesan singkat di awal pemutaran memberi tahu durasinya dalam menit."</string>
-    <string name="duration_threshold_input" formatted="false">"Ambang durasi (menit)"</string>
-    <string name="duration_threshold_example" formatted="false">"Contoh: 3 atau 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Masukkan jumlah menit yang valid dan lebih dari 0"</string>
-    <string name="duration_threshold_current" formatted="true">"Setelan saat ini: peringatan untuk video ≥ %1$s menit"</string>
+    <string name="duration_threshold_hint" formatted="false">"Saat video mencapai durasi ini, pesan singkat di awal pemutaran memberi tahu durasinya dalam detik."</string>
+    <string name="duration_threshold_input" formatted="false">"Ambang durasi (detik)"</string>
+    <string name="duration_threshold_example" formatted="false">"Contoh: 180 atau 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Masukkan jumlah detik yang valid dan lebih dari 0"</string>
+    <string name="duration_threshold_current" formatted="true">"Setelan saat ini: peringatan untuk video ≥ %1$s detik"</string>
     <string name="duration_threshold_presets" formatted="false">"Durasi yang disarankan:"</string>
     <string name="status_feature_feed" formatted="false">"Filter linimasa"</string>
     <string name="status_feature_speed" formatted="false">"Kecepatan"</string>

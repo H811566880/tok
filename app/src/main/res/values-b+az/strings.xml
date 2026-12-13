@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"%1$s üçün qayda yoxdur. Yuxarıda əlavə edin."</string>
     <string name="duration_alert_title" formatted="false">"Uzun video xəbərdarlığı"</string>
-    <string name="duration_alert_summary" formatted="true">"Cari hədd: ≥ %1$s dəqiqə"</string>
+    <string name="duration_alert_summary" formatted="true">"Cari hədd: ≥ %1$s saniyə"</string>
     <string name="download_video_path" formatted="false">"Video qovluğu"</string>
     <string name="download_image_path" formatted="false">"Şəkil qovluğu"</string>
     <string name="download_path_hint" formatted="false">"İlk qovluq Movies, Pictures və ya DCIM kimi ümumi media qovluğu olmalıdır. Etibarsız yollar üçün sistemin standart yolu istifadə olunur."</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Dəstəklənən aralıq: %1$sx ilə %2$sx arası"</string>
     <string name="speed_edit_title" formatted="false">"Sürəti dəyiş"</string>
     <string name="duration_threshold_title" formatted="false">"Uzun video xəbərdarlığı"</string>
-    <string name="duration_threshold_hint" formatted="false">"Video bu müddətə çatdıqda, oxutmanın əvvəlində qısa bildiriş onun dəqiqə ilə uzunluğunu göstərir."</string>
-    <string name="duration_threshold_input" formatted="false">"Müddət həddi (dəqiqə)"</string>
-    <string name="duration_threshold_example" formatted="false">"Məsələn: 3 və ya 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"0-dan böyük etibarlı dəqiqə sayı daxil edin"</string>
-    <string name="duration_threshold_current" formatted="true">"Cari ayar: ≥ %1$s dəqiqəlik videolar üçün xəbərdarlıq"</string>
+    <string name="duration_threshold_hint" formatted="false">"Video bu müddətə çatdıqda, oxutmanın əvvəlində qısa bildiriş onun saniyə ilə uzunluğunu göstərir."</string>
+    <string name="duration_threshold_input" formatted="false">"Müddət həddi (saniyə)"</string>
+    <string name="duration_threshold_example" formatted="false">"Məsələn: 180 və ya 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"0-dan böyük etibarlı saniyə sayı daxil edin"</string>
+    <string name="duration_threshold_current" formatted="true">"Cari ayar: ≥ %1$s saniyəlik videolar üçün xəbərdarlıq"</string>
     <string name="duration_threshold_presets" formatted="false">"Tövsiyə olunan müddətlər:"</string>
     <string name="status_feature_feed" formatted="false">"Lent süzgəci"</string>
     <string name="status_feature_speed" formatted="false">"Sürət"</string>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">Naka-on ang malinis na view</string>
+    <string name="clean_session_off">Naka-off ang malinis na view</string>
+</resources>

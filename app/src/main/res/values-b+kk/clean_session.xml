@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">Таза экран режимі қосылды</string>
+    <string name="clean_session_off">Таза экран режимі өшірілді</string>
+</resources>

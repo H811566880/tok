@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"אין כללים עבור %1$s. ניתן להוסיף למעלה"</string>
     <string name="duration_alert_title" formatted="false">"התראה על סרטונים ארוכים"</string>
-    <string name="duration_alert_summary" formatted="true">"הסף הנוכחי: ≥ %1$s דקות"</string>
+    <string name="duration_alert_summary" formatted="true">"הסף הנוכחי: ≥ %1$s שניות"</string>
     <string name="download_video_path" formatted="false">"תיקיית סרטונים"</string>
     <string name="download_image_path" formatted="false">"תיקיית תמונות"</string>
     <string name="download_path_hint" formatted="false">"התיקייה הראשונה חייבת להיות תיקיית מדיה ציבורית כגון Movies, Pictures או DCIM. נתיבים לא תקינים ישתמשו בברירת המחדל של המערכת"</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"הטווח הנתמך: %1$sx–%2$sx"</string>
     <string name="speed_edit_title" formatted="false">"עריכת מהירות"</string>
     <string name="duration_threshold_title" formatted="false">"התראה על סרטונים ארוכים"</string>
-    <string name="duration_threshold_hint" formatted="false">"כשהסרטון מגיע לאורך זה, בתחילת ההפעלה מוצגת הודעה קצרה עם אורכו בדקות."</string>
-    <string name="duration_threshold_input" formatted="false">"סף אורך (דקות)"</string>
-    <string name="duration_threshold_example" formatted="false">"למשל: 3 או 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"יש להזין מספר דקות תקין הגדול מ-0"</string>
-    <string name="duration_threshold_current" formatted="true">"ההגדרה הנוכחית: התראה לסרטונים ≥ %1$s דקות"</string>
+    <string name="duration_threshold_hint" formatted="false">"כשהסרטון מגיע לאורך זה, בתחילת ההפעלה מוצגת הודעה קצרה עם אורכו בשניות."</string>
+    <string name="duration_threshold_input" formatted="false">"סף אורך (שניות)"</string>
+    <string name="duration_threshold_example" formatted="false">"למשל: 180 או 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"יש להזין מספר שניות תקין הגדול מ-0"</string>
+    <string name="duration_threshold_current" formatted="true">"ההגדרה הנוכחית: התראה לסרטונים ≥ %1$s שניות"</string>
     <string name="duration_threshold_presets" formatted="false">"אורכים מומלצים:"</string>
     <string name="status_feature_feed" formatted="false">"סינון הפיד"</string>
     <string name="status_feature_speed" formatted="false">"מהירות הפעלה"</string>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">클리어 모드가 켜졌습니다</string>
+    <string name="clean_session_off">클리어 모드가 꺼졌습니다</string>
+</resources>

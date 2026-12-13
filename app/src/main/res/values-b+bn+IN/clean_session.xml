@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">পরিষ্কার স্ক্রিন মোড চালু হয়েছে</string>
+    <string name="clean_session_off">পরিষ্কার স্ক্রিন মোড বন্ধ হয়েছে</string>
+</resources>

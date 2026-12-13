@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">Švarus rodinys įjungtas</string>
+    <string name="clean_session_off">Švarus rodinys išjungtas</string>
+</resources>

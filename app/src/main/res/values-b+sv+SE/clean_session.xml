@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">Ren vy aktiverad</string>
+    <string name="clean_session_off">Ren vy inaktiverad</string>
+</resources>

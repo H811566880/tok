@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"قاعده‌ای برای %1$s نیست. از بالا اضافه کنید"</string>
     <string name="duration_alert_title" formatted="false">"هشدار مدت ویدئوی طولانی"</string>
-    <string name="duration_alert_summary" formatted="true">"آستانه فعلی: ≥ %1$s دقیقه"</string>
+    <string name="duration_alert_summary" formatted="true">"آستانه فعلی: ≥ %1$s ثانیه"</string>
     <string name="download_video_path" formatted="false">"پوشه ویدئو"</string>
     <string name="download_image_path" formatted="false">"پوشه تصویر"</string>
     <string name="download_path_hint" formatted="false">"پوشه نخست باید پوشه رسانه عمومی مانند Movies، Pictures یا DCIM باشد. مسیرهای نامعتبر از پیش‌فرض سیستم استفاده می‌کنند"</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"بازه پشتیبانی‌شده: %1$sx تا %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"ویرایش سرعت"</string>
     <string name="duration_threshold_title" formatted="false">"هشدار ویدئوی طولانی"</string>
-    <string name="duration_threshold_hint" formatted="false">"وقتی مدت ویدئو به این مقدار برسد، در شروع پخش پیام کوتاهی درباره طول آن برحسب دقیقه نمایش داده می‌شود."</string>
-    <string name="duration_threshold_input" formatted="false">"آستانه مدت (دقیقه)"</string>
-    <string name="duration_threshold_example" formatted="false">"مثلاً: 3 یا 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"تعداد دقیقه معتبر و بزرگ‌تر از 0 وارد کنید"</string>
-    <string name="duration_threshold_current" formatted="true">"تنظیم فعلی: هشدار برای ویدئوهای ≥ %1$s دقیقه"</string>
+    <string name="duration_threshold_hint" formatted="false">"وقتی مدت ویدئو به این مقدار برسد، در شروع پخش پیام کوتاهی درباره طول آن برحسب ثانیه نمایش داده می‌شود."</string>
+    <string name="duration_threshold_input" formatted="false">"آستانه مدت (ثانیه)"</string>
+    <string name="duration_threshold_example" formatted="false">"مثلاً: 180 یا 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"تعداد ثانیه معتبر و بزرگ‌تر از 0 وارد کنید"</string>
+    <string name="duration_threshold_current" formatted="true">"تنظیم فعلی: هشدار برای ویدئوهای ≥ %1$s ثانیه"</string>
     <string name="duration_threshold_presets" formatted="false">"مدت‌های پیشنهادی:"</string>
     <string name="status_feature_feed" formatted="false">"فیلتر خوراک"</string>
     <string name="status_feature_speed" formatted="false">"سرعت پخش"</string>

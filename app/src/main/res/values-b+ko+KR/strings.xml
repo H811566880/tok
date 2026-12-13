@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"%1$s 규칙이 없습니다. 위에서 입력하여 추가하세요"</string>
     <string name="duration_alert_title" formatted="false">"긴 동영상 길이 알림"</string>
-    <string name="duration_alert_summary" formatted="true">"현재 기준: %1$s분 이상"</string>
+    <string name="duration_alert_summary" formatted="true">"현재 기준: %1$s초 이상"</string>
     <string name="download_video_path" formatted="false">"동영상 폴더"</string>
     <string name="download_image_path" formatted="false">"이미지 폴더"</string>
     <string name="download_path_hint" formatted="false">"첫 번째 폴더는 Movies, Pictures, DCIM 같은 공용 미디어 폴더여야 합니다. 유효하지 않은 경로는 시스템 기본값을 사용합니다"</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"지원 범위: %1$sx~%2$sx"</string>
     <string name="speed_edit_title" formatted="false">"속도 수정"</string>
     <string name="duration_threshold_title" formatted="false">"긴 동영상 알림"</string>
-    <string name="duration_threshold_hint" formatted="false">"동영상이 이 길이 이상이면 재생을 시작할 때 분 단위의 길이를 알리는 짧은 알림이 표시됩니다."</string>
-    <string name="duration_threshold_input" formatted="false">"길이 기준(분)"</string>
-    <string name="duration_threshold_example" formatted="false">"예: 3 또는 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"0보다 큰 유효한 분 값을 입력하세요"</string>
-    <string name="duration_threshold_current" formatted="true">"현재 설정: 동영상이 %1$s분 이상이면 알림"</string>
+    <string name="duration_threshold_hint" formatted="false">"동영상이 이 길이 이상이면 재생을 시작할 때 초 단위의 길이를 알리는 짧은 알림이 표시됩니다."</string>
+    <string name="duration_threshold_input" formatted="false">"길이 기준(초)"</string>
+    <string name="duration_threshold_example" formatted="false">"예: 180 또는 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"0보다 큰 유효한 초 값을 입력하세요"</string>
+    <string name="duration_threshold_current" formatted="true">"현재 설정: 동영상이 %1$s초 이상이면 알림"</string>
     <string name="duration_threshold_presets" formatted="false">"추천 길이:"</string>
     <string name="status_feature_feed" formatted="false">"피드 필터링"</string>
     <string name="status_feature_speed" formatted="false">"재생 속도"</string>

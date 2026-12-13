@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"Geen regels voor %1$s. Voeg er hierboven een toe."</string>
     <string name="duration_alert_title" formatted="false">"Waarschuwing voor lange video\'s"</string>
-    <string name="duration_alert_summary" formatted="true">"Huidige drempel: ≥ %1$s minuten"</string>
+    <string name="duration_alert_summary" formatted="true">"Huidige drempel: ≥ %1$s seconden"</string>
     <string name="download_video_path" formatted="false">"Videomap"</string>
     <string name="download_image_path" formatted="false">"Afbeeldingsmap"</string>
     <string name="download_path_hint" formatted="false">"De eerste map moet een openbare mediamap zijn, zoals Movies, Pictures of DCIM. Ongeldige paden gebruiken de systeemstandaard."</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Ondersteund bereik: %1$sx tot %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Snelheid wijzigen"</string>
     <string name="duration_threshold_title" formatted="false">"Melding bij lange video\'s"</string>
-    <string name="duration_threshold_hint" formatted="false">"Wanneer een video deze duur bereikt, verschijnt bij het afspelen een kort bericht met de duur in minuten."</string>
-    <string name="duration_threshold_input" formatted="false">"Duurlimiet (minuten)"</string>
-    <string name="duration_threshold_example" formatted="false">"Bijvoorbeeld: 3 of 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Voer een geldig aantal minuten groter dan 0 in"</string>
-    <string name="duration_threshold_current" formatted="true">"Huidige instelling: waarschuwing voor video\'s ≥ %1$s minuten"</string>
+    <string name="duration_threshold_hint" formatted="false">"Wanneer een video deze duur bereikt, verschijnt bij het afspelen een kort bericht met de duur in seconden."</string>
+    <string name="duration_threshold_input" formatted="false">"Duurlimiet (seconden)"</string>
+    <string name="duration_threshold_example" formatted="false">"Bijvoorbeeld: 180 of 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Voer een geldig aantal seconden groter dan 0 in"</string>
+    <string name="duration_threshold_current" formatted="true">"Huidige instelling: waarschuwing voor video\'s ≥ %1$s seconden"</string>
     <string name="duration_threshold_presets" formatted="false">"Voorgestelde duur:"</string>
     <string name="status_feature_feed" formatted="false">"Feedfilter"</string>
     <string name="status_feature_speed" formatted="false">"Snelheid"</string>

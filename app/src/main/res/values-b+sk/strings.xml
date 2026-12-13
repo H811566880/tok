@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"Žiadne pravidlá pre %1$s. Pridajte ich vyššie."</string>
     <string name="duration_alert_title" formatted="false">"Upozornenie na dlhé videá"</string>
-    <string name="duration_alert_summary" formatted="true">"Aktuálna hranica: ≥ %1$s min"</string>
+    <string name="duration_alert_summary" formatted="true">"Aktuálna hranica: ≥ %1$s s"</string>
     <string name="download_video_path" formatted="false">"Priečinok pre videá"</string>
     <string name="download_image_path" formatted="false">"Priečinok pre obrázky"</string>
     <string name="download_path_hint" formatted="false">"Prvý priečinok musí byť verejný priečinok médií, napríklad Movies, Pictures alebo DCIM. Neplatné cesty použijú predvolenú hodnotu systému."</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Podporovaný rozsah: %1$sx až %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Upraviť rýchlosť"</string>
     <string name="duration_threshold_title" formatted="false">"Upozornenie na dlhé videá"</string>
-    <string name="duration_threshold_hint" formatted="false">"Keď video dosiahne túto dĺžku, krátka správa na začiatku prehrávania upozorní na jeho dĺžku v minútach."</string>
-    <string name="duration_threshold_input" formatted="false">"Hranica dĺžky (minúty)"</string>
-    <string name="duration_threshold_example" formatted="false">"Napríklad: 3 alebo 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Zadajte platný počet minút väčší ako 0"</string>
-    <string name="duration_threshold_current" formatted="true">"Aktuálne nastavenie: upozornenie na videá ≥ %1$s min"</string>
+    <string name="duration_threshold_hint" formatted="false">"Keď video dosiahne túto dĺžku, krátka správa na začiatku prehrávania upozorní na jeho dĺžku v sekúndach."</string>
+    <string name="duration_threshold_input" formatted="false">"Hranica dĺžky (sekundy)"</string>
+    <string name="duration_threshold_example" formatted="false">"Napríklad: 180 alebo 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Zadajte platný počet sekúnd väčší ako 0"</string>
+    <string name="duration_threshold_current" formatted="true">"Aktuálne nastavenie: upozornenie na videá ≥ %1$s s"</string>
     <string name="duration_threshold_presets" formatted="false">"Odporúčané dĺžky:"</string>
     <string name="status_feature_feed" formatted="false">"Filtrovanie kanála"</string>
     <string name="status_feature_speed" formatted="false">"Rýchlosť"</string>

@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"%1$s کے لیے کوئی اصول نہیں۔ اوپر سے شامل کریں"</string>
     <string name="duration_alert_title" formatted="false">"طویل ویڈیو کے دورانیے کی اطلاع"</string>
-    <string name="duration_alert_summary" formatted="true">"موجودہ حد: ≥ %1$s منٹ"</string>
+    <string name="duration_alert_summary" formatted="true">"موجودہ حد: ≥ %1$s سیکنڈ"</string>
     <string name="download_video_path" formatted="false">"ویڈیو فولڈر"</string>
     <string name="download_image_path" formatted="false">"تصویر فولڈر"</string>
     <string name="download_path_hint" formatted="false">"پہلا فولڈر Movies، Pictures یا DCIM جیسا مشترکہ میڈیا فولڈر ہونا چاہیے۔ غلط راستوں کے لیے سسٹم کی طے شدہ قدر استعمال ہوگی"</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"معاونت یافتہ حد: %1$sx سے %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"رفتار بدلیں"</string>
     <string name="duration_threshold_title" formatted="false">"طویل ویڈیو کی اطلاع"</string>
-    <string name="duration_threshold_hint" formatted="false">"ویڈیو اس دورانیے تک پہنچے تو پلے بیک کے آغاز پر اس کی لمبائی منٹوں میں بتانے والی مختصر اطلاع دکھائی جائے گی۔"</string>
-    <string name="duration_threshold_input" formatted="false">"دورانیے کی حد (منٹ)"</string>
-    <string name="duration_threshold_example" formatted="false">"مثلاً: 3 یا 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"0 سے بڑا منٹوں کا درست عدد لکھیں"</string>
-    <string name="duration_threshold_current" formatted="true">"موجودہ ترتیب: ≥ %1$s منٹ کی ویڈیو پر اطلاع"</string>
+    <string name="duration_threshold_hint" formatted="false">"ویڈیو اس دورانیے تک پہنچے تو پلے بیک کے آغاز پر اس کی لمبائی سیکنڈوں میں بتانے والی مختصر اطلاع دکھائی جائے گی۔"</string>
+    <string name="duration_threshold_input" formatted="false">"دورانیے کی حد (سیکنڈ)"</string>
+    <string name="duration_threshold_example" formatted="false">"مثلاً: 180 یا 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"0 سے بڑا سیکنڈوں کا درست عدد لکھیں"</string>
+    <string name="duration_threshold_current" formatted="true">"موجودہ ترتیب: ≥ %1$s سیکنڈ کی ویڈیو پر اطلاع"</string>
     <string name="duration_threshold_presets" formatted="false">"تجویز کردہ دورانیے:"</string>
     <string name="status_feature_feed" formatted="false">"فیڈ کی فلٹرنگ"</string>
     <string name="status_feature_speed" formatted="false">"رفتار"</string>

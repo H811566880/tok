@@ -135,7 +135,7 @@ class LayoutOpacityControlTest {
             "publish_metadata_opacity" to "80", "layout_opacity_left_enabled" to true))
         scene { PublishMetadataCard() }
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).assertCountEquals(1)
-        compose.onNodeWithText("Preview (example time)").assertIsDisplayed()
+        compose.onNodeWithText("Preview").assertIsDisplayed()
         compose.onNodeWithText("Rainbow text").assertIsDisplayed()
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState))[1].performClick()
         compose.runOnIdle {
@@ -221,11 +221,11 @@ class LayoutOpacityControlTest {
             "layout_opacity_right" to "0", "layout_opacity_right_enabled" to true))
         scene { PublishMetadataCard() }
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).assertCountEquals(1)
-        compose.onNodeWithText("Nickname, description and module timestamp/region opacity: 80%").assertIsDisplayed()
+        compose.onNodeWithText("80%").assertIsDisplayed()
         compose.onNodeWithTag("opacity:publish_metadata_opacity")
             .performSemanticsAction(SemanticsActions.SetProgress) { assertTrue(it(38f)) }
         compose.waitForIdle()
-        compose.onNodeWithText("Nickname, description and module timestamp/region opacity: 38%").assertIsDisplayed()
+        compose.onNodeWithText("38%").assertIsDisplayed()
         compose.onNodeWithTag("publish-metadata-preview").assert(
             SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Preview opacity: 38%")))
         compose.runOnIdle {
@@ -235,13 +235,13 @@ class LayoutOpacityControlTest {
                 "publish_metadata_opacity" to "62", "layout_opacity_left_enabled" to false))
         }
         compose.waitForIdle()
-        compose.onNodeWithText("Nickname, description and module timestamp/region opacity: 62%").assertIsDisplayed()
+        compose.onNodeWithText("62%").assertIsDisplayed()
         compose.onNodeWithTag("publish-metadata-preview").assert(
             SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Preview opacity: 62%")))
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState))[0].performClick()
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).assertCountEquals(0)
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState))[0].performClick()
-        compose.onNodeWithText("Nickname, description and module timestamp/region opacity: 62%").assertIsDisplayed()
+        compose.onNodeWithText("62%").assertIsDisplayed()
     }
 
 }

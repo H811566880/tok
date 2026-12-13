@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">Puhas vaade on sisse lülitatud</string>
+    <string name="clean_session_off">Puhas vaade on välja lülitatud</string>
+</resources>

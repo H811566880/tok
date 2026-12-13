@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"Nicio regulă pentru %1$s. Adaugă una mai sus."</string>
     <string name="duration_alert_title" formatted="false">"Alertă pentru videoclipuri lungi"</string>
-    <string name="duration_alert_summary" formatted="true">"Prag curent: ≥ %1$s minute"</string>
+    <string name="duration_alert_summary" formatted="true">"Prag curent: ≥ %1$s secunde"</string>
     <string name="download_video_path" formatted="false">"Dosar pentru videoclipuri"</string>
     <string name="download_image_path" formatted="false">"Dosar pentru imagini"</string>
     <string name="download_path_hint" formatted="false">"Primul dosar trebuie să fie un dosar media public, precum Movies, Pictures sau DCIM. Căile nevalide folosesc valoarea implicită a sistemului."</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Interval acceptat: %1$sx–%2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Editează viteza"</string>
     <string name="duration_threshold_title" formatted="false">"Alertă pentru videoclipuri lungi"</string>
-    <string name="duration_threshold_hint" formatted="false">"Când un videoclip atinge această durată, un mesaj scurt la începutul redării anunță durata sa în minute."</string>
-    <string name="duration_threshold_input" formatted="false">"Prag de durată (minute)"</string>
-    <string name="duration_threshold_example" formatted="false">"De exemplu: 3 sau 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Introdu un număr valid de minute mai mare decât 0"</string>
-    <string name="duration_threshold_current" formatted="true">"Setare curentă: alertă pentru videoclipuri ≥ %1$s minute"</string>
+    <string name="duration_threshold_hint" formatted="false">"Când un videoclip atinge această durată, un mesaj scurt la începutul redării anunță durata sa în secunde."</string>
+    <string name="duration_threshold_input" formatted="false">"Prag de durată (secunde)"</string>
+    <string name="duration_threshold_example" formatted="false">"De exemplu: 180 sau 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Introdu un număr valid de secunde mai mare decât 0"</string>
+    <string name="duration_threshold_current" formatted="true">"Setare curentă: alertă pentru videoclipuri ≥ %1$s secunde"</string>
     <string name="duration_threshold_presets" formatted="false">"Durate sugerate:"</string>
     <string name="status_feature_feed" formatted="false">"Filtrare flux"</string>
     <string name="status_feature_speed" formatted="false">"Viteză"</string>

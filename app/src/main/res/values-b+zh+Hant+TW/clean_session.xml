@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">已開啟清屏模式</string>
+    <string name="clean_session_off">已關閉清屏模式</string>
+</resources>

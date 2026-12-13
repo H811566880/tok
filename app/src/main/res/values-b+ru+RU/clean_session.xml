@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">Чистый экран включён</string>
+    <string name="clean_session_off">Чистый экран выключен</string>
+</resources>

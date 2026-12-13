@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">Schone weergave aan</string>
+    <string name="clean_session_off">Schone weergave uit</string>
+</resources>

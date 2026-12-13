@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">Ren visning aktiveret</string>
+    <string name="clean_session_off">Ren visning deaktiveret</string>
+</resources>

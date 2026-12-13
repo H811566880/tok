@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">ရှင်းလင်းမျက်နှာပြင်မုဒ် ဖွင့်ထားသည်</string>
+    <string name="clean_session_off">ရှင်းလင်းမျက်နှာပြင်မုဒ် ပိတ်ထားသည်</string>
+</resources>

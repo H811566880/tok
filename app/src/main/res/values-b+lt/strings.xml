@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"Kategorijoje %1$s taisyklių nėra. Pridėkite aukščiau."</string>
     <string name="duration_alert_title" formatted="false">"Ilgų vaizdo įrašų įspėjimas"</string>
-    <string name="duration_alert_summary" formatted="true">"Dabartinė riba: ≥ %1$s min."</string>
+    <string name="duration_alert_summary" formatted="true">"Dabartinė riba: ≥ %1$s s."</string>
     <string name="download_video_path" formatted="false">"Vaizdo įrašų aplankas"</string>
     <string name="download_image_path" formatted="false">"Paveikslų aplankas"</string>
     <string name="download_path_hint" formatted="false">"Pirmasis aplankas turi būti viešas medijos aplankas, pvz., Movies, Pictures arba DCIM. Neteisingam keliui taikoma sistemos numatytoji reikšmė."</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Palaikomas intervalas: nuo %1$sx iki %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Keisti greitį"</string>
     <string name="duration_threshold_title" formatted="false">"Ilgo įrašo įspėjimas"</string>
-    <string name="duration_threshold_hint" formatted="false">"Vaizdo įrašui pasiekus šią trukmę, atkūrimo pradžioje trumpas pranešimas įspės apie jo trukmę minutėmis."</string>
-    <string name="duration_threshold_input" formatted="false">"Trukmės riba (minutėmis)"</string>
-    <string name="duration_threshold_example" formatted="false">"Pavyzdžiui: 3 arba 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Įveskite tinkamą minučių skaičių, didesnį už 0"</string>
-    <string name="duration_threshold_current" formatted="true">"Dabartinė nuostata: įspėti apie vaizdo įrašus ≥ %1$s min."</string>
+    <string name="duration_threshold_hint" formatted="false">"Vaizdo įrašui pasiekus šią trukmę, atkūrimo pradžioje trumpas pranešimas įspės apie jo trukmę sekundėmis."</string>
+    <string name="duration_threshold_input" formatted="false">"Trukmės riba (sekundėmis)"</string>
+    <string name="duration_threshold_example" formatted="false">"Pavyzdžiui: 180 arba 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Įveskite tinkamą sekundžių skaičių, didesnį už 0"</string>
+    <string name="duration_threshold_current" formatted="true">"Dabartinė nuostata: įspėti apie vaizdo įrašus ≥ %1$s s."</string>
     <string name="duration_threshold_presets" formatted="false">"Siūlomos trukmės:"</string>
     <string name="status_feature_feed" formatted="false">"Srauto filtras"</string>
     <string name="status_feature_speed" formatted="false">"Greitis"</string>

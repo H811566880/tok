@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"%1$s için kural yok. Yukarıdan ekleyin"</string>
     <string name="duration_alert_title" formatted="false">"Uzun video süresi uyarısı"</string>
-    <string name="duration_alert_summary" formatted="true">"Geçerli eşik: ≥ %1$s dakika"</string>
+    <string name="duration_alert_summary" formatted="true">"Geçerli eşik: ≥ %1$s saniye"</string>
     <string name="download_video_path" formatted="false">"Video klasörü"</string>
     <string name="download_image_path" formatted="false">"Görsel klasörü"</string>
     <string name="download_path_hint" formatted="false">"İlk klasör Movies, Pictures veya DCIM gibi ortak bir medya klasörü olmalıdır. Geçersiz yollar sistem varsayılanını kullanır"</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Desteklenen aralık: %1$sx–%2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Hızı düzenle"</string>
     <string name="duration_threshold_title" formatted="false">"Uzun video uyarısı"</string>
-    <string name="duration_threshold_hint" formatted="false">"Video bu süreye ulaştığında oynatmanın başında uzunluğunu dakika olarak bildiren kısa bir uyarı gösterilir."</string>
-    <string name="duration_threshold_input" formatted="false">"Süre eşiği (dakika)"</string>
-    <string name="duration_threshold_example" formatted="false">"Örneğin: 3 veya 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"0\'dan büyük geçerli bir dakika değeri girin"</string>
-    <string name="duration_threshold_current" formatted="true">"Geçerli ayar: ≥ %1$s dakikalık videolarda uyar"</string>
+    <string name="duration_threshold_hint" formatted="false">"Video bu süreye ulaştığında oynatmanın başında uzunluğunu saniye olarak bildiren kısa bir uyarı gösterilir."</string>
+    <string name="duration_threshold_input" formatted="false">"Süre eşiği (saniye)"</string>
+    <string name="duration_threshold_example" formatted="false">"Örneğin: 180 veya 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"0\'dan büyük geçerli bir saniye değeri girin"</string>
+    <string name="duration_threshold_current" formatted="true">"Geçerli ayar: ≥ %1$s saniyelık videolarda uyar"</string>
     <string name="duration_threshold_presets" formatted="false">"Önerilen süreler:"</string>
     <string name="status_feature_feed" formatted="false">"Akış filtreleme"</string>
     <string name="status_feature_speed" formatted="false">"Oynatma hızı"</string>

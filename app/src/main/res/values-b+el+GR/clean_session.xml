@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">Ενεργοποιήθηκε η καθαρή προβολή</string>
+    <string name="clean_session_off">Απενεργοποιήθηκε η καθαρή προβολή</string>
+</resources>

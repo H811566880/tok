@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">เปิดโหมดหน้าจอโล่งแล้ว</string>
+    <string name="clean_session_off">ปิดโหมดหน้าจอโล่งแล้ว</string>
+</resources>

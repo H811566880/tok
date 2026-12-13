@@ -125,7 +125,7 @@
     <string name="keyword_category_count" formatted="true">"%1$s (%2$d)"</string>
     <string name="keyword_empty" formatted="true">"Engar reglur fyrir %1$s. Bættu við að ofan."</string>
     <string name="duration_alert_title" formatted="false">"Viðvörun um löng myndskeið"</string>
-    <string name="duration_alert_summary" formatted="true">"Núverandi mörk: ≥ %1$s mínútur"</string>
+    <string name="duration_alert_summary" formatted="true">"Núverandi mörk: ≥ %1$s sekúndur"</string>
     <string name="download_video_path" formatted="false">"Myndskeiðamappa"</string>
     <string name="download_image_path" formatted="false">"Myndamappa"</string>
     <string name="download_path_hint" formatted="false">"Fyrsta mappan verður að vera almenn miðlamappa, svo sem Movies, Pictures eða DCIM. Ógildar leiðir nota sjálfgildi kerfisins."</string>
@@ -185,11 +185,11 @@
     <string name="speed_range" formatted="true">"Stutt bil: %1$sx til %2$sx"</string>
     <string name="speed_edit_title" formatted="false">"Breyta hraða"</string>
     <string name="duration_threshold_title" formatted="false">"Viðvörun um löng myndskeið"</string>
-    <string name="duration_threshold_hint" formatted="false">"Þegar lengd myndskeiðs nær þessum mörkum birtist stutt viðvörun um lengdina í mínútum við upphaf spilunar."</string>
-    <string name="duration_threshold_input" formatted="false">"Lengdarmörk (mínútur)"</string>
-    <string name="duration_threshold_example" formatted="false">"Til dæmis: 3 eða 5"</string>
-    <string name="duration_threshold_invalid" formatted="false">"Sláðu inn gildan mínútufjölda stærri en 0"</string>
-    <string name="duration_threshold_current" formatted="true">"Núverandi stilling: viðvörun fyrir myndskeið ≥ %1$s mínútur"</string>
+    <string name="duration_threshold_hint" formatted="false">"Þegar lengd myndskeiðs nær þessum mörkum birtist stutt viðvörun um lengdina í sekúndum við upphaf spilunar."</string>
+    <string name="duration_threshold_input" formatted="false">"Lengdarmörk (sekúndur)"</string>
+    <string name="duration_threshold_example" formatted="false">"Til dæmis: 180 eða 300"</string>
+    <string name="duration_threshold_invalid" formatted="false">"Sláðu inn gildan sekúndufjölda stærri en 0"</string>
+    <string name="duration_threshold_current" formatted="true">"Núverandi stilling: viðvörun fyrir myndskeið ≥ %1$s sekúndur"</string>
     <string name="duration_threshold_presets" formatted="false">"Tillögur að lengd:"</string>
     <string name="status_feature_feed" formatted="false">"Streymissía"</string>
     <string name="status_feature_speed" formatted="false">"Hraði"</string>

@@ -157,7 +157,7 @@ class VideoDurationAlertLocalizationTest {
         assertEquals(57, AppLanguage.entries.count { it != AppLanguage.SYSTEM })
         for (language in AppLanguage.entries.filter { it != AppLanguage.SYSTEM }) {
             configure(language.languageTag)
-            assertEquals(language.languageTag, expected(language).replace("%1\$s", "3.5"), alert(host, 210000))
+            assertEquals(language.languageTag, expected(language).replace("%1\$s", "210"), alert(host, 210000))
         }
         assertEquals(0, resources.moduleReads)
         assertEquals(Locale.US, host.resources.configuration.locales[0])
@@ -167,54 +167,66 @@ class VideoDurationAlertLocalizationTest {
     @Test fun languageChangesUseCurrentSnapshotAndSystemConfigurationWithoutCache() {
         val (englishHost, englishResources) = host(Locale.US)
         configure("zh-Hans")
-        assertEquals("请注意！此视频时长3分钟！", alert(englishHost, 180000))
+        assertEquals("请注意！此视频时长180秒！", alert(englishHost, 180000))
         configure("en")
-        assertEquals("Heads up! Video length: 3 min.", alert(englishHost, 180000))
+        assertEquals("Heads up! Video length: 180 s.", alert(englishHost, 180000))
         configure("zh-Hant-TW")
-        assertEquals("請注意！此影片長度為3分鐘！", alert(englishHost, 180000))
+        assertEquals("請注意！此影片長度為180秒！", alert(englishHost, 180000))
         configure("system")
-        assertEquals("Heads up! Video length: 3 min.", alert(englishHost, 180000))
+        assertEquals("Heads up! Video length: 180 s.", alert(englishHost, 180000))
         val (chineseHost, chineseResources) = host(Locale.SIMPLIFIED_CHINESE)
-        assertEquals("请注意！此视频时长3分钟！", alert(chineseHost, 180000))
+        assertEquals("请注意！此视频时长180秒！", alert(chineseHost, 180000))
         configure(null)
-        assertEquals("请注意！此视频时长3分钟！", alert(chineseHost, 180000))
+        assertEquals("请注意！此视频时长180秒！", alert(chineseHost, 180000))
         assertEquals(0, englishResources.moduleReads + chineseResources.moduleReads)
     }
 
     @Test fun queuedToastReadsLanguageAtDisplayTimeRatherThanSelectionTime() {
         val (context, _) = host(Locale.US)
         configure("zh-Hans")
-        assertEquals("Heads up! Video length: 3 min.", alert(context, 180000) { configure("en") })
+        assertEquals("Heads up! Video length: 180 s.", alert(context, 180000) { configure("en") })
         configure("en")
-        assertEquals("请注意！此视频时长3分钟！", alert(context, 180000) { configure("zh-Hans") })
+        assertEquals("请注意！此视频时长180秒！", alert(context, 180000) { configure("zh-Hans") })
     }
 
     @Test fun formattingDoesNotReinterpretNumbersOrFormatTokensAcrossScripts() {
         val (context, _) = host(Locale.US)
-        val cases = mapOf("ar" to "تنبيه! مدة الفيديو: 3.5 دقيقة.",
-            "hi-IN" to "ध्यान दें! वीडियो की अवधि: 3.5 मिनट।",
-            "ja-JP" to "ご注意ください！この動画の長さは3.5分です。",
-            "ru-RU" to "Внимание! Длительность видео: 3.5 мин.")
+        val cases = mapOf("ar" to "تنبيه! مدة الفيديو: 210 ثانية.",
+            "hi-IN" to "ध्यान दें! वीडियो की अवधि: 210 सेकंड।",
+            "ja-JP" to "ご注意ください！この動画の長さは210秒です。",
+            "ru-RU" to "Внимание! Длительность видео: 210 с.")
         for ((language, expected) in cases) {
             configure(language)
             assertEquals(expected, alert(context, 210000))
         }
-        assertEquals("Heads up! Video length: %2\$s 3.5 min.",
+        assertEquals("Heads up! Video length: %2\$s 3.5 s.",
             modules.getString(context, R.string.zzzzzz_video_duration_alert_message, "en", "%2\$s 3.5"))
     }
 
     @Test fun englishFallbackEmptyLocalesAndApplicationContextWorkWithoutActivity() {
         configure("system")
         val (unsupported, _) = host(Locale.forLanguageTag("zu-ZA"))
-        assertEquals("Heads up! Video length: 3 min.", alert(unsupported, 180000))
+        assertEquals("Heads up! Video length: 180 s.", alert(unsupported, 180000))
         val (empty, _) = host()
         assertTrue(empty.resources.configuration.locales.isEmpty)
-        assertEquals("Heads up! Video length: 3 min.", alert(empty, 180000))
+        assertEquals("Heads up! Video length: 180 s.", alert(empty, 180000))
         configure("en")
-        assertEquals("Heads up! Video length: 3 min.", alert(empty, 180000, root = false))
+        assertEquals("Heads up! Video length: 180 s.", alert(empty, 180000, root = false))
     }
 
-    @Test fun thresholdsRoundingEnabledSwitchAndAidDedupeRemainUnchanged() {
+    @Test fun savedSecondsKeepLegacyMinutePreferencesCompatible() {
+        assertEquals("180", DurationSeconds.display("3"))
+        assertEquals("210", DurationSeconds.display("3.5"))
+        for (seconds in listOf("1", "59", "90", "121", "300")) {
+            assertEquals(seconds, DurationSeconds.display(DurationSeconds.toMinutes(seconds)))
+        }
+        val (context, _) = host(Locale.US)
+        configure("en", threshold = DurationSeconds.toMinutes("59"))
+        assertNull(alert(context, 58999))
+        assertEquals("Heads up! Video length: 59 s.", alert(context, 59000))
+    }
+
+    @Test fun secondsRoundingThresholdAndAidDedupe() {
         val (context, _) = host(Locale.US)
         configure("en", enabled = false)
         assertNull(alert(context, 600000))
@@ -222,14 +234,14 @@ class VideoDurationAlertLocalizationTest {
         assertNull(alert(context, 0))
         assertNull(alert(context, -1))
         assertNull(alert(context, 179999, "boundary"))
-        assertEquals("Heads up! Video length: 3 min.", alert(context, 180000, "boundary"))
+        assertEquals("Heads up! Video length: 180 s.", alert(context, 180000, "boundary"))
         assertNull(alert(context, 600000, "boundary"))
         configure("en", threshold = "3.5")
         assertNull(alert(context, 209999))
-        assertEquals("Heads up! Video length: 3.5 min.", alert(context, 210000))
+        assertEquals("Heads up! Video length: 210 s.", alert(context, 210000))
         configure("en")
-        assertEquals("Heads up! Video length: 3 min.", alert(context, 182999))
-        assertEquals("Heads up! Video length: 3.1 min.", alert(context, 183000))
+        assertEquals("Heads up! Video length: 183 s.", alert(context, 182999))
+        assertEquals("Heads up! Video length: 183 s.", alert(context, 183000))
         for (raw in listOf(null, "", "0", "-2", "bad"))
             assertEquals(3.0, VideoDurationAlertHook.parseThresholdMinutes(raw), 0.0)
         assertEquals(3.5, VideoDurationAlertHook.parseThresholdMinutes(" 3.5 "), 0.0)
@@ -249,7 +261,7 @@ class VideoDurationAlertLocalizationTest {
         // The pre-existing AID update point is intentionally retained, even on lookup failure.
         setHook("moduleResources", modules)
         assertNull(alert(context, 180000, "aid-0"))
-        assertEquals("Heads up! Video length: 3 min.", alert(context, 180000))
+        assertEquals("Heads up! Video length: 180 s.", alert(context, 180000))
     }
 
     private fun expected(language: AppLanguage): String {

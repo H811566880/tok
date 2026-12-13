@@ -1,0 +1,4 @@
+<resources>
+    <string name="clean_session_on">Mode layar bersih aktif</string>
+    <string name="clean_session_off">Mode layar bersih nonaktif</string>
+</resources>
