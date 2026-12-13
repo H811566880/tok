@@ -28,4 +28,30 @@ class QuadrantSettingsTest {
         assertEquals(setOf("ProgressBarHook","AutoCleanModeHook","QuadrantGestureHook"),plan.features)
         assertFalse(plan.apply(request).boolean("clean_mode_on_play"))
     }
+
+    @Test fun customDoubleTapSurvivesNativeHoldAndHostPlan() {
+        for (nine in listOf(false, true)) {
+            val key = if (nine) ConfigSchema.NINE_SLOTS else ConfigSchema.QUADRANT_SLOTS
+            val slots = "NM".repeat(if (nine) 9 else 4)
+            val config = ConfigSnapshot(mapOf(ConfigSchema.QUADRANT_ENABLED to true,
+                ConfigSchema.QUADRANT_NINE to nine, key to slots))
+            val grid = HostFeaturePlan(config, HostSymbols.HOST_4823_IDENTITY).apply(config).quadrantSettings()
+            assertEquals(slots, grid.slots)
+            assertEquals('M', grid.slots[grid.slot(80f, 80f, 100, 100) + 1])
+        }
+    }
+
+    class Source(val urlList: List<String>, val dash: Boolean = false) {
+        fun hasDashBitrate() = dash
+    }
+    class Video(val downloadNoWatermarkAddr: Source?, val playAddr: Source?) {
+        fun getDownloadAddr() = Source(listOf("https://example.org/stamped"))
+    }
+    @Test fun cleanVideoSourcesExcludeOrdinaryDownloadAndDash() {
+        val clean = Source(listOf("https://example.org/clean", "http://example.org/rejected"))
+        val play = Source(listOf("https://example.org/play"))
+        assertEquals(listOf(clean.urlList.first(), play.urlList.first()), GestureMedia.videoSources(Video(clean, play)))
+        assertEquals(play.urlList, GestureMedia.videoSources(Video(null, play)))
+        assertTrue(GestureMedia.videoSources(Video(null, Source(play.urlList, true))).isEmpty())
+    }
 }

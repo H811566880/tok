@@ -4,6 +4,10 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.ContentValues
 import android.content.Context
+import android.content.res.Configuration
+import android.content.res.Resources
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.graphics.BitmapFactory
 import android.media.MediaCodec
 import android.media.MediaExtractor
@@ -41,6 +45,35 @@ internal object GestureMedia {
         Handler(Looper.getMainLooper()).post { Toast.makeText(context, message, Toast.LENGTH_LONG).show() }
     }
 
+    internal fun videoSources(video: Any?): List<String> {
+        val getters = listOf("getDownloadNoWatermarkAddr", "getRawPlayAddr\$common_model_release",
+            "getPlayAddrH264", "getPlayAddr", "getPlayAddrBytevc1")
+        val sources = getters.mapNotNull { video.call(it) }
+            .filterNot { it.call("hasDashBitrate") == true }
+            .map { it.urls() }.filter { it.isNotEmpty() }
+        // Try a different source before exhausting mirrors of the first one.
+        return (sources.map { it.first() } + sources.flatten()).distinct()
+    }
+
+    private fun picker(activity: Activity, title: String, items: Array<String>, select: (Int) -> Unit) {
+        val night = Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+            Configuration.UI_MODE_NIGHT_YES
+        val theme = if (night) android.R.style.Theme_Material_Dialog_Alert
+            else android.R.style.Theme_Material_Light_Dialog_Alert
+        val dialog = AlertDialog.Builder(activity, theme).setTitle(title)
+            .setItems(items) { _, index -> select(index) }
+            .setNegativeButton(android.R.string.cancel, null).show()
+        dialog.window?.apply {
+            setBackgroundDrawable(GradientDrawable().apply {
+                cornerRadius = 26f * activity.resources.displayMetrics.density
+                setColor(if (night) Color.rgb(32, 32, 35) else Color.WHITE)
+            })
+            decorView.clipToOutline = true
+            setLayout(minOf((activity.resources.displayMetrics.widthPixels * .86f).toInt(),
+                (420 * activity.resources.displayMetrics.density).toInt()), android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+    }
+
     fun show(activity: Activity, cell: Any?) {
         val app = activity.applicationContext
         val post = cell.call("getAweme") ?: return notify(app, "未识别当前作品")
@@ -50,23 +83,26 @@ internal object GestureMedia {
         val images = (photo.call("getPhotoModeImageList") as? List<*>).orEmpty().map { item ->
             runCatching { item!!.javaClass.getDeclaredField("urlModel").apply { isAccessible = true }.get(item) }.getOrNull().urls()
         }.ifEmpty { (photo.call("getImageList") as? List<*>).orEmpty().map { it.urls() } }
-        val video = if (images.isEmpty()) post.call("getVideo").call("getDownloadAddr").urls() else emptyList()
+        val video = if (images.isEmpty()) videoSources(post.call("getVideo")) else emptyList()
         val audio = if (video.isNotEmpty()) video else post.call("getMusic").call("getPlayUrl").urls()
         val choices = linkedMapOf<String, () -> Unit>()
-        if (video.isNotEmpty()) choices["视频"] = { save(app, Kind.VIDEO, listOf(video)) }
+        if (images.isEmpty()) choices["视频 · 无水印"] = {
+            if (video.isEmpty()) notify(app, "当前作品没有可用的无水印视频源")
+            else save(app, Kind.VIDEO, listOf(video))
+        }
         if (audio.isNotEmpty() && policy.call("getMute") != true) {
             choices[if (video.isEmpty()) "音频 · 作品配乐" else "音频 · 视频原声"] = { save(app, Kind.AUDIO, listOf(audio)) }
         }
         if (images.any { it.isNotEmpty() }) choices["图片 · ${images.size} 张"] = {
             val items = arrayOf("保存全部", *images.indices.map { "第 ${it + 1} 张" }.toTypedArray())
-            AlertDialog.Builder(activity).setTitle("下载图片").setItems(items) { _, i ->
+            picker(activity, "下载图片", items) { i ->
                 save(app, Kind.IMAGE, if (i == 0) images else listOf(images[i - 1]))
-            }.setNegativeButton(android.R.string.cancel, null).show()
+            }
         }
         if (choices.isEmpty()) return notify(app, "当前作品没有可下载的媒体")
-        AlertDialog.Builder(activity).setTitle("Toki · 下载作品").setItems(choices.keys.toTypedArray()) { _, i ->
+        picker(activity, "Toki · 下载作品", choices.keys.toTypedArray()) { i ->
             choices.values.elementAt(i).invoke()
-        }.setNegativeButton(android.R.string.cancel, null).show()
+        }
     }
 
     private fun save(app: Context, kind: Kind, batch: List<List<String>>) {

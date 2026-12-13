@@ -60,12 +60,17 @@ internal object QuadrantGestureHook {
         if (!next.enabled) AutoCleanModeHook.resetGestures()
     }
 
-    private fun controls(v: View, x: Int, y: Int, width: Int, height: Int, bounds: Rect, commentHold: Boolean): Boolean {
+    private fun controls(v: View, x: Int, y: Int, width: Int, height: Int, bounds: Rect, holdComment: Boolean, customDouble: Boolean): Boolean {
         if (v.visibility != View.VISIBLE || v.alpha <= 0f || !v.getGlobalVisibleRect(bounds) || !bounds.contains(x, y)) return false
         if (v is AbsSeekBar || ProgressBarHook.ownsInteractionView(v) || comments.containsKey(v)) return true
-        if (!commentHold && (v.isClickable || v.isLongClickable) && (v.width < width * .8f || v.height < height * .6f)) return true
+        val interactive = when {
+            holdComment -> false
+            customDouble -> v.hasOnClickListeners()
+            else -> v.isClickable || v.isLongClickable
+        }
+        if (interactive && (v.width < width * .8f || v.height < height * .6f)) return true
         if (v is ViewGroup) for (i in 0 until v.childCount) {
-            if (controls(v.getChildAt(i), x, y, width, height, bounds, commentHold)) return true
+            if (controls(v.getChildAt(i), x, y, width, height, bounds, holdComment, customDouble)) return true
         }
         return false
     }
@@ -97,18 +102,27 @@ internal object QuadrantGestureHook {
         private var pending: MotionEvent? = null
         private var slot = -1
         private var second = false
+        private var doubleAction = 'N'
         private var claimed = false
         private val single = Runnable { flush() }
         private val hold = Runnable {
             val v = ref.get() ?: return@Runnable
-            if (down != null && valid(v)) fire(v, settings.slots[slot]) else reset()
+            val start = down ?: return@Runnable
+            if (!valid(v)) return@Runnable reset()
+            val action = settings.slots[slot]
+            if (action == 'N') {
+                // Keep both quick taps private. Hand a genuine native hold back with its original downTime.
+                send(v, start, MotionEvent.ACTION_DOWN, start.downTime)
+                reset()
+            } else fire(v, action)
         }
 
         private fun valid(v: ViewGroup) = v.isShown && v.hasWindowFocus() && cell.get() != null &&
             AutoCleanModeHook.gestureCell(v) === cell.get() && idle.invoke(v) == 0
 
         private fun send(v: ViewGroup, e: MotionEvent, action: Int, time: Long) {
-            val copy = MotionEvent.obtain(time, SystemClock.uptimeMillis(), action, e.x, e.y, e.metaState)
+            val copy = if (action == MotionEvent.ACTION_DOWN && time == e.downTime) MotionEvent.obtain(e)
+                else MotionEvent.obtain(time, SystemClock.uptimeMillis(), action, e.x, e.y, e.metaState)
             replay = true
             try { v.dispatchTouchEvent(copy) } finally { replay = false; copy.recycle() }
         }
@@ -181,13 +195,13 @@ internal object QuadrantGestureHook {
                 reset()
                 if (active == null || index < 0 || idle.invoke(v) != 0 || !v.hasWindowFocus() ||
                     settings.slots.substring(index, index + 2) == "NN" ||
-                    controls(v, e.rawX.toInt(), e.rawY.toInt(), v.width, v.height, Rect(), settings.slots[index] == 'O')) return false
+                    controls(v, e.rawX.toInt(), e.rawY.toInt(), v.width, v.height, Rect(), settings.slots[index] == 'O', settings.slots[index + 1] != 'N')) return false
                 cell = WeakReference(active)
                 slot = index
                 second = match
                 down = MotionEvent.obtain(e)
-                if (settings.slots[index] != 'N') v.postDelayed(hold, ViewConfiguration.getLongPressTimeout().toLong())
-                else if (!second) send(v, e, MotionEvent.ACTION_DOWN, e.downTime)
+                doubleAction = settings.slots[index + 1]
+                v.postDelayed(hold, ViewConfiguration.getLongPressTimeout().toLong())
                 return true
             }
             val start = down ?: return false
@@ -195,27 +209,24 @@ internal object QuadrantGestureHook {
                 if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) reset()
                 return true
             }
-            val forwarded = settings.slots[slot] == 'N' && !second
-            if (action == MotionEvent.ACTION_CANCEL || !valid(v)) { reset(); return !forwarded }
+            if (action == MotionEvent.ACTION_CANCEL || !valid(v)) { reset(); return true }
             if (e.pointerCount != 1 || !near(start, e, config.scaledTouchSlop)) {
-                if (!forwarded) send(v, start, MotionEvent.ACTION_DOWN, start.downTime)
+                send(v, start, MotionEvent.ACTION_DOWN, start.downTime)
                 reset()
                 return false
             }
-            if (action != MotionEvent.ACTION_UP) return !forwarded
+            if (action != MotionEvent.ACTION_UP) return true
             v.removeCallbacks(hold)
             if (second) {
-                fire(v, settings.slots[slot + 1])
+                fire(v, doubleAction)
                 reset()
-            } else if (settings.slots[slot + 1] != 'N' && e.eventTime - start.eventTime < ViewConfiguration.getLongPressTimeout()) {
-                if (forwarded) send(v, e, MotionEvent.ACTION_CANCEL, start.downTime)
+            } else if (doubleAction != 'N' && e.eventTime - start.eventTime < ViewConfiguration.getLongPressTimeout()) {
                 pending = MotionEvent.obtain(e)
                 start.recycle(); down = null
                 v.postDelayed(single, ViewConfiguration.getDoubleTapTimeout().toLong())
             } else {
-                if (!forwarded) tap(v, start)
+                tap(v, start)
                 reset()
-                return !forwarded
             }
             return true
         }
