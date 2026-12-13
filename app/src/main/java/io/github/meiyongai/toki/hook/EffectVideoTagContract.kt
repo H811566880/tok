@@ -36,13 +36,20 @@ internal class EffectVideoTagContract private constructor(
             val base = loader.loadClass(BASE_OWNER)
             check(base.isAssignableFrom(owner))
             val aweme = loader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")
-            val render = owner.getDeclaredMethod(
-                RENDER_METHOD, aweme, Int::class.javaPrimitiveType, Boolean::class.javaPrimitiveType, Bundle::class.java
-            ).apply {
+            val render = owner.declaredMethods.single { method ->
+                method.name == RENDER_METHOD && method.parameterTypes.contentEquals(
+                    arrayOf(
+                        aweme,
+                        Int::class.javaPrimitiveType!!,
+                        Boolean::class.javaPrimitiveType!!,
+                        Bundle::class.java,
+                    )
+                )
+            }.apply {
                 check(returnType == Void.TYPE && !Modifier.isStatic(modifiers))
                 isAccessible = true
             }
-            val label = base.getDeclaredField(LABEL_FIELD).apply {
+            val label = base.declaredFields.single { it.name == LABEL_FIELD }.apply {
                 check(!Modifier.isStatic(modifiers))
                 check(type.name == "com.bytedance.tux.input.TuxTextView" && TextView::class.java.isAssignableFrom(type))
                 isAccessible = true
