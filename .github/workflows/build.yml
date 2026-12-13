@@ -215,6 +215,7 @@ jobs:
                   seen.add(n)
                   print('CLASS',n,c.get_superclassname(),c.get_interfaces(),flush=True)
                   for m in c.get_methods():
+                      if n.endswith('/Aweme;') and 'Anchor' not in m.get_name(): continue
                       print('METHOD',n,m.get_name(),m.get_descriptor())
                       if not m.get_code():continue
                       for ins in m.get_instructions():
@@ -231,8 +232,10 @@ jobs:
                   a=u(u(60)+4*u(u(68)+4*u(u(100)+32*i)))
                   while data[a]>127:a+=1
                   index[data[a+1:data.index(b'\0',a+1)].decode(errors='replace')]=name
-          more={n for n in index if n.endswith(('/StickerAnchorMaker;','/StickerCustomAnchorViewServiceImpl;','/StickerCustomAnchorViewService;','/EffectAnchorServiceImpl;'))}
-          for depth in range(2):
+          for n in index:
+              if 'anchor' in n.lower() and ('assem' in n.lower() or '/feed/platform' in n) and '$' not in n:print('ASSEM',n)
+          more={'LX/0971;','LX/0Es5;','LX/0Es2;','LX/0FQM;','LX/0F2R;','LX/09Zd;','Lcom/ss/android/ugc/aweme/feed/model/Aweme;','Lcom/ss/android/ugc/aweme/feed/model/AnchorCommonStruct;'}
+          for depth in range(1):
               types=more-seen; more=set()
               for name in set(index[n] for n in types if n in index):scan(name,types,depth);gc.collect()
           PY
