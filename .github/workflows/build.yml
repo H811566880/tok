@@ -187,6 +187,8 @@ jobs:
           test "$(wc -c < validation/feed/tiktok-global-48.2.3.apk)" -eq 492625404
           echo 'cd28260148eb0aeba1a6fdc98f5274101932f3e3e934bf138545f4d2556e254d  validation/feed/tiktok-global-48.2.3.apk' | sha256sum -c -
       - name: Trace video feed rows
+        id: rows
+        continue-on-error: true
         run: |
           python3 - <<'PY'
           import os,glob,zipfile,subprocess as s,re,tempfile
@@ -211,7 +213,7 @@ jobs:
                           if 'name          :' in line:method=line.split("'")[1]
                           if method in ['contentLayoutId','onViewCreated'] and ('type          :' in line or 'findViewById' in line or 'const ' in line):
                               print('ROW',method,line.strip())
-                              if method=='contentLayoutId' and 'const ' in line:layout='0x'+line.split(': ')[1].split()[2]+line.split(': ')[1].split()[1]
+                              if method=='contentLayoutId' and 'const ' in line:layout='0x'+line.split('// #')[1].strip()
                       proc.stdout.close();proc.wait()
                       if active:break
               assert layout,apk
@@ -221,3 +223,45 @@ jobs:
                   print('XML',path)
                   print(s.check_output([tools+'aapt2','dump','xmltree',apk,'--file',path],text=True))
           PY
+      - name: Restore checksum-pinned Robolectric dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            ~/.m2/repository/org/robolectric/android-all-instrumented
+            ~/.gradle/caches/modules-2/files-2.1/org.robolectric/nativeruntime-dist-compat
+          key: toki-robolectric-4.17-fixed-${{ runner.os }}-baseline-v1
+          restore-keys: |
+            toki-robolectric-4.17-fixed-${{ runner.os }}-
+      - name: Prefetch and verify fixed official Robolectric dependencies
+        if: github.event_name != 'workflow_dispatch' || inputs.verify_tiktok_4804 == true || inputs.verify_tiktok_4813 == true || inputs.verify_tiktok_4821 == true || inputs.verify_tiktok_4823 == true
+        timeout-minutes: 12
+        run: python3 .github/scripts/prefetch_robolectric.py
+      - name: Full tests
+        env:
+          TOKI_VERIFY_4804: '1'
+          TOKI_VERIFY_4813: '1'
+          TOKI_VERIFY_4821: '1'
+          TOKI_VERIFY_4823: '1'
+        run: ./gradlew :app:testDebugUnitTest --console=plain --continue
+      - name: Census
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import pathlib,xml.etree.ElementTree as et
+          counts=[0]*4
+          for p in sorted(pathlib.Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml')):
+              root=et.parse(p).getroot();name=root.get('name').split('.')[-1]
+              c=[int(root.get(k,0)) for k in ['tests','failures','errors','skipped']];print('SUITE',name,*c);counts=[a+b for a,b in zip(counts,c)]
+              for f in root.findall('testcase/failure'):print('ISSUE',name,f.get('message','')[:360])
+          print('COUNTS',*counts);assert counts[0]>0 and not any(counts[1:])
+          PY
+          test "${{ steps.rows.outcome }}" = success
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tok-test-results
+          path: |
+            app/build/test-results/
+            app/build/reports/tests/
+          if-no-files-found: ignore
