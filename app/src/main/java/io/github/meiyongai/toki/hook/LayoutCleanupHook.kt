@@ -34,8 +34,12 @@ object LayoutCleanupHook {
         var root: java.lang.ref.WeakReference<View>? = null
         var binding: EffectTagCellBinding? = null
     }
+    private class EffectVideoTagState(val binding: EffectTagLabelBinding) {
+        var diagnostic = ""
+    }
     private val componentOpacity = WeakHashMap<Any, ComponentOpacity>()
     private val cellEffectTags = WeakHashMap<Any, CellEffectTagState>()
+    private val effectVideoTagBindings = WeakHashMap<Any, EffectVideoTagState>()
     private val main = Handler(Looper.getMainLooper())
     private fun onMain(action: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) action() else main.post(action)
@@ -155,8 +159,8 @@ object LayoutCleanupHook {
      * Callers: TokiModule.installHost。
      */
     fun init(module: XposedModule, loader: ClassLoader) {
-        // The 48.2.3 effect chip is hosted by the active VideoViewCell, not necessarily
-        // by VideoInfoGenreTagContainerAssem. Keep this wider search on the exact DEX ABI.
+        // The general tag container is cell-local; VideoTag.EFFECT is rendered by its own
+        // pinned 48.2.3 renderer and must be hidden through that exact owner instead.
         val exact4823 = HostSymbols.currentIdentity() == HostSymbols.HOST_4823_IDENTITY
         val effectTagComponent = if (exact4823) EffectTagComponentContract.resolve(loader) else null
         val effectCellBinding = if (exact4823) {
@@ -170,6 +174,11 @@ object LayoutCleanupHook {
             }
             bind to root
         } else null
+        val effectVideoTagContract = if (exact4823) runCatching {
+            EffectVideoTagContract.resolve(loader)
+        }.onFailure {
+            HookRuntime.event("EffectTagDiag", "build=effect-detail-tag-contract available=false error=${it.javaClass.simpleName}")
+        }.getOrNull() else null
         val top = HostSymbols.resolve(loader, HostSymbol.LAYOUT_TOP_TABS).declaredMethods.single {
             it.name == HostSymbols.member(HostSymbol.LAYOUT_TOP_TABS, "bind")
         }.apply { isAccessible = true }
@@ -382,6 +391,22 @@ object LayoutCleanupHook {
             }
             state.binding?.update(owners.getValue(LayoutElement.EFFECT_TAGS).clean, source)
         }
+        fun updateEffectVideoTag(owner: Any, aweme: Any, source: String) {
+            val contract = effectVideoTagContract ?: return
+            if (!scope.active || !contract.ownerType.isInstance(owner)) return
+            val state = effectVideoTagBindings.getOrPut(owner) { EffectVideoTagState(EffectTagLabelBinding(gate)) }
+            val label = contract.label(owner)
+            val isEffect = contract.isEffect(aweme)
+            val enabled = owners.getValue(LayoutElement.EFFECT_TAGS).clean
+            state.binding.update(label, isEffect, enabled)
+            val diagnostic = "$source:$enabled:$isEffect:${label?.id}:${label?.visibility}:${label?.isAttachedToWindow}"
+            if (state.diagnostic != diagnostic) {
+                state.diagnostic = diagnostic
+                HookRuntime.event("EffectTagDiag", "build=effect-detail-tag-v1 source=$source enabled=$enabled " +
+                    "isEffect=$isEffect label=${label?.javaClass?.simpleName} id=${label?.id} visibility=${label?.visibility} " +
+                    "attached=${label?.isAttachedToWindow}")
+            }
+        }
         fun releaseCellEffectTags(state: CellEffectTagState) {
             state.binding?.close()
             state.binding = null
@@ -498,6 +523,7 @@ object LayoutCleanupHook {
             onMain {
                 componentOpacity.values.toList().forEach(::clearComponent); componentOpacity.clear()
                 cellEffectTags.values.toList().forEach(::releaseCellEffectTags); cellEffectTags.clear()
+                effectVideoTagBindings.values.toList().forEach { it.binding.close() }; effectVideoTagBindings.clear()
                 metadataOpacity.close(); opacityGate.close()
             }
             owners.values.forEach(gate::detach)
@@ -518,6 +544,9 @@ object LayoutCleanupHook {
             }
             gate.refresh()
             onMain {
+                effectVideoTagBindings.values.forEach {
+                    it.binding.setEnabled(snapshot?.boolean(LayoutElement.EFFECT_TAGS.key) == true)
+                }
                 cellEffectTags.keys.toList().forEach { cell -> updateCellEffectTags(cell, "effect-tag-config") }
                 componentOpacity.keys.toList().forEach { owner ->
                     if (LayoutComponentSelector.select(owner, componentTypes) in setOf(
@@ -571,6 +600,17 @@ object LayoutCleanupHook {
                 val result = chain.proceed()
                 val cell = checkNotNull(chain.thisObject)
                 onMain { updateCellEffectTags(cell, "cell-bind") }
+                result
+            }
+        }
+        effectVideoTagContract?.let { contract ->
+            module.trackHook(FEATURE, contract.renderMethod, requiresConfiguration = false).intercept { chain ->
+                val result = chain.proceed()
+                val owner = chain.thisObject
+                val aweme = chain.args.firstOrNull()
+                if (owner != null && aweme != null) {
+                    onMain { updateEffectVideoTag(owner, aweme, "detail-render") }
+                }
                 result
             }
         }

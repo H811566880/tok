@@ -1,0 +1,61 @@
+package io.github.meiyongai.toki.hook
+
+import android.os.Bundle
+import android.view.View
+import android.widget.TextView
+import java.lang.reflect.Modifier
+
+/** Exact 48.2.3 VideoTag.EFFECT renderer and its label view, from the pinned host DEX. */
+internal class EffectVideoTagContract private constructor(
+    val ownerType: Class<*>,
+    val renderMethod: java.lang.reflect.Method,
+    private val labelField: java.lang.reflect.Field,
+    private val awemeType: Class<*>,
+    private val detailPageVideoTag: java.lang.reflect.Method,
+    private val effectTag: Any,
+) {
+    fun label(owner: Any): TextView? {
+        if (!ownerType.isInstance(owner)) return null
+        return runCatching { labelField.get(owner) as? TextView }.getOrNull()
+    }
+
+    fun isEffect(aweme: Any): Boolean {
+        if (!awemeType.isInstance(aweme)) return false
+        return runCatching { detailPageVideoTag.invoke(aweme) === effectTag }.getOrDefault(false)
+    }
+
+    companion object {
+        const val OWNER = "LX.0NDD"
+        const val BASE_OWNER = "LX.0NCY"
+        const val LABEL_FIELD = "LLJLLIL"
+        const val RENDER_METHOD = "v6"
+
+        /** Resolve only the complete pinned renderer ABI; callers isolate failures to this feature. */
+        fun resolve(loader: ClassLoader): EffectVideoTagContract {
+            val owner = loader.loadClass(OWNER)
+            val base = loader.loadClass(BASE_OWNER)
+            check(base.isAssignableFrom(owner))
+            val aweme = loader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")
+            val render = owner.getDeclaredMethod(
+                RENDER_METHOD, aweme, Int::class.javaPrimitiveType, Boolean::class.javaPrimitiveType, Bundle::class.java
+            ).apply {
+                check(returnType == Void.TYPE && !Modifier.isStatic(modifiers))
+                isAccessible = true
+            }
+            val label = base.getDeclaredField(LABEL_FIELD).apply {
+                check(!Modifier.isStatic(modifiers))
+                check(type.name == "com.bytedance.tux.input.TuxTextView" && TextView::class.java.isAssignableFrom(type))
+                isAccessible = true
+            }
+            val videoTag = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoTag")
+            val effect = videoTag.getDeclaredField("EFFECT").apply {
+                check(Modifier.isStatic(modifiers) && type == videoTag)
+                isAccessible = true
+            }.get(null) ?: error("VideoTag.EFFECT is null")
+            val tagGetter = aweme.getMethod("getDetailPageVideoTag").apply {
+                check(parameterCount == 0 && returnType == videoTag && !Modifier.isStatic(modifiers))
+            }
+            return EffectVideoTagContract(owner, render, label, aweme, tagGetter, effect)
+        }
+    }
+}
