@@ -1,0 +1,138 @@
+package io.github.meiyongai.toki.hook
+
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.ColorFilter
+import android.graphics.Paint
+import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.graphics.drawable.Drawable
+import android.util.TypedValue
+import android.view.View
+import android.view.ViewTreeObserver
+import android.widget.AbsSeekBar
+import java.lang.ref.WeakReference
+
+/** The native bar supplies progress/max. A drawable leaves touch dispatch and layout untouched. */
+internal class ProgressTimeOverlay(anchor: View, private val source: Source, private val style: ProgressTimeStyle) :
+    Drawable(), View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener {
+    class Source(type: Class<*>, controller: Class<*>, aweme: Class<*>) {
+        private val seek = type.getMethod("getMutableSeekBar").apply {
+            require(AbsSeekBar::class.java.isAssignableFrom(returnType))
+        }
+        private val current = controller.getDeclaredField("LLJLL").apply {
+            require(this.type == aweme)
+            isAccessible = true
+        }
+        private val video = aweme.getMethod("getVideo")
+        private val duration = video.returnType.getMethod("getDuration")
+        fun bar(view: View) = seek.invoke(view) as? AbsSeekBar
+        fun duration(owner: Any): Int {
+            val post = current.get(owner) ?: return 0
+            val media = video.invoke(post) ?: return 0
+            return duration.invoke(media) as Int
+        }
+    }
+
+    private val view = WeakReference(anchor)
+    private var root = WeakReference<View>(null)
+    private val xy = IntArray(2)
+    private val origin = IntArray(2)
+    private val visible = Rect()
+    private val metrics = anchor.resources.displayMetrics
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).also { ink ->
+        ink.color = Color.parseColor(style.color)
+        ink.alpha = style.alpha * 255 / 100
+        ink.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, style.size.toFloat(), metrics)
+        ink.setShadowLayer(2f, 0f, 1f, Color.BLACK)
+    }
+    private val ascent = paint.ascent()
+    private val descent = paint.descent()
+    private var elapsed = -1L
+    private var total = -1L
+    private var label = ""
+    private var width = 0
+    private var owner = WeakReference<Any>(null)
+
+    fun start(controller: Any) {
+        owner = WeakReference(controller)
+        val anchor = view.get() ?: return
+        anchor.addOnAttachStateChangeListener(this)
+        if (anchor.isAttachedToWindow) onViewAttachedToWindow(anchor)
+    }
+
+    override fun onViewAttachedToWindow(v: View) {
+        val host = v.rootView
+        root = WeakReference(host)
+        host.viewTreeObserver.addOnPreDrawListener(this)
+    }
+
+    override fun onViewDetachedFromWindow(v: View) {
+        root.get()?.let { host ->
+            if (host.viewTreeObserver.isAlive) host.viewTreeObserver.removeOnPreDrawListener(this)
+            host.overlay.remove(this)
+        }
+        root.clear()
+        elapsed = -1L
+    }
+
+    fun close() {
+        view.get()?.let { it.removeOnAttachStateChangeListener(this); onViewDetachedFromWindow(it) }
+    }
+
+    override fun onPreDraw(): Boolean {
+        val host = root.get() ?: return true
+        val anchor = view.get()
+        val controller = owner.get()
+        if (anchor == null || controller == null) {
+            host.viewTreeObserver.removeOnPreDrawListener(this)
+            host.overlay.remove(this)
+            close()
+            return true
+        }
+        try {
+            if (!update(host, anchor, controller) && elapsed >= 0) {
+                host.overlay.remove(this)
+                elapsed = -1L
+            }
+        } catch (error: Exception) {
+            close()
+            HookRuntime.count("ProgressBarHook", "时间读取失败")
+        }
+        return true
+    }
+
+    private fun update(host: View, anchor: View, controller: Any): Boolean {
+        if (!anchor.isShown || anchor.alpha <= 0f || !anchor.getGlobalVisibleRect(visible)) return false
+        val bar = source.bar(anchor) ?: return false
+        if (!bar.isShown || bar.alpha <= 0f || !bar.getGlobalVisibleRect(visible)) return false
+        val ms = source.duration(controller)
+        val now = progressSeconds(ms, bar.progress, bar.max) ?: return false
+        val first = elapsed < 0
+        val changed = now != elapsed || total != ms / 1000L
+        if (changed) {
+            elapsed = now
+            total = ms / 1000L
+            label = "${clockTime(now)} / ${clockTime(total)}"
+            width = kotlin.math.ceil(paint.measureText(label)).toInt() + 6
+        }
+        host.getLocationInWindow(origin)
+        bar.getLocationInWindow(xy)
+        val x = (xy[0] - origin[0] + style.left * metrics.density).toInt().coerceIn(0, (host.width - width).coerceAtLeast(0))
+        val y = (xy[1] - origin[1] + bar.height / 2 - style.bottom * metrics.density).toInt()
+        val height = (descent - ascent).toInt() + 6
+        if (bounds.left != x || bounds.bottom != y || bounds.width() != width) {
+            invalidateSelf()
+            setBounds(x, y - height, x + width, y)
+            invalidateSelf()
+        }
+        if (first) host.overlay.add(this) else if (changed) invalidateSelf()
+        return true
+    }
+
+    override fun draw(canvas: Canvas) = canvas.drawText(label, bounds.left + 2f, bounds.bottom - descent - 2f, paint)
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+    override fun setColorFilter(colorFilter: ColorFilter?) { paint.colorFilter = colorFilter }
+    @Deprecated("Deprecated in Android")
+    override fun getOpacity() = PixelFormat.TRANSLUCENT
+}

@@ -23,6 +23,7 @@ internal object QuadrantGestureHook {
         val post = WeakReference(post)
     }
     private val comments = WeakHashMap<View, CommentBinding>()
+    private val buttons = mapOf('F' to WeakHashMap<View, CommentBinding>(), 'H' to WeakHashMap<View, CommentBinding>())
     private var openPanel: java.lang.reflect.Method? = null
     private fun aid(post: Any) = runCatching {
         (post.javaClass.getMethod("getAid").invoke(post) as? String)?.takeIf { it.isNotBlank() && it != "0" }
@@ -50,6 +51,26 @@ internal object QuadrantGestureHook {
             loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams"),
             InteractionCountContract.specs4823.single { it.name == "comment" })
         val model = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams").getMethod("getAweme")
+        // Both 48.2.3 components install their click listener directly on getContentView().
+        for ((action, name) in mapOf('F' to "favorite", 'H' to "share")) {
+            val bindings = buttons.getValue(action)
+            val type = loader.loadClass(InteractionCountContract.specs4823.single { it.name == name }.className)
+            val content = generateSequence<Class<*>>(type) { it.superclass }
+                .mapNotNull { runCatching { it.getDeclaredMethod("getContentView") }.getOrNull() }
+                .first { View::class.java.isAssignableFrom(it.returnType) }.apply { isAccessible = true }
+            module.trackHook(FEATURE, type.getDeclaredMethod("d2", Any::class.java), false).intercept { chain ->
+                val owner = checkNotNull(chain.thisObject)
+                bindings.entries.removeAll { it.value.owner.get() === owner }
+                val result = chain.proceed()
+                runCatching {
+                    val button = content.invoke(owner) as? View ?: return@runCatching
+                    bindings.remove(button)
+                    val post = model.invoke(chain.args.firstOrNull()) ?: return@runCatching
+                    bindings[button] = CommentBinding(owner, post, aid(post))
+                }.onFailure { HookRuntime.count(FEATURE, "$name 入口绑定失败") }
+                result
+            }
+        }
         val ownerType = comment.bind.declaringClass
         // 48.2.3 VideoCommentAssem.mT2 uses Yt(getContainerView(), null) for the regular panel.
         openPanel = runCatching {
@@ -80,7 +101,7 @@ internal object QuadrantGestureHook {
             if (consumed) true else chain.proceed()
         }
         HookRuntime.subscribe(FEATURE) { config -> update(config?.quadrantSettings() ?: QuadrantSettings()) }
-        HookRuntime.onDispose(FEATURE) { update(QuadrantSettings()); comments.clear() }
+        HookRuntime.onDispose(FEATURE) { update(QuadrantSettings()); comments.clear(); buttons.values.forEach { it.clear() } }
     }
 
     private fun update(next: QuadrantSettings) {
@@ -118,6 +139,13 @@ internal object QuadrantGestureHook {
             parent === pager
         }
         return matches.keys.singleOrNull() ?: matches.keys.singleOrNull { it.isShown && it.getGlobalVisibleRect(Rect()) }
+    }
+
+    private fun clickAction(pager: ViewGroup, action: Char): Boolean {
+        val holder = AutoCleanModeHook.gestureCell(pager) ?: return false
+        val post = holder.javaClass.getMethod("getAweme").invoke(holder) ?: return false
+        val button = commentRoot(pager, post, aid(post), buttons.getValue(action)) ?: return false
+        return button.isAttachedToWindow && button.isEnabled && button.hasOnClickListeners() && button.performClick()
     }
 
     private fun openComments(pager: ViewGroup): Boolean {
@@ -216,6 +244,10 @@ internal object QuadrantGestureHook {
             dispatchAction?.let { it(action); return }
             runCatching {
                 when (action) {
+                    'F', 'H' -> if (!clickAction(v, action)) {
+                        HookRuntime.count(FEATURE, "当前作品入口未命中:$action")
+                        android.widget.Toast.makeText(v.context, text(v.context, R.string.gesture_button_missing), android.widget.Toast.LENGTH_SHORT).show()
+                    }
                     'O' -> if (!openComments(v)) {
                         HookRuntime.count(FEATURE, "当前作品评论入口未命中")
                         android.widget.Toast.makeText(v.context, text(v.context, R.string.gm_comments), android.widget.Toast.LENGTH_SHORT).show()
@@ -260,7 +292,7 @@ internal object QuadrantGestureHook {
                 val eligible = active != null && index >= 0 && ready(v) &&
                     (settings.slots[index] != 'N' || settings.slots[index + 1] != 'N') &&
                     !controls(v, (e.rawX - origin[0]).toInt(), (e.rawY - origin[1]).toInt(), v.width, v.height, Rect(),
-                        settings.slots[index] == 'O', settings.slots[index + 1] != 'N')
+                        settings.slots[index] in "OFH", settings.slots[index + 1] != 'N')
                 if (!match || !eligible) flush()
                 reset()
                 if (!eligible || active == null) return false

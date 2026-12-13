@@ -7,7 +7,7 @@ object ConfigSchema {
     const val QUADRANT_NINE = "quadrant_nine_grid"
     const val NINE_SLOTS = "quadrant_nine_slots"
     val nineDefaults = "N".repeat(18)
-    const val QUADRANT_ACTIONS = "NOCDPABSM"
+    const val QUADRANT_ACTIONS = "NOCDPABSMFH"
 
     val publicMediaDirectories = setOf("DCIM", "Movies", "Pictures", "Music", "Download",
         "Documents", "Alarms", "Audiobooks", "Notifications", "Podcasts", "Ringtones")
@@ -26,7 +26,7 @@ object ConfigSchema {
         "AuthorLocationHook" to listOf("show_author_location"),
         "PublishMetadataHook" to listOf("publish_metadata_enabled"),
         "InteractionCountHook" to listOf("interaction_counts_enabled"),
-        "ProgressBarHook" to listOf("always_show_progress_bar", "clean_mode_show_progress_bar"),
+        "ProgressBarHook" to listOf("always_show_progress_bar", "clean_mode_show_progress_bar", "progress_time_enabled"),
         "QuadrantGestureHook" to listOf(QUADRANT_ENABLED),
         "AutoCleanModeHook" to listOf("clean_mode_on_play"),
         "LayoutCleanupHook" to io.github.meiyongai.toki.model.LayoutElement.entries.map { it.key } +
@@ -48,7 +48,8 @@ object ConfigSchema {
             "layout_opacity_left_enabled" to false, "layout_opacity_right_enabled" to false,
             "hide_immersive_navigation_bar" to false, QUADRANT_NINE to false)
     private val rangePrefixes = listOf("feed_filter_views", "feed_filter_likes", "feed_filter_duration")
-    private val stringKeys = setOf(QUADRANT_SLOTS, NINE_SLOTS, "target_region", "sim_operator_code", "sim_operator_name",
+    private val stringKeys = setOf("progress_time_color", "progress_time_size", "progress_time_alpha",
+        "progress_time_left", "progress_time_bottom", QUADRANT_SLOTS, NINE_SLOTS, "target_region", "sim_operator_code", "sim_operator_name",
         "custom_language", "custom_timezone", "custom_latitude", "custom_longitude",
         "fixed_speed_value", "speed_expand_list", "download_video_path", "download_image_path",
         "video_duration_alert_threshold", "feed_filter_keywords_json", "video_fit_mode",
@@ -95,7 +96,10 @@ object ConfigSchema {
                 QUADRANT_SLOTS -> require(value.length == 8 && value.all { it in QUADRANT_ACTIONS }) {
                     "四宫格手势必须包含八个有效动作"
                 }
-                "publish_time_color", "publish_location_color" -> require(value.matches(Regex("#[0-9a-fA-F]{6}"))) { "颜色必须为 #RRGGBB" }
+                "progress_time_size" -> require(value.toIntOrNull() in 8..32)
+                "progress_time_alpha" -> require(value.toIntOrNull() in 0..100)
+                "progress_time_left", "progress_time_bottom" -> require(value.toIntOrNull() in 0..200)
+                "progress_time_color", "publish_time_color", "publish_location_color" -> require(value.matches(Regex("#[0-9a-fA-F]{6}"))) { "颜色必须为 #RRGGBB" }
                 "publish_metadata_opacity" -> require(value.toIntOrNull() in 0..100) { "透明度必须为 0 至 100" }
                 "publish_metadata_locale" -> require(value == "system" || value.matches(Regex("[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*"))) { "界面语言标识无效" }
                 "video_fit_mode" -> require(value in setOf("center", "smart")) { "视频显示模式无效" }

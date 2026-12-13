@@ -1,0 +1,12 @@
+<resources>
+    <string name="gesture_favorite">เพิ่มในรายการโปรด / นำออกจากรายการโปรด</string>
+    <string name="gesture_share">เปิดแผงแชร์</string>
+    <string name="gesture_button_missing">ปุ่มนี้ใช้ไม่ได้กับวิดีโอนี้</string>
+    <string name="progress_time">เวลาบนแถบความคืบหน้า</string>
+    <string name="progress_time_help">เวลาที่เล่นไป / เวลาทั้งหมด • TikTok 48.2.3</string>
+    <string name="progress_time_color">สีข้อความ</string>
+    <string name="progress_time_size">ขนาดข้อความ</string>
+    <string name="progress_time_alpha">ความทึบ</string>
+    <string name="progress_time_left">ระยะขอบซ้าย</string>
+    <string name="progress_time_bottom">ระยะขอบล่าง</string>
+</resources>

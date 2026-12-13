@@ -477,7 +477,7 @@ fun DashboardScreen(
         // === 分组 2: 播放与交互体验 (共 7 项) ===
         PreferenceSection(title = strings.getString(R.string.feature_playback_section)) {
             PlaybackSpeedCard(
-                shape = getGroupedShape(0, 7),
+                shape = getGroupedShape(0, 8),
                 fixedSpeedEnabled = isSpeedSpoofEnabled,
                 onFixedSpeedChange = { state ->
                     isSpeedSpoofEnabled = state
@@ -499,7 +499,7 @@ fun DashboardScreen(
             )
 
             SwitchPreferenceItem(
-                shape = getGroupedShape(1, 7),
+                shape = getGroupedShape(1, 8),
                 title = strings.getString(R.string.feature_progress),
                 summary = strings.getString(R.string.feature_progress_summary),
                 checked = isAlwaysShowProgressBarEnabled,
@@ -509,8 +509,10 @@ fun DashboardScreen(
                 }
             )
 
+            ProgressTimeCard(getGroupedShape(2, 8))
+
             CleanModeCard(
-                shape = getGroupedShape(2, 7),
+                shape = getGroupedShape(3, 8),
                 cleanModeEnabled = isCleanModeOnPlayEnabled,
                 onCleanModeChange = { state ->
                     isCleanModeOnPlayEnabled = state
@@ -530,7 +532,7 @@ fun DashboardScreen(
             InteractionCountsCard()
 
             VideoDisplayCard(
-                shape = getGroupedShape(3, 7),
+                shape = getGroupedShape(4, 8),
                 enabled = isImmersiveFullScreenEnabled,
                 mode = videoFitMode,
                 onEnabledChange = { state ->
@@ -549,7 +551,7 @@ fun DashboardScreen(
             )
 
             SwitchPreferenceItem(
-                shape = getGroupedShape(4, 7),
+                shape = getGroupedShape(5, 8),
                 title = strings.getString(R.string.feature_autoplay),
                 summary = strings.getString(R.string.feature_autoplay_summary),
                 checked = isAutoScrollUnlockEnabled,
@@ -560,7 +562,7 @@ fun DashboardScreen(
             )
 
             VideoDurationAlertCard(
-                shape = getGroupedShape(5, 7),
+                shape = getGroupedShape(6, 8),
                 enabled = isDurationAlertEnabled,
                 onEnabledChange = { state ->
                     isDurationAlertEnabled = state
@@ -571,7 +573,7 @@ fun DashboardScreen(
             )
 
             SwitchPreferenceItem(
-                shape = getGroupedShape(6, 7),
+                shape = getGroupedShape(7, 8),
                 title = strings.getString(R.string.feature_status_bar),
                 checked = isStatusBarHidden,
                 onCheckedChange = { state ->

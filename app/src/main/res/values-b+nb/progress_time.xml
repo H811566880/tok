@@ -1,0 +1,12 @@
+<resources>
+    <string name="gesture_favorite">Legg til i favoritter / fjern fra favoritter</string>
+    <string name="gesture_share">Åpne delingspanelet</string>
+    <string name="gesture_button_missing">Knappen er ikke tilgjengelig for denne videoen</string>
+    <string name="progress_time">Tid på fremdriftslinjen</string>
+    <string name="progress_time_help">Medgått tid / total varighet • TikTok 48.2.3</string>
+    <string name="progress_time_color">Tekstfarge</string>
+    <string name="progress_time_size">Tekststørrelse</string>
+    <string name="progress_time_alpha">Ugjennomsiktighet</string>
+    <string name="progress_time_left">Venstre marg</string>
+    <string name="progress_time_bottom">Nedre marg</string>
+</resources>

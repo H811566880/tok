@@ -1,0 +1,12 @@
+<resources>
+    <string name="gesture_favorite">Zu Favoriten hinzufügen / aus Favoriten entfernen</string>
+    <string name="gesture_share">Teilen-Menü öffnen</string>
+    <string name="gesture_button_missing">Schaltfläche für dieses Video nicht verfügbar</string>
+    <string name="progress_time">Zeit auf der Fortschrittsleiste</string>
+    <string name="progress_time_help">Verstrichene Zeit / Gesamtdauer • TikTok 48.2.3</string>
+    <string name="progress_time_color">Textfarbe</string>
+    <string name="progress_time_size">Textgröße</string>
+    <string name="progress_time_alpha">Deckkraft</string>
+    <string name="progress_time_left">Linker Rand</string>
+    <string name="progress_time_bottom">Unterer Rand</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="gesture_favorite">Προσθήκη στα αγαπημένα / αφαίρεση από τα αγαπημένα</string>
+    <string name="gesture_share">Άνοιγμα πίνακα κοινοποίησης</string>
+    <string name="gesture_button_missing">Το κουμπί δεν είναι διαθέσιμο για αυτό το βίντεο</string>
+    <string name="progress_time">Χρόνος στη γραμμή προόδου</string>
+    <string name="progress_time_help">Χρόνος που πέρασε / συνολική διάρκεια • TikTok 48.2.3</string>
+    <string name="progress_time_color">Χρώμα κειμένου</string>
+    <string name="progress_time_size">Μέγεθος κειμένου</string>
+    <string name="progress_time_alpha">Αδιαφάνεια</string>
+    <string name="progress_time_left">Αριστερό περιθώριο</string>
+    <string name="progress_time_bottom">Κάτω περιθώριο</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="gesture_favorite">Thêm vào / xóa khỏi mục yêu thích</string>
+    <string name="gesture_share">Mở bảng chia sẻ</string>
+    <string name="gesture_button_missing">Nút này không khả dụng cho video này</string>
+    <string name="progress_time">Thời gian trên thanh tiến trình</string>
+    <string name="progress_time_help">Đã phát / tổng thời lượng • TikTok 48.2.3</string>
+    <string name="progress_time_color">Màu chữ</string>
+    <string name="progress_time_size">Cỡ chữ</string>
+    <string name="progress_time_alpha">Độ mờ đục</string>
+    <string name="progress_time_left">Lề trái</string>
+    <string name="progress_time_bottom">Lề dưới</string>
+</resources>

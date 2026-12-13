@@ -1,0 +1,12 @@
+<resources>
+    <string name="gesture_favorite">পছন্দের তালিকায় যোগ করুন / সরান</string>
+    <string name="gesture_share">শেয়ার প্যানেল খুলুন</string>
+    <string name="gesture_button_missing">এই ভিডিওর জন্য বোতামটি উপলভ্য নয়</string>
+    <string name="progress_time">প্রগ্রেস বারে সময়</string>
+    <string name="progress_time_help">অতিবাহিত সময় / মোট সময় • TikTok 48.2.3</string>
+    <string name="progress_time_color">লেখার রং</string>
+    <string name="progress_time_size">লেখার আকার</string>
+    <string name="progress_time_alpha">অস্বচ্ছতা</string>
+    <string name="progress_time_left">বাঁ দিকের মার্জিন</string>
+    <string name="progress_time_bottom">নীচের মার্জিন</string>
+</resources>

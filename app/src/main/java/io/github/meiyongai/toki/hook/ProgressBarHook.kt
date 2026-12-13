@@ -24,6 +24,7 @@ object ProgressBarHook {
     /** @param controller 此进度条所属原生控制器。 */
     private class SeekBinding(controller: Any) {
         val controller = WeakReference(controller)
+        var clock: ProgressTimeOverlay? = null
         var mode = 4
     }
 
@@ -110,7 +111,27 @@ object ProgressBarHook {
         check(getter.returnType == control && !Modifier.isStatic(getter.modifiers))
         check(listOf(show, drag).all { it.type == Int::class.javaPrimitiveType && !Modifier.isStatic(it.modifiers) })
 
+        val source = if (HostSymbols.currentIdentity() == HostSymbols.HOST_4823_IDENTITY) {
+            runCatching { ProgressTimeOverlay.Source(seekBar, controller, aweme) }
+                .onFailure { Log.w(TAG, "进度时间接口不可用", it) }.getOrNull()
+        } else null
+        var style: ProgressTimeStyle? = null
+        fun refresh(view: View, binding: SeekBinding) {
+            binding.clock?.close()
+            binding.clock = null
+            val owner = binding.controller.get() ?: return
+            val current = style ?: return
+            if (source != null) binding.clock = ProgressTimeOverlay(view, source, current).also { it.start(owner) }
+        }
+        if (source != null) HookRuntime.subscribe("ProgressBarHook") { snapshot ->
+            val next = snapshot?.takeIf { it.boolean("progress_time_enabled") }?.let { ProgressTimeStyle.from(it) }
+            if (style != next) {
+                style = next
+                seekBars.forEach { (view, binding) -> refresh(view, binding) }
+            }
+        }
         HookRuntime.onDispose("ProgressBarHook") {
+            seekBars.values.forEach { it.clock?.close() }
             seekBars.clear()
             panelField = null
             seekBarShowTypeMethod = null
@@ -122,7 +143,10 @@ object ProgressBarHook {
             module.trackHook("ProgressBarHook", constructor, requiresConfiguration = false).intercept { chain ->
                 val result = chain.proceed()
                 interactionViews[checkNotNull(contract.duration.get(chain.thisObject) as? View)] = Unit
-                seekBars[checkNotNull(contract.field.get(chain.thisObject) as? View)] = SeekBinding(checkNotNull(chain.thisObject))
+                val view = checkNotNull(contract.field.get(chain.thisObject) as? View)
+                val binding = SeekBinding(checkNotNull(chain.thisObject))
+                seekBars.put(view, binding)?.clock?.close()
+                refresh(view, binding)
                 result
             }
         }

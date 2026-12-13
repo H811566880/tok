@@ -1,0 +1,12 @@
+<resources>
+    <string name="gesture_favorite">Pridať medzi obľúbené / odstrániť z obľúbených</string>
+    <string name="gesture_share">Otvoriť panel zdieľania</string>
+    <string name="gesture_button_missing">Tlačidlo nie je pre toto video dostupné</string>
+    <string name="progress_time">Čas na ukazovateli priebehu</string>
+    <string name="progress_time_help">Uplynutý / celkový čas • TikTok 48.2.3</string>
+    <string name="progress_time_color">Farba textu</string>
+    <string name="progress_time_size">Veľkosť textu</string>
+    <string name="progress_time_alpha">Krytie</string>
+    <string name="progress_time_left">Ľavý okraj</string>
+    <string name="progress_time_bottom">Dolný okraj</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="gesture_favorite">Tambahkan ke favorit / hapus dari favorit</string>
+    <string name="gesture_share">Buka panel berbagi</string>
+    <string name="gesture_button_missing">Tombol tidak tersedia untuk video ini</string>
+    <string name="progress_time">Waktu di bilah progres</string>
+    <string name="progress_time_help">Waktu berlalu / durasi total • TikTok 48.2.3</string>
+    <string name="progress_time_color">Warna teks</string>
+    <string name="progress_time_size">Ukuran teks</string>
+    <string name="progress_time_alpha">Opasitas</string>
+    <string name="progress_time_left">Margin kiri</string>
+    <string name="progress_time_bottom">Margin bawah</string>
+</resources>

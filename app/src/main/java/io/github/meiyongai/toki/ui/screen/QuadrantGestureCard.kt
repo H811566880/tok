@@ -30,6 +30,7 @@ private val actions = linkedMapOf(
     'C' to R.string.quadrant_clean, 'D' to R.string.quadrant_disable,
     'P' to R.string.quadrant_play, 'A' to R.string.quadrant_previous,
     'B' to R.string.quadrant_next,
+    'F' to R.string.gesture_favorite, 'H' to R.string.gesture_share,
     'S' to R.string.gesture_settings, 'M' to R.string.gesture_download
 )
 

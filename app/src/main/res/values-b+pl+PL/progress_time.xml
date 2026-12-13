@@ -1,0 +1,12 @@
+<resources>
+    <string name="gesture_favorite">Dodaj do ulubionych / usuń z ulubionych</string>
+    <string name="gesture_share">Otwórz panel udostępniania</string>
+    <string name="gesture_button_missing">Przycisk niedostępny dla tego filmu</string>
+    <string name="progress_time">Czas na pasku postępu</string>
+    <string name="progress_time_help">Czas odtwarzania / cały film • TikTok 48.2.3</string>
+    <string name="progress_time_color">Kolor tekstu</string>
+    <string name="progress_time_size">Rozmiar tekstu</string>
+    <string name="progress_time_alpha">Krycie</string>
+    <string name="progress_time_left">Lewy margines</string>
+    <string name="progress_time_bottom">Dolny margines</string>
+</resources>

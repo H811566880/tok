@@ -1,0 +1,12 @@
+<resources>
+    <string name="gesture_favorite">إضافة إلى المفضلة / إزالة من المفضلة</string>
+    <string name="gesture_share">فتح لوحة المشاركة</string>
+    <string name="gesture_button_missing">الزر غير متاح لهذا الفيديو</string>
+    <string name="progress_time">الوقت على شريط التقدم</string>
+    <string name="progress_time_help">الوقت المنقضي / المدة الإجمالية • TikTok 48.2.3</string>
+    <string name="progress_time_color">لون النص</string>
+    <string name="progress_time_size">حجم النص</string>
+    <string name="progress_time_alpha">العتامة</string>
+    <string name="progress_time_left">الهامش الأيسر</string>
+    <string name="progress_time_bottom">الهامش السفلي</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="gesture_favorite">Добавить в избранное / удалить из избранного</string>
+    <string name="gesture_share">Открыть меню «Поделиться»</string>
+    <string name="gesture_button_missing">Кнопка недоступна для этого видео</string>
+    <string name="progress_time">Время на шкале воспроизведения</string>
+    <string name="progress_time_help">Прошло / всего • TikTok 48.2.3</string>
+    <string name="progress_time_color">Цвет текста</string>
+    <string name="progress_time_size">Размер текста</string>
+    <string name="progress_time_alpha">Непрозрачность</string>
+    <string name="progress_time_left">Отступ слева</string>
+    <string name="progress_time_bottom">Отступ снизу</string>
+</resources>

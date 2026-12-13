@@ -1,0 +1,12 @@
+<resources>
+    <string name="gesture_favorite">Tambah ke kegemaran / alih keluar daripada kegemaran</string>
+    <string name="gesture_share">Buka panel perkongsian</string>
+    <string name="gesture_button_missing">Butang tidak tersedia untuk video ini</string>
+    <string name="progress_time">Masa pada bar kemajuan</string>
+    <string name="progress_time_help">Masa berlalu / jumlah tempoh • TikTok 48.2.3</string>
+    <string name="progress_time_color">Warna teks</string>
+    <string name="progress_time_size">Saiz teks</string>
+    <string name="progress_time_alpha">Kelegapan</string>
+    <string name="progress_time_left">Jidar kiri</string>
+    <string name="progress_time_bottom">Jidar bawah</string>
+</resources>

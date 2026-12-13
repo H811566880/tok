@@ -1,0 +1,12 @@
+<resources>
+    <string name="gesture_favorite">Idagdag sa mga paborito / alisin sa mga paborito</string>
+    <string name="gesture_share">Buksan ang panel ng pagbabahagi</string>
+    <string name="gesture_button_missing">Hindi available ang button para sa video na ito</string>
+    <string name="progress_time">Oras sa progress bar</string>
+    <string name="progress_time_help">Lumipas na oras / kabuuang tagal • TikTok 48.2.3</string>
+    <string name="progress_time_color">Kulay ng text</string>
+    <string name="progress_time_size">Laki ng text</string>
+    <string name="progress_time_alpha">Opacity</string>
+    <string name="progress_time_left">Margin sa kaliwa</string>
+    <string name="progress_time_bottom">Margin sa ibaba</string>
+</resources>

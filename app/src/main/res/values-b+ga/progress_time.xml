@@ -1,0 +1,12 @@
+<resources>
+    <string name="gesture_favorite">Cuir leis na ceanáin / bain de na ceanáin</string>
+    <string name="gesture_share">Oscail an painéal comhroinnte</string>
+    <string name="gesture_button_missing">Níl an cnaipe ar fáil don fhíseán seo</string>
+    <string name="progress_time">Am ar an mbarra dul chun cinn</string>
+    <string name="progress_time_help">Am caite / fad iomlán • TikTok 48.2.3</string>
+    <string name="progress_time_color">Dath an téacs</string>
+    <string name="progress_time_size">Méid an téacs</string>
+    <string name="progress_time_alpha">Teimhneacht</string>
+    <string name="progress_time_left">Imeall clé</string>
+    <string name="progress_time_bottom">Imeall íochtair</string>
+</resources>

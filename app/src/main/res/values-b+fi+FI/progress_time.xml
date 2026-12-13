@@ -1,0 +1,12 @@
+<resources>
+    <string name="gesture_favorite">Lisää suosikkeihin / poista suosikeista</string>
+    <string name="gesture_share">Avaa jakopaneeli</string>
+    <string name="gesture_button_missing">Painike ei ole käytettävissä tälle videolle</string>
+    <string name="progress_time">Aika edistymispalkissa</string>
+    <string name="progress_time_help">Kulunut aika / kokonaiskesto • TikTok 48.2.3</string>
+    <string name="progress_time_color">Tekstin väri</string>
+    <string name="progress_time_size">Tekstin koko</string>
+    <string name="progress_time_alpha">Peittävyys</string>
+    <string name="progress_time_left">Vasen marginaali</string>
+    <string name="progress_time_bottom">Alamarginaali</string>
+</resources>

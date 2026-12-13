@@ -1,0 +1,12 @@
+<resources>
+    <string name="gesture_favorite">បន្ថែមទៅចំណូលចិត្ត / ដកចេញពីចំណូលចិត្ត</string>
+    <string name="gesture_share">បើកផ្ទាំងចែករំលែក</string>
+    <string name="gesture_button_missing">ប៊ូតុងនេះមិនអាចប្រើបានសម្រាប់វីដេអូនេះទេ</string>
+    <string name="progress_time">ពេលវេលានៅលើរបារវឌ្ឍនភាព</string>
+    <string name="progress_time_help">ពេលវេលាដែលបានកន្លងផុត / រយៈពេលសរុប • TikTok 48.2.3</string>
+    <string name="progress_time_color">ពណ៌អក្សរ</string>
+    <string name="progress_time_size">ទំហំអក្សរ</string>
+    <string name="progress_time_alpha">ភាពស្រអាប់</string>
+    <string name="progress_time_left">រឹមខាងឆ្វេង</string>
+    <string name="progress_time_bottom">រឹមខាងក្រោម</string>
+</resources>

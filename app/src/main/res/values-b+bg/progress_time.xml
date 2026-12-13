@@ -1,0 +1,12 @@
+<resources>
+    <string name="gesture_favorite">Добавяне в любими / премахване от любими</string>
+    <string name="gesture_share">Отваряне на панела за споделяне</string>
+    <string name="gesture_button_missing">Бутонът не е наличен за този видеоклип</string>
+    <string name="progress_time">Време на лентата за напредъка</string>
+    <string name="progress_time_help">Изминало време / обща продължителност • TikTok 48.2.3</string>
+    <string name="progress_time_color">Цвят на текста</string>
+    <string name="progress_time_size">Размер на текста</string>
+    <string name="progress_time_alpha">Непрозрачност</string>
+    <string name="progress_time_left">Ляво поле</string>
+    <string name="progress_time_bottom">Долно поле</string>
+</resources>

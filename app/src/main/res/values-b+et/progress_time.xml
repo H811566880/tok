@@ -1,0 +1,12 @@
+<resources>
+    <string name="gesture_favorite">Lisa lemmikutesse / eemalda lemmikutest</string>
+    <string name="gesture_share">Ava jagamispaneel</string>
+    <string name="gesture_button_missing">Nupp pole selle video puhul saadaval</string>
+    <string name="progress_time">Aeg edenemisribal</string>
+    <string name="progress_time_help">Möödunud aeg / kogukestus • TikTok 48.2.3</string>
+    <string name="progress_time_color">Teksti värv</string>
+    <string name="progress_time_size">Teksti suurus</string>
+    <string name="progress_time_alpha">Läbipaistmatus</string>
+    <string name="progress_time_left">Vasak veeris</string>
+    <string name="progress_time_bottom">Alumine veeris</string>
+</resources>

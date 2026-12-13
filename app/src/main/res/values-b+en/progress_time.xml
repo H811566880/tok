@@ -1,0 +1,12 @@
+<resources>
+    <string name="gesture_favorite">Favorite / unfavorite</string>
+    <string name="gesture_share">Open share panel</string>
+    <string name="gesture_button_missing">Button unavailable for this video</string>
+    <string name="progress_time">Progress bar time</string>
+    <string name="progress_time_help">Elapsed / total • TikTok 48.2.3</string>
+    <string name="progress_time_color">Text color</string>
+    <string name="progress_time_size">Text size</string>
+    <string name="progress_time_alpha">Opacity</string>
+    <string name="progress_time_left">Left margin</string>
+    <string name="progress_time_bottom">Bottom margin</string>
+</resources>
