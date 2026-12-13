@@ -54,6 +54,12 @@ internal object GestureMedia {
         return if (source.call("hasDashBitrate") == true) emptyList() else source.urls()
     }
 
+    internal fun originalSources(video: Any?, muted: Boolean): List<String> {
+        if (muted) return emptyList()
+        return listOf("getPlayAddr", "getPlayAddrH264", "getPlayAddrBytevc1", "getRawPlayAddr\$common_model_release")
+            .flatMap { getter -> video.call(getter).urls().take(3) }.distinct()
+    }
+
     private fun picker(activity: Activity, title: String, items: Array<String>, select: (Int) -> Unit) {
         val night = Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_YES
@@ -84,14 +90,16 @@ internal object GestureMedia {
         }.ifEmpty { (photo.call("getImageList") as? List<*>).orEmpty().map { it.urls() } }
         val model = if (images.isEmpty()) post.call("getVideo") else null
         val video = videoSources(model)
-        val original = video.ifEmpty { model.call("getPlayAddr").urls() }
-        val audio = if (original.isNotEmpty()) original else post.call("getMusic").call("getPlayUrl").urls()
+        val muted = policy.call("getMute") == true
+        val playback = originalSources(model, muted)
+        val original = (video + playback).distinct()
+        val audio = if (!muted && images.isNotEmpty()) post.call("getMusic").call("getPlayUrl").urls() else original
         val choices = linkedMapOf<String, () -> Unit>()
         if (images.isEmpty()) choices[text(activity, R.string.gm_clean)] = {
             if (video.isEmpty()) notify(app, text(activity, R.string.gm_unavailable))
-            else save(app, Kind.VIDEO, listOf(video))
+            else save(app, Kind.VIDEO, listOf(video), playback, muted)
         }
-        if (audio.isNotEmpty() && policy.call("getMute") != true) {
+        if (audio.isNotEmpty() && !muted) {
             choices[if (original.isEmpty()) text(activity, R.string.gm_music) else text(activity, R.string.gm_original)] = { save(app, Kind.AUDIO, listOf(audio)) }
         }
         if (images.any { it.isNotEmpty() }) choices[text(activity, R.string.gm_images, images.size)] = {
@@ -106,7 +114,8 @@ internal object GestureMedia {
         }
     }
 
-    private fun save(app: Context, kind: Kind, batch: List<List<String>>) {
+    private fun save(app: Context, kind: Kind, batch: List<List<String>>,
+        playback: List<String> = emptyList(), muted: Boolean = false) {
         val label = text(app, kind.label)
         val progress = text(app, R.string.gm_downloading, label)
         if (!busy.compareAndSet(false, true)) return notify(app, text(app, R.string.gm_busy))
@@ -115,7 +124,7 @@ internal object GestureMedia {
             try {
                 val stamp = System.currentTimeMillis()
                 val saved = batch.withIndex().count { (index, urls) ->
-                    runCatching { download(app, kind, urls, "Toki_${stamp}_${index + 1}") }.isSuccess
+                    runCatching { download(app, kind, urls, "Toki_${stamp}_${index + 1}", playback, muted) }.isSuccess
                 }
                 HookRuntime.count(FEATURE, "${kind.diagnostic}保存成功", saved.toLong())
                 if (saved < batch.size) HookRuntime.count(FEATURE, "${kind.diagnostic}保存失败", (batch.size - saved).toLong())
@@ -126,46 +135,48 @@ internal object GestureMedia {
         }
     }
 
-    private fun download(app: Context, kind: Kind, urls: List<String>, name: String) {
+    private fun fetch(url: String, input: File) {
+        val connection = URL(url).openConnection() as HttpsURLConnection
+        try {
+            connection.connectTimeout = 12000
+            connection.readTimeout = 25000
+            check(connection.responseCode == 200)
+            connection.inputStream.use { source -> input.outputStream().use { source.copyTo(it) } }
+            check(input.length() > 0 && (connection.contentLengthLong < 0 || input.length() == connection.contentLengthLong))
+        } finally { connection.disconnect() }
+    }
+
+    private fun download(app: Context, kind: Kind, urls: List<String>, name: String,
+        playback: List<String>, muted: Boolean) {
+        if (kind == Kind.VIDEO) {
+            val result = GestureMediaTracks.prepare(app.cacheDir, urls, playback, muted, ::fetch)
+            try { publish(app, kind, result, "$name.mp4", "video/mp4") }
+            finally { result.delete() }
+            return
+        }
         val input = File.createTempFile("toki", ".part", app.cacheDir)
         try {
-            check(urls.take(3).any { url -> runCatching {
-                val connection = URL(url).openConnection() as HttpsURLConnection
-                try {
-                    connection.connectTimeout = 12000
-                    connection.readTimeout = 25000
-                    check(connection.responseCode == 200)
-                    connection.inputStream.use { source -> input.outputStream().use { source.copyTo(it) } }
-                    check(input.length() > 0 && (connection.contentLengthLong < 0 || input.length() == connection.contentLengthLong))
-                } finally { connection.disconnect() }
-            }.isSuccess })
-            when (kind) {
-                Kind.IMAGE -> {
-                    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeFile(input.path, options)
-                    val mime = checkNotNull(options.outMimeType)
-                    val ext = checkNotNull(android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mime))
-                    publish(app, kind, input, "$name.$ext", mime)
-                }
-                Kind.VIDEO -> {
-                    val extractor = MediaExtractor()
-                    try {
-                        extractor.setDataSource(input.path)
-                        check((0 until extractor.trackCount).any { extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true })
-                    } finally { extractor.release() }
-                    publish(app, kind, input, "$name.mp4", "video/mp4")
-                }
-                Kind.AUDIO -> exportAudio(app, input, name)
+            if (kind == Kind.AUDIO) {
+                val track = urls.firstNotNullOfOrNull { url -> runCatching {
+                    fetch(url, input)
+                    GestureMediaTracks.inspect(input).audio
+                }.getOrNull() }
+                return exportAudio(app, input, name, checkNotNull(track))
             }
+            check(urls.take(3).any { url -> runCatching { fetch(url, input) }.isSuccess })
+            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(input.path, options)
+            val mime = checkNotNull(options.outMimeType)
+            val ext = checkNotNull(android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mime))
+            publish(app, kind, input, "$name.$ext", mime)
         } finally { input.delete() }
     }
 
-    private fun exportAudio(app: Context, input: File, name: String) {
+    private fun exportAudio(app: Context, input: File, name: String, index: Int) {
         val extractor = MediaExtractor()
         val output = File.createTempFile("toki", ".m4a", app.cacheDir)
         try {
             extractor.setDataSource(input.path)
-            val index = (0 until extractor.trackCount).first { extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
             val format = extractor.getTrackFormat(index)
             if (format.getString(MediaFormat.KEY_MIME) == "audio/mpeg" && extractor.trackCount == 1) {
                 return publish(app, Kind.AUDIO, input, "$name.mp3", "audio/mpeg")
@@ -178,7 +189,7 @@ internal object GestureMedia {
                 val buffer = ByteBuffer.allocateDirect(1024 * 1024)
                 val info = MediaCodec.BufferInfo()
                 val first = extractor.sampleTime
-                check(first >= 0)
+                check(extractor.sampleTrackIndex == index)
                 do {
                     buffer.clear()
                     val size = extractor.readSampleData(buffer, 0)

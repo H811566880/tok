@@ -54,7 +54,7 @@ internal object QuadrantGestureHook {
         module.trackHook(FEATURE, pager.getDeclaredMethod("dispatchTouchEvent", MotionEvent::class.java), false).intercept { chain ->
             val view = chain.thisObject as ViewGroup
             val e = chain.args[0] as MotionEvent
-            val consumed = !replay && settings.enabled && sessions.getOrPut(view) { Session(view) }.touch(view, e)
+            val consumed = !replay && settings.enabled && sessions.getOrPut(view) { Session(view, settings) }.touch(view, e)
             if (consumed) true else chain.proceed()
         }
         HookRuntime.subscribe(FEATURE) { config -> update(config?.quadrantSettings() ?: QuadrantSettings()) }
@@ -74,7 +74,9 @@ internal object QuadrantGestureHook {
         if (v is AbsSeekBar || ProgressBarHook.ownsInteractionView(v) || comments.containsKey(v)) return true
         val interactive = when {
             holdComment -> false
-            customDouble -> v.hasOnClickListeners()
+            customDouble -> v.isEnabled && v.hasOnClickListeners() &&
+                (v !is ViewGroup || (v.width < width * .8f && v.height < height * .6f) ||
+                    !v.contentDescription.isNullOrBlank())
             else -> v.isClickable || v.isLongClickable
         }
         if (interactive && (v.width < width * .8f || v.height < height * .6f)) return true
@@ -103,7 +105,13 @@ internal object QuadrantGestureHook {
         return button(root)
     }
 
-    private class Session(pager: ViewGroup) {
+    internal class Session(
+        pager: ViewGroup,
+        private val settings: QuadrantSettings,
+        private val currentCell: (ViewGroup) -> Any? = { AutoCleanModeHook.gestureCell(it) },
+        private val ready: (ViewGroup) -> Boolean = { it.isShown && it.hasWindowFocus() && idle.invoke(it) == 0 },
+        private val dispatchAction: ((Char) -> Unit)? = null
+    ) {
         val ref = WeakReference(pager)
         private val config = ViewConfiguration.get(pager.context)
         private var cell = WeakReference<Any>(null)
@@ -126,11 +134,10 @@ internal object QuadrantGestureHook {
             } else fire(v, action)
         }
 
-        private fun valid(v: ViewGroup) = v.isShown && v.hasWindowFocus() && cell.get() != null &&
-            AutoCleanModeHook.gestureCell(v) === cell.get() && idle.invoke(v) == 0
+        private fun valid(v: ViewGroup) = ready(v) && cell.get() != null && currentCell(v) === cell.get()
 
         private fun send(v: ViewGroup, e: MotionEvent, action: Int, time: Long) {
-            val copy = if (action == MotionEvent.ACTION_DOWN && time == e.downTime) MotionEvent.obtain(e)
+            val copy = if (action == MotionEvent.ACTION_DOWN && e.actionMasked == action && time == e.downTime) MotionEvent.obtain(e)
                 else MotionEvent.obtain(time, SystemClock.uptimeMillis(), action, e.x, e.y, e.metaState)
             replay = true
             try { v.dispatchTouchEvent(copy) } finally { replay = false; copy.recycle() }
@@ -161,6 +168,8 @@ internal object QuadrantGestureHook {
 
         private fun fire(v: ViewGroup, action: Char) {
             val e = down ?: return
+            dispatchAction?.let { it(action); return }
+            HookRuntime.count(FEATURE, if (second) "双击:$action" else "长按:$action")
             HookRuntime.count(FEATURE, "触发手势:$action")
             claimed = true
             v.removeCallbacks(hold)
@@ -194,17 +203,21 @@ internal object QuadrantGestureHook {
             val action = e.actionMasked
             if (action == MotionEvent.ACTION_DOWN) {
                 if (down != null) reset()
-                val index = settings.slot(e.x, e.y, v.width, v.height)
-                val active = AutoCleanModeHook.gestureCell(v)
+                val hit = settings.slot(e.x, e.y, v.width, v.height)
+                val active = currentCell(v)
                 val previous = pending
-                val match = previous != null && slot == index && active === cell.get() &&
+                // The first tap owns the action, even at a grid boundary. A new post never inherits it.
+                val match = previous != null && hit >= 0 && active != null && active === cell.get() &&
                     e.eventTime - previous.eventTime in 0..ViewConfiguration.getDoubleTapTimeout().toLong() &&
                     near(previous, e, config.scaledDoubleTapSlop)
-                if (!match) flush()
+                val index = if (match) slot else hit
+                val eligible = active != null && index >= 0 && ready(v) &&
+                    (settings.slots[index] != 'N' || settings.slots[index + 1] != 'N') &&
+                    !controls(v, e.rawX.toInt(), e.rawY.toInt(), v.width, v.height, Rect(),
+                        settings.slots[index] == 'O', settings.slots[index + 1] != 'N')
+                if (!match || !eligible) flush()
                 reset()
-                if (active == null || index < 0 || idle.invoke(v) != 0 || !v.hasWindowFocus() ||
-                    settings.slots.substring(index, index + 2) == "NN" ||
-                    controls(v, e.rawX.toInt(), e.rawY.toInt(), v.width, v.height, Rect(), settings.slots[index] == 'O', settings.slots[index + 1] != 'N')) return false
+                if (!eligible || active == null) return false
                 cell = WeakReference(active)
                 slot = index
                 second = match
@@ -219,7 +232,8 @@ internal object QuadrantGestureHook {
                 return true
             }
             if (action == MotionEvent.ACTION_CANCEL || !valid(v)) { reset(); return true }
-            if (e.pointerCount != 1 || !near(start, e, config.scaledTouchSlop)) {
+            val slop = if (doubleAction == 'N') config.scaledTouchSlop else maxOf(config.scaledTouchSlop, (12 * v.resources.displayMetrics.density).toInt())
+            if (e.pointerCount != 1 || !near(start, e, slop)) {
                 send(v, start, MotionEvent.ACTION_DOWN, start.downTime)
                 reset()
                 return false
