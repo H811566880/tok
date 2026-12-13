@@ -626,11 +626,7 @@ object LayoutCleanupHook {
         }.onFailure {
             HookRuntime.event("EffectTagDiag", "feed-row unavailable=${it.javaClass.simpleName}")
         }.getOrNull()?.let { created ->
-            val rowOwner = CleanViewGate.Owner(hiddenVisibility = View.GONE)
-            HookRuntime.subscribe(FEATURE) { snapshot ->
-                rowOwner.clean = snapshot?.boolean(LayoutElement.EFFECT_TAGS.key) == true
-                onMain { gate.refresh() }
-            }
+            val rowOwner = owners.getValue(LayoutElement.EFFECT_TAGS)
             module.trackHook(FEATURE, created, requiresConfiguration = false).intercept { chain ->
                 val result = chain.proceed()
                 val root = chain.args.firstOrNull() as? View
