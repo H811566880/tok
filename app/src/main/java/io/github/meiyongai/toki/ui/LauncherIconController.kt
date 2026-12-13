@@ -17,7 +17,16 @@ import android.content.pm.PackageManager
  */
 object LauncherIconController {
 
-    private const val TAG = "TokiLauncherIcon"
+    private const val PREFS = "host_settings_entry"
+    private const val HIDDEN = "icon_hidden"
+
+    internal fun syncForHost(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val desired = prefs.getBoolean(HIDDEN, context.packageManager.getComponentEnabledSetting(aliasComponent()) !=
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
+        if (isIconHidden(context) != desired) setIconHidden(context, desired)
+        else if (!prefs.contains(HIDDEN)) prefs.edit().putBoolean(HIDDEN, desired).apply()
+    }
 
     /** 桌面启动别名组件名（与 Manifest 中 activity-alias 一致） */
     private const val ALIAS_CLASS = "io.github.meiyongai.toki.LauncherAlias"
@@ -59,11 +68,16 @@ object LauncherIconController {
         val state =
             if (hidden) PackageManager.COMPONENT_ENABLED_STATE_DISABLED
             else PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-        context.packageManager.setComponentEnabledSetting(
-            aliasComponent(),
-            state,
-            PackageManager.DONT_KILL_APP
-        )
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(HIDDEN, hidden).apply()
+        try {
+            context.packageManager.setComponentEnabledSetting(
+                aliasComponent(), state, PackageManager.DONT_KILL_APP
+            )
+            if (isIconHidden(context) == hidden) return
+        } catch (error: RuntimeException) {
+            android.util.Log.w("TokiLauncherIcon", "无法更改桌面入口", error)
+        }
+        android.widget.Toast.makeText(context, "桌面图标设置未生效", android.widget.Toast.LENGTH_SHORT).show()
     }
 
     /**

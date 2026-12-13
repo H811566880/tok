@@ -147,7 +147,7 @@ fun HomeScreen(
                 LauncherIconController.setIconHidden(context, state)
                 isIconHidden = LauncherIconController.isIconHidden(context)
                 val tip = if (state) strings.getString(R.string.home_icon_hidden) else strings.getString(R.string.home_icon_restored)
-                Toast.makeText(context, tip, Toast.LENGTH_SHORT).show()
+                if (isIconHidden == state) Toast.makeText(context, tip, Toast.LENGTH_SHORT).show()
             },
         )
 

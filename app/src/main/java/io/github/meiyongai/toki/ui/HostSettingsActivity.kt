@@ -40,11 +40,7 @@ class HostSettingsActivity : ComponentActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus && !isFinishing) {
-            val prefs = getSharedPreferences("host_settings_entry", MODE_PRIVATE)
-            if (!prefs.getBoolean("opened", false)) {
-                LauncherIconController.setIconHidden(this, true)
-                prefs.edit().putBoolean("opened", true).apply()
-            }
+            LauncherIconController.syncForHost(this)
         }
     }
 }

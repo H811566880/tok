@@ -313,7 +313,7 @@ fun MainAppScreen(hostPackage: String? = null, onHostRestarted: () -> Unit = {})
             )
         },
         bottomBar = {
-            Box(Modifier.fillMaxWidth().windowInsetsPadding(NavigationBarDefaults.windowInsets)) {
+            if (!settingsFirst) Box(Modifier.fillMaxWidth().windowInsetsPadding(NavigationBarDefaults.windowInsets)) {
                 statusTransition.AnimatedVisibility(
                     visible = { !it },
                     enter = expandVertically(tween(300, easing = FastOutSlowInEasing), expandFrom = Alignment.Bottom) +
@@ -363,6 +363,11 @@ fun MainAppScreen(hostPackage: String? = null, onHostRestarted: () -> Unit = {})
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
+            if (settingsFirst) {
+                val revision by ConfigClient.importedRevision.collectAsState()
+                androidx.compose.runtime.key(revision) { DashboardScreen(scrollState = dashboardScrollState) }
+                return@Box
+            }
             // 首页视图：常驻挂载；当前 Tab 为首页或处于退场视差滑动动画中时渲染，完全滑出后移出视口
             Box(
                 modifier = Modifier

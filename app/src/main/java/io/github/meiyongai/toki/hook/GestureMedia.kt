@@ -46,13 +46,8 @@ internal object GestureMedia {
     }
 
     internal fun videoSources(video: Any?): List<String> {
-        val getters = listOf("getDownloadNoWatermarkAddr", "getRawPlayAddr\$common_model_release",
-            "getPlayAddrH264", "getPlayAddr", "getPlayAddrBytevc1")
-        val sources = getters.mapNotNull { video.call(it) }
-            .filterNot { it.call("hasDashBitrate") == true }
-            .map { it.urls() }.filter { it.isNotEmpty() }
-        // Try a different source before exhausting mirrors of the first one.
-        return (sources.map { it.first() } + sources.flatten()).distinct()
+        val source = video.call("getDownloadNoWatermarkAddr") ?: return emptyList()
+        return if (source.call("hasDashBitrate") == true) emptyList() else source.urls()
     }
 
     private fun picker(activity: Activity, title: String, items: Array<String>, select: (Int) -> Unit) {
@@ -83,15 +78,17 @@ internal object GestureMedia {
         val images = (photo.call("getPhotoModeImageList") as? List<*>).orEmpty().map { item ->
             runCatching { item!!.javaClass.getDeclaredField("urlModel").apply { isAccessible = true }.get(item) }.getOrNull().urls()
         }.ifEmpty { (photo.call("getImageList") as? List<*>).orEmpty().map { it.urls() } }
-        val video = if (images.isEmpty()) videoSources(post.call("getVideo")) else emptyList()
-        val audio = if (video.isNotEmpty()) video else post.call("getMusic").call("getPlayUrl").urls()
+        val model = if (images.isEmpty()) post.call("getVideo") else null
+        val video = videoSources(model)
+        val original = video.ifEmpty { model.call("getPlayAddr").urls() }
+        val audio = if (original.isNotEmpty()) original else post.call("getMusic").call("getPlayUrl").urls()
         val choices = linkedMapOf<String, () -> Unit>()
         if (images.isEmpty()) choices["视频 · 无水印"] = {
             if (video.isEmpty()) notify(app, "当前作品没有可用的无水印视频源")
             else save(app, Kind.VIDEO, listOf(video))
         }
         if (audio.isNotEmpty() && policy.call("getMute") != true) {
-            choices[if (video.isEmpty()) "音频 · 作品配乐" else "音频 · 视频原声"] = { save(app, Kind.AUDIO, listOf(audio)) }
+            choices[if (original.isEmpty()) "音频 · 作品配乐" else "音频 · 视频原声"] = { save(app, Kind.AUDIO, listOf(audio)) }
         }
         if (images.any { it.isNotEmpty() }) choices["图片 · ${images.size} 张"] = {
             val items = arrayOf("保存全部", *images.indices.map { "第 ${it + 1} 张" }.toTypedArray())

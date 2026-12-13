@@ -50,8 +50,8 @@ class QuadrantSettingsTest {
     @Test fun cleanVideoSourcesExcludeOrdinaryDownloadAndDash() {
         val clean = Source(listOf("https://example.org/clean", "http://example.org/rejected"))
         val play = Source(listOf("https://example.org/play"))
-        assertEquals(listOf(clean.urlList.first(), play.urlList.first()), GestureMedia.videoSources(Video(clean, play)))
-        assertEquals(play.urlList, GestureMedia.videoSources(Video(null, play)))
-        assertTrue(GestureMedia.videoSources(Video(null, Source(play.urlList, true))).isEmpty())
+        assertEquals(listOf(clean.urlList.first()), GestureMedia.videoSources(Video(clean, play)))
+        assertTrue(GestureMedia.videoSources(Video(null, play)).isEmpty())
+        assertTrue(GestureMedia.videoSources(Video(Source(play.urlList, true), play)).isEmpty())
     }
 }
