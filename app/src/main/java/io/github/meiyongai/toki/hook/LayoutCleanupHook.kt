@@ -396,15 +396,17 @@ object LayoutCleanupHook {
             if (!scope.active || !contract.ownerType.isInstance(owner)) return
             val state = effectVideoTagBindings.getOrPut(owner) { EffectVideoTagState(EffectTagLabelBinding(gate)) }
             val label = contract.label(owner)
+            val container = contract.container(owner)
             val isEffect = contract.isEffect(aweme)
             val enabled = owners.getValue(LayoutElement.EFFECT_TAGS).clean
-            state.binding.update(label, isEffect, enabled)
-            val diagnostic = "$source:$enabled:$isEffect:${label?.id}:${label?.visibility}:${label?.isAttachedToWindow}"
+            state.binding.update(container, isEffect, enabled)
+            val diagnostic = "$source:$enabled:$isEffect:${container?.id}:${container?.visibility}:${container?.isAttachedToWindow}:${label?.id}:${label?.visibility}"
             if (state.diagnostic != diagnostic) {
                 state.diagnostic = diagnostic
-                HookRuntime.event("EffectTagDiag", "build=effect-detail-tag-v1 source=$source enabled=$enabled " +
-                    "isEffect=$isEffect label=${label?.javaClass?.simpleName} id=${label?.id} visibility=${label?.visibility} " +
-                    "attached=${label?.isAttachedToWindow}")
+                HookRuntime.event("EffectTagDiag", "build=effect-detail-container-v2 source=$source enabled=$enabled " +
+                    "isEffect=$isEffect container=${container?.javaClass?.simpleName} containerId=${container?.id} " +
+                    "containerVisibility=${container?.visibility} attached=${container?.isAttachedToWindow} " +
+                    "label=${label?.javaClass?.simpleName} labelId=${label?.id}")
             }
         }
         fun releaseCellEffectTags(state: CellEffectTagState) {

@@ -2,6 +2,7 @@ package io.github.meiyongai.toki.hook
 
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
 import java.lang.reflect.Modifier
 
@@ -10,6 +11,7 @@ internal class EffectVideoTagContract private constructor(
     val ownerType: Class<*>,
     val renderMethod: java.lang.reflect.Method,
     private val labelField: java.lang.reflect.Field,
+    private val containerField: java.lang.reflect.Field,
     private val awemeType: Class<*>,
     private val detailPageVideoTag: java.lang.reflect.Method,
     private val effectTag: Any,
@@ -17,6 +19,13 @@ internal class EffectVideoTagContract private constructor(
     fun label(owner: Any): TextView? {
         if (!ownerType.isInstance(owner)) return null
         return runCatching { labelField.get(owner) as? TextView }.getOrNull()
+    }
+
+    /** DEX: the detail renderer's LLJLLL field is its enclosing effect-label FrameLayout. */
+    fun container(owner: Any): ViewGroup? {
+        if (!ownerType.isInstance(owner)) return null
+        return runCatching { containerField.get(owner) as? ViewGroup }.getOrNull()
+            ?: label(owner)?.parent as? ViewGroup
     }
 
     fun isEffect(aweme: Any): Boolean {
@@ -28,6 +37,7 @@ internal class EffectVideoTagContract private constructor(
         const val OWNER = "LX.0NDD"
         const val BASE_OWNER = "LX.0NCY"
         const val LABEL_FIELD = "LLJLLIL"
+        const val CONTAINER_FIELD = "LLJLLL"
         const val RENDER_METHOD = "v6"
 
         /** Resolve only the complete pinned renderer ABI; callers isolate failures to this feature. */
@@ -54,6 +64,10 @@ internal class EffectVideoTagContract private constructor(
                 check(type.name == "com.bytedance.tux.input.TuxTextView" && TextView::class.java.isAssignableFrom(type))
                 isAccessible = true
             }
+            val container = base.declaredFields.single { it.name == CONTAINER_FIELD }.apply {
+                check(!Modifier.isStatic(modifiers) && ViewGroup::class.java.isAssignableFrom(type))
+                isAccessible = true
+            }
             val videoTag = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoTag")
             val effect = videoTag.getDeclaredField("EFFECT").apply {
                 check(Modifier.isStatic(modifiers) && type == videoTag)
@@ -62,7 +76,7 @@ internal class EffectVideoTagContract private constructor(
             val tagGetter = aweme.getMethod("getDetailPageVideoTag").apply {
                 check(parameterCount == 0 && returnType == videoTag && !Modifier.isStatic(modifiers))
             }
-            return EffectVideoTagContract(owner, render, label, aweme, tagGetter, effect)
+            return EffectVideoTagContract(owner, render, label, container, aweme, tagGetter, effect)
         }
     }
 }

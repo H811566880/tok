@@ -85,7 +85,7 @@ class FeatureCompatibility4823DexContractTest {
             "Lcom/ss/android/ugc/aweme/ui/feed/cell/FeedPhotosViewHolder;",
             "Lcom/ss/android/ugc/aweme/feed/adapter/VideoViewCell;",
             "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/tag/FeedSocialTextViewTagAssem;",
-            "LX/0DWB;", "LX/0DYe;"
+            "LX/0NCY;", "LX/0NDD;", "LX/0DWB;", "LX/0DYe;"
         )
         val found = mutableMapOf<String, ClassDef>()
         HostDexIndex.visit(paths) { if (it.type in names) found[it.type] = it }
@@ -93,6 +93,20 @@ class FeatureCompatibility4823DexContractTest {
         fun method(owner: String, name: String, signature: String): Method = checkNotNull(found[owner]).methods.single {
             it.name == name && "(${it.parameterTypes.joinToString("")})${it.returnType}" == signature
         }
+        val detailBase = checkNotNull(found["LX/0NCY;"])
+        val detailOwner = checkNotNull(found["LX/0NDD;"])
+        assertEquals("LX/0NCY;", detailOwner.superclass)
+        assertEquals("Lcom/bytedance/tux/input/TuxTextView;",
+            detailBase.fields.single { it.name == EffectVideoTagContract.LABEL_FIELD }.type)
+        assertEquals("Landroid/widget/FrameLayout;",
+            detailBase.fields.single { it.name == EffectVideoTagContract.CONTAINER_FIELD }.type)
+        val detailRender = method("LX/0NDD;", EffectVideoTagContract.RENDER_METHOD,
+            "(Lcom/ss/android/ugc/aweme/feed/model/Aweme;IZLandroid/os/Bundle;)V")
+        assertTrue("the detail renderer must gate this label on the pinned VideoTag.EFFECT enum",
+            detailRender.implementation!!.instructions.any { instruction ->
+                (instruction as? org.jf.dexlib2.iface.instruction.ReferenceInstruction)?.reference?.toString() ==
+                    "Lcom/ss/android/ugc/aweme/feed/model/VideoTag;->EFFECT:Lcom/ss/android/ugc/aweme/feed/model/VideoTag;"
+            })
         val effectOwner = "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/tag/FeedSocialTextViewTagAssem;"
         val effectCreate = method(effectOwner, "onViewCreated", "(Landroid/view/View;)V")
         assertEquals(0x7f0a2c97, EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID)

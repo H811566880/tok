@@ -3,7 +3,7 @@ package io.github.meiyongai.toki.hook
 import android.view.View
 import java.lang.ref.WeakReference
 
-/** Owns only the DEX-confirmed effect-label TextView; metadata and neighboring controls stay untouched. */
+/** Owns the DEX-confirmed complete effect-tag container, including icon, background and text. */
 internal class EffectTagLabelBinding(private val gate: CleanViewGate) : AutoCloseable {
     private val owner = CleanViewGate.Owner(hiddenVisibility = View.GONE)
     private var target = WeakReference<View>(null)

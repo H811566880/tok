@@ -11,32 +11,38 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class EffectTagLabelBindingTest {
-    @Test fun onlyEffectLabelIsHiddenAndReuseAndConfigChangesRestoreIt() {
+    @Test fun hidesWholeEffectContainerAndRestoresItOnReuseAndConfigChanges() {
         val controller = Robolectric.buildActivity(Activity::class.java).setup()
         val activity = controller.get()
         val gate = CleanViewGate()
         val binding = EffectTagLabelBinding(gate)
-        val effect = TextView(activity)
-        val ordinary = TextView(activity)
+        val effectContainer = FrameLayout(activity)
+        val icon = View(activity)
+        val label = TextView(activity)
+        effectContainer.addView(icon)
+        effectContainer.addView(label)
+        val ordinary = FrameLayout(activity)
 
-        binding.update(effect, effect = true, enabled = true)
-        assertEquals(View.GONE, effect.visibility)
+        binding.update(effectContainer, effect = true, enabled = true)
+        assertEquals(View.GONE, effectContainer.visibility)
+        assertEquals(View.VISIBLE, icon.visibility)
+        assertEquals(View.VISIBLE, label.visibility)
         assertEquals(View.VISIBLE, ordinary.visibility)
 
         binding.update(ordinary, effect = false, enabled = true)
-        assertEquals(View.VISIBLE, effect.visibility)
+        assertEquals(View.VISIBLE, effectContainer.visibility)
         assertEquals(View.VISIBLE, ordinary.visibility)
 
-        binding.update(effect, effect = true, enabled = false)
-        assertEquals(View.VISIBLE, effect.visibility)
+        binding.update(effectContainer, effect = true, enabled = false)
+        assertEquals(View.VISIBLE, effectContainer.visibility)
         binding.setEnabled(true)
-        assertEquals(View.GONE, effect.visibility)
+        assertEquals(View.GONE, effectContainer.visibility)
         binding.setEnabled(false)
-        assertEquals(View.VISIBLE, effect.visibility)
+        assertEquals(View.VISIBLE, effectContainer.visibility)
 
-        binding.update(effect, effect = true, enabled = true)
+        binding.update(effectContainer, effect = true, enabled = true)
         binding.close()
-        assertEquals(View.VISIBLE, effect.visibility)
+        assertEquals(View.VISIBLE, effectContainer.visibility)
         controller.pause().stop().destroy()
     }
 }
