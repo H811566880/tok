@@ -8,7 +8,25 @@ import android.view.View
 import io.github.libxposed.api.XposedModule
 import java.util.WeakHashMap
 
+internal class CompletionGate {
+    private var pending: Any? = null
+
+    fun schedule(item: Any, post: (Runnable) -> Unit, advance: () -> Unit) {
+        if (pending === item) return
+        pending = item
+        post(Runnable {
+            if (pending === item) {
+                pending = null
+                advance()
+            }
+        })
+    }
+
+    fun clear() { pending = null }
+}
+
 internal class LiveDwell {
+    val completions = CompletionGate()
     private var item: Any? = null
     private var since = 0L
     fun due(current: Any?, now: Long): Boolean {
@@ -70,14 +88,17 @@ internal class SocialScroll4823(loader: ClassLoader, private val allowed: (Any) 
         val source = resumed.keys.firstOrNull { fragment.invoke(it) === owner } ?: return
         val before = card(source) ?: return
         if (aid.invoke(before.item) != id || type.invoke(before.item) == 101) return
-        // Give the native handler first choice. A swipe or native advance invalidates the captured card.
-        val session = resumed[source]
-        main.postDelayed({ guarded {
+        // Run after native completion dispatch, before a fixed delay can expose the replay.
+        val session = resumed[source] ?: return
+        session.completions.schedule(before.item, { main.post(it) }) { guarded {
             if (resumed[source] !== session) return@guarded
             val after = card(source) ?: return@guarded
             if (after.view === before.view && after.index == before.index && after.item === before.item &&
-                aid.invoke(after.item) == id) advance(after)
-        } }, 350L)
+                aid.invoke(after.item) == id) {
+                advance(after)
+                HookRuntime.count("AutoScrollHook", "社交页播完翻页请求")
+            }
+        } }
     }
 
     private val observeLive = object : Runnable {
@@ -110,7 +131,7 @@ internal class SocialScroll4823(loader: ClassLoader, private val allowed: (Any) 
             enabled = snapshot?.boolean(AutoScrollHook.KEY_AUTO_SCROLL_UNLOCK) == true
             if (!enabled) {
                 main.removeCallbacksAndMessages(null)
-                resumed.values.forEach { it.due(null, 0L) }
+                resumed.values.forEach { it.completions.clear(); it.due(null, 0L) }
             }
             refresh()
         }

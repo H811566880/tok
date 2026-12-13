@@ -5,6 +5,26 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FeedSessionTest {
+    @Test fun completionRunsOnceOnNextDispatchAndDropsStaleRequests() {
+        val gate = CompletionGate()
+        val queue = mutableListOf<Runnable>()
+        val item = Any()
+        var count = 0
+        fun submit(card: Any) = gate.schedule(card, { queue.add(it) }) { count++ }
+        submit(item)
+        submit(item)
+        assertTrue(queue.size == 1 && count == 0)
+        queue.removeAt(0).run()
+        assertTrue(count == 1)
+        submit(item)
+        submit(Any())
+        queue.removeAt(0).run()
+        assertTrue(count == 1)
+        gate.clear()
+        queue.removeAt(0).run()
+        assertTrue(count == 1)
+    }
+
     @Test fun manualChoiceOutlivesPlaybackAndRecycling() {
         val state = CleanPlaybackState().apply { visible = true; select(true) }
         assertTrue(state.cleanForSession(true))

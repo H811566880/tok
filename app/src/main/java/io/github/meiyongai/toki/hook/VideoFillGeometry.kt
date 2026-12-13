@@ -19,11 +19,11 @@ internal object VideoFillGeometry {
      * @return 等比例显示尺寸；未测量或无效尺寸返回 null，不改变宿主结果。
      * Callers: SmartVideoLayout.replace；VideoFillGeometryTest。
      */
-    fun calculate(videoWidth: Int, videoHeight: Int, width: Int, height: Int): Size? {
+    fun calculate(videoWidth: Int, videoHeight: Int, width: Int, height: Int, allowCrop: Boolean = true): Size? {
         if (minOf(videoWidth, videoHeight, width, height) <= 0) return null
         val x = width.toDouble() / videoWidth
         val y = height.toDouble() / videoHeight
-        val cover = videoHeight > videoWidth && height > width && min(x, y) / max(x, y) >= 0.75
+        val cover = allowCrop && videoHeight > videoWidth && height > width && min(x, y) / max(x, y) >= 0.75
         val scale = if (cover) max(x, y) else min(x, y)
         val w = videoWidth * scale
         val h = videoHeight * scale

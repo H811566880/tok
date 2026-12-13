@@ -62,14 +62,14 @@ internal class SmartVideoLayout(feed: Class<*>, result: Class<*>, private val op
      * @return 新结果或原对象；不原地修改宿主缓存中的结果。
      * Callers: ImmersiveFullScreenHook 的视频提交拦截；SmartVideoLayoutTest。
      */
-    fun replace(original: Any?, viewportView: View? = null): Any? {
+    fun replace(original: Any?, viewportView: View? = null, allowCrop: Boolean = true): Any? {
         if (original == null) return null
         val source = getOperator.invoke(original)
         if (!operator.isInstance(source)) {
             if (source == null && viewportView != null && viewportView.width > 0 && viewportView.height > 0) {
                 val width = getWidth.invoke(original) as Int
                 val height = getHeight.invoke(original) as Int
-                val size = VideoFillGeometry.calculate(width, height, viewportView.width, viewportView.height)
+                val size = VideoFillGeometry.calculate(width, height, viewportView.width, viewportView.height, allowCrop)
                 if (size != null) {
                     lastGeometry = "operator=null video=${width}x${height} viewport=${viewportView.width}x${viewportView.height} result=${size.width}x${size.height} crop=${size.cropped}"
                     return resultConstructor.newInstance(size.width, size.height, 0f, 0f, null)
@@ -81,13 +81,15 @@ internal class SmartVideoLayout(feed: Class<*>, result: Class<*>, private val op
         }
         val params = getParams.invoke(source)
         val d = dimensions.map { it.invoke(params) as Int }
-        val size = VideoFillGeometry.calculate(d[0], d[1], d[2], d[3]) ?: return original
-        lastGeometry = "video=${d[0]}x${d[1]} viewport=${d[2]}x${d[3]} result=${size.width}x${size.height} crop=${size.cropped}"
+        val width = if (allowCrop) d[2] else minOf(d[2], viewportView?.width?.takeIf { it > 0 } ?: d[2])
+        val height = if (allowCrop) d[3] else minOf(d[3], viewportView?.height?.takeIf { it > 0 } ?: d[3])
+        val size = VideoFillGeometry.calculate(d[0], d[1], width, height, allowCrop) ?: return original
+        lastGeometry = "video=${d[0]}x${d[1]} viewport=${width}x${height} result=${size.width}x${size.height} crop=${size.cropped}"
         val args = getters.map { it.invoke(source) }.toTypedArray()
         args[2] = 0f
         args[3] = 0f
-        args[4] = d[3].toFloat()
-        args[5] = d[2].toFloat()
+        args[4] = height.toFloat()
+        args[5] = width.toFloat()
         args[6] = (if (size.cropped) cropScale else fitScale).get(null)
         args[7] = (if (size.fitHeight) heightAlign else widthAlign).get(null)
         val adjusted = operatorConstructor.newInstance(*args)

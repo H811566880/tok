@@ -33,6 +33,14 @@ class GestureMediaTracksTest {
                 output.writeText(if (source.readText() == "badMux") "clean" else "merged")
             })
 
+    @Test fun onlyNonemptyReadableUnencryptedSamplesCount() {
+        assertFalse(GestureMediaTracks.readableSample(-1L, false) { error("no sample") })
+        assertFalse(GestureMediaTracks.readableSample(0L, false) { error("empty") })
+        assertFalse(GestureMediaTracks.readableSample(10L, true) { error("encrypted") })
+        assertFalse(GestureMediaTracks.readableSample(10L, false) { 9 })
+        assertTrue(GestureMediaTracks.readableSample(10L, false) { it })
+    }
+
     @Test fun preferIntactDedicatedAlternativeOverRemux() {
         val file = prepare(listOf("broken", "clean", "sound"), listOf("play"))
         assertEquals("sound", file.readText())

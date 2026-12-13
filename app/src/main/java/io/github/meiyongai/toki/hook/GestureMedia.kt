@@ -199,6 +199,7 @@ internal object GestureMedia {
                 } while (extractor.advance())
                 mux.stop()
             } finally { mux.release() }
+            check(GestureMediaTracks.inspect(output).audio != null)
             publish(app, Kind.AUDIO, output, "$name.m4a", "audio/mp4")
         } finally { extractor.release(); output.delete() }
     }

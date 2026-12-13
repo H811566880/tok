@@ -10,6 +10,22 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [35])
 class SmartVideoLayoutTest {
+    @Test fun centerKeepsBothEdgesInsideMeasuredBounds() {
+        val layout = SmartVideoLayout(Feed::class.java, Result::class.java, Multi::class.java)
+        val viewport = View(org.robolectric.RuntimeEnvironment.getApplication()).apply { layout(0, 0, 1080, 2378) }
+        val op = Multi(0, 0, 0f, 0f, 2800f, 1272f, Scale.CROP, Align.HEIGHT, 0f,
+            Params(1080, 1920, 1272, 2800), null)
+        val input = Result(1575, 2800, 10f, 20f, op)
+        for (item in listOf(input, input.copy(resultOperator = null))) {
+            val out = layout.replace(item, viewport, allowCrop = false) as Result
+            assertEquals(1080, out.width)
+            assertEquals(1920, out.height)
+            assertEquals(0f, out.translateX)
+            assertEquals(0f, out.translateY)
+            if (item.resultOperator != null) assertEquals(Scale.FIT, (out.resultOperator as Multi).adaptionScaleType)
+        }
+    }
+
     enum class Align { WIDTH, HEIGHT, MATCH_PARENT }
     enum class Scale { FIT, CROP }
     interface Operator
