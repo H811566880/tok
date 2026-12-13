@@ -31,15 +31,21 @@ internal object SettingsEntry4823 {
         val button = Button(activity).apply {
             text = "Toki"
             isAllCaps = false
-            setOnClickListener {
-                val intent = Intent().setClassName("io.github.meiyongai.toki", "io.github.meiyongai.toki.ui.HostSettingsActivity")
-                runCatching { activity.startActivityForResult(intent, 0x746b) }
-                    .onFailure { HookRuntime.failure("SettingsEntry4823", it, "设置面板无法打开") }
-            }
+            setOnClickListener { open(activity) }
         }
         content.addView(button, FrameLayout.LayoutParams(-2, -2, Gravity.END or Gravity.BOTTOM).apply {
             marginEnd = (16 * density).toInt()
             bottomMargin = (48 * density).toInt()
         })
+    }
+
+    fun open(activity: Activity) {
+        val intent = Intent().setClassName("io.github.meiyongai.toki", "io.github.meiyongai.toki.ui.HostSettingsActivity")
+        runCatching { activity.startActivityForResult(intent, 0x746b) }
+            .onSuccess { HookRuntime.count("SettingsEntry4823", "请求打开设置") }
+            .onFailure {
+                HookRuntime.failure("SettingsEntry4823", it, "设置面板无法打开")
+                android.widget.Toast.makeText(activity, "无法打开 Toki 设置", android.widget.Toast.LENGTH_SHORT).show()
+            }
     }
 }

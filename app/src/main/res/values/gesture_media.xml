@@ -1,0 +1,4 @@
+<resources>
+    <string name="gesture_settings">Open module settings</string>
+    <string name="gesture_download">Download media</string>
+</resources>

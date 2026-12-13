@@ -34,7 +34,7 @@ class ConfigArchiveTest {
     @Test fun quadrantArchivePreservesEachGestureIndependently() {
         val defaults = "NNNNONCN"
         assertEquals(defaults, ConfigSnapshot(emptyMap()).quadrantSettings().slots)
-        for (slot in defaults.indices) for (action in "NOCDPAB") {
+        for (slot in defaults.indices) for (action in "NOCDPABSM") {
             val slots = defaults.replaceRange(slot, slot + 1, action.toString())
             val values = mapOf(ConfigSchema.QUADRANT_ENABLED to true, ConfigSchema.QUADRANT_SLOTS to slots)
             val snapshot = ConfigSnapshot(ConfigArchive.read(ByteArrayInputStream(ConfigArchive.encode(values))))
@@ -51,7 +51,7 @@ class ConfigArchiveTest {
         val defaults = "N".repeat(18)
         assertFalse(ConfigSchema.booleanDefault(nine))
         assertEquals(defaults, ConfigSnapshot(mapOf(nine to true)).quadrantSettings().slots)
-        for (slot in defaults.indices) for (action in "NOCDPAB") {
+        for (slot in defaults.indices) for (action in "NOCDPABSM") {
             val custom = defaults.replaceRange(slot, slot + 1, action.toString())
             val values = mapOf(nine to true, nineSlots to custom, ConfigSchema.QUADRANT_SLOTS to four)
             val decoded = ConfigArchive.read(ByteArrayInputStream(ConfigArchive.encode(values)))

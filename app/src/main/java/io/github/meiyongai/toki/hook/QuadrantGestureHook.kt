@@ -147,6 +147,15 @@ internal object QuadrantGestureHook {
                         val index = current.invoke(v) as Int
                         if (action == 'B' || index > 0) select.invoke(v, if (action == 'B') index + 1 else index - 1)
                     }
+                    'S', 'M' -> {
+                        val activity = generateSequence(v.context) { (it as? android.content.ContextWrapper)?.baseContext }
+                            .take(16).filterIsInstance<android.app.Activity>().firstOrNull()
+                            ?: v.rootView.findFocus()?.context as? android.app.Activity
+                        if (activity == null || activity.isFinishing || activity.isDestroyed) {
+                            android.widget.Toast.makeText(v.context, "当前页面不可用", android.widget.Toast.LENGTH_SHORT).show()
+                        } else if (action == 'S') SettingsEntry4823.open(activity)
+                        else GestureMedia.show(activity, cell.get())
+                    }
                     'D' -> Unit
                 }
             }.onFailure { HookRuntime.failure(FEATURE, it, "手势执行失败") }

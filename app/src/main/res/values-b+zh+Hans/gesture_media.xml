@@ -1,0 +1,4 @@
+<resources>
+    <string name="gesture_settings">打开模块设置</string>
+    <string name="gesture_download">下载作品</string>
+</resources>

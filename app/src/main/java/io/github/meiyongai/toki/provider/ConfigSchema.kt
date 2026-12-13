@@ -7,7 +7,7 @@ object ConfigSchema {
     const val QUADRANT_NINE = "quadrant_nine_grid"
     const val NINE_SLOTS = "quadrant_nine_slots"
     val nineDefaults = "N".repeat(18)
-    const val QUADRANT_ACTIONS = "NOCDPAB"
+    const val QUADRANT_ACTIONS = "NOCDPABSM"
 
     val publicMediaDirectories = setOf("DCIM", "Movies", "Pictures", "Music", "Download",
         "Documents", "Alarms", "Audiobooks", "Notifications", "Podcasts", "Ringtones")

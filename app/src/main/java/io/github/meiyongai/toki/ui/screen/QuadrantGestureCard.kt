@@ -26,7 +26,8 @@ private val actions = linkedMapOf(
     'N' to R.string.quadrant_native, 'O' to R.string.quadrant_comments,
     'C' to R.string.quadrant_clean, 'D' to R.string.quadrant_disable,
     'P' to R.string.quadrant_play, 'A' to R.string.quadrant_previous,
-    'B' to R.string.quadrant_next
+    'B' to R.string.quadrant_next,
+    'S' to R.string.gesture_settings, 'M' to R.string.gesture_download
 )
 
 /** 宫格按屏幕物理方位排列，订阅管理端配置以同步导入及恢复默认值。 */
