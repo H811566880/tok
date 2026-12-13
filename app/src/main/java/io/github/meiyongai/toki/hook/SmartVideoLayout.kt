@@ -34,6 +34,7 @@ internal class SmartVideoLayout(feed: Class<*>, result: Class<*>, private val op
     private val scale = operator.getMethod("getAdaptionScaleType").returnType
     private val heightAlign = align.getField("HEIGHT")
     private val widthAlign = align.getField("WIDTH")
+    private val cropScale = scale.getField("CROP")
     private val fitScale = scale.getField("FIT")
     private val getters = listOf("getTopType", "getBottomType", "getTopHeight", "getBottomHeight",
         "getAdjustContainerHeight", "getAdjustContainerWidth", "getAdaptionScaleType", "getAlignType",
@@ -43,7 +44,7 @@ internal class SmartVideoLayout(feed: Class<*>, result: Class<*>, private val op
     init {
         check(getOperator.returnType.isAssignableFrom(operator))
         check(align.isEnum && scale.isEnum)
-        for (field in listOf(heightAlign, widthAlign, fitScale)) check(Modifier.isStatic(field.modifiers))
+        for (field in listOf(heightAlign, widthAlign, cropScale, fitScale)) check(Modifier.isStatic(field.modifiers))
         // 验证父类消费同一契约；读取类型信息不初始化宿主枚举或静态对象。
         check(feed.superclass.getDeclaredMethod(apply.name, result, String::class.java).returnType == Void.TYPE)
     }
@@ -56,21 +57,22 @@ internal class SmartVideoLayout(feed: Class<*>, result: Class<*>, private val op
     /**
      * 对支持的宿主策略构造居中等比结果；空策略只在 cell 已测量时依据真实视口回退，
      * 其他未知策略、未测量结果继续沿用原对象。
+     * @param fill 沉浸时等比铺满，居中时完整显示。
      * @param original 宿主当前计算结果，可以为空。
      * @param viewportView 当前视频 cell 的容器视图。
      * @return 新结果或原对象；不原地修改宿主缓存中的结果。
      * Callers: ImmersiveFullScreenHook 的视频提交拦截；SmartVideoLayoutTest。
      */
-    fun replace(original: Any?, viewportView: View? = null): Any? {
+    fun replace(original: Any?, viewportView: View? = null, fill: Boolean = false): Any? {
         if (original == null) return null
         val source = getOperator.invoke(original)
         if (!operator.isInstance(source)) {
             if (source == null && viewportView != null && viewportView.width > 0 && viewportView.height > 0) {
                 val width = getWidth.invoke(original) as Int
                 val height = getHeight.invoke(original) as Int
-                val size = VideoFillGeometry.calculate(width, height, viewportView.width, viewportView.height)
+                val size = VideoFillGeometry.calculate(width, height, viewportView.width, viewportView.height, fill)
                 if (size != null) {
-                    lastGeometry = "operator=null video=${width}x${height} viewport=${viewportView.width}x${viewportView.height} result=${size.width}x${size.height} crop=false"
+                    lastGeometry = "operator=null video=${width}x${height} viewport=${viewportView.width}x${viewportView.height} result=${size.width}x${size.height} fill=$fill"
                     return resultConstructor.newInstance(size.width, size.height, 0f, 0f, null)
                 }
             }
@@ -80,16 +82,17 @@ internal class SmartVideoLayout(feed: Class<*>, result: Class<*>, private val op
         }
         val params = getParams.invoke(source)
         val d = dimensions.map { it.invoke(params) as Int }
-        val width = minOf(d[2], viewportView?.width?.takeIf { it > 0 } ?: d[2])
-        val height = minOf(d[3], viewportView?.height?.takeIf { it > 0 } ?: d[3])
-        val size = VideoFillGeometry.calculate(d[0], d[1], width, height) ?: return original
-        lastGeometry = "video=${d[0]}x${d[1]} viewport=${width}x${height} result=${size.width}x${size.height} crop=false"
+        val measured = viewportView?.takeIf { it.width > 0 && it.height > 0 }
+        val width = if (fill) measured?.width ?: d[2] else minOf(d[2], viewportView?.width?.takeIf { it > 0 } ?: d[2])
+        val height = if (fill) measured?.height ?: d[3] else minOf(d[3], viewportView?.height?.takeIf { it > 0 } ?: d[3])
+        val size = VideoFillGeometry.calculate(d[0], d[1], width, height, fill) ?: return original
+        lastGeometry = "video=${d[0]}x${d[1]} viewport=${width}x${height} result=${size.width}x${size.height} fill=$fill"
         val args = getters.map { it.invoke(source) }.toTypedArray()
         args[2] = 0f
         args[3] = 0f
         args[4] = height.toFloat()
         args[5] = width.toFloat()
-        args[6] = fitScale.get(null)
+        args[6] = (if (fill) cropScale else fitScale).get(null)
         args[7] = (if (size.fitHeight) heightAlign else widthAlign).get(null)
         val adjusted = operatorConstructor.newInstance(*args)
         return resultConstructor.newInstance(size.width, size.height, 0f, 0f, adjusted)

@@ -4,6 +4,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class VideoFillGeometryTest {
+    @Test fun immersiveUsesMinimumCoverOnEitherAxis() {
+        for ((vw, vh, w, h) in listOf(listOf(1080, 1920, 1272, 2800), listOf(1080, 2400, 1080, 1920),
+            listOf(1920, 1080, 1080, 2356), listOf(720, 1280, 1080, 1920), listOf(1080, 1920, 2356, 1080))) {
+            val size = checkNotNull(VideoFillGeometry.calculate(vw, vh, w, h, fill = true))
+            assertTrue(size.width >= w && size.height >= h)
+            assertTrue(size.width == w || size.height == h)
+            val scale = maxOf(w.toDouble() / vw, h.toDouble() / vh)
+            assertEquals(vw * scale, size.width.toDouble(), 0.5)
+            assertEquals(vh * scale, size.height.toDouble(), 0.5)
+        }
+    }
+
     /** 无参数。验证常见竖屏完整显示。返回 Unit。Callers: JUnit。 */
     @Test fun portraitFitsTallViewportWithoutStretching() {
         val value = checkNotNull(VideoFillGeometry.calculate(1080, 1920, 1080, 2356))

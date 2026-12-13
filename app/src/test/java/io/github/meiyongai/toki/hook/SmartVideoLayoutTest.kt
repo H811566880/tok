@@ -10,7 +10,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [35])
 class SmartVideoLayoutTest {
-    @Test fun immersiveAndCenterKeepBothEdgesInsideMeasuredBounds() {
+    @Test fun centerKeepsBothEdgesAndImmersiveJustCoversMeasuredBounds() {
         val layout = SmartVideoLayout(Feed::class.java, Result::class.java, Multi::class.java)
         val viewport = View(org.robolectric.RuntimeEnvironment.getApplication()).apply { layout(0, 0, 1080, 2378) }
         val op = Multi(0, 0, 0f, 0f, 2800f, 1272f, Scale.CROP, Align.HEIGHT, 0f,
@@ -22,6 +22,16 @@ class SmartVideoLayoutTest {
             assertEquals(1920, out.height)
             assertEquals(0f, out.translateX)
             assertEquals(0f, out.translateY)
+            val filled = layout.replace(item, viewport, fill = true) as Result
+            assertEquals(1338, filled.width)
+            assertEquals(2378, filled.height)
+            if (item.resultOperator != null) {
+                val adjusted = filled.resultOperator as Multi
+                assertEquals(Scale.CROP, adjusted.adaptionScaleType)
+                assertEquals(Align.HEIGHT, adjusted.alignType)
+                assertEquals(1080f, adjusted.adjustContainerWidth)
+                assertEquals(2378f, adjusted.adjustContainerHeight)
+            }
             if (item.resultOperator != null) assertEquals(Scale.FIT, (out.resultOperator as Multi).adaptionScaleType)
         }
     }

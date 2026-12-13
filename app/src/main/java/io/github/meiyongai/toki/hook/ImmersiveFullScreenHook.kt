@@ -122,7 +122,7 @@ object ImmersiveFullScreenHook {
             if (enabled()) {
                 val args = chain.args.toTypedArray()
                 val previous = video.lastGeometry
-                args[0] = video.replace(args[0], video.viewport(chain.thisObject))
+                args[0] = video.replace(args[0], video.viewport(chain.thisObject), fill = ConfigClient.getString(KEY_VIDEO_FIT_MODE, "center") == "smart")
                 if (previous != video.lastGeometry) {
                     HookRuntime.detail("ImmersiveFullScreenHook", video.lastGeometry)
                     HookRuntime.event(TAG, video.lastGeometry)
