@@ -180,8 +180,10 @@ class MultilingualLayoutTest {
             for (scale in listOf(1f, 1.5f)) {
                 compose.runOnIdle { language = selected; fontScale = scale }
                 compose.waitForIdle()
-                val expected = if (selected == AppLanguage.SIMPLIFIED_CHINESE)
-                    "仅 APKPure 渠道测试通过" else "Tested only with APKPure builds"
+                val localizedContext = LocaleHelper.wrapContext(
+                    controller.get(), selected, controller.get().resources.configuration
+                )
+                val expected = localizedContext.getString(R.string.home_supported_versions_channel_note)
                 val lastVersion = compose.onNodeWithText("v48.0.2").fetchSemanticsNode().boundsInRoot
                 val qualifier = compose.onNodeWithText(expected).fetchSemanticsNode().boundsInRoot
                 assertTrue(
