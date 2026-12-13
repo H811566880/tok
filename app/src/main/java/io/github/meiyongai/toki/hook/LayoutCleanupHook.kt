@@ -617,18 +617,32 @@ object LayoutCleanupHook {
             bind(chain.thisObject as View, LayoutElement.navigation(LayoutGroup.BOTTOM, tag))
             result
         }
-        if (exact4823) runCatching { FeedEffectSlot(loader) }.onFailure {
-            HookRuntime.event("EffectTagDiag", "feed-slot unavailable=${it.javaClass.simpleName}")
-        }.getOrNull()?.let { slot ->
-            val enabled = owners.getValue(LayoutElement.EFFECT_TAGS)
-            for (method in slot.checks) {
-                module.trackHook(FEATURE, method, requiresConfiguration = false).intercept { chain ->
-                    val visible = chain.proceed()
-                    if (visible == true && enabled.clean && slot.effectsOnly(chain.args.firstOrNull())) {
-                        HookRuntime.count(FEATURE, "特效锚点隐藏")
-                        false
-                    } else visible
+        if (exact4823) runCatching {
+            loader.loadClass("com.ss.android.ugc.aweme.fcpanchor.access.VideoFeedMultiTagAssem")
+                .getDeclaredMethod("onViewCreated", View::class.java).apply {
+                    check(returnType == Void.TYPE)
+                    isAccessible = true
                 }
+        }.onFailure {
+            HookRuntime.event("EffectTagDiag", "feed-row unavailable=${it.javaClass.simpleName}")
+        }.getOrNull()?.let { created ->
+            val rowOwner = CleanViewGate.Owner(hiddenVisibility = View.GONE)
+            HookRuntime.subscribe(FEATURE) { snapshot ->
+                rowOwner.clean = snapshot?.boolean(LayoutElement.EFFECT_TAGS.key) == true
+                onMain { gate.refresh() }
+            }
+            module.trackHook(FEATURE, created, requiresConfiguration = false).intercept { chain ->
+                val result = chain.proceed()
+                val root = chain.args.firstOrNull() as? View
+                if (root != null) onMain {
+                    val row = root.findViewById<View>(EffectTagMatcher.FEED_ROW_PRIMARY)?.parent as? View
+                    if (scope.active && row != null && EffectTagMatcher.isFeedRow(row)) {
+                        gate.bind(rowOwner, row)
+                        gate.refresh(row)
+                        HookRuntime.count(FEATURE, "视频标签行绑定")
+                    }
+                }
+                result
             }
         }
         effectCellBinding?.first?.let { cellBind ->

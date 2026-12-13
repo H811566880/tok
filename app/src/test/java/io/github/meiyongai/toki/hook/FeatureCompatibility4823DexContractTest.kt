@@ -10,17 +10,6 @@ import java.nio.file.Path
 
 /** Exact 48.2.3 structural evidence for newly restored live, metadata and counter contracts. */
 class FeatureCompatibility4823DexContractTest {
-    @Test fun onlyPureFeedEffectsCanSuppressTheSlot() {
-        fun hide(vararg values: Any?) = FeedEffectSlot.onlyEffects(values.toList(), 77) { it as? Int }
-        assertTrue(hide(77))
-        assertTrue(hide(77, 77))
-        assertFalse(hide())
-        assertFalse(hide(77, 10))
-        assertFalse(hide(10))
-        assertFalse(hide(null, 77))
-        assertFalse(hide("试用特效"))
-    }
-
     @Test fun metadataUsesExact4823ResourceRootsAndDexBoundFields() {
         val spec = PublishMetadataLayoutSpec.forAbi(HostSymbols.HOST_4823_IDENTITY,
             "tt", "d2", "Zn", "LLJLL", "LLJLILLLLZIIL", "LLLF")
@@ -84,11 +73,7 @@ class FeatureCompatibility4823DexContractTest {
             (it as? org.jf.dexlib2.iface.instruction.NarrowLiteralInstruction)?.narrowLiteral?.toLong()
         }.toSet()
         val slot = "Lcom/ss/android/ugc/aweme/fcpanchor/access/VideoFeedMultiTagAssem;"
-        val maker = "Lcom/ss/android/ugc/tiktok/anchor/StickerAnchorMaker;"
-        val params = "Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;"
-        val video = "Lcom/ss/android/ugc/aweme/feed/model/Aweme;"
-        val anchor = "Lcom/ss/android/ugc/aweme/feed/model/AnchorCommonStruct;"
-        val names = setOf(slot, maker, params, video, anchor, "LX/0971;",
+        val names = setOf(slot,
             "Lcom/bytedance/tiktok/homepage/mainfragment/toolbar/LiveIconGenerator;",
             "Lcom/ss/android/ugc/aweme/feed/assem/desc/VideoDescAssem;",
             "Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;",
@@ -109,17 +94,10 @@ class FeatureCompatibility4823DexContractTest {
         fun method(owner: String, name: String, signature: String): Method = checkNotNull(found[owner]).methods.single {
             it.name == name && "(${it.parameterTypes.joinToString("")})${it.returnType}" == signature
         }
-        method(slot, "mt", "($params)Z")
-        method(slot, "ek", "(Ljava/lang/Object;)Z")
-        method(params, "getAweme", "()$video")
-        method(video, "getAnchors", "()Ljava/util/List;")
-        method(anchor, "getType", "()I")
-        method("LX/0971;", "getTYPE", "()I")
-        fun refs(m: Method) = m.implementation!!.instructions.mapNotNull {
-            (it as? org.jf.dexlib2.iface.instruction.ReferenceInstruction)?.reference?.toString()
-        }
-        assertTrue(refs(method(slot, "w3", "()Ljava/lang/String;")).contains("${video}->getAnchors()Ljava/util/List;"))
-        assertTrue(refs(method(maker, "LJJJZ", "($video)Z")).contains("LX/0971;->PROP:LX/0971;"))
+        assertTrue(0x7f0d13beL in literals(method(slot, "contentLayoutId", "()I")))
+        val rowIds = literals(method(slot, "onViewCreated", "(Landroid/view/View;)V"))
+        assertTrue(EffectTagMatcher.FEED_ROW_PRIMARY.toLong() in rowIds)
+        assertTrue(EffectTagMatcher.FEED_ROW_SECONDARY.toLong() in rowIds)
         val detailBase = checkNotNull(found["LX/0NCY;"])
         val detailOwner = checkNotNull(found["LX/0NDD;"])
         assertEquals("LX/0NCY;", detailOwner.superclass)

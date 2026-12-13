@@ -22,6 +22,32 @@ class EffectTagCellBindingTest {
         addView(TextView(activity).apply { text = label })
     }
 
+    @Test fun hidesWholeFeedRowRegardlessOfCopyAndRestoresIt() {
+        val controller = Robolectric.buildActivity(Activity::class.java).setup()
+        val activity = controller.get()
+        val cell = FrameLayout(activity)
+        activity.setContentView(cell)
+        val author = TextView(activity).apply { text = "nickname" }
+        val row = FrameLayout(activity)
+        cell.addView(author); cell.addView(row)
+        val first = FrameLayout(activity).apply { id = 0x7f0a2c79 }
+        val second = FrameLayout(activity).apply { id = 0x7f0a2c7a }
+        row.addView(first)
+        val binding = EffectTagCellBinding(cell, CleanViewGate()) { _, _, _ -> }
+        binding.update(true, "initial")
+        assertEquals(View.VISIBLE, row.visibility)
+        row.addView(second)
+        first.addView(TextView(activity).apply { text = "试用特效 2" })
+        second.addView(TextView(activity).apply { text = "直播中" })
+        frame(cell)
+        assertEquals(View.GONE, row.visibility)
+        assertEquals(View.VISIBLE, author.visibility)
+        assertEquals(View.VISIBLE, cell.visibility)
+        binding.update(false, "disabled")
+        assertEquals(View.VISIBLE, row.visibility)
+        binding.close(); controller.pause().stop().destroy()
+    }
+
     private fun frame(root: View) {
         root.viewTreeObserver.dispatchOnGlobalLayout()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(40))

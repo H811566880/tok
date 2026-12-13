@@ -12,6 +12,16 @@ internal object EffectTagMatcher {
     internal const val MAX_CELL_NODES = 4096
     internal const val TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID = 0x7f0a2c97
 
+    // VideoFeedMultiTagAssem.contentLayoutId() = 0x7f0d13be. The two renderers
+    // share one anonymous FrameLayout. Never claim an isolated child or shared cell.
+    internal const val FEED_ROW_PRIMARY = 0x7f0a2c79
+    internal const val FEED_ROW_SECONDARY = 0x7f0a2c7a
+
+    fun isFeedRow(view: View): Boolean = view is android.widget.FrameLayout &&
+        view.id == View.NO_ID && view.childCount >= 2 &&
+        view.getChildAt(0).id == FEED_ROW_PRIMARY &&
+        view.getChildAt(1).id == FEED_ROW_SECONDARY && view.getChildAt(1) is android.widget.FrameLayout
+
     internal data class ScanResult(val targets: List<View>, val visitedViews: Int, val truncated: Boolean)
 
     /** Legacy hosts may use narrow copy hints; exact 48.2.3 code never calls this matcher. */
@@ -33,7 +43,7 @@ internal object EffectTagMatcher {
         val layout = PublishMetadataLayoutSpec.EXACT_4823
         return scan(root, nodeLimit = MAX_CELL_NODES,
             excludedIds = setOf(layout.caption, layout.description, layout.nickname, layout.nativeTime, layout.author, layout.strip),
-            stopAtNestedFeedContainers = true,
+            stopAtNestedFeedContainers = true, includeFeedRow = true,
             exactIds = setOf(TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID))
     }
 
@@ -44,6 +54,7 @@ internal object EffectTagMatcher {
         excludedIds: Set<Int> = emptySet(),
         stopAtNestedFeedContainers: Boolean = false,
         exactIds: Set<Int> = emptySet(),
+        includeFeedRow: Boolean = false,
     ): ScanResult {
         require(nodeLimit > 0)
         val pending = java.util.ArrayDeque<View>()
@@ -56,6 +67,10 @@ internal object EffectTagMatcher {
                 view is android.widget.LinearLayout && PublishMetadataRow.isAuthorFallback(view)) continue
             if (view !== root && (view.id in excludedIds || stopAtNestedFeedContainers && isFeedBoundary(view))) continue
             visited++
+            if (includeFeedRow && view !== root && isFeedRow(view)) {
+                targets += view
+                continue
+            }
             val resourceName = if (view.id == View.NO_ID) null else try {
                 view.resources.getResourceEntryName(view.id)
             } catch (_: Resources.NotFoundException) {
