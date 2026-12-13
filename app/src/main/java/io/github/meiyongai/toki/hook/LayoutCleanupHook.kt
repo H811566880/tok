@@ -26,6 +26,7 @@ object LayoutCleanupHook {
         val watched = mutableListOf<java.lang.ref.WeakReference<View>>()
         var listener: View.OnAttachStateChangeListener? = null
         var diagnostic = ""
+        var effectTagDiagnostic = ""
         val photoHideOwner = CleanViewGate.Owner(hiddenVisibility = View.GONE)
         val effectTagHideOwner = CleanViewGate.Owner(hiddenVisibility = View.GONE)
         var photoIndicator = false
@@ -443,9 +444,14 @@ object LayoutCleanupHook {
             }
             // An available owner content is authoritative, including ambiguity. Do not
             // silently fall back to another mounted video's first ID in a broad callback.
-            val root = if (element == LayoutElement.PHOTO_INDICATORS)
-                supplied?.second?.takeUnless { it === lifecycle }
-            else supplied?.second ?: lifecycle
+            val root = when {
+                element == LayoutElement.PHOTO_INDICATORS -> supplied?.second?.takeUnless { it === lifecycle }
+                // FeedSocialTextViewTagAssem binds its DEX-owned TagLayout with
+                // findViewById from onViewCreated's exact callback root. Do not
+                // substitute a generic content/container accessor here.
+                element == LayoutElement.EFFECT_TAGS -> lifecycle
+                else -> supplied?.second ?: lifecycle
+            }
             val targets = if (element == LayoutElement.EFFECT_TAGS || root == null || opacityBoundary(root)) emptyList() else {
                 val authorHost = if (element == LayoutElement.AUTHOR) uniqueOpacityId(root, 0x7f0a2d20) else null
                 if (element == LayoutElement.AUTHOR) {
@@ -483,6 +489,20 @@ object LayoutCleanupHook {
             state.effectTagHideOwner.clean = owners.getValue(LayoutElement.EFFECT_TAGS).clean
             gate.replace(state.effectTagHideOwner, effectTags.toSet())
             effectTags.forEach(gate::refresh)
+            if (element == LayoutElement.EFFECT_TAGS) {
+                val targetSummary = effectTags.joinToString("|") {
+                    "${it.javaClass.simpleName}:${it.id}:visibility=${it.visibility}:attached=${it.isAttachedToWindow}"
+                }
+                val rootInstance = root?.let { System.identityHashCode(it) }
+                val effectStatus = "source=$source enabled=${state.effectTagHideOwner.clean} " +
+                    "root=${root?.javaClass?.simpleName} rootId=${root?.id} " +
+                    "rootInstance=$rootInstance attached=${root?.isAttachedToWindow} " +
+                    "matched=${effectTags.size} targets=$targetSummary"
+                if (state.effectTagDiagnostic != effectStatus) {
+                    state.effectTagDiagnostic = effectStatus
+                    HookRuntime.event("EffectTagDiag", "build=effect-component-root-v1 $effectStatus")
+                }
+            }
             targets.forEach { (target, region) ->
                 state.targets += java.lang.ref.WeakReference(target)
                 opacityGate.bindRegion(target, region, state.token)
