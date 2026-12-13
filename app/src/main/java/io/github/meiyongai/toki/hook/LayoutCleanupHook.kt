@@ -617,6 +617,20 @@ object LayoutCleanupHook {
             bind(chain.thisObject as View, LayoutElement.navigation(LayoutGroup.BOTTOM, tag))
             result
         }
+        if (exact4823) runCatching { FeedEffectSlot(loader) }.onFailure {
+            HookRuntime.event("EffectTagDiag", "feed-slot unavailable=${it.javaClass.simpleName}")
+        }.getOrNull()?.let { slot ->
+            val enabled = owners.getValue(LayoutElement.EFFECT_TAGS)
+            for (method in slot.checks) {
+                module.trackHook(FEATURE, method, requiresConfiguration = false).intercept { chain ->
+                    val visible = chain.proceed()
+                    if (visible == true && enabled.clean && slot.effectsOnly(chain.args.firstOrNull())) {
+                        HookRuntime.count(FEATURE, "特效锚点隐藏")
+                        false
+                    } else visible
+                }
+            }
+        }
         effectCellBinding?.first?.let { cellBind ->
             module.trackHook(FEATURE, cellBind, requiresConfiguration = false).intercept { chain ->
                 val result = chain.proceed()
