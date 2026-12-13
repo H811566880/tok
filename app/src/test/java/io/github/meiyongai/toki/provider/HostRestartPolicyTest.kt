@@ -9,7 +9,8 @@ class HostRestartPolicyTest {
 
     /** 验证手动重启使用限定组件和明确用户编号。@return Unit。Callers: JUnit。 */
     @Test fun supportedTargetUsesExplicitComponent() {
-        assertEquals("am force-stop --user 10 '$target' && am start -W --user 10 -n '$target/.MainActivity'",
+        assertEquals("am force-stop --user 10 '$target' && am start -W --user 10 " +
+            "-a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n '$target/.MainActivity'",
             HostRestartPolicy.command(target, "$target/.MainActivity", 10))
     }
 

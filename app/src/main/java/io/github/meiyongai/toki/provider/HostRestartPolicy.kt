@@ -17,6 +17,8 @@ internal object HostRestartPolicy {
         require(component.startsWith("$target/") && component.matches(Regex("[A-Za-z0-9_.]+/[A-Za-z0-9_.$]+"))) {
             "启动组件不属于目标应用或包含非法字符"
         }
-        return "am force-stop --user $userId '$target' && am start -W --user $userId -n '$component'"
+        // 与桌面启动一致，使用 NEW_TASK | RESET_TASK_IF_NEEDED。
+        return "am force-stop --user $userId '$target' && am start -W --user $userId " +
+            "-a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n '$component'"
     }
 }

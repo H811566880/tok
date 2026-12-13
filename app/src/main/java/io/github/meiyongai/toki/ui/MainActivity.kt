@@ -166,7 +166,7 @@ private enum class SecondaryPage { HOOK_STATUS, LANGUAGE }
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainAppScreen(hostPackage: String? = null) {
+fun MainAppScreen(hostPackage: String? = null, onHostRestarted: () -> Unit = {}) {
     val settingsFirst = hostPackage != null
     var restarting by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -287,7 +287,11 @@ fun MainAppScreen(hostPackage: String? = null) {
                                         }
                                         else HostRestartResult(RootCommandExecutor.restartTikTok(context), strings.getString(R.string.restart_root_required))
                                     }
-                                    if (!result.success) Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
+                                    if (!result.success) {
+                                        Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
+                                    } else if (hostPackage != null) {
+                                        onHostRestarted()
+                                    }
                                 } finally { restarting = false }
                             }
                         }

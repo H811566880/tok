@@ -16,7 +16,8 @@ import io.github.meiyongai.toki.util.LSPosedStatusHelper
 class HostSettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (callingPackage !in setOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")) {
+        val host = callingPackage
+        if (host == null || host !in setOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")) {
             finish()
             return
         }
@@ -28,7 +29,7 @@ class HostSettingsActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                         Surface(Modifier.fillMaxWidth().fillMaxHeight(.93f),
                             shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)) {
-                            MainAppScreen(hostPackage = callingPackage)
+                            MainAppScreen(hostPackage = host, onHostRestarted = { finish() })
                         }
                     }
                 }
