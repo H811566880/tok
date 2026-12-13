@@ -98,7 +98,7 @@ class FeatureCompatibility4823DexContractTest {
         assertEquals("LX/0NCY;", detailOwner.superclass)
         assertEquals("Lcom/bytedance/tux/input/TuxTextView;",
             detailBase.fields.single { it.name == EffectVideoTagContract.LABEL_FIELD }.type)
-        assertEquals("Landroid/widget/FrameLayout;",
+        assertEquals("Landroid/view/View;",
             detailBase.fields.single { it.name == EffectVideoTagContract.CONTAINER_FIELD }.type)
         val detailRender = method("LX/0NDD;", EffectVideoTagContract.RENDER_METHOD,
             "(Lcom/ss/android/ugc/aweme/feed/model/Aweme;IZLandroid/os/Bundle;)V")

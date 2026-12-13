@@ -65,7 +65,7 @@ internal class EffectVideoTagContract private constructor(
                 isAccessible = true
             }
             val container = base.declaredFields.single { it.name == CONTAINER_FIELD }.apply {
-                check(!Modifier.isStatic(modifiers) && ViewGroup::class.java.isAssignableFrom(type))
+                check(!Modifier.isStatic(modifiers) && View::class.java.isAssignableFrom(type))
                 isAccessible = true
             }
             val videoTag = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoTag")
