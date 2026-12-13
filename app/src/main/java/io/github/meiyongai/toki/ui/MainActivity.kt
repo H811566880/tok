@@ -316,14 +316,9 @@ fun MainAppScreen(hostPackage: String? = null, onHostRestarted: () -> Unit = {},
                             }
                         }
                     }
-                    if (settingsFirst) {
-                        androidx.compose.material3.TextButton(onClick = restart, enabled = !restarting) {
-                            Text(strings.getString(R.string.quick_restart))
-                        }
-                    } else {
-                        IconButton(onClick = restart, enabled = !restarting, modifier = Modifier.padding(end = 4.dp)) {
-                            Icon(painterResource(R.drawable.ic_top_refresh), strings.getString(R.string.restart_tiktok))
-                        }
+                    IconButton(onClick = restart, enabled = !restarting, modifier = Modifier.padding(end = 4.dp)) {
+                        val label = if (settingsFirst) R.string.quick_restart else R.string.restart_tiktok
+                        Icon(painterResource(R.drawable.ic_top_refresh), strings.getString(label))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

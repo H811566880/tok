@@ -22,6 +22,13 @@ internal object QuadrantGestureHook {
     private val sessions = WeakHashMap<ViewGroup, Session>()
     private var settings = QuadrantSettings()
     private var replay = false
+    private var traceBudget = 80
+    private fun trace(message: String) {
+        if (traceBudget > 0) {
+            traceBudget--
+            HookRuntime.event("TokiGesture", message)
+        }
+    }
     private lateinit var current: java.lang.reflect.Method
     private lateinit var select: java.lang.reflect.Method
     private lateinit var idle: java.lang.reflect.Method
@@ -55,7 +62,7 @@ internal object QuadrantGestureHook {
         module.trackHook(FEATURE, pager.getDeclaredMethod("dispatchTouchEvent", MotionEvent::class.java), false).intercept { chain ->
             val view = chain.thisObject as ViewGroup
             val e = chain.args[0] as MotionEvent
-            val consumed = !replay && settings.enabled && sessions.getOrPut(view) { Session(view, settings) }.touch(view, e)
+            val consumed = !replay && settings.enabled && sessions.getOrPut(view) { Session(view, settings, traceEvent = ::trace) }.touch(view, e)
             if (consumed) true else chain.proceed()
         }
         HookRuntime.subscribe(FEATURE) { config -> update(config?.quadrantSettings() ?: QuadrantSettings()) }
@@ -65,6 +72,8 @@ internal object QuadrantGestureHook {
     private fun update(next: QuadrantSettings) {
         if (next == settings) return
         settings = next
+        traceBudget = 80
+        trace("enabled=${next.enabled} customDouble=${next.slots.indices.count { it % 2 == 1 && next.slots[it] != 'N' }}")
         sessions.values.forEach { it.reset() }
         sessions.clear()
         if (!next.enabled) AutoCleanModeHook.resetGestures()
@@ -112,7 +121,8 @@ internal object QuadrantGestureHook {
         private val settings: QuadrantSettings,
         private val currentCell: (ViewGroup) -> Any? = { AutoCleanModeHook.gestureCell(it) },
         private val ready: (ViewGroup) -> Boolean = { it.isShown && it.hasWindowFocus() && idle.invoke(it) == 0 },
-        private val dispatchAction: ((Char) -> Unit)? = null
+        private val dispatchAction: ((Char) -> Unit)? = null,
+        private val traceEvent: (String) -> Unit = {}
     ) {
         val ref = WeakReference(pager)
         private val config = ViewConfiguration.get(pager.context)
@@ -175,6 +185,7 @@ internal object QuadrantGestureHook {
             val e = down ?: return
             HookRuntime.count(FEATURE, if (second) "双击:$action" else "长按:$action")
             HookRuntime.count(FEATURE, "触发手势:$action")
+            traceEvent("trigger=${if (second) "double" else "hold"} action=$action")
             claimed = true
             v.removeCallbacks(hold)
             dispatchAction?.let { it(action); return }
@@ -221,16 +232,32 @@ internal object QuadrantGestureHook {
                 val index = if (match) slot else hit
                 // getGlobalVisibleRect uses root coordinates, rawX/Y use screen coordinates.
                 v.rootView.getLocationOnScreen(origin)
-                val eligible = active != null && index >= 0 && ready(v) &&
-                    (settings.slots[index] != 'N' || settings.slots[index + 1] != 'N') &&
-                    !controls(v, (e.rawX - origin[0]).toInt(), (e.rawY - origin[1]).toInt(), v.width, v.height, Rect(),
-                        settings.slots[index] == 'O', settings.slots[index + 1] != 'N')
-                if (!match || !eligible) flush()
+                val reason = when {
+                    active == null -> "noCell"
+                    index < 0 -> "outside"
+                    !ready(v) -> "notReady"
+                    settings.slots[index] == 'N' && settings.slots[index + 1] == 'N' -> "native"
+                    controls(v, (e.rawX - origin[0]).toInt(), (e.rawY - origin[1]).toInt(), v.width, v.height, Rect(),
+                        settings.slots[index] == 'O', settings.slots[index + 1] != 'N') -> "control"
+                    else -> null
+                }
+                val eligible = reason == null
+                traceEvent("down=${reason ?: "accepted"} match=$match double=${settings.slots.getOrNull(index + 1)}")
+                // Like Android onDoubleTap, commit on the second DOWN before a parent can cancel.
+                if (match && eligible && previous != null) {
+                    // Keep the first complete tap for play/pause, including its real duration.
+                    pending = null
+                    v.removeCallbacks(single)
+                    second = true
+                    down = previous.down
+                    try { fire(v, doubleAction, previous.up) } finally { previous.up.recycle() }
+                    return true
+                }
+                flush()
                 reset()
                 if (!eligible || active == null) return false
                 cell = WeakReference(active)
                 slot = index
-                second = match
                 down = MotionEvent.obtain(e)
                 doubleAction = settings.slots[index + 1]
                 v.postDelayed(hold, ViewConfiguration.getLongPressTimeout().toLong())
@@ -241,7 +268,7 @@ internal object QuadrantGestureHook {
                 if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) reset()
                 return true
             }
-            if (action == MotionEvent.ACTION_CANCEL || !valid(v)) { reset(); return true }
+            if (action == MotionEvent.ACTION_CANCEL || !valid(v)) { traceEvent("cancelOrStale"); reset(); return true }
             val slop = if (doubleAction == 'N') config.scaledTouchSlop else maxOf(config.scaledTouchSlop, (12 * v.resources.displayMetrics.density).toInt())
             if (e.pointerCount != 1 || !near(start, e, slop)) {
                 send(v, start)
@@ -250,10 +277,8 @@ internal object QuadrantGestureHook {
             }
             if (action != MotionEvent.ACTION_UP) return true
             v.removeCallbacks(hold)
-            if (second) {
-                fire(v, doubleAction, e)
-                reset()
-            } else if (doubleAction != 'N' && e.eventTime - start.eventTime < ViewConfiguration.getLongPressTimeout()) {
+            if (doubleAction != 'N' && e.eventTime - start.eventTime < ViewConfiguration.getLongPressTimeout()) {
+                traceEvent("pending")
                 pending = Tap(start, MotionEvent.obtain(e))
                 down = null
                 v.postDelayed(single, ViewConfiguration.getDoubleTapTimeout().toLong())

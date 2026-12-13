@@ -99,6 +99,18 @@ class QuadrantTouchTest {
         assertTrue(native.isEmpty())
     }
 
+    @Test fun secondDownCommitsOnceEvenIfParentCancels() {
+        val s = session(2)
+        assertTrue(tap(s, 100, 90f))
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_CANCEL)) {
+            val event = MotionEvent.obtain(200, 200, action, 90f, 100f, 0)
+            try { assertTrue(s.touch(pager, event)) } finally { event.recycle() }
+            assertEquals(listOf('M'), actions)
+            assertTrue(scheduled.isEmpty())
+        }
+        assertTrue(native.isEmpty())
+    }
+
     @Test fun timeoutReplaysOriginalSingleOnlyOnce() {
         val s = session(2)
         assertTrue(tap(s, 100, 90f))
@@ -115,7 +127,7 @@ class QuadrantTouchTest {
         assertTrue(native.isEmpty())
         assertTrue(tap(s, 220, 90f))
         assertEquals(listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP), native)
-        assertEquals(listOf(220L, 255L), times)
+        assertEquals(listOf(100L, 135L), times)
     }
 
     @Test fun nativeDoubleWithCustomHoldRetainsInputSourceAndTiming() {
