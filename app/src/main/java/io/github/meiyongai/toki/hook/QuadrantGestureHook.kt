@@ -18,17 +18,18 @@ import java.util.WeakHashMap
 /** Only installed on the verified feed pager. No overlay or Activity-wide interception. */
 internal object QuadrantGestureHook {
     private const val FEATURE = "QuadrantGestureHook"
-    private val comments = WeakHashMap<View, WeakReference<Any>>()
+    internal class CommentBinding(owner: Any, post: Any, val aid: String?) {
+        val owner = WeakReference(owner)
+        val post = WeakReference(post)
+    }
+    private val comments = WeakHashMap<View, CommentBinding>()
+    private var openPanel: java.lang.reflect.Method? = null
+    private fun aid(post: Any) = runCatching {
+        (post.javaClass.getMethod("getAid").invoke(post) as? String)?.takeIf { it.isNotBlank() && it != "0" }
+    }.getOrNull()
     private val sessions = WeakHashMap<ViewGroup, Session>()
     private var settings = QuadrantSettings()
     private var replay = false
-    private var traceBudget = 80
-    private fun trace(message: String) {
-        if (traceBudget > 0) {
-            traceBudget--
-            HookRuntime.event("TokiGesture", message)
-        }
-    }
     private lateinit var current: java.lang.reflect.Method
     private lateinit var select: java.lang.reflect.Method
     private lateinit var idle: java.lang.reflect.Method
@@ -49,20 +50,33 @@ internal object QuadrantGestureHook {
             loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams"),
             InteractionCountContract.specs4823.single { it.name == "comment" })
         val model = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams").getMethod("getAweme")
+        val ownerType = comment.bind.declaringClass
+        // 48.2.3 VideoCommentAssem.mT2 uses Yt(getContainerView(), null) for the regular panel.
+        openPanel = runCatching {
+            ownerType.getDeclaredMethod("Yt", View::class.java, String::class.java).apply {
+                check(returnType == Void.TYPE && !java.lang.reflect.Modifier.isStatic(modifiers))
+                isAccessible = true
+            }
+        }.getOrNull()
+        module.trackHook(FEATURE, ownerType.getDeclaredMethod("unBind"), false).intercept { chain ->
+            comments.entries.removeAll { it.value.owner.get() === chain.thisObject }
+            chain.proceed()
+        }
         module.trackHook(FEATURE, comment.bind, false).intercept { chain ->
             val result = chain.proceed()
             runCatching {
                 val root = comment.root.invoke(chain.thisObject) as? View ?: return@runCatching
                 comments.remove(root)
                 val item = model.invoke(chain.args.firstOrNull()) ?: return@runCatching
-                comments[root] = WeakReference(item)
+                comments.entries.removeAll { it.value.owner.get() === chain.thisObject }
+                comments[root] = CommentBinding(checkNotNull(chain.thisObject), item, aid(item))
             }.onFailure { HookRuntime.count(FEATURE, "评论入口绑定失败") }
             result
         }
         module.trackHook(FEATURE, pager.getDeclaredMethod("dispatchTouchEvent", MotionEvent::class.java), false).intercept { chain ->
             val view = chain.thisObject as ViewGroup
             val e = chain.args[0] as MotionEvent
-            val consumed = !replay && settings.enabled && sessions.getOrPut(view) { Session(view, settings, traceEvent = ::trace) }.touch(view, e)
+            val consumed = !replay && settings.enabled && sessions.getOrPut(view) { Session(view, settings) }.touch(view, e)
             if (consumed) true else chain.proceed()
         }
         HookRuntime.subscribe(FEATURE) { config -> update(config?.quadrantSettings() ?: QuadrantSettings()) }
@@ -72,8 +86,6 @@ internal object QuadrantGestureHook {
     private fun update(next: QuadrantSettings) {
         if (next == settings) return
         settings = next
-        traceBudget = 80
-        trace("enabled=${next.enabled} customDouble=${next.slots.indices.count { it % 2 == 1 && next.slots[it] != 'N' }}")
         sessions.values.forEach { it.reset() }
         sessions.clear()
         if (!next.enabled) AutoCleanModeHook.resetGestures()
@@ -97,23 +109,38 @@ internal object QuadrantGestureHook {
         return false
     }
 
-    private fun commentTarget(pager: ViewGroup): View? {
-        val holder = AutoCleanModeHook.gestureCell(pager) ?: return null
-        val post = runCatching { holder.javaClass.getMethod("getAweme").invoke(holder) }.getOrNull() ?: return null
-        val bounds = Rect()
-        val root = comments.keys.singleOrNull { v ->
-            if (comments[v]?.get() !== post) return@singleOrNull false
-            var parent = v.parent
+    internal fun commentRoot(pager: ViewGroup, post: Any, id: String?, bindings: Map<View, CommentBinding>): View? {
+        val matches = bindings.filter { (view, binding) ->
+            if (binding.owner.get() == null || (binding.post.get() !== post &&
+                    (id.isNullOrBlank() || id == "0" || id != binding.aid))) return@filter false
+            var parent = view.parent
             while (parent is View && parent !== pager) parent = parent.parent
-            parent === pager && v.isShown && v.getGlobalVisibleRect(bounds)
-        } ?: return null
+            parent === pager
+        }
+        return matches.keys.singleOrNull() ?: matches.keys.singleOrNull { it.isShown && it.getGlobalVisibleRect(Rect()) }
+    }
+
+    private fun openComments(pager: ViewGroup): Boolean {
+        val holder = AutoCleanModeHook.gestureCell(pager) ?: return false
+        val post = holder.javaClass.getMethod("getAweme").invoke(holder) ?: return false
+        val root = commentRoot(pager, post, aid(post), comments)
+        if (root == null) {
+            HookRuntime.event("TokiGesture", "comment=noUniqueBinding count=${comments.size}")
+            return false
+        }
+        val owner = comments[root]?.owner?.get() ?: return false
+        openPanel?.let { method ->
+            method.invoke(owner, root, null)
+            HookRuntime.event("TokiGesture", "comment=nativeRequested")
+            return true
+        }
         fun button(v: View): View? {
             if (!v.isEnabled || !v.isShown) return null
             if (v.hasOnClickListeners()) return v
             if (v is ViewGroup) for (i in 0 until v.childCount) button(v.getChildAt(i))?.let { return it }
             return null
         }
-        return button(root)
+        return button(root)?.performClick() == true
     }
 
     internal class Session(
@@ -121,8 +148,7 @@ internal object QuadrantGestureHook {
         private val settings: QuadrantSettings,
         private val currentCell: (ViewGroup) -> Any? = { AutoCleanModeHook.gestureCell(it) },
         private val ready: (ViewGroup) -> Boolean = { it.isShown && it.hasWindowFocus() && idle.invoke(it) == 0 },
-        private val dispatchAction: ((Char) -> Unit)? = null,
-        private val traceEvent: (String) -> Unit = {}
+        private val dispatchAction: ((Char) -> Unit)? = null
     ) {
         val ref = WeakReference(pager)
         private val config = ViewConfiguration.get(pager.context)
@@ -185,13 +211,12 @@ internal object QuadrantGestureHook {
             val e = down ?: return
             HookRuntime.count(FEATURE, if (second) "双击:$action" else "长按:$action")
             HookRuntime.count(FEATURE, "触发手势:$action")
-            traceEvent("trigger=${if (second) "double" else "hold"} action=$action")
             claimed = true
             v.removeCallbacks(hold)
             dispatchAction?.let { it(action); return }
             runCatching {
                 when (action) {
-                    'O' -> if (commentTarget(v)?.performClick() != true) {
+                    'O' -> if (!openComments(v)) {
                         HookRuntime.count(FEATURE, "当前作品评论入口未命中")
                         android.widget.Toast.makeText(v.context, text(v.context, R.string.gm_comments), android.widget.Toast.LENGTH_SHORT).show()
                     }
@@ -232,32 +257,16 @@ internal object QuadrantGestureHook {
                 val index = if (match) slot else hit
                 // getGlobalVisibleRect uses root coordinates, rawX/Y use screen coordinates.
                 v.rootView.getLocationOnScreen(origin)
-                val reason = when {
-                    active == null -> "noCell"
-                    index < 0 -> "outside"
-                    !ready(v) -> "notReady"
-                    settings.slots[index] == 'N' && settings.slots[index + 1] == 'N' -> "native"
-                    controls(v, (e.rawX - origin[0]).toInt(), (e.rawY - origin[1]).toInt(), v.width, v.height, Rect(),
-                        settings.slots[index] == 'O', settings.slots[index + 1] != 'N') -> "control"
-                    else -> null
-                }
-                val eligible = reason == null
-                traceEvent("down=${reason ?: "accepted"} match=$match double=${settings.slots.getOrNull(index + 1)}")
-                // Like Android onDoubleTap, commit on the second DOWN before a parent can cancel.
-                if (match && eligible && previous != null) {
-                    // Keep the first complete tap for play/pause, including its real duration.
-                    pending = null
-                    v.removeCallbacks(single)
-                    second = true
-                    down = previous.down
-                    try { fire(v, doubleAction, previous.up) } finally { previous.up.recycle() }
-                    return true
-                }
-                flush()
+                val eligible = active != null && index >= 0 && ready(v) &&
+                    (settings.slots[index] != 'N' || settings.slots[index + 1] != 'N') &&
+                    !controls(v, (e.rawX - origin[0]).toInt(), (e.rawY - origin[1]).toInt(), v.width, v.height, Rect(),
+                        settings.slots[index] == 'O', settings.slots[index + 1] != 'N')
+                if (!match || !eligible) flush()
                 reset()
                 if (!eligible || active == null) return false
                 cell = WeakReference(active)
                 slot = index
+                second = match
                 down = MotionEvent.obtain(e)
                 doubleAction = settings.slots[index + 1]
                 v.postDelayed(hold, ViewConfiguration.getLongPressTimeout().toLong())
@@ -268,7 +277,7 @@ internal object QuadrantGestureHook {
                 if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) reset()
                 return true
             }
-            if (action == MotionEvent.ACTION_CANCEL || !valid(v)) { traceEvent("cancelOrStale"); reset(); return true }
+            if (action == MotionEvent.ACTION_CANCEL || !valid(v)) { reset(); return true }
             val slop = if (doubleAction == 'N') config.scaledTouchSlop else maxOf(config.scaledTouchSlop, (12 * v.resources.displayMetrics.density).toInt())
             if (e.pointerCount != 1 || !near(start, e, slop)) {
                 send(v, start)
@@ -277,8 +286,10 @@ internal object QuadrantGestureHook {
             }
             if (action != MotionEvent.ACTION_UP) return true
             v.removeCallbacks(hold)
-            if (doubleAction != 'N' && e.eventTime - start.eventTime < ViewConfiguration.getLongPressTimeout()) {
-                traceEvent("pending")
+            if (second) {
+                fire(v, doubleAction, e)
+                reset()
+            } else if (doubleAction != 'N' && e.eventTime - start.eventTime < ViewConfiguration.getLongPressTimeout()) {
                 pending = Tap(start, MotionEvent.obtain(e))
                 down = null
                 v.postDelayed(single, ViewConfiguration.getDoubleTapTimeout().toLong())

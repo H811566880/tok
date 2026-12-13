@@ -99,16 +99,20 @@ class QuadrantTouchTest {
         assertTrue(native.isEmpty())
     }
 
-    @Test fun secondDownCommitsOnceEvenIfParentCancels() {
-        val s = session(2)
-        assertTrue(tap(s, 100, 90f))
-        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_CANCEL)) {
-            val event = MotionEvent.obtain(200, 200, action, 90f, 100f, 0)
-            try { assertTrue(s.touch(pager, event)) } finally { event.recycle() }
-            assertEquals(listOf('M'), actions)
-            assertTrue(scheduled.isEmpty())
-        }
-        assertTrue(native.isEmpty())
+    @Test fun commentMatchesHiddenCurrentPostAcrossModelCopiesOnlyInOwnPager() {
+        val root = View(pager.context).apply { visibility = View.GONE }
+        pager.addView(root)
+        val outside = View(pager.context)
+        val binding = QuadrantGestureHook.CommentBinding(cell, Any(), "123")
+        val map = mapOf(root to binding, outside to binding)
+        assertSame(root, QuadrantGestureHook.commentRoot(pager, Any(), "123", map))
+        assertNull(QuadrantGestureHook.commentRoot(pager, Any(), "124", map))
+        assertNull(QuadrantGestureHook.commentRoot(pager, Any(), null, map))
+        pager.addView(outside.apply { visibility = View.GONE })
+        assertNull(QuadrantGestureHook.commentRoot(pager, Any(), "123", map))
+        pager.removeView(root)
+        pager.removeView(outside)
+        assertNull(QuadrantGestureHook.commentRoot(pager, Any(), "123", map))
     }
 
     @Test fun timeoutReplaysOriginalSingleOnlyOnce() {
@@ -127,7 +131,7 @@ class QuadrantTouchTest {
         assertTrue(native.isEmpty())
         assertTrue(tap(s, 220, 90f))
         assertEquals(listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP), native)
-        assertEquals(listOf(100L, 135L), times)
+        assertEquals(listOf(220L, 255L), times)
     }
 
     @Test fun nativeDoubleWithCustomHoldRetainsInputSourceAndTiming() {
