@@ -29,7 +29,8 @@ class HostSettingsActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                         Surface(Modifier.fillMaxWidth().fillMaxHeight(.93f),
                             shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)) {
-                            MainAppScreen(hostPackage = host, onHostRestarted = { finish() })
+                            MainAppScreen(hostPackage = host, onHostRestarted = { finish() },
+                                verified4823 = intent.getBooleanExtra("toki.verified4823", false))
                         }
                     }
                 }

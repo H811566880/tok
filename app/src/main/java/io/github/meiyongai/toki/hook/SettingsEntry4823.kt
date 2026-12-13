@@ -41,6 +41,7 @@ internal object SettingsEntry4823 {
 
     fun open(activity: Activity) {
         val intent = Intent().setClassName("io.github.meiyongai.toki", "io.github.meiyongai.toki.ui.HostSettingsActivity")
+            .putExtra("toki.verified4823", HostSymbols.currentIdentity() == HostSymbols.HOST_4823_IDENTITY)
         runCatching { activity.startActivityForResult(intent, 0x746b) }
             .onSuccess { HookRuntime.count("SettingsEntry4823", "请求打开设置") }
             .onFailure {
