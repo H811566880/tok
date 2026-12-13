@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"Na tomto zařízení nebyla nalezena podporovaná instalace TikToku"</string>
     <string name="home_host_not_installed" formatted="false">"Nenainstalováno"</string>
     <string name="home_supported_versions" formatted="false">"Podporované verze"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"Testováno pouze s verzemi z APKPure"</string>
     <string name="home_community" formatted="false">"Otevřený zdrojový kód a komunita"</string>
     <string name="home_github" formatted="false">"Repozitář GitHub"</string>
     <string name="home_telegram" formatted="false">"Skupina Telegram"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"Popis"</string>
     <string name="layout_music_title" formatted="false">"Název hudby"</string>
     <string name="layout_tags" formatted="false">"Informační štítky"</string>
+    <string name="layout_effect_tags" formatted="false">"Propagační štítky filtrů a efektů"</string>
     <string name="layout_search_label" formatted="false">"Návrh hledání"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"Tlačítko zastavení automatického posouvání"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

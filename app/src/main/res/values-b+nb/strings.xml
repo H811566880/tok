@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"Ingen støttet TikTok-installasjon funnet på enheten"</string>
     <string name="home_host_not_installed" formatted="false">"Ikke installert"</string>
     <string name="home_supported_versions" formatted="false">"Støttede versjoner"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"Kun testet med versjoner fra APKPure"</string>
     <string name="home_community" formatted="false">"Åpen kildekode og fellesskap"</string>
     <string name="home_github" formatted="false">"GitHub-kodelager"</string>
     <string name="home_telegram" formatted="false">"Telegram-gruppe"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"Beskrivelse"</string>
     <string name="layout_music_title" formatted="false">"Musikktittel"</string>
     <string name="layout_tags" formatted="false">"Infoetiketter"</string>
+    <string name="layout_effect_tags" formatted="false">"Reklametagger for filtre og effekter"</string>
     <string name="layout_search_label" formatted="false">"Søkeforslag"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"Stoppknapp for automatisk rulling"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

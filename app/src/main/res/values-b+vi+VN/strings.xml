@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"Không tìm thấy bản TikTok được hỗ trợ trên thiết bị"</string>
     <string name="home_host_not_installed" formatted="false">"Chưa cài đặt"</string>
     <string name="home_supported_versions" formatted="false">"Phiên bản được hỗ trợ"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"Chỉ thử nghiệm với các phiên bản từ APKPure"</string>
     <string name="home_community" formatted="false">"Cộng đồng"</string>
     <string name="home_github" formatted="false">"Kho mã GitHub"</string>
     <string name="home_telegram" formatted="false">"Nhóm Telegram"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"Mô tả"</string>
     <string name="layout_music_title" formatted="false">"Tên nhạc"</string>
     <string name="layout_tags" formatted="false">"Nhãn thông tin"</string>
+    <string name="layout_effect_tags" formatted="false">"Thẻ quảng bá bộ lọc và hiệu ứng"</string>
     <string name="layout_search_label" formatted="false">"Gợi ý tìm kiếm"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"Nút dừng cuộn tự động"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

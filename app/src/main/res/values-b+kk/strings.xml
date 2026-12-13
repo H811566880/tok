@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"Құрылғыда қолдау көрсетілетін TikTok нұсқасы табылмады"</string>
     <string name="home_host_not_installed" formatted="false">"Орнатылмаған"</string>
     <string name="home_supported_versions" formatted="false">"Қолдау көрсетілетін нұсқалар"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"Тек APKPure нұсқаларымен тексерілді"</string>
     <string name="home_community" formatted="false">"Қауымдастық"</string>
     <string name="home_github" formatted="false">"GitHub репозиторийі"</string>
     <string name="home_telegram" formatted="false">"Telegram тобы"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"Сипаттама"</string>
     <string name="layout_music_title" formatted="false">"Музыка атауы"</string>
     <string name="layout_tags" formatted="false">"Ақпарат белгілері"</string>
+    <string name="layout_effect_tags" formatted="false">"Сүзгілер мен әсерлерді жарнамалау тегтері"</string>
     <string name="layout_search_label" formatted="false">"Іздеу ұсынысы"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"Автоматты айналдыруды тоқтату түймесі"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

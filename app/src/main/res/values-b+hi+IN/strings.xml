@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"डिवाइस पर समर्थित TikTok इंस्टॉलेशन नहीं मिला"</string>
     <string name="home_host_not_installed" formatted="false">"इंस्टॉल नहीं है"</string>
     <string name="home_supported_versions" formatted="false">"समर्थित संस्करण"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"सिर्फ़ APKPure के वर्शन पर जाँचा गया है"</string>
     <string name="home_community" formatted="false">"समुदाय"</string>
     <string name="home_github" formatted="false">"GitHub रिपॉज़िटरी"</string>
     <string name="home_telegram" formatted="false">"Telegram समूह"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"विवरण"</string>
     <string name="layout_music_title" formatted="false">"संगीत का शीर्षक"</string>
     <string name="layout_tags" formatted="false">"जानकारी के लेबल"</string>
+    <string name="layout_effect_tags" formatted="false">"फ़िल्टर और इफ़ेक्ट के प्रचार वाले टैग"</string>
     <string name="layout_search_label" formatted="false">"खोज सुझाव"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"ऑटो स्क्रॉल रोकने का बटन"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

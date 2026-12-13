@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"No s’ha trobat cap instal·lació de TikTok compatible en aquest dispositiu"</string>
     <string name="home_host_not_installed" formatted="false">"No instal·lat"</string>
     <string name="home_supported_versions" formatted="false">"Versions compatibles"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"Provat només amb versions d’APKPure"</string>
     <string name="home_community" formatted="false">"Codi obert i comunitat"</string>
     <string name="home_github" formatted="false">"Repositori de GitHub"</string>
     <string name="home_telegram" formatted="false">"Grup de Telegram"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"Descripció"</string>
     <string name="layout_music_title" formatted="false">"Títol de la música"</string>
     <string name="layout_tags" formatted="false">"Etiquetes informatives"</string>
+    <string name="layout_effect_tags" formatted="false">"Etiquetes promocionals de filtres i efectes"</string>
     <string name="layout_search_label" formatted="false">"Suggeriment de cerca"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"Botó per aturar el desplaçament automàtic"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

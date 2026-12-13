@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"Laitteesta ei löytynyt tuettua TikTok-asennusta"</string>
     <string name="home_host_not_installed" formatted="false">"Ei asennettu"</string>
     <string name="home_supported_versions" formatted="false">"Tuetut versiot"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"Testattu vain APKPuresta ladatuilla versioilla"</string>
     <string name="home_community" formatted="false">"Yhteisö"</string>
     <string name="home_github" formatted="false">"GitHub-koodivarasto"</string>
     <string name="home_telegram" formatted="false">"Telegram-ryhmä"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"Kuvaus"</string>
     <string name="layout_music_title" formatted="false">"Musiikin nimi"</string>
     <string name="layout_tags" formatted="false">"Tietotunnisteet"</string>
+    <string name="layout_effect_tags" formatted="false">"Suodattimien ja tehosteiden mainostunnisteet"</string>
     <string name="layout_search_label" formatted="false">"Hakuehdotus"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"Automaattisen vierityksen pysäytyspainike"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"V napravi ni podprte namestitve TikToka"</string>
     <string name="home_host_not_installed" formatted="false">"Ni nameščeno"</string>
     <string name="home_supported_versions" formatted="false">"Podprte različice"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"Preizkušeno samo z različicami iz APKPure"</string>
     <string name="home_community" formatted="false">"Skupnost"</string>
     <string name="home_github" formatted="false">"Repozitorij GitHub"</string>
     <string name="home_telegram" formatted="false">"Skupina Telegram"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"Opis"</string>
     <string name="layout_music_title" formatted="false">"Naslov glasbe"</string>
     <string name="layout_tags" formatted="false">"Informacijske oznake"</string>
+    <string name="layout_effect_tags" formatted="false">"Promocijske oznake filtrov in učinkov"</string>
     <string name="layout_search_label" formatted="false">"Predlog iskanja"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"Gumb za ustavitev samodejnega pomikanja"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

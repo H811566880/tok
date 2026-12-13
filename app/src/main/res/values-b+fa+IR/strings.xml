@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"نسخه پشتیبانی‌شده TikTok روی دستگاه پیدا نشد"</string>
     <string name="home_host_not_installed" formatted="false">"نصب نشده"</string>
     <string name="home_supported_versions" formatted="false">"نسخه‌های پشتیبانی‌شده"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"فقط با نسخه‌های APKPure آزمایش شده است"</string>
     <string name="home_community" formatted="false">"انجمن"</string>
     <string name="home_github" formatted="false">"مخزن GitHub"</string>
     <string name="home_telegram" formatted="false">"گروه Telegram"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"توضیحات"</string>
     <string name="layout_music_title" formatted="false">"عنوان موسیقی"</string>
     <string name="layout_tags" formatted="false">"برچسب‌های اطلاعات"</string>
+    <string name="layout_effect_tags" formatted="false">"برچسب‌های تبلیغاتی فیلترها و جلوه‌ها"</string>
     <string name="layout_search_label" formatted="false">"پیشنهاد جستجو"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"دکمه توقف پیمایش خودکار"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

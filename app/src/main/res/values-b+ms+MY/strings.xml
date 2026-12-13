@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"Tiada pemasangan TikTok yang disokong ditemukan pada peranti ini"</string>
     <string name="home_host_not_installed" formatted="false">"Belum dipasang"</string>
     <string name="home_supported_versions" formatted="false">"Versi yang disokong"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"Hanya diuji dengan versi daripada APKPure"</string>
     <string name="home_community" formatted="false">"Sumber terbuka dan komuniti"</string>
     <string name="home_github" formatted="false">"Repositori GitHub"</string>
     <string name="home_telegram" formatted="false">"Kumpulan Telegram"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"Perihalan"</string>
     <string name="layout_music_title" formatted="false">"Tajuk muzik"</string>
     <string name="layout_tags" formatted="false">"Label maklumat"</string>
+    <string name="layout_effect_tags" formatted="false">"Tag promosi penapis dan kesan"</string>
     <string name="layout_search_label" formatted="false">"Cadangan carian"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"Butang hentikan tatal automatik"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

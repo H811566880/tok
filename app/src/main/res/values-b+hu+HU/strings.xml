@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"Nem található támogatott TikTok-telepítés az eszközön"</string>
     <string name="home_host_not_installed" formatted="false">"Nincs telepítve"</string>
     <string name="home_supported_versions" formatted="false">"Támogatott verziók"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"Csak az APKPure-ról letöltött verziókkal tesztelve"</string>
     <string name="home_community" formatted="false">"Nyílt forráskód és közösség"</string>
     <string name="home_github" formatted="false">"GitHub-tároló"</string>
     <string name="home_telegram" formatted="false">"Telegram-csoport"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"Leírás"</string>
     <string name="layout_music_title" formatted="false">"Zene címe"</string>
     <string name="layout_tags" formatted="false">"Információs címkék"</string>
+    <string name="layout_effect_tags" formatted="false">"Szűrőket és effekteket népszerűsítő címkék"</string>
     <string name="layout_search_label" formatted="false">"Keresési javaslat"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"Automatikus görgetés leállítógombja"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

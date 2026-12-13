@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"No se ha encontrado una instalación de TikTok compatible en este dispositivo"</string>
     <string name="home_host_not_installed" formatted="false">"No instalado"</string>
     <string name="home_supported_versions" formatted="false">"Versiones compatibles"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"Solo se probó con versiones de APKPure"</string>
     <string name="home_community" formatted="false">"Código abierto y comunidad"</string>
     <string name="home_github" formatted="false">"Repositorio de GitHub"</string>
     <string name="home_telegram" formatted="false">"Grupo de Telegram"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"Descripción"</string>
     <string name="layout_music_title" formatted="false">"Título de la música"</string>
     <string name="layout_tags" formatted="false">"Etiquetas informativas"</string>
+    <string name="layout_effect_tags" formatted="false">"Etiquetas promocionales de filtros y efectos"</string>
     <string name="layout_search_label" formatted="false">"Sugerencia de búsqueda"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"Botón para detener el desplazamiento automático"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

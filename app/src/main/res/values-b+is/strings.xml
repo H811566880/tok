@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"Engin studd TikTok-uppsetning fannst á tækinu"</string>
     <string name="home_host_not_installed" formatted="false">"Ekki uppsett"</string>
     <string name="home_supported_versions" formatted="false">"Studdar útgáfur"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"Aðeins prófað með útgáfum frá APKPure"</string>
     <string name="home_community" formatted="false">"Opinn hugbúnaður og samfélag"</string>
     <string name="home_github" formatted="false">"GitHub-kóðasafn"</string>
     <string name="home_telegram" formatted="false">"Telegram-hópur"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"Lýsing"</string>
     <string name="layout_music_title" formatted="false">"Heiti tónlistar"</string>
     <string name="layout_tags" formatted="false">"Upplýsingamerkingar"</string>
+    <string name="layout_effect_tags" formatted="false">"Kynningarmerki fyrir síur og brellur"</string>
     <string name="layout_search_label" formatted="false">"Leitartillaga"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"Stöðvunarhnappur sjálfvirkrar flettingar"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

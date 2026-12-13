@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"未在裝置上找到已安裝且受支援的 TikTok"</string>
     <string name="home_host_not_installed" formatted="false">"未安裝"</string>
     <string name="home_supported_versions" formatted="false">"已支援的版本"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"僅在 APKPure 版本上測試過"</string>
     <string name="home_community" formatted="false">"開放原始碼與社群"</string>
     <string name="home_github" formatted="false">"GitHub 專案儲存庫"</string>
     <string name="home_telegram" formatted="false">"Telegram 群組"</string>

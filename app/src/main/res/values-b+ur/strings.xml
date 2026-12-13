@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"آلے پر TikTok کا معاونت یافتہ نسخہ نہیں ملا"</string>
     <string name="home_host_not_installed" formatted="false">"نصب نہیں"</string>
     <string name="home_supported_versions" formatted="false">"معاونت یافتہ نسخے"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"صرف APKPure کے ورژنز پر آزمایا گیا ہے"</string>
     <string name="home_community" formatted="false">"کمیونٹی"</string>
     <string name="home_github" formatted="false">"GitHub ذخیرہ"</string>
     <string name="home_telegram" formatted="false">"Telegram گروپ"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"تفصیل"</string>
     <string name="layout_music_title" formatted="false">"موسیقی کا عنوان"</string>
     <string name="layout_tags" formatted="false">"معلوماتی لیبل"</string>
+    <string name="layout_effect_tags" formatted="false">"فلٹرز اور ایفیکٹس کے تشہیری ٹیگز"</string>
     <string name="layout_search_label" formatted="false">"تلاش کی تجویز"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"آٹو اسکرول روکنے کا بٹن"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

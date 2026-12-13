@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"Hakuna usakinishaji wa TikTok unaotumika uliopatikana kwenye kifaa"</string>
     <string name="home_host_not_installed" formatted="false">"Haijasakinishwa"</string>
     <string name="home_supported_versions" formatted="false">"Matoleo yanayotumika"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"Imejaribiwa kwa matoleo ya APKPure pekee"</string>
     <string name="home_community" formatted="false">"Chanzo huria na jumuiya"</string>
     <string name="home_github" formatted="false">"Hifadhi ya GitHub"</string>
     <string name="home_telegram" formatted="false">"Kikundi cha Telegram"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"Maelezo"</string>
     <string name="layout_music_title" formatted="false">"Jina la muziki"</string>
     <string name="layout_tags" formatted="false">"Lebo za taarifa"</string>
+    <string name="layout_effect_tags" formatted="false">"Lebo za kutangaza vichujio na madoido"</string>
     <string name="layout_search_label" formatted="false">"Pendekezo la utafutaji"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"Kitufe cha kusimamisha usogezaji otomatiki"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

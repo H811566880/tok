@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"ไม่พบ TikTok เวอร์ชันที่รองรับในอุปกรณ์นี้"</string>
     <string name="home_host_not_installed" formatted="false">"ยังไม่ได้ติดตั้ง"</string>
     <string name="home_supported_versions" formatted="false">"เวอร์ชันที่รองรับ"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"ทดสอบเฉพาะเวอร์ชันจาก APKPure เท่านั้น"</string>
     <string name="home_community" formatted="false">"ชุมชน"</string>
     <string name="home_github" formatted="false">"ที่เก็บโครงการบน GitHub"</string>
     <string name="home_telegram" formatted="false">"กลุ่ม Telegram"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"คำอธิบาย"</string>
     <string name="layout_music_title" formatted="false">"ชื่อเพลง"</string>
     <string name="layout_tags" formatted="false">"ป้ายข้อมูล"</string>
+    <string name="layout_effect_tags" formatted="false">"แท็กโปรโมตฟิลเตอร์และเอฟเฟกต์"</string>
     <string name="layout_search_label" formatted="false">"คำแนะนำการค้นหา"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"ปุ่มหยุดเลื่อนอัตโนมัติ"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

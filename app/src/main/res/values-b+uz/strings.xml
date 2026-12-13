@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"Qurilmada qoʻllab-quvvatlanadigan TikTok topilmadi"</string>
     <string name="home_host_not_installed" formatted="false">"Oʻrnatilmagan"</string>
     <string name="home_supported_versions" formatted="false">"Qoʻllab-quvvatlanadigan versiyalar"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"Faqat APKPure versiyalari bilan sinovdan oʻtkazilgan"</string>
     <string name="home_community" formatted="false">"Ochiq kod va hamjamiyat"</string>
     <string name="home_github" formatted="false">"GitHub repozitoriysi"</string>
     <string name="home_telegram" formatted="false">"Telegram guruhi"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"Tavsif"</string>
     <string name="layout_music_title" formatted="false">"Musiqa nomi"</string>
     <string name="layout_tags" formatted="false">"Ma’lumot yorliqlari"</string>
+    <string name="layout_effect_tags" formatted="false">"Filtr va effektlarni targʻib qiluvchi teglar"</string>
     <string name="layout_search_label" formatted="false">"Qidiruv taklifi"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"Avtomatik aylantirishni to‘xtatish tugmasi"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

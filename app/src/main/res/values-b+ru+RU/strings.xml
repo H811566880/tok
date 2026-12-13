@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"Поддерживаемая версия TikTok на устройстве не найдена"</string>
     <string name="home_host_not_installed" formatted="false">"Не установлен"</string>
     <string name="home_supported_versions" formatted="false">"Поддерживаемые версии"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"Проверено только на версиях из APKPure"</string>
     <string name="home_community" formatted="false">"Сообщество"</string>
     <string name="home_github" formatted="false">"Репозиторий GitHub"</string>
     <string name="home_telegram" formatted="false">"Группа Telegram"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"Описание"</string>
     <string name="layout_music_title" formatted="false">"Название музыки"</string>
     <string name="layout_tags" formatted="false">"Информационные метки"</string>
+    <string name="layout_effect_tags" formatted="false">"Рекламные метки фильтров и эффектов"</string>
     <string name="layout_search_label" formatted="false">"Поисковая подсказка"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"Кнопка остановки автопрокрутки"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

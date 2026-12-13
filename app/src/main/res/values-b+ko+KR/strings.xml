@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"기기에 지원되는 TikTok이 설치되어 있지 않습니다"</string>
     <string name="home_host_not_installed" formatted="false">"설치되지 않음"</string>
     <string name="home_supported_versions" formatted="false">"지원 버전"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"APKPure 배포 버전에서만 테스트됨"</string>
     <string name="home_community" formatted="false">"커뮤니티"</string>
     <string name="home_github" formatted="false">"GitHub 저장소"</string>
     <string name="home_telegram" formatted="false">"Telegram 그룹"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"설명"</string>
     <string name="layout_music_title" formatted="false">"음악 정보"</string>
     <string name="layout_tags" formatted="false">"정보 라벨"</string>
+    <string name="layout_effect_tags" formatted="false">"필터 및 효과 홍보 태그"</string>
     <string name="layout_search_label" formatted="false">"검색 제안"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"자동 스크롤 중지 버튼"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

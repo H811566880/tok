@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"Δεν βρέθηκε υποστηριζόμενη εγκατάσταση TikTok στη συσκευή"</string>
     <string name="home_host_not_installed" formatted="false">"Δεν έχει εγκατασταθεί"</string>
     <string name="home_supported_versions" formatted="false">"Υποστηριζόμενες εκδόσεις"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"Δοκιμάστηκε μόνο με εκδόσεις από το APKPure"</string>
     <string name="home_community" formatted="false">"Κοινότητα"</string>
     <string name="home_github" formatted="false">"Αποθετήριο GitHub"</string>
     <string name="home_telegram" formatted="false">"Ομάδα Telegram"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"Περιγραφή"</string>
     <string name="layout_music_title" formatted="false">"Τίτλος μουσικής"</string>
     <string name="layout_tags" formatted="false">"Ετικέτες πληροφοριών"</string>
+    <string name="layout_effect_tags" formatted="false">"Ετικέτες προώθησης φίλτρων και εφέ"</string>
     <string name="layout_search_label" formatted="false">"Πρόταση αναζήτησης"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"Κουμπί διακοπής αυτόματης κύλισης"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

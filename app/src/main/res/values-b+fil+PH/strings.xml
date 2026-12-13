@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"Walang nakitang suportadong TikTok na naka-install sa device na ito"</string>
     <string name="home_host_not_installed" formatted="false">"Hindi naka-install"</string>
     <string name="home_supported_versions" formatted="false">"Mga suportadong bersyon"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"Sinubukan lang sa mga bersyon mula sa APKPure"</string>
     <string name="home_community" formatted="false">"Bukas na source code at komunidad"</string>
     <string name="home_github" formatted="false">"Repositoryo sa GitHub"</string>
     <string name="home_telegram" formatted="false">"Grupo sa Telegram"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"Paglalarawan"</string>
     <string name="layout_music_title" formatted="false">"Pamagat ng musika"</string>
     <string name="layout_tags" formatted="false">"Mga label ng impormasyon"</string>
+    <string name="layout_effect_tags" formatted="false">"Mga tag na nagpo-promote ng mga filter at effect"</string>
     <string name="layout_search_label" formatted="false">"Mungkahi sa paghahanap"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"Button na ihinto ang auto scroll"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

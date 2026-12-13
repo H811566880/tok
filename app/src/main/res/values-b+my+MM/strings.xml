@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"ဤစက်တွင် ပံ့ပိုးထားသော TikTok မတွေ့ပါ"</string>
     <string name="home_host_not_installed" formatted="false">"မထည့်သွင်းရသေး"</string>
     <string name="home_supported_versions" formatted="false">"ပံ့ပိုးထားသော ဗားရှင်းများ"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"APKPure မှ ဗားရှင်းများဖြင့်သာ စမ်းသပ်ထားသည်"</string>
     <string name="home_community" formatted="false">"အသိုင်းအဝိုင်း"</string>
     <string name="home_github" formatted="false">"GitHub ကုဒ်သိုလှောင်ရာ"</string>
     <string name="home_telegram" formatted="false">"Telegram အဖွဲ့"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"ဖော်ပြချက်"</string>
     <string name="layout_music_title" formatted="false">"တေးဂီတ ခေါင်းစဉ်"</string>
     <string name="layout_tags" formatted="false">"အချက်အလက် အညွှန်းများ"</string>
+    <string name="layout_effect_tags" formatted="false">"ဖီလ်တာနှင့် အထူးပြုလုပ်ချက် ကြော်ငြာတဂ်များ"</string>
     <string name="layout_search_label" formatted="false">"ရှာဖွေမှု အကြံပြုချက်"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"အလိုအလျောက်ရွှေ့ခြင်း ရပ်ရန်ခလုတ်"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

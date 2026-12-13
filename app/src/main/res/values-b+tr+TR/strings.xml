@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"Cihazda desteklenen bir TikTok kurulumu bulunamadı"</string>
     <string name="home_host_not_installed" formatted="false">"Yüklü değil"</string>
     <string name="home_supported_versions" formatted="false">"Desteklenen sürümler"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"Yalnızca APKPure sürümleriyle test edildi"</string>
     <string name="home_community" formatted="false">"Topluluk"</string>
     <string name="home_github" formatted="false">"GitHub deposu"</string>
     <string name="home_telegram" formatted="false">"Telegram grubu"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"Açıklama"</string>
     <string name="layout_music_title" formatted="false">"Müzik adı"</string>
     <string name="layout_tags" formatted="false">"Bilgi etiketleri"</string>
+    <string name="layout_effect_tags" formatted="false">"Filtre ve efekt tanıtım etiketleri"</string>
     <string name="layout_search_label" formatted="false">"Arama önerisi"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"Otomatik kaydırmayı durdurma düğmesi"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

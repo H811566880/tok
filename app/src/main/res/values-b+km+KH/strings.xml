@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"រកមិនឃើញ TikTok ដែលគាំទ្រនៅលើឧបករណ៍នេះ"</string>
     <string name="home_host_not_installed" formatted="false">"មិនទាន់ដំឡើង"</string>
     <string name="home_supported_versions" formatted="false">"កំណែដែលគាំទ្រ"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"បានសាកល្បងតែជាមួយកំណែពី APKPure ប៉ុណ្ណោះ"</string>
     <string name="home_community" formatted="false">"សហគមន៍"</string>
     <string name="home_github" formatted="false">"ឃ្លាំងកូដ GitHub"</string>
     <string name="home_telegram" formatted="false">"ក្រុម Telegram"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"ការពិពណ៌នា"</string>
     <string name="layout_music_title" formatted="false">"ចំណងជើងតន្ត្រី"</string>
     <string name="layout_tags" formatted="false">"ស្លាកព័ត៌មាន"</string>
+    <string name="layout_effect_tags" formatted="false">"ស្លាកផ្សព្វផ្សាយហ្វីលធឺ និងអេហ្វិក"</string>
     <string name="layout_search_label" formatted="false">"ការណែនាំស្វែងរក"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"ប៊ូតុងបញ្ឈប់ការរមូរស្វ័យប្រវត្តិ"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"Níor aimsíodh suiteáil TikTok a dtacaítear léi ar an ngléas seo"</string>
     <string name="home_host_not_installed" formatted="false">"Gan suiteáil"</string>
     <string name="home_supported_versions" formatted="false">"Leaganacha a dtacaítear leo"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"Tástáladh le leaganacha ó APKPure amháin"</string>
     <string name="home_community" formatted="false">"Foinse oscailte agus pobal"</string>
     <string name="home_github" formatted="false">"Stór GitHub"</string>
     <string name="home_telegram" formatted="false">"Grúpa Telegram"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"Cur síos"</string>
     <string name="layout_music_title" formatted="false">"Teideal ceoil"</string>
     <string name="layout_tags" formatted="false">"Lipéid eolais"</string>
+    <string name="layout_effect_tags" formatted="false">"Clibeanna fógraíochta do scagairí agus d’éifeachtaí"</string>
     <string name="layout_search_label" formatted="false">"Moladh cuardaigh"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"Cnaipe chun uathscrollú a stopadh"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

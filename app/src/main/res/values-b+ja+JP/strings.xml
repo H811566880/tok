@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"対応する TikTok が端末にインストールされていません"</string>
     <string name="home_host_not_installed" formatted="false">"未インストール"</string>
     <string name="home_supported_versions" formatted="false">"対応バージョン"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"APKPure 配布版のみで動作確認済み"</string>
     <string name="home_community" formatted="false">"コミュニティ"</string>
     <string name="home_github" formatted="false">"GitHub リポジトリ"</string>
     <string name="home_telegram" formatted="false">"Telegram グループ"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"説明文"</string>
     <string name="layout_music_title" formatted="false">"楽曲情報"</string>
     <string name="layout_tags" formatted="false">"情報ラベル"</string>
+    <string name="layout_effect_tags" formatted="false">"フィルター・エフェクトの宣伝タグ"</string>
     <string name="layout_search_label" formatted="false">"検索候補"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"自動スクロール停止ボタン"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

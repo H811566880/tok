@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"Selles seadmes ei leitud toetatud TikToki paigaldust"</string>
     <string name="home_host_not_installed" formatted="false">"Paigaldamata"</string>
     <string name="home_supported_versions" formatted="false">"Toetatud versioonid"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"Testitud ainult APKPure’i versioonidega"</string>
     <string name="home_community" formatted="false">"Avatud lähtekood ja kogukond"</string>
     <string name="home_github" formatted="false">"GitHubi hoidla"</string>
     <string name="home_telegram" formatted="false">"Telegrami rühm"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"Kirjeldus"</string>
     <string name="layout_music_title" formatted="false">"Muusika pealkiri"</string>
     <string name="layout_tags" formatted="false">"Infosildid"</string>
+    <string name="layout_effect_tags" formatted="false">"Filtrite ja efektide reklaamisildid"</string>
     <string name="layout_search_label" formatted="false">"Otsingusoovitus"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"Automaatkerimise peatamise nupp"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>

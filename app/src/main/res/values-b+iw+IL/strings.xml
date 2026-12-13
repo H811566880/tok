@@ -34,6 +34,7 @@
     <string name="home_host_missing" formatted="false">"לא נמצאה במכשיר גרסה נתמכת של TikTok"</string>
     <string name="home_host_not_installed" formatted="false">"לא מותקן"</string>
     <string name="home_supported_versions" formatted="false">"גרסאות נתמכות"</string>
+    <string name="home_supported_versions_channel_note" formatted="false">"נבדק רק עם גרסאות מ־APKPure"</string>
     <string name="home_community" formatted="false">"קהילה"</string>
     <string name="home_github" formatted="false">"מאגר GitHub"</string>
     <string name="home_telegram" formatted="false">"קבוצת Telegram"</string>
@@ -290,6 +291,7 @@
     <string name="layout_description" formatted="false">"תיאור"</string>
     <string name="layout_music_title" formatted="false">"שם המוזיקה"</string>
     <string name="layout_tags" formatted="false">"תוויות מידע"</string>
+    <string name="layout_effect_tags" formatted="false">"תגיות לקידום פילטרים ואפקטים"</string>
     <string name="layout_search_label" formatted="false">"הצעת חיפוש"</string>
     <string name="layout_auto_scroll_stop" formatted="false">"כפתור עצירת גלילה אוטומטית"</string>
     <string name="layout_tako" formatted="false">"Tako"</string>
