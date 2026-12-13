@@ -16,82 +16,53 @@ import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 class EffectTagMatcherTest {
-    @Test fun matchesOnlyReferenceEffectTagSignatures() {
-        assertTrue(EffectTagMatcher.matches("feed_multi_tag_layout", null, null))
-        assertTrue(EffectTagMatcher.matches(null, "为你量身定制的滤镜", null))
-        assertTrue(EffectTagMatcher.matches(null, "CapCut · Spring look", null))
-        assertTrue(EffectTagMatcher.matches(null, null, "CapCut · template"))
-        assertEquals(0x7f0a2c97, EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID)
-        assertTrue(EffectTagMatcher.matches(EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID,
-            null, null, null, setOf(EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID)))
-        assertFalse(EffectTagMatcher.matches("b62", null, null))
-        assertFalse(EffectTagMatcher.matches("b5y", null, null))
-        assertFalse(EffectTagMatcher.matches(0x7f0d0630, "b5y", null, null,
-            setOf(EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID)))
+    @Test fun matchingUsesContainerIdentityAndNeverLabelText() {
+        val verifiedId = EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID
+        assertEquals(0x7f0a2c97, verifiedId)
+        assertTrue(EffectTagMatcher.matches(verifiedId, null, setOf(verifiedId)))
+        assertFalse(EffectTagMatcher.matches(0x7f0a2c96, null, setOf(verifiedId)))
+        assertFalse(EffectTagMatcher.matches(0x7f0a2c96, "b5y", setOf(verifiedId)))
+        // Exact host resource entry names are structural markers; promotional copy is not.
+        assertTrue(EffectTagMatcher.matches(View.NO_ID, "feed_multi_tag_layout", setOf(verifiedId)))
+        assertFalse(EffectTagMatcher.matches(View.NO_ID, "b5y", setOf(verifiedId)))
     }
 
-    @Test fun doesNotMatchPublishInformationOrOrdinaryLabels() {
-        assertFalse(EffectTagMatcher.matches("post_time", "2 days ago", null))
-        assertFalse(EffectTagMatcher.matches("author_name", "Creator name", null))
-        assertFalse(EffectTagMatcher.matches("publish_metadata", "No-caption photo", "Published yesterday"))
-        assertFalse(EffectTagMatcher.matches(null, "Music · original sound", null))
-    }
-
-    @Test fun cellScanExcludesPublishMetadataAndStillFindsTheEffectChip() {
+    @Test fun cellScanTargetsOnlyVerifiedContainerAndPreservesMatchingTextElsewhere() {
         val context = RuntimeEnvironment.getApplication()
         val layout = PublishMetadataLayoutSpec.EXACT_4823
         val root = FrameLayout(context)
-        val metadata = LinearLayout(context).apply { id = layout.caption }
-        metadata.addView(TextView(context).apply { text = "No caption photo" })
-        val noCaptionImageMetadata = TextView(context).apply {
-            text = "CapCut · template"
-            contentDescription = "Published yesterday"
-        }
-        val metadataSlot = FrameLayout(context).apply {
-            id = layout.slot
-            addView(noCaptionImageMetadata)
-        }
-        val effectChip = TextView(context).apply { text = "为你量身定制的滤镜" }
-        val imageOnlyEffect = LinearLayout(context).apply {
+        val caption = LinearLayout(context).apply { id = layout.caption }
+        caption.addView(TextView(context).apply { id = layout.description; text = "CapCut · ordinary caption" })
+        val standaloneCopy = TextView(context).apply { text = "为你量身定制的滤镜" }
+        val effectContainer = LinearLayout(context).apply {
             id = EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID
-            addView(android.widget.ImageView(context))
+            addView(TextView(context).apply { text = "CapCut · template" })
+            addView(TextView(context).apply { text = "特效 · bunny idol glow" })
         }
-        val wrongResourceId = TextView(context).apply {
-            id = 0x7f0d0630
-            text = "ordinary layout carrier"
+        val wrongContainer = LinearLayout(context).apply {
+            id = 0x7f0a2c96
+            addView(TextView(context).apply { text = "CapCut · not the verified effect container" })
         }
-        root.addView(metadata)
-        root.addView(metadataSlot)
-        root.addView(effectChip)
-        root.addView(imageOnlyEffect)
-        root.addView(wrongResourceId)
-        val excluded = listOf(layout.caption, layout.description, layout.nickname, layout.nativeTime,
-            layout.author, layout.strip, layout.wrapper, layout.carrier, layout.slot, layout.outer)
-            .filter { it != 0 }.toSet()
+        root.addView(caption)
+        root.addView(standaloneCopy)
+        root.addView(effectContainer)
+        root.addView(wrongContainer)
 
-        val result = EffectTagMatcher.scan(root, EffectTagMatcher.MAX_CELL_NODES, excluded,
-            stopAtNestedFeedContainers = true,
-            exactIds = setOf(EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID))
-
-        assertEquals(listOf(effectChip, imageOnlyEffect), result.targets)
-        assertFalse(result.truncated)
-        assertTrue(noCaptionImageMetadata.visibility == View.VISIBLE)
+        val scan = EffectTagMatcher.scan4823Cell(root)
+        assertEquals(listOf(effectContainer), scan.targets)
+        assertFalse(scan.truncated)
         val gate = CleanViewGate()
         val owner = CleanViewGate.Owner(clean = true, hiddenVisibility = View.GONE)
-        gate.replace(owner, result.targets.toSet())
-        result.targets.forEach(gate::refresh)
-        assertEquals(View.GONE, effectChip.visibility)
-        assertEquals(View.GONE, imageOnlyEffect.visibility)
-        assertEquals(View.VISIBLE, metadataSlot.visibility)
-        assertEquals(View.VISIBLE, noCaptionImageMetadata.visibility)
-        owner.clean = false
-        gate.refresh()
-        assertEquals(View.VISIBLE, effectChip.visibility)
-        assertEquals(View.VISIBLE, imageOnlyEffect.visibility)
-        assertEquals(View.VISIBLE, noCaptionImageMetadata.visibility)
+        gate.replace(owner, scan.targets.toSet()); gate.refresh()
+        assertEquals(View.GONE, effectContainer.visibility)
+        assertEquals(View.VISIBLE, caption.visibility)
+        assertEquals(View.VISIBLE, standaloneCopy.visibility)
+        assertEquals(View.VISIBLE, wrongContainer.visibility)
+        owner.clean = false; gate.refresh()
+        assertEquals(View.VISIBLE, effectContainer.visibility)
     }
 
-    @Test fun sharedBottomSlotKeepsMetadataVisibleWhileHidingBothPromotionChips() {
+    @Test fun sharedMetadataSlotIsNotHiddenAlongWithVerifiedEffectContainer() {
         val context = RuntimeEnvironment.getApplication()
         val layout = PublishMetadataLayoutSpec.EXACT_4823
         val root = FrameLayout(context)
@@ -99,84 +70,52 @@ class EffectTagMatcherTest {
         val slot = LinearLayout(context).apply { id = layout.slot }
         val wrapper = LinearLayout(context).apply { id = layout.wrapper }
         root.addView(outer); outer.addView(slot); slot.addView(wrapper)
-        val effect = LinearLayout(context).apply {
+        val effectContainer = LinearLayout(context).apply {
             id = EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID
-            addView(TextView(context).apply { text = "特效 · bunny idol glow" })
+            addView(TextView(context).apply { text = "CapCut · use template" })
+            addView(TextView(context).apply { text = "特效 · example" })
         }
-        val capcut = TextView(context).apply { text = "CapCut · 试用此模板" }
-        wrapper.addView(effect); slot.addView(capcut)
+        wrapper.addView(effectContainer)
         val author = FrameLayout(context).apply { id = layout.author }
-        val nickname = TextView(context).apply { text = "CapCut · creator"; id = layout.nickname }
-        author.addView(nickname); wrapper.addView(author)
+        author.addView(TextView(context).apply { id = layout.nickname; text = "CapCut · creator" })
+        wrapper.addView(author)
         val caption = LinearLayout(context).apply { id = layout.caption; orientation = LinearLayout.VERTICAL }
         caption.addView(TextView(context).apply { id = layout.description; text = "特效 · ordinary caption" })
         slot.addView(caption)
-        val metadata = PublishMetadataRow(caption, layout = layout)
-        metadata.row.addView(TextView(context).apply { text = "CapCut · protected metadata" })
+        val row = PublishMetadataRow(caption, layout = layout)
+        row.row.addView(TextView(context).apply { text = "CapCut · protected metadata" })
         val fallback = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         PublishMetadataRow.markAuthorFallback(fallback)
         fallback.addView(TextView(context).apply { text = "CapCut · protected photo metadata" })
         slot.addView(fallback)
-        // Generated rows must also remain protected when reparented outside the caption.
-        caption.removeView(metadata.row); slot.addView(metadata.row)
+        caption.removeView(row.row); slot.addView(row.row)
 
         val scan = EffectTagMatcher.scan4823Cell(root)
-        assertEquals(listOf(capcut, effect), scan.targets)
-        assertFalse(scan.truncated)
+        assertEquals(listOf(effectContainer), scan.targets)
         val gate = CleanViewGate()
         val owner = CleanViewGate.Owner(clean = true, hiddenVisibility = View.GONE)
         gate.replace(owner, scan.targets.toSet()); gate.refresh()
-        assertEquals(View.GONE, effect.visibility)
-        assertEquals(View.GONE, capcut.visibility)
-        listOf(outer, slot, wrapper, author, nickname, caption, metadata.row, fallback).forEach {
+        assertEquals(View.GONE, effectContainer.visibility)
+        listOf(outer, slot, wrapper, author, caption, row.row, fallback).forEach {
             assertEquals(View.VISIBLE, it.visibility)
         }
         owner.clean = false; gate.refresh()
-        assertEquals(View.VISIBLE, effect.visibility)
-        assertEquals(View.VISIBLE, capcut.visibility)
-        metadata.close()
+        assertEquals(View.VISIBLE, effectContainer.visibility)
+        row.close()
     }
 
-    @Test fun recognizesScreenshotEffectLabelWithoutMatchingBareEffectWords() {
-        assertTrue(EffectTagMatcher.matches(null, "特效 · bunny idol glow", null))
-        assertFalse(EffectTagMatcher.matches(null, "特效很好看", null))
-    }
-
-    @Test fun followingTemplatePromptDoesNotHideAuthorOrCaption() {
+    @Test fun textOnlyPromptDoesNotQualifyWithoutVerifiedContainer() {
         val root = FrameLayout(RuntimeEnvironment.getApplication())
-        val layout = PublishMetadataLayoutSpec.EXACT_4823
-        val slot = LinearLayout(root.context).apply { id = layout.slot }
-        root.addView(slot)
-        val prompt = FrameLayout(root.context).apply { contentDescription = "发 TikTok 同款模板" }
-        val label = TextView(root.context).apply { text = "发\u00a0TikTok 同款模板" }
-        prompt.addView(label)
-        val author = TextView(root.context).apply { id = layout.nickname; text = "发 TikTok 同款模板" }
-        val caption = TextView(root.context).apply { id = layout.description; text = "发 TikTok 同款模板" }
-        val unrelated = TextView(root.context).apply { text = "今天发 TikTok 同款模板给你看" }
-        listOf(prompt, author, caption, unrelated).forEach { slot.addView(it) }
-
-        assertTrue(EffectTagMatcher.findTargets(root).isEmpty())
-        val targets = EffectTagMatcher.scan4823Cell(root).targets
-        assertEquals(listOf(prompt), targets)
-        val gate = CleanViewGate()
-        val owner = CleanViewGate.Owner(clean = true, hiddenVisibility = View.GONE)
-        gate.replace(owner, targets.toSet())
-        gate.refresh()
-        assertEquals(View.GONE, prompt.visibility)
-        listOf(slot, author, caption, unrelated).forEach { assertEquals(View.VISIBLE, it.visibility) }
-        owner.clean = false
-        gate.refresh()
-        assertEquals(View.VISIBLE, prompt.visibility)
-        prompt.contentDescription = null
-        assertEquals(listOf(label), EffectTagMatcher.scan4823Cell(root).targets)
+        root.addView(TextView(root.context).apply { text = "发 TikTok 同款模板" })
+        root.addView(TextView(root.context).apply { text = "CapCut · template" })
+        root.addView(TextView(root.context).apply { text = "特效 · bunny idol glow" })
+        assertTrue(EffectTagMatcher.scan4823Cell(root).targets.isEmpty())
     }
 
     @Test fun cellScanReportsBoundWhenTheSubtreeExceedsItsBudget() {
         val root = FrameLayout(RuntimeEnvironment.getApplication())
         repeat(4) { root.addView(View(root.context)) }
-
         val result = EffectTagMatcher.scan(root, nodeLimit = 2)
-
         assertEquals(2, result.visitedViews)
         assertTrue(result.truncated)
     }

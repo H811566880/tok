@@ -158,6 +158,7 @@ object LayoutCleanupHook {
         // The 48.2.3 effect chip is hosted by the active VideoViewCell, not necessarily
         // by VideoInfoGenreTagContainerAssem. Keep this wider search on the exact DEX ABI.
         val exact4823 = HostSymbols.currentIdentity() == HostSymbols.HOST_4823_IDENTITY
+        val effectTagComponent = if (exact4823) EffectTagComponentContract.resolve(loader) else null
         val effectCellBinding = if (exact4823) {
             val videoCell = HostSymbols.resolve(loader, HostSymbol.VIDEO_CELL)
             val aweme = loader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")
@@ -260,6 +261,7 @@ object LayoutCleanupHook {
             "com.ss.android.ugc.feed.platform.cell.interact.info.bottomlabel.FcpBottomTagContainerAssem" to LayoutElement.TAGS,
             "com.ss.android.ugc.feed.platform.cell.interact.bottom.bar.FeedSearchBottomBarAssem" to LayoutElement.SEARCH_LABEL
         ).toMutableMap().apply {
+            effectTagComponent?.let { put(it.ownerType.name, LayoutElement.EFFECT_TAGS) }
             // 新增变体按实际组件能力登记；主体入口仍执行严格契约验证。
             for ((name, element) in mapOf(
                 "com.ss.android.ugc.aweme.feed.assem.duetbutton.VideoDuetStandardButtonAssem" to LayoutElement.CREATION_BUTTONS,
@@ -417,7 +419,7 @@ object LayoutCleanupHook {
             val root = if (element == LayoutElement.PHOTO_INDICATORS)
                 supplied?.second?.takeUnless { it === lifecycle }
             else supplied?.second ?: lifecycle
-            val targets = if (root == null || opacityBoundary(root)) emptyList() else {
+            val targets = if (element == LayoutElement.EFFECT_TAGS || root == null || opacityBoundary(root)) emptyList() else {
                 val authorHost = if (element == LayoutElement.AUTHOR) uniqueOpacityId(root, 0x7f0a2d20) else null
                 if (element == LayoutElement.AUTHOR) {
                     // DEX-proven fields have different semantics: never claim the author root/strip.
@@ -436,8 +438,14 @@ object LayoutCleanupHook {
                     listOfNotNull(opacityTarget(root, element)?.let { it to element.opacityRegion })
                 }
             }.distinct()
-            val effectTags = if (element == LayoutElement.TAGS && root != null && !opacityBoundary(root))
-                EffectTagMatcher.findTargets(root) else emptyList()
+            val effectTags = when {
+                element == LayoutElement.EFFECT_TAGS -> listOfNotNull(
+                    root?.let { effectTagComponent?.target(owner, it) }
+                )
+                element == LayoutElement.TAGS && root != null && !exact4823 && !opacityBoundary(root) ->
+                    EffectTagMatcher.findTargets(root)
+                else -> emptyList()
+            }
             releaseTargets(state, releaseEffectTags = false)
             state.photoIndicator = element == LayoutElement.PHOTO_INDICATORS
             if (state.photoIndicator) {
@@ -512,8 +520,9 @@ object LayoutCleanupHook {
             onMain {
                 cellEffectTags.keys.toList().forEach { cell -> updateCellEffectTags(cell, "effect-tag-config") }
                 componentOpacity.keys.toList().forEach { owner ->
-                    if (LayoutComponentSelector.select(owner, componentTypes) == LayoutElement.TAGS)
-                        updateComponent(owner, source = "effect-tag-config")
+                    if (LayoutComponentSelector.select(owner, componentTypes) in setOf(
+                            LayoutElement.TAGS, LayoutElement.EFFECT_TAGS
+                        )) updateComponent(owner, source = "effect-tag-config")
                 }
             }
             if (snapshot != null) HookRuntime.appliedConfiguration(FEATURE, snapshot)
@@ -572,7 +581,7 @@ object LayoutCleanupHook {
                     val root = chain.args[0] as View
                     // Lifecycle callbacks can receive a shared feed root. Only semantic targets
                     // may own regional opacity; hide ownership retains the original component root.
-                    if (it != LayoutElement.PHOTO_INDICATORS) bind(root, it, null)
+                    if (it != LayoutElement.PHOTO_INDICATORS && it != LayoutElement.EFFECT_TAGS) bind(root, it, null)
                     val owner = checkNotNull(chain.thisObject)
                     onMain { updateComponent(owner, root, "onViewCreated") }
                 }

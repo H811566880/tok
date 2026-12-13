@@ -17,12 +17,17 @@ import org.robolectric.annotation.LooperMode
 @RunWith(RobolectricTestRunner::class)
 @LooperMode(LooperMode.Mode.PAUSED)
 class EffectTagCellBindingTest {
+    private fun tagContainer(activity: Activity, label: String) = FrameLayout(activity).apply {
+        id = EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID
+        addView(TextView(activity).apply { text = label })
+    }
+
     private fun frame(root: View) {
         root.viewTreeObserver.dispatchOnGlobalLayout()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(40))
     }
 
-    @Test fun hidesTagsInsertedAndReplacedAfterInitialBindingWithoutHidingMetadata() {
+    @Test fun hidesVerifiedContainersInsertedAndReplacedAfterInitialBinding() {
         val controller = Robolectric.buildActivity(Activity::class.java).setup()
         val activity = controller.get()
         val root = FrameLayout(activity)
@@ -31,27 +36,29 @@ class EffectTagCellBindingTest {
             id = PublishMetadataLayoutSpec.EXACT_4823.description
             text = "CapCut · ordinary caption"
         }
-        root.addView(caption)
+        val textOnlyPromotion = TextView(activity).apply { text = "特效 · unrelated copy" }
+        root.addView(caption); root.addView(textOnlyPromotion)
         var scans = 0
         val binding = EffectTagCellBinding(root, CleanViewGate()) { _, _, _ -> scans++ }
         binding.update(true, "bind")
-        val chip = TextView(activity).apply { text = "特效 · bunny idol glow" }
+        val chip = tagContainer(activity, "any text at all")
         root.addView(chip)
         frame(root)
         assertEquals(View.GONE, chip.visibility)
         assertEquals(View.VISIBLE, caption.visibility)
+        assertEquals(View.VISIBLE, textOnlyPromotion.visibility)
         val stableScans = scans
         frame(root)
         assertEquals(stableScans, scans)
         root.removeView(chip)
-        val replacement = TextView(activity).apply { text = "CapCut · template" }
+        val replacement = tagContainer(activity, "not a promotion phrase")
         root.addView(replacement)
         frame(root)
         assertEquals(View.VISIBLE, chip.visibility)
         assertEquals(View.GONE, replacement.visibility)
         binding.update(false, "config")
         assertEquals(View.VISIBLE, replacement.visibility)
-        val later = TextView(activity).apply { text = "CapCut · later" }
+        val later = tagContainer(activity, "arbitrary label")
         root.addView(later)
         frame(root)
         assertEquals(View.VISIBLE, later.visibility)
@@ -59,21 +66,21 @@ class EffectTagCellBindingTest {
         controller.pause().stop().destroy()
     }
 
-    @Test fun detachReleasesTagsReattachFindsChangesAndCloseCancelsQueuedScan() {
+    @Test fun detachReleasesVerifiedContainersReattachFindsChangesAndCloseCancelsQueuedScan() {
         val controller = Robolectric.buildActivity(Activity::class.java).setup()
         val activity = controller.get()
         val host = FrameLayout(activity)
         val root = FrameLayout(activity)
         host.addView(root)
         activity.setContentView(host)
-        val chip = TextView(activity).apply { text = "CapCut · template" }
+        val chip = tagContainer(activity, "CapCut · template")
         root.addView(chip)
         val binding = EffectTagCellBinding(root, CleanViewGate()) { _, _, _ -> }
         binding.update(true, "bind")
         assertEquals(View.GONE, chip.visibility)
         host.removeView(root)
         assertEquals(View.VISIBLE, chip.visibility)
-        val second = TextView(activity).apply { text = "特效 · later" }
+        val second = tagContainer(activity, "特效 · later")
         root.addView(second)
         host.addView(root)
         frame(root)
