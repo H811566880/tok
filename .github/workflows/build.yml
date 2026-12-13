@@ -145,6 +145,51 @@ jobs:
           POINTER=$(curl -fsSL "$POINTER_BRANCH")
           printf '%s\n' "$POINTER" | grep -Fx 'oid sha256:63b2eb96101f04ac7b1900b2008efaff2b82f7ce474488ef8cd1c903f4efdc3c'
           printf '%s\n' "$POINTER" | grep -Fx 'size 494460908'
+          python3 - <<'PY'
+          import json, os, urllib.request
+          oid='63b2eb96101f04ac7b1900b2008efaff2b82f7ce474488ef8cd1c903f4efdc3c'
+          token=os.environ['GH_TOKEN']
+          request=urllib.request.Request('https://github.com/H811566880/tok.git/info/lfs/objects/batch',
+              data=json.dumps({'operation':'download','transfers':['basic'],'objects':[{'oid':oid,'size':494460908}]},separators=(',',':')).encode(),
+              headers={'Accept':'application/vnd.git-lfs+json','Content-Type':'application/vnd.git-lfs+json','Authorization':'Bearer '+token},method='POST')
+          with urllib.request.urlopen(request,timeout=60) as response: payload=json.load(response)
+          obj=payload['objects'][0]
+          if obj.get('error'): raise SystemExit(f"LFS object request failed: {obj['error']}")
+          url=obj['actions']['download']['href']
+          headers=obj['actions']['download'].get('header',{})
+          req=urllib.request.Request(url,headers=headers)
+          out='validation/feed/tiktok-global-48.2.1.apk'
+          with urllib.request.urlopen(req,timeout=180) as response, open(out+'.part','wb') as f:
+              while True:
+                  block=response.read(4*1024*1024)
+                  if not block: break
+                  f.write(block)
+          os.replace(out+'.part',out)
+          PY
+          test "$(wc -c < validation/feed/tiktok-global-48.2.1.apk)" -eq 494460908
+          echo '63b2eb96101f04ac7b1900b2008efaff2b82f7ce474488ef8cd1c903f4efdc3c  validation/feed/tiktok-global-48.2.1.apk' | sha256sum -c -
+      - name: Retrieve exact TikTok 48.2.3 draft APK for host probe or verification
+        if: inputs.probe_host_4823 == true || inputs.probe_effect_label_4823 == true || inputs.verify_tiktok_4823 == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p validation/feed
+          ASSET="repos/$GITHUB_REPOSITORY/releases/assets/863898150"
+          if ! gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"; then
+            test -n "$SAMPLE_TOKEN"
+            export GH_TOKEN="$SAMPLE_TOKEN"
+            gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"
+          fi
+          test "$(cat "$RUNNER_TEMP/sample-size")" = 492625404
+          gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.2.3.apk
+          test "$(wc -c < validation/feed/tiktok-global-48.2.3.apk)" -eq 492625404
+          echo 'cd28260148eb0aeba1a6fdc98f5274101932f3e3e934bf138545f4d2556e254d  validation/feed/tiktok-global-48.2.3.apk' | sha256sum -c -
+      - name: Inspect feed sticker and effect resources
+        run: |
+          apk=validation/feed/tiktok-global-48.2.3.apk
+          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources "$apk" > /tmp/resources
           grep -A3 -E 'resource 0x7f0d13be|resource 0x7f0a2c79|resource 0x7f0a2c7a' /tmp/resources
           xml=$(grep -A3 'resource 0x7f0d13be' /tmp/resources | grep -oE 'res/[^ ]+[.]xml' | head -1)
           "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump xmltree --file "$xml" "$apk"
