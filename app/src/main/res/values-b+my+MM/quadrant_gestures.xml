@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">ဇယားကွက်အလိုက် လက်ဟန်များ</string>
+  <string name="quadrant_summary">TikTok 48.2.3 အတွက်သာ။ ဖိထားခြင်းနှင့် နှစ်ချက်တို့ခြင်းအတွက် လုပ်ဆောင်ချက်များကို ဇယားကွက်ပုံစံတစ်ခုစီအတွက် သီးခြားသိမ်းထားသည်။</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">ဘယ်အပေါ်</string>
+  <string name="quadrant_top_middle">အပေါ်အလယ်</string>
+  <string name="quadrant_top_right">ညာအပေါ်</string>
+  <string name="quadrant_middle_left">ဘယ်အလယ်</string>
+  <string name="quadrant_center">အလယ်</string>
+  <string name="quadrant_middle_right">ညာအလယ်</string>
+  <string name="quadrant_bottom_left">ဘယ်အောက်</string>
+  <string name="quadrant_bottom_middle">အောက်အလယ်</string>
+  <string name="quadrant_bottom_right">ညာအောက်</string>
+  <string name="quadrant_hold">ဖိထားရန်</string>
+  <string name="quadrant_double">နှစ်ချက်တို့ရန်</string>
+  <string name="quadrant_native">TikTok မူရင်းသတ်မှတ်ချက်</string>
+  <string name="quadrant_comments">မှတ်ချက်များ ဖွင့်ရန်</string>
+  <string name="quadrant_clean">ထိန်းချုပ်ခလုတ်များကို ဖျောက်ရန် သို့မဟုတ် ပြရန်</string>
+  <string name="quadrant_disable">ပိတ်ထားသည်</string>
+  <string name="quadrant_play">ဖွင့်ရန် / ခေတ္တရပ်ရန်</string>
+  <string name="quadrant_previous">ယခင်ဗီဒီယို</string>
+  <string name="quadrant_next">နောက်ဗီဒီယို</string>
+  <string name="quadrant_reset">ဤဇယားကွက်ကို မူလအတိုင်း ပြန်ထားရန်</string>
+</resources>

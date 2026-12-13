@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Gothaí ar an ngreille</string>
+  <string name="quadrant_summary">Do TikTok 48.2.3 amháin. Sábháiltear na gníomhartha do bhrú fada agus do thapáil dhúbailte ar leithligh do gach greille.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Barr ar chlé</string>
+  <string name="quadrant_top_middle">Barr sa lár</string>
+  <string name="quadrant_top_right">Barr ar dheis</string>
+  <string name="quadrant_middle_left">Lár ar chlé</string>
+  <string name="quadrant_center">Lár</string>
+  <string name="quadrant_middle_right">Lár ar dheis</string>
+  <string name="quadrant_bottom_left">Bun ar chlé</string>
+  <string name="quadrant_bottom_middle">Bun sa lár</string>
+  <string name="quadrant_bottom_right">Bun ar dheis</string>
+  <string name="quadrant_hold">Brú fada</string>
+  <string name="quadrant_double">Tapáil faoi dhó</string>
+  <string name="quadrant_native">Gníomh réamhshocraithe TikTok</string>
+  <string name="quadrant_comments">Oscail na nótaí tráchta</string>
+  <string name="quadrant_clean">Folaigh nó taispeáin na rialtáin</string>
+  <string name="quadrant_disable">Díchumasaithe</string>
+  <string name="quadrant_play">Seinn / cuir ar sos</string>
+  <string name="quadrant_previous">An físeán roimhe seo</string>
+  <string name="quadrant_next">An chéad fhíseán eile</string>
+  <string name="quadrant_reset">Athshocraigh an ghreille seo</string>
+</resources>

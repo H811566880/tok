@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Rácsgesztusok</string>
+  <string name="quadrant_summary">Csak a TikTok 48.2.3-as verziójához. A hosszú érintés és a dupla koppintás műveleteit a rendszer rácsonként külön menti.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Bal felső</string>
+  <string name="quadrant_top_middle">Fent középen</string>
+  <string name="quadrant_top_right">Jobb felső</string>
+  <string name="quadrant_middle_left">Bal középső</string>
+  <string name="quadrant_center">Középen</string>
+  <string name="quadrant_middle_right">Jobb középső</string>
+  <string name="quadrant_bottom_left">Bal alsó</string>
+  <string name="quadrant_bottom_middle">Lent középen</string>
+  <string name="quadrant_bottom_right">Jobb alsó</string>
+  <string name="quadrant_hold">Hosszú érintés</string>
+  <string name="quadrant_double">Dupla koppintás</string>
+  <string name="quadrant_native">A TikTok alapértelmezése</string>
+  <string name="quadrant_comments">Hozzászólások megnyitása</string>
+  <string name="quadrant_clean">Vezérlők elrejtése vagy megjelenítése</string>
+  <string name="quadrant_disable">Letiltva</string>
+  <string name="quadrant_play">Lejátszás / szünet</string>
+  <string name="quadrant_previous">Előző videó</string>
+  <string name="quadrant_next">Következő videó</string>
+  <string name="quadrant_reset">A rács alaphelyzetbe állítása</string>
+</resources>

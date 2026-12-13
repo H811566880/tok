@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Tinklelio gestai</string>
+  <string name="quadrant_summary">Tik „TikTok“ 48.2.3 versijai. Ilgo paspaudimo ir dvigubo bakstelėjimo veiksmai išsaugomi atskirai kiekvienam tinkleliui.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Viršuje kairėje</string>
+  <string name="quadrant_top_middle">Viršuje centre</string>
+  <string name="quadrant_top_right">Viršuje dešinėje</string>
+  <string name="quadrant_middle_left">Viduryje kairėje</string>
+  <string name="quadrant_center">Centras</string>
+  <string name="quadrant_middle_right">Viduryje dešinėje</string>
+  <string name="quadrant_bottom_left">Apačioje kairėje</string>
+  <string name="quadrant_bottom_middle">Apačioje centre</string>
+  <string name="quadrant_bottom_right">Apačioje dešinėje</string>
+  <string name="quadrant_hold">Ilgas paspaudimas</string>
+  <string name="quadrant_double">Dvigubas bakstelėjimas</string>
+  <string name="quadrant_native">Numatytasis „TikTok“ veiksmas</string>
+  <string name="quadrant_comments">Atidaryti komentarus</string>
+  <string name="quadrant_clean">Rodyti arba slėpti valdiklius</string>
+  <string name="quadrant_disable">Išjungta</string>
+  <string name="quadrant_play">Leisti / pristabdyti</string>
+  <string name="quadrant_previous">Ankstesnis vaizdo įrašas</string>
+  <string name="quadrant_next">Kitas vaizdo įrašas</string>
+  <string name="quadrant_reset">Atkurti šio tinklelio nuostatas</string>
+</resources>

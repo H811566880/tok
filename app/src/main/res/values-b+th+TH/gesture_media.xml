@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">เปิดการตั้งค่าโมดูล</string>
+    <string name="gesture_download">ดาวน์โหลดโพสต์</string>
+    <string name="gm_video">วิดีโอ</string>
+    <string name="gm_audio">เสียง</string>
+    <string name="gm_image">รูปภาพ</string>
+    <string name="gm_cancel">ยกเลิก</string>
+    <string name="gm_unknown">ไม่รู้จักโพสต์</string>
+    <string name="gm_blocked">ไม่อนุญาตให้ดาวน์โหลดโพสต์นี้</string>
+    <string name="gm_clean">วิดีโอ · ไม่มีลายน้ำ</string>
+    <string name="gm_unavailable">ไม่มีวิดีโอแบบไม่มีลายน้ำ</string>
+    <string name="gm_music">เสียง · เพลงประกอบ</string>
+    <string name="gm_original">เสียง · เสียงต้นฉบับ</string>
+    <string name="gm_images">รูปภาพ · %1$d</string>
+    <string name="gm_all">บันทึกทั้งหมด</string>
+    <string name="gm_photos">ดาวน์โหลดรูปภาพ</string>
+    <string name="gm_empty">ไม่มีสื่อให้ดาวน์โหลด</string>
+    <string name="gm_title">Toki · ดาวน์โหลดโพสต์</string>
+    <string name="gm_busy">กำลังดาวน์โหลดรายการอื่นอยู่</string>
+    <string name="gm_downloading">%1$s · กำลังดาวน์โหลด…</string>
+    <string name="gm_failed">%1$s · บันทึกไม่สำเร็จ โปรดตรวจสอบสื่อ เครือข่าย และสิทธิ์เข้าถึงพื้นที่เก็บข้อมูล</string>
+    <string name="gm_saved">%1$s · บันทึกแล้ว %2$d/%3$d</string>
+    <string name="gm_comments">เปิดความคิดเห็นไม่ได้</string>
+    <string name="gm_page">หน้านี้ไม่พร้อมใช้งาน</string>
+    <string name="gm_index">รูปภาพ %1$d</string>
+</resources>

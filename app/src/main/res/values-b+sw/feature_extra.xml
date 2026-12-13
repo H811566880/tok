@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Anzisha TikTok upya baada ya kuwasha kwa mara ya kwanza.</string>
+    <string name="metadata_hide">Ficha</string>
+    <string name="metadata_details">Maelezo</string>
+    <string name="metadata_opacity_help">Kiwango cha kutopenyeza mwanga kinahusu jina, maelezo ya video na taarifa za chapisho pekee. Muda halisi na vitufe vya pembeni hufuata mipangilio ya ukurasa wa video. Bendera huhifadhi rangi zake.</string>
+    <string name="metadata_color">Rangi ya muda na eneo</string>
+    <string name="metadata_rainbow">Maandishi ya rangi za upinde wa mvua</string>
+    <string name="metadata_opacity">Uwazi hafifu wa maandishi</string>
+    <string name="metadata_preview">Onyesho la kukagua</string>
+    <string name="metadata_preview_opacity">Uwazi hafifu wa onyesho: %1$d%%</string>
+    <string name="metadata_choose_color">Chagua rangi</string>
+</resources>

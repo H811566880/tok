@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Khởi động lại nhanh</string>
+  <string name="restart_pending_sync">Cài đặt chưa được đồng bộ hóa. Hãy kiểm tra kết nối với framework.</string>
+</resources>

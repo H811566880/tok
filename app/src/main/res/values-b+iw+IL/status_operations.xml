@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">גישה להגדרות מתוך TikTok</string>
+    <string name="status_last_restart">ההפעלה מחדש המהירה האחרונה</string>
+    <string name="status_restart_failed">פקודת ההפעלה מחדש נכשלה. יש לבדוק את הרשאות ה־root.</string>
+</resources>

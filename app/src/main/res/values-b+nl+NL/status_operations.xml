@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Toegang tot instellingen vanuit TikTok</string>
+    <string name="status_last_restart">Laatste snelle herstart</string>
+    <string name="status_restart_failed">De herstartopdracht is mislukt. Controleer de roottoegang.</string>
+</resources>

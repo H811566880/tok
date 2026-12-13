@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">İlk dəfə aktivləşdirdikdən sonra TikTok-u yenidən başladın.</string>
+    <string name="metadata_hide">Gizlət</string>
+    <string name="metadata_details">Təfərrüatlar</string>
+    <string name="metadata_opacity_help">Qeyri-şəffaflıq yalnız ada, təsvirə və paylaşım məlumatlarına təsir edir. İlkin vaxt və yan düymələr video səhifəsinin ayarlarına tabedir. Bayraqlar öz rənglərini saxlayır.</string>
+    <string name="metadata_color">Vaxt və bölgə rəngi</string>
+    <string name="metadata_rainbow">Göy qurşağı rəngli mətn</string>
+    <string name="metadata_opacity">Mətnin qeyri-şəffaflığı</string>
+    <string name="metadata_preview">Önizləmə</string>
+    <string name="metadata_preview_opacity">Önizləmənin qeyri-şəffaflığı: %1$d%%</string>
+    <string name="metadata_choose_color">Rəng seç</string>
+</resources>

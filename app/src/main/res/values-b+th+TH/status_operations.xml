@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">ทางเข้าการตั้งค่าใน TikTok</string>
+    <string name="status_last_restart">การรีสตาร์ทด่วนครั้งล่าสุด</string>
+    <string name="status_restart_failed">คำสั่งรีสตาร์ทล้มเหลว โปรดตรวจสอบสิทธิ์รูท</string>
+</resources>

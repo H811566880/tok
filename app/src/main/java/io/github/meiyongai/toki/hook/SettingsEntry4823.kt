@@ -8,11 +8,16 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.FrameLayout
 import io.github.libxposed.api.XposedModule
+import io.github.meiyongai.toki.R
+import io.github.meiyongai.toki.provider.ConfigClient
 
 /** Add a task-local panel entry only to the 48.2.3 settings container. */
 internal object SettingsEntry4823 {
+    private lateinit var messages: ModuleResources
+
     fun install(module: XposedModule, loader: ClassLoader) {
         HookRuntime.install("SettingsEntry4823") {
+            messages = ModuleResources(module.moduleApplicationInfo, checkNotNull(javaClass.classLoader))
             val owner = loader.loadClass("com.ss.android.ugc.aweme.setting.ui.SettingContainerActivity")
             val create = owner.getDeclaredMethod("onCreate", Bundle::class.java)
             module.trackHook("SettingsEntry4823", create, false).intercept { chain ->
@@ -46,7 +51,14 @@ internal object SettingsEntry4823 {
             .onSuccess { HookRuntime.count("SettingsEntry4823", "请求打开设置") }
             .onFailure {
                 HookRuntime.failure("SettingsEntry4823", it, "设置面板无法打开")
-                android.widget.Toast.makeText(activity, "无法打开 Toki 设置", android.widget.Toast.LENGTH_SHORT).show()
+                val text = try {
+                    messages.getString(activity, R.string.host_settings_open_failed,
+                        ConfigClient.getString("publish_metadata_locale", "system"))
+                } catch (error: Exception) {
+                    HookRuntime.failure("SettingsEntry4823", error, "设置提示资源不可用")
+                    return@onFailure
+                }
+                android.widget.Toast.makeText(activity, text, android.widget.Toast.LENGTH_SHORT).show()
             }
     }
 }

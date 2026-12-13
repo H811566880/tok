@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Abrir definições do módulo</string>
+    <string name="gesture_download">Transferir publicação</string>
+    <string name="gm_video">Vídeo</string>
+    <string name="gm_audio">Áudio</string>
+    <string name="gm_image">Foto</string>
+    <string name="gm_cancel">Cancelar</string>
+    <string name="gm_unknown">Publicação não reconhecida</string>
+    <string name="gm_blocked">Esta publicação não permite transferências</string>
+    <string name="gm_clean">Vídeo · Sem marca de água</string>
+    <string name="gm_unavailable">Não há vídeos sem marca de água disponíveis</string>
+    <string name="gm_music">Áudio · Música</string>
+    <string name="gm_original">Áudio · Som original</string>
+    <string name="gm_images">Fotos · %1$d</string>
+    <string name="gm_all">Guardar tudo</string>
+    <string name="gm_photos">Transferir fotos</string>
+    <string name="gm_empty">Não há conteúdos para transferir</string>
+    <string name="gm_title">Toki · Transferir publicação</string>
+    <string name="gm_busy">Já existe uma transferência em curso</string>
+    <string name="gm_downloading">%1$s · A transferir…</string>
+    <string name="gm_failed">%1$s · Erro ao guardar. Verifique o conteúdo, a rede e as permissões de armazenamento.</string>
+    <string name="gm_saved">%1$s · Guardado %2$d/%3$d</string>
+    <string name="gm_comments">Não foi possível abrir os comentários</string>
+    <string name="gm_page">Página indisponível</string>
+    <string name="gm_index">Foto %1$d</string>
+</resources>

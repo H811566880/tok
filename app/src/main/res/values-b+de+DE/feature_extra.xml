@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Starte TikTok nach der ersten Aktivierung neu.</string>
+    <string name="metadata_hide">Ausblenden</string>
+    <string name="metadata_details">Details</string>
+    <string name="metadata_opacity_help">Die Deckkraft gilt nur für Namen, Beschreibung und Beitragsdetails. Die ursprüngliche Uhrzeit und die seitlichen Schaltflächen folgen den Einstellungen der Videoseite. Flaggen behalten ihre Farben.</string>
+    <string name="metadata_color">Farbe für Zeitstempel und Region</string>
+    <string name="metadata_rainbow">Regenbogentext</string>
+    <string name="metadata_opacity">Textdeckkraft</string>
+    <string name="metadata_preview">Vorschau</string>
+    <string name="metadata_preview_opacity">Deckkraft der Vorschau: %1$d %%</string>
+    <string name="metadata_choose_color">Farbe auswählen</string>
+</resources>

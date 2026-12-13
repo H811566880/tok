@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Öppna modulinställningar</string>
+    <string name="gesture_download">Ladda ned inlägg</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Ljud</string>
+    <string name="gm_image">Foto</string>
+    <string name="gm_cancel">Avbryt</string>
+    <string name="gm_unknown">Okänt inlägg</string>
+    <string name="gm_blocked">Det går inte att ladda ned inlägget</string>
+    <string name="gm_clean">Video · Utan vattenstämpel</string>
+    <string name="gm_unavailable">Ingen video utan vattenstämpel finns tillgänglig</string>
+    <string name="gm_music">Ljud · Musik</string>
+    <string name="gm_original">Ljud · Originalljud</string>
+    <string name="gm_images">Foton · %1$d</string>
+    <string name="gm_all">Spara alla</string>
+    <string name="gm_photos">Ladda ned foton</string>
+    <string name="gm_empty">Inga medier att ladda ned</string>
+    <string name="gm_title">Toki · Ladda ned inlägg</string>
+    <string name="gm_busy">En nedladdning pågår redan</string>
+    <string name="gm_downloading">%1$s · Laddar ned…</string>
+    <string name="gm_failed">%1$s · Det gick inte att spara. Kontrollera filen, nätverket och lagringsbehörigheterna.</string>
+    <string name="gm_saved">%1$s · Sparat %2$d/%3$d</string>
+    <string name="gm_comments">Kan inte öppna kommentarer</string>
+    <string name="gm_page">Sidan är inte tillgänglig</string>
+    <string name="gm_index">Foto %1$d</string>
+</resources>

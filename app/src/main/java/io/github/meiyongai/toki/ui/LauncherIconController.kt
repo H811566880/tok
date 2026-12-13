@@ -3,6 +3,8 @@ package io.github.meiyongai.toki.ui
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import io.github.meiyongai.toki.R
+import io.github.meiyongai.toki.util.LocaleHelper
 
 /**
  * 桌面图标可见性控制器。
@@ -77,7 +79,8 @@ object LauncherIconController {
         } catch (error: RuntimeException) {
             android.util.Log.w("TokiLauncherIcon", "无法更改桌面入口", error)
         }
-        android.widget.Toast.makeText(context, "桌面图标设置未生效", android.widget.Toast.LENGTH_SHORT).show()
+        val localized = LocaleHelper.wrapContext(context, LocaleHelper.getAppLanguage(context), context.resources.configuration)
+        android.widget.Toast.makeText(context, localized.getString(R.string.launcher_change_failed), android.widget.Toast.LENGTH_SHORT).show()
     }
 
     /**

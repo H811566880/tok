@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Beállítások elérése a TikTokból</string>
+    <string name="status_last_restart">Legutóbbi gyors újraindítás</string>
+    <string name="status_restart_failed">Az újraindítási parancs sikertelen volt. Ellenőrizd a rootjogosultságot.</string>
+</resources>

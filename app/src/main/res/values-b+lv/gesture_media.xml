@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Atvērt moduļa iestatījumus</string>
+    <string name="gesture_download">Lejupielādēt ziņu</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Audio</string>
+    <string name="gm_image">Fotoattēls</string>
+    <string name="gm_cancel">Atcelt</string>
+    <string name="gm_unknown">Neatpazīta ziņa</string>
+    <string name="gm_blocked">Šo ziņu nevar lejupielādēt</string>
+    <string name="gm_clean">Video · Bez ūdenszīmes</string>
+    <string name="gm_unavailable">Nav video bez ūdenszīmes</string>
+    <string name="gm_music">Audio · Mūzika</string>
+    <string name="gm_original">Audio · Oriģinālā skaņa</string>
+    <string name="gm_images">Fotoattēli · %1$d</string>
+    <string name="gm_all">Saglabāt visu</string>
+    <string name="gm_photos">Lejupielādēt fotoattēlus</string>
+    <string name="gm_empty">Nav lejupielādējamu failu</string>
+    <string name="gm_title">Toki · Lejupielādēt ziņu</string>
+    <string name="gm_busy">Lejupielāde jau notiek</string>
+    <string name="gm_downloading">%1$s · Lejupielādē…</string>
+    <string name="gm_failed">%1$s · Saglabāšana neizdevās. Pārbaudiet failu, tīklu un krātuves atļaujas.</string>
+    <string name="gm_saved">%1$s · Saglabāts %2$d/%3$d</string>
+    <string name="gm_comments">Nevar atvērt komentārus</string>
+    <string name="gm_page">Lapa nav pieejama</string>
+    <string name="gm_index">Fotoattēls %1$d</string>
+</resources>

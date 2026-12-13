@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">TikTok settings entry</string>
+    <string name="status_last_restart">Last quick restart</string>
+    <string name="status_restart_failed">Restart command failed. Check root access.</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">প্রথমবার চালু করার পর TikTok আবার চালু করুন।</string>
+    <string name="metadata_hide">লুকান</string>
+    <string name="metadata_details">বিস্তারিত</string>
+    <string name="metadata_opacity_help">অস্বচ্ছতা শুধু নাম, ক্যাপশন ও পোস্টের তথ্যে প্রযোজ্য। মূল সময় ও পাশের বোতামগুলো ভিডিও পৃষ্ঠার সেটিংস অনুসরণ করে। পতাকার রং অপরিবর্তিত থাকে।</string>
+    <string name="metadata_color">সময় ও অঞ্চলের রং</string>
+    <string name="metadata_rainbow">রংধনু রঙের লেখা</string>
+    <string name="metadata_opacity">লেখার অস্বচ্ছতা</string>
+    <string name="metadata_preview">প্রিভিউ</string>
+    <string name="metadata_preview_opacity">প্রিভিউয়ের অস্বচ্ছতা: %1$d%%</string>
+    <string name="metadata_choose_color">রং বেছে নিন</string>
+</resources>

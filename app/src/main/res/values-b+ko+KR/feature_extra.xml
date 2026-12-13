@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">처음 켠 후 TikTok을 다시 시작하세요.</string>
+    <string name="metadata_hide">접기</string>
+    <string name="metadata_details">자세히</string>
+    <string name="metadata_opacity_help">불투명도는 닉네임, 설명, 게시 정보에만 적용됩니다. 기본 시간과 오른쪽 버튼은 동영상 페이지 설정을 따릅니다. 국기 색상은 유지됩니다.</string>
+    <string name="metadata_color">시간 및 지역 색상</string>
+    <string name="metadata_rainbow">무지개색 글자</string>
+    <string name="metadata_opacity">텍스트 불투명도</string>
+    <string name="metadata_preview">미리보기</string>
+    <string name="metadata_preview_opacity">미리보기 불투명도: %1$d%%</string>
+    <string name="metadata_choose_color">색상 선택</string>
+</resources>

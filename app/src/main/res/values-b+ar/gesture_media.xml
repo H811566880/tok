@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">فتح إعدادات الوحدة</string>
+    <string name="gesture_download">تنزيل المنشور</string>
+    <string name="gm_video">فيديو</string>
+    <string name="gm_audio">صوت</string>
+    <string name="gm_image">صورة</string>
+    <string name="gm_cancel">إلغاء</string>
+    <string name="gm_unknown">تعذّر التعرّف على المنشور</string>
+    <string name="gm_blocked">لا يُسمح بتنزيل هذا المنشور</string>
+    <string name="gm_clean">فيديو · بلا علامة مائية</string>
+    <string name="gm_unavailable">لا يتوفر فيديو بلا علامة مائية</string>
+    <string name="gm_music">صوت · الموسيقى</string>
+    <string name="gm_original">صوت · الصوت الأصلي</string>
+    <string name="gm_images">الصور · %1$d</string>
+    <string name="gm_all">حفظ الكل</string>
+    <string name="gm_photos">تنزيل الصور</string>
+    <string name="gm_empty">لا توجد وسائط للتنزيل</string>
+    <string name="gm_title">Toki · تنزيل المنشور</string>
+    <string name="gm_busy">هناك تنزيل قيد التنفيذ</string>
+    <string name="gm_downloading">%1$s · جارٍ التنزيل…</string>
+    <string name="gm_failed">%1$s · تعذّر الحفظ. تحقق من توفر الوسائط والشبكة وأذونات التخزين.</string>
+    <string name="gm_saved">%1$s · تم الحفظ %2$d/%3$d</string>
+    <string name="gm_comments">تعذّر فتح التعليقات</string>
+    <string name="gm_page">الصفحة غير متاحة</string>
+    <string name="gm_index">صورة %1$d</string>
+</resources>

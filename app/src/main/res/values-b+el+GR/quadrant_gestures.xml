@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Χειρονομίες πλέγματος</string>
+  <string name="quadrant_summary">Μόνο για το TikTok 48.2.3. Οι ενέργειες για παρατεταμένο και διπλό πάτημα αποθηκεύονται ξεχωριστά για κάθε πλέγμα.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Πάνω αριστερά</string>
+  <string name="quadrant_top_middle">Πάνω κέντρο</string>
+  <string name="quadrant_top_right">Πάνω δεξιά</string>
+  <string name="quadrant_middle_left">Μέση αριστερά</string>
+  <string name="quadrant_center">Κέντρο</string>
+  <string name="quadrant_middle_right">Μέση δεξιά</string>
+  <string name="quadrant_bottom_left">Κάτω αριστερά</string>
+  <string name="quadrant_bottom_middle">Κάτω κέντρο</string>
+  <string name="quadrant_bottom_right">Κάτω δεξιά</string>
+  <string name="quadrant_hold">Παρατεταμένο πάτημα</string>
+  <string name="quadrant_double">Διπλό πάτημα</string>
+  <string name="quadrant_native">Προεπιλογή TikTok</string>
+  <string name="quadrant_comments">Άνοιγμα σχολίων</string>
+  <string name="quadrant_clean">Εμφάνιση ή απόκρυψη στοιχείων ελέγχου</string>
+  <string name="quadrant_disable">Ανενεργό</string>
+  <string name="quadrant_play">Αναπαραγωγή / παύση</string>
+  <string name="quadrant_previous">Προηγούμενο βίντεο</string>
+  <string name="quadrant_next">Επόμενο βίντεο</string>
+  <string name="quadrant_reset">Επαναφορά αυτού του πλέγματος</string>
+</resources>

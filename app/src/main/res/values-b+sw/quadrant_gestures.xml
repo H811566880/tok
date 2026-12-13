@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Ishara za gridi</string>
+  <string name="quadrant_summary">Kwa TikTok 48.2.3 pekee. Vitendo vya kubonyeza na kushikilia na vya kugusa mara mbili huhifadhiwa kando kwa kila gridi.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Juu kushoto</string>
+  <string name="quadrant_top_middle">Juu katikati</string>
+  <string name="quadrant_top_right">Juu kulia</string>
+  <string name="quadrant_middle_left">Katikati kushoto</string>
+  <string name="quadrant_center">Katikati</string>
+  <string name="quadrant_middle_right">Katikati kulia</string>
+  <string name="quadrant_bottom_left">Chini kushoto</string>
+  <string name="quadrant_bottom_middle">Chini katikati</string>
+  <string name="quadrant_bottom_right">Chini kulia</string>
+  <string name="quadrant_hold">Bonyeza na ushikilie</string>
+  <string name="quadrant_double">Gusa mara mbili</string>
+  <string name="quadrant_native">Kitendo chaguomsingi cha TikTok</string>
+  <string name="quadrant_comments">Fungua maoni</string>
+  <string name="quadrant_clean">Onyesha au ficha vidhibiti</string>
+  <string name="quadrant_disable">Imezimwa</string>
+  <string name="quadrant_play">Cheza / sitisha</string>
+  <string name="quadrant_previous">Video iliyotangulia</string>
+  <string name="quadrant_next">Video inayofuata</string>
+  <string name="quadrant_reset">Weka upya gridi hii</string>
+</resources>

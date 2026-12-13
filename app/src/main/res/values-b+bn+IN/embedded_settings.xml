@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">সমর্থিত</string>
+    <string name="compat_unsupported">অসমর্থিত</string>
+    <string name="compat_unverified">যাচাই হয়নি</string>
+    <string name="launcher_change_failed">অ্যাপের আইকন বদলানো যায়নি</string>
+    <string name="restart_interrupted">পুনরায় চালু করা বাধাগ্রস্ত হয়েছে</string>
+    <string name="restart_timeout">পুনরায় চালুর সময় শেষ</string>
+    <string name="restart_unconfirmed">পুনরায় চালু নিশ্চিত করা যায়নি</string>
+</resources>

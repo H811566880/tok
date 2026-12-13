@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Επανεκκινήστε το TikTok μετά την πρώτη ενεργοποίηση.</string>
+    <string name="metadata_hide">Απόκρυψη</string>
+    <string name="metadata_details">Λεπτομέρειες</string>
+    <string name="metadata_opacity_help">Η αδιαφάνεια αφορά μόνο το όνομα, τη λεζάντα και τα στοιχεία δημοσίευσης. Η αρχική ώρα και τα πλαϊνά κουμπιά ακολουθούν τις ρυθμίσεις της σελίδας βίντεο. Οι σημαίες διατηρούν τα χρώματά τους.</string>
+    <string name="metadata_color">Χρώμα ώρας και περιοχής</string>
+    <string name="metadata_rainbow">Πολύχρωμο κείμενο</string>
+    <string name="metadata_opacity">Αδιαφάνεια κειμένου</string>
+    <string name="metadata_preview">Προεπισκόπηση</string>
+    <string name="metadata_preview_opacity">Αδιαφάνεια προεπισκόπησης: %1$d%%</string>
+    <string name="metadata_choose_color">Επιλογή χρώματος</string>
+</resources>

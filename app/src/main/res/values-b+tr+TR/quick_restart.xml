@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Hızlı yeniden başlat</string>
+  <string name="restart_pending_sync">Ayarlar henüz eşitlenmedi. Çerçeve bağlantısını kontrol edin.</string>
+</resources>

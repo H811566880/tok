@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Accès aux paramètres depuis TikTok</string>
+    <string name="status_last_restart">Dernier redémarrage rapide</string>
+    <string name="status_restart_failed">La commande de redémarrage a échoué. Vérifiez les droits root.</string>
+</resources>

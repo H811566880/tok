@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">เปิด TikTok ใหม่หลังจากเปิดใช้ครั้งแรก</string>
+    <string name="metadata_hide">ซ่อน</string>
+    <string name="metadata_details">รายละเอียด</string>
+    <string name="metadata_opacity_help">ความทึบมีผลกับชื่อ คำบรรยาย และข้อมูลโพสต์เท่านั้น เวลาเดิมและปุ่มด้านข้างใช้การตั้งค่าของหน้าวิดีโอ ธงจะคงสีเดิมไว้</string>
+    <string name="metadata_color">สีของเวลาและภูมิภาค</string>
+    <string name="metadata_rainbow">ข้อความสีรุ้ง</string>
+    <string name="metadata_opacity">ความทึบของข้อความ</string>
+    <string name="metadata_preview">ตัวอย่าง</string>
+    <string name="metadata_preview_opacity">ความทึบของตัวอย่าง: %1$d%%</string>
+    <string name="metadata_choose_color">เลือกสี</string>
+</resources>

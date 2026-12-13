@@ -137,8 +137,7 @@ private suspend fun performConfigurationIo(
         val reason = when (error) {
             is IOException -> strings.getString(R.string.config_error_io)
             is SecurityException -> strings.getString(R.string.config_error_permission)
-            is JSONException -> strings.getString(R.string.config_error_invalid)
-            is IllegalArgumentException -> strings.getString(R.string.config_error_validation, error.message)
+            is JSONException, is IllegalArgumentException -> strings.getString(R.string.config_error_invalid)
             is IllegalStateException -> strings.getString(R.string.config_error_commit)
             else -> throw error
         }

@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">TikTok 내 설정 바로가기</string>
+    <string name="status_last_restart">마지막 빠른 재시작</string>
+    <string name="status_restart_failed">재시작 명령을 실행하지 못했습니다. 루트 권한을 확인하세요.</string>
+</resources>

@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Deschide setările modulului</string>
+    <string name="gesture_download">Descarcă postarea</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Audio</string>
+    <string name="gm_image">Fotografie</string>
+    <string name="gm_cancel">Anulează</string>
+    <string name="gm_unknown">Postare nerecunoscută</string>
+    <string name="gm_blocked">Postarea nu poate fi descărcată</string>
+    <string name="gm_clean">Video · Fără filigran</string>
+    <string name="gm_unavailable">Nu există videoclip fără filigran</string>
+    <string name="gm_music">Audio · Muzică</string>
+    <string name="gm_original">Audio · Sunet original</string>
+    <string name="gm_images">Fotografii · %1$d</string>
+    <string name="gm_all">Salvează tot</string>
+    <string name="gm_photos">Descarcă fotografiile</string>
+    <string name="gm_empty">Nu există conținut de descărcat</string>
+    <string name="gm_title">Toki · Descarcă postarea</string>
+    <string name="gm_busy">O descărcare este deja în curs</string>
+    <string name="gm_downloading">%1$s · Se descarcă…</string>
+    <string name="gm_failed">%1$s · Salvare eșuată. Verifică fișierul, rețeaua și permisiunile de stocare.</string>
+    <string name="gm_saved">%1$s · Salvate %2$d/%3$d</string>
+    <string name="gm_comments">Comentariile nu pot fi deschise</string>
+    <string name="gm_page">Pagină indisponibilă</string>
+    <string name="gm_index">Fotografie %1$d</string>
+</resources>

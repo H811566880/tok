@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Obre la configuració del mòdul</string>
+    <string name="gesture_download">Baixa la publicació</string>
+    <string name="gm_video">Vídeo</string>
+    <string name="gm_audio">Àudio</string>
+    <string name="gm_image">Foto</string>
+    <string name="gm_cancel">Cancel·la</string>
+    <string name="gm_unknown">Publicació no reconeguda</string>
+    <string name="gm_blocked">No es pot baixar aquesta publicació</string>
+    <string name="gm_clean">Vídeo · Sense marca d’aigua</string>
+    <string name="gm_unavailable">No hi ha cap vídeo sense marca d’aigua</string>
+    <string name="gm_music">Àudio · Música</string>
+    <string name="gm_original">Àudio · So original</string>
+    <string name="gm_images">Fotos · %1$d</string>
+    <string name="gm_all">Desa-ho tot</string>
+    <string name="gm_photos">Baixa les fotos</string>
+    <string name="gm_empty">No hi ha fitxers per baixar</string>
+    <string name="gm_title">Toki · Baixa la publicació</string>
+    <string name="gm_busy">Ja hi ha una baixada en curs</string>
+    <string name="gm_downloading">%1$s · S’està baixant…</string>
+    <string name="gm_failed">%1$s · No s’ha pogut desar. Comprova el fitxer, la xarxa i els permisos d’emmagatzematge.</string>
+    <string name="gm_saved">%1$s · Desat %2$d/%3$d</string>
+    <string name="gm_comments">No es poden obrir els comentaris</string>
+    <string name="gm_page">Pàgina no disponible</string>
+    <string name="gm_index">Foto %1$d</string>
+</resources>

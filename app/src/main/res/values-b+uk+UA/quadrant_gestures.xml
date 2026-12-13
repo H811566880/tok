@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Жести за зонами</string>
+  <string name="quadrant_summary">Лише для TikTok 48.2.3. Дії для тривалого натискання й подвійного дотику зберігаються окремо для кожної сітки.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Угорі ліворуч</string>
+  <string name="quadrant_top_middle">Угорі по центру</string>
+  <string name="quadrant_top_right">Угорі праворуч</string>
+  <string name="quadrant_middle_left">Посередині ліворуч</string>
+  <string name="quadrant_center">Центр</string>
+  <string name="quadrant_middle_right">Посередині праворуч</string>
+  <string name="quadrant_bottom_left">Унизу ліворуч</string>
+  <string name="quadrant_bottom_middle">Унизу по центру</string>
+  <string name="quadrant_bottom_right">Унизу праворуч</string>
+  <string name="quadrant_hold">Тривале натискання</string>
+  <string name="quadrant_double">Подвійний дотик</string>
+  <string name="quadrant_native">Типова дія TikTok</string>
+  <string name="quadrant_comments">Відкрити коментарі</string>
+  <string name="quadrant_clean">Сховати або показати елементи керування</string>
+  <string name="quadrant_disable">Вимкнено</string>
+  <string name="quadrant_play">Відтворення / пауза</string>
+  <string name="quadrant_previous">Попереднє відео</string>
+  <string name="quadrant_next">Наступне відео</string>
+  <string name="quadrant_reset">Скинути налаштування цієї сітки</string>
+</resources>

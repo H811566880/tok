@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">মডিউল সেটিংস খুলুন</string>
+    <string name="gesture_download">পোস্ট ডাউনলোড করুন</string>
+    <string name="gm_video">ভিডিও</string>
+    <string name="gm_audio">অডিও</string>
+    <string name="gm_image">ছবি</string>
+    <string name="gm_cancel">বাতিল</string>
+    <string name="gm_unknown">পোস্ট শনাক্ত করা যায়নি</string>
+    <string name="gm_blocked">পোস্টটি ডাউনলোড করা যাবে না</string>
+    <string name="gm_clean">ভিডিও · ওয়াটারমার্ক ছাড়া</string>
+    <string name="gm_unavailable">ওয়াটারমার্ক ছাড়া ভিডিও নেই</string>
+    <string name="gm_music">অডিও · সংগীত</string>
+    <string name="gm_original">অডিও · আসল শব্দ</string>
+    <string name="gm_images">ছবি · %1$d</string>
+    <string name="gm_all">সব সেভ করুন</string>
+    <string name="gm_photos">ছবি ডাউনলোড করুন</string>
+    <string name="gm_empty">ডাউনলোডের জন্য মিডিয়া নেই</string>
+    <string name="gm_title">Toki · পোস্ট ডাউনলোড করুন</string>
+    <string name="gm_busy">ডাউনলোড চলছে</string>
+    <string name="gm_downloading">%1$s · ডাউনলোড হচ্ছে…</string>
+    <string name="gm_failed">%1$s · সেভ করা যায়নি। মিডিয়া, নেটওয়ার্ক ও স্টোরেজের অনুমতি দেখুন।</string>
+    <string name="gm_saved">%1$s · সেভ হয়েছে %2$d/%3$d</string>
+    <string name="gm_comments">মন্তব্য খোলা যায়নি</string>
+    <string name="gm_page">পৃষ্ঠা পাওয়া যায়নি</string>
+    <string name="gm_index">ছবি %1$d</string>
+</resources>

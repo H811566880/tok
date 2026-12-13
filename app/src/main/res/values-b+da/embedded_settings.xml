@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Understøttet</string>
+    <string name="compat_unsupported">Ikke understøttet</string>
+    <string name="compat_unverified">Ikke bekræftet</string>
+    <string name="launcher_change_failed">Kunne ikke ændre appikonet</string>
+    <string name="restart_interrupted">Genstart afbrudt</string>
+    <string name="restart_timeout">Tidsgrænsen for genstart er nået</string>
+    <string name="restart_unconfirmed">Kan ikke bekræfte genstart</string>
+</resources>

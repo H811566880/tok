@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">إيماءات الشبكة</string>
+  <string name="quadrant_summary">لإصدار TikTok 48.2.3 فقط. تُحفظ إجراءات الضغط المطوّل والنقر المزدوج لكل شبكة على حدة.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">أعلى اليسار</string>
+  <string name="quadrant_top_middle">أعلى الوسط</string>
+  <string name="quadrant_top_right">أعلى اليمين</string>
+  <string name="quadrant_middle_left">وسط اليسار</string>
+  <string name="quadrant_center">الوسط</string>
+  <string name="quadrant_middle_right">وسط اليمين</string>
+  <string name="quadrant_bottom_left">أسفل اليسار</string>
+  <string name="quadrant_bottom_middle">أسفل الوسط</string>
+  <string name="quadrant_bottom_right">أسفل اليمين</string>
+  <string name="quadrant_hold">ضغط مطوّل</string>
+  <string name="quadrant_double">نقر مزدوج</string>
+  <string name="quadrant_native">الإجراء الافتراضي في TikTok</string>
+  <string name="quadrant_comments">فتح التعليقات</string>
+  <string name="quadrant_clean">إخفاء عناصر التحكم أو إظهارها</string>
+  <string name="quadrant_disable">معطّل</string>
+  <string name="quadrant_play">تشغيل / إيقاف مؤقت</string>
+  <string name="quadrant_previous">الفيديو السابق</string>
+  <string name="quadrant_next">الفيديو التالي</string>
+  <string name="quadrant_reset">إعادة ضبط هذه الشبكة</string>
+</resources>

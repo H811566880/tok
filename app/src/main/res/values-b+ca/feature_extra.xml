@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Reinicia TikTok després de la primera activació.</string>
+    <string name="metadata_hide">Amaga</string>
+    <string name="metadata_details">Detalls</string>
+    <string name="metadata_opacity_help">L’opacitat només afecta el nom, la descripció i les dades de publicació. L’hora original i els botons laterals segueixen la configuració de la pàgina del vídeo. Les banderes conserven els colors.</string>
+    <string name="metadata_color">Color de la data i la regió</string>
+    <string name="metadata_rainbow">Text multicolor</string>
+    <string name="metadata_opacity">Opacitat del text</string>
+    <string name="metadata_preview">Previsualització</string>
+    <string name="metadata_preview_opacity">Opacitat de la previsualització: %1$d %%</string>
+    <string name="metadata_choose_color">Tria un color</string>
+</resources>

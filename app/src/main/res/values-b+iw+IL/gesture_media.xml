@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">פתיחת הגדרות המודול</string>
+    <string name="gesture_download">הורדת פוסט</string>
+    <string name="gm_video">וידאו</string>
+    <string name="gm_audio">שמע</string>
+    <string name="gm_image">תמונה</string>
+    <string name="gm_cancel">ביטול</string>
+    <string name="gm_unknown">הפוסט לא זוהה</string>
+    <string name="gm_blocked">לא ניתן להוריד פוסט זה</string>
+    <string name="gm_clean">וידאו · ללא סימן מים</string>
+    <string name="gm_unavailable">אין סרטון זמין ללא סימן מים</string>
+    <string name="gm_music">שמע · מוזיקה</string>
+    <string name="gm_original">שמע · צליל מקורי</string>
+    <string name="gm_images">תמונות · %1$d</string>
+    <string name="gm_all">שמירת הכול</string>
+    <string name="gm_photos">הורדת תמונות</string>
+    <string name="gm_empty">אין מדיה זמינה להורדה</string>
+    <string name="gm_title">Toki · הורדת פוסט</string>
+    <string name="gm_busy">כבר מתבצעת הורדה</string>
+    <string name="gm_downloading">%1$s · מתבצעת הורדה…</string>
+    <string name="gm_failed">%1$s · השמירה נכשלה. יש לבדוק את המדיה, הרשת והרשאות האחסון.</string>
+    <string name="gm_saved">%1$s · נשמרו %2$d/%3$d</string>
+    <string name="gm_comments">לא ניתן לפתוח תגובות</string>
+    <string name="gm_page">הדף אינו זמין</string>
+    <string name="gm_index">תמונה %1$d</string>
+</resources>

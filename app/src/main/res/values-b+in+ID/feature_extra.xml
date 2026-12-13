@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Mulai ulang TikTok setelah pertama kali mengaktifkannya.</string>
+    <string name="metadata_hide">Sembunyikan</string>
+    <string name="metadata_details">Detail</string>
+    <string name="metadata_opacity_help">Opasitas hanya berlaku untuk nama, keterangan, dan detail postingan. Waktu asli dan tombol samping mengikuti pengaturan halaman video. Warna bendera tetap sama.</string>
+    <string name="metadata_color">Warna waktu dan wilayah</string>
+    <string name="metadata_rainbow">Teks pelangi</string>
+    <string name="metadata_opacity">Opasitas teks</string>
+    <string name="metadata_preview">Pratinjau</string>
+    <string name="metadata_preview_opacity">Opasitas pratinjau: %1$d%%</string>
+    <string name="metadata_choose_color">Pilih warna</string>
+</resources>

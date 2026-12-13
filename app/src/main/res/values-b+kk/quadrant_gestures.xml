@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Тордағы қимылдар</string>
+  <string name="quadrant_summary">Тек TikTok 48.2.3 үшін. Ұзақ басу және екі рет түрту әрекеттері әр тор үшін бөлек сақталады.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Жоғарғы сол жақ</string>
+  <string name="quadrant_top_middle">Жоғарғы орта</string>
+  <string name="quadrant_top_right">Жоғарғы оң жақ</string>
+  <string name="quadrant_middle_left">Ортаңғы сол жақ</string>
+  <string name="quadrant_center">Орта</string>
+  <string name="quadrant_middle_right">Ортаңғы оң жақ</string>
+  <string name="quadrant_bottom_left">Төменгі сол жақ</string>
+  <string name="quadrant_bottom_middle">Төменгі орта</string>
+  <string name="quadrant_bottom_right">Төменгі оң жақ</string>
+  <string name="quadrant_hold">Ұзақ басу</string>
+  <string name="quadrant_double">Екі рет түрту</string>
+  <string name="quadrant_native">TikTok әдепкі әрекеті</string>
+  <string name="quadrant_comments">Пікірлерді ашу</string>
+  <string name="quadrant_clean">Басқару элементтерін жасыру немесе көрсету</string>
+  <string name="quadrant_disable">Өшірулі</string>
+  <string name="quadrant_play">Ойнату / кідірту</string>
+  <string name="quadrant_previous">Алдыңғы видео</string>
+  <string name="quadrant_next">Келесі видео</string>
+  <string name="quadrant_reset">Осы торды бастапқы күйіне қайтару</string>
+</resources>

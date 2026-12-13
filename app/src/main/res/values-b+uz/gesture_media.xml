@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Modul sozlamalarini ochish</string>
+    <string name="gesture_download">Postni yuklab olish</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Audio</string>
+    <string name="gm_image">Rasm</string>
+    <string name="gm_cancel">Bekor qilish</string>
+    <string name="gm_unknown">Post aniqlanmadi</string>
+    <string name="gm_blocked">Postni yuklab olish taqiqlangan</string>
+    <string name="gm_clean">Video · Suv belgisiz</string>
+    <string name="gm_unavailable">Suv belgisiz video mavjud emas</string>
+    <string name="gm_music">Audio · Musiqa</string>
+    <string name="gm_original">Audio · Asl ovoz</string>
+    <string name="gm_images">Rasmlar · %1$d</string>
+    <string name="gm_all">Hammasini saqlash</string>
+    <string name="gm_photos">Rasmlarni yuklab olish</string>
+    <string name="gm_empty">Yuklab olish uchun media yoʻq</string>
+    <string name="gm_title">Toki · Postni yuklab olish</string>
+    <string name="gm_busy">Yuklab olish davom etmoqda</string>
+    <string name="gm_downloading">%1$s · Yuklanmoqda…</string>
+    <string name="gm_failed">%1$s · Saqlanmadi. Fayl, tarmoq va xotira ruxsatlarini tekshiring.</string>
+    <string name="gm_saved">%1$s · Saqlandi %2$d/%3$d</string>
+    <string name="gm_comments">Izohlarni ochib boʻlmadi</string>
+    <string name="gm_page">Sahifa mavjud emas</string>
+    <string name="gm_index">Rasm %1$d</string>
+</resources>

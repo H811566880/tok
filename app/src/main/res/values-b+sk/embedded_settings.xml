@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Podporovaná</string>
+    <string name="compat_unsupported">Nepodporovaná</string>
+    <string name="compat_unverified">Neoverená</string>
+    <string name="launcher_change_failed">Ikonu aplikácie sa nepodarilo zmeniť</string>
+    <string name="restart_interrupted">Reštart prerušený</string>
+    <string name="restart_timeout">Čas na reštart vypršal</string>
+    <string name="restart_unconfirmed">Reštart sa nepodarilo potvrdiť</string>
+</resources>

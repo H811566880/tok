@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">គាំទ្រ</string>
+    <string name="compat_unsupported">មិនគាំទ្រ</string>
+    <string name="compat_unverified">មិនទាន់ផ្ទៀងផ្ទាត់</string>
+    <string name="launcher_change_failed">មិនអាចប្តូររូបតំណាងកម្មវិធីបានទេ</string>
+    <string name="restart_interrupted">ការចាប់ផ្តើមឡើងវិញត្រូវបានផ្អាក</string>
+    <string name="restart_timeout">អស់ពេលចាប់ផ្តើមឡើងវិញ</string>
+    <string name="restart_unconfirmed">មិនអាចបញ្ជាក់ការចាប់ផ្តើមឡើងវិញបានទេ</string>
+</resources>

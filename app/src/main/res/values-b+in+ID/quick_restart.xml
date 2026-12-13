@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Mulai ulang cepat</string>
+  <string name="restart_pending_sync">Setelan belum disinkronkan. Periksa koneksi ke framework.</string>
+</resources>

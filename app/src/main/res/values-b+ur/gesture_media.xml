@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">ماڈیول کی ترتیبات کھولیں</string>
+    <string name="gesture_download">پوسٹ ڈاؤن لوڈ کریں</string>
+    <string name="gm_video">ویڈیو</string>
+    <string name="gm_audio">آڈیو</string>
+    <string name="gm_image">تصویر</string>
+    <string name="gm_cancel">منسوخ کریں</string>
+    <string name="gm_unknown">پوسٹ کی شناخت نہ ہو سکی</string>
+    <string name="gm_blocked">یہ پوسٹ ڈاؤن لوڈ نہیں ہو سکتی</string>
+    <string name="gm_clean">ویڈیو · بغیر واٹر مارک</string>
+    <string name="gm_unavailable">بغیر واٹر مارک کی ویڈیو دستیاب نہیں</string>
+    <string name="gm_music">آڈیو · موسیقی</string>
+    <string name="gm_original">آڈیو · اصل آواز</string>
+    <string name="gm_images">تصاویر · %1$d</string>
+    <string name="gm_all">سب محفوظ کریں</string>
+    <string name="gm_photos">تصاویر ڈاؤن لوڈ کریں</string>
+    <string name="gm_empty">ڈاؤن لوڈ کے لیے میڈیا نہیں ہے</string>
+    <string name="gm_title">Toki · پوسٹ ڈاؤن لوڈ کریں</string>
+    <string name="gm_busy">ڈاؤن لوڈ جاری ہے</string>
+    <string name="gm_downloading">%1$s · ڈاؤن لوڈ ہو رہا ہے…</string>
+    <string name="gm_failed">%1$s · محفوظ نہیں ہوا۔ میڈیا، نیٹ ورک اور اسٹوریج کی اجازتیں دیکھیں۔</string>
+    <string name="gm_saved">%1$s · محفوظ ہو گیا %2$d/%3$d</string>
+    <string name="gm_comments">تبصرے نہیں کھل سکے</string>
+    <string name="gm_page">صفحہ دستیاب نہیں</string>
+    <string name="gm_index">تصویر %1$d</string>
+</resources>

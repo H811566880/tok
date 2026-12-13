@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">İlk kez etkinleştirdikten sonra TikTok’u yeniden başlatın.</string>
+    <string name="metadata_hide">Gizle</string>
+    <string name="metadata_details">Ayrıntılar</string>
+    <string name="metadata_opacity_help">Opaklık yalnızca adı, açıklamayı ve gönderi bilgilerini etkiler. Orijinal saat ve yan düğmeler video sayfası ayarlarını kullanır. Bayrakların renkleri korunur.</string>
+    <string name="metadata_color">Saat ve bölge rengi</string>
+    <string name="metadata_rainbow">Gökkuşağı metni</string>
+    <string name="metadata_opacity">Metin opaklığı</string>
+    <string name="metadata_preview">Önizleme</string>
+    <string name="metadata_preview_opacity">Önizleme opaklığı: %%%1$d</string>
+    <string name="metadata_choose_color">Renk seç</string>
+</resources>

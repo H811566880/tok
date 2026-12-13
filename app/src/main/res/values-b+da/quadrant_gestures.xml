@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Bevægelser i gitteret</string>
+  <string name="quadrant_summary">Kun til TikTok 48.2.3. Handlinger for lange tryk og dobbelttryk gemmes separat for hvert gitter.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Øverst til venstre</string>
+  <string name="quadrant_top_middle">Øverst i midten</string>
+  <string name="quadrant_top_right">Øverst til højre</string>
+  <string name="quadrant_middle_left">Midt til venstre</string>
+  <string name="quadrant_center">I midten</string>
+  <string name="quadrant_middle_right">Midt til højre</string>
+  <string name="quadrant_bottom_left">Nederst til venstre</string>
+  <string name="quadrant_bottom_middle">Nederst i midten</string>
+  <string name="quadrant_bottom_right">Nederst til højre</string>
+  <string name="quadrant_hold">Langt tryk</string>
+  <string name="quadrant_double">Dobbelttryk</string>
+  <string name="quadrant_native">TikToks standardhandling</string>
+  <string name="quadrant_comments">Åbn kommentarer</string>
+  <string name="quadrant_clean">Vis eller skjul betjeningsknapper</string>
+  <string name="quadrant_disable">Deaktiveret</string>
+  <string name="quadrant_play">Afspil / sæt på pause</string>
+  <string name="quadrant_previous">Forrige video</string>
+  <string name="quadrant_next">Næste video</string>
+  <string name="quadrant_reset">Nulstil dette gitter</string>
+</resources>

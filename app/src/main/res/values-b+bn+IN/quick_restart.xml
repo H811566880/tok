@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">দ্রুত রিস্টার্ট</string>
+  <string name="restart_pending_sync">সেটিংস এখনও সিঙ্ক হয়নি। ফ্রেমওয়ার্কের সঙ্গে সংযোগ পরীক্ষা করুন।</string>
+</resources>

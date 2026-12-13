@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Відкрити налаштування модуля</string>
+    <string name="gesture_download">Завантажити допис</string>
+    <string name="gm_video">Відео</string>
+    <string name="gm_audio">Аудіо</string>
+    <string name="gm_image">Фото</string>
+    <string name="gm_cancel">Скасувати</string>
+    <string name="gm_unknown">Не вдалося розпізнати допис</string>
+    <string name="gm_blocked">Завантаження цього допису заборонено</string>
+    <string name="gm_clean">Відео · Без водяного знака</string>
+    <string name="gm_unavailable">Відео без водяного знака недоступне</string>
+    <string name="gm_music">Аудіо · Музика</string>
+    <string name="gm_original">Аудіо · Оригінальний звук</string>
+    <string name="gm_images">Фото · %1$d</string>
+    <string name="gm_all">Зберегти все</string>
+    <string name="gm_photos">Завантажити фото</string>
+    <string name="gm_empty">Немає матеріалів для завантаження</string>
+    <string name="gm_title">Toki · Завантажити допис</string>
+    <string name="gm_busy">Завантаження вже триває</string>
+    <string name="gm_downloading">%1$s · Завантаження…</string>
+    <string name="gm_failed">%1$s · Не вдалося зберегти. Перевірте доступність файлу, мережу та дозволи на запис.</string>
+    <string name="gm_saved">%1$s · Збережено %2$d/%3$d</string>
+    <string name="gm_comments">Не вдалося відкрити коментарі</string>
+    <string name="gm_page">Сторінка недоступна</string>
+    <string name="gm_index">Фото %1$d</string>
+</resources>

@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">รองรับ</string>
+    <string name="compat_unsupported">ไม่รองรับ</string>
+    <string name="compat_unverified">ยังไม่ยืนยัน</string>
+    <string name="launcher_change_failed">เปลี่ยนไอคอนแอปไม่ได้</string>
+    <string name="restart_interrupted">การเริ่มใหม่ถูกขัดจังหวะ</string>
+    <string name="restart_timeout">หมดเวลาเริ่มใหม่</string>
+    <string name="restart_unconfirmed">ยืนยันการเริ่มใหม่ไม่ได้</string>
+</resources>

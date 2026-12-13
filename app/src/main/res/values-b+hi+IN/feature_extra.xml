@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">पहली बार चालू करने के बाद TikTok को फिर से शुरू करें।</string>
+    <string name="metadata_hide">छिपाएँ</string>
+    <string name="metadata_details">जानकारी</string>
+    <string name="metadata_opacity_help">अपारदर्शिता सिर्फ़ नाम, कैप्शन और पोस्ट की जानकारी पर लागू होती है। मूल समय और साइड के बटन वीडियो पेज की सेटिंग का पालन करते हैं। झंडों के रंग नहीं बदलते।</string>
+    <string name="metadata_color">समय और क्षेत्र का रंग</string>
+    <string name="metadata_rainbow">इंद्रधनुषी टेक्स्ट</string>
+    <string name="metadata_opacity">टेक्स्ट की अपारदर्शिता</string>
+    <string name="metadata_preview">प्रीव्यू</string>
+    <string name="metadata_preview_opacity">प्रीव्यू की अपारदर्शिता: %1$d%%</string>
+    <string name="metadata_choose_color">रंग चुनें</string>
+</resources>

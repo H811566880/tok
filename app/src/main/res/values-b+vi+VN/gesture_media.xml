@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Mở cài đặt mô-đun</string>
+    <string name="gesture_download">Tải bài đăng</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Âm thanh</string>
+    <string name="gm_image">Ảnh</string>
+    <string name="gm_cancel">Hủy</string>
+    <string name="gm_unknown">Không nhận diện được bài đăng</string>
+    <string name="gm_blocked">Bài đăng này không cho phép tải xuống</string>
+    <string name="gm_clean">Video · Không có hình mờ</string>
+    <string name="gm_unavailable">Không có video nào không kèm hình mờ</string>
+    <string name="gm_music">Âm thanh · Nhạc nền</string>
+    <string name="gm_original">Âm thanh · Âm thanh gốc</string>
+    <string name="gm_images">Ảnh · %1$d</string>
+    <string name="gm_all">Lưu tất cả</string>
+    <string name="gm_photos">Tải ảnh</string>
+    <string name="gm_empty">Không có nội dung để tải</string>
+    <string name="gm_title">Toki · Tải bài đăng</string>
+    <string name="gm_busy">Đang tải một nội dung khác</string>
+    <string name="gm_downloading">%1$s · Đang tải…</string>
+    <string name="gm_failed">%1$s · Không lưu được. Hãy kiểm tra nội dung, mạng và quyền lưu trữ.</string>
+    <string name="gm_saved">%1$s · Đã lưu %2$d/%3$d</string>
+    <string name="gm_comments">Không mở được bình luận</string>
+    <string name="gm_page">Trang không khả dụng</string>
+    <string name="gm_index">Ảnh %1$d</string>
+</resources>

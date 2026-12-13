@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">مدعوم</string>
+    <string name="compat_unsupported">غير مدعوم</string>
+    <string name="compat_unverified">غير مؤكد</string>
+    <string name="launcher_change_failed">تعذّر تغيير أيقونة التطبيق</string>
+    <string name="restart_interrupted">توقفت إعادة التشغيل</string>
+    <string name="restart_timeout">انتهت مهلة إعادة التشغيل</string>
+    <string name="restart_unconfirmed">تعذّر تأكيد إعادة التشغيل</string>
+</resources>

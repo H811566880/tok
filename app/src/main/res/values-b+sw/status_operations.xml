@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Njia ya kufikia mipangilio kutoka TikTok</string>
+    <string name="status_last_restart">Mara ya mwisho kuanzisha upya haraka</string>
+    <string name="status_restart_failed">Amri ya kuanzisha upya imeshindikana. Kagua ruhusa za root.</string>
+</resources>

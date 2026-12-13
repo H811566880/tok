@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">အမြန် ပြန်စပါ</string>
+  <string name="restart_pending_sync">ဆက်တင်များကို စင့်ခ်မလုပ်ရသေးပါ။ ဖရိမ်ဝေါ့ခ်နှင့် ချိတ်ဆက်မှုကို စစ်ဆေးပါ။</string>
+</resources>

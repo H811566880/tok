@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">मॉड्यूल सेटिंग खोलें</string>
+    <string name="gesture_download">पोस्ट डाउनलोड करें</string>
+    <string name="gm_video">वीडियो</string>
+    <string name="gm_audio">ऑडियो</string>
+    <string name="gm_image">फ़ोटो</string>
+    <string name="gm_cancel">रद्द करें</string>
+    <string name="gm_unknown">पोस्ट की पहचान नहीं हुई</string>
+    <string name="gm_blocked">इस पोस्ट को डाउनलोड नहीं कर सकते</string>
+    <string name="gm_clean">वीडियो · बिना वॉटरमार्क</string>
+    <string name="gm_unavailable">बिना वॉटरमार्क वाला वीडियो उपलब्ध नहीं है</string>
+    <string name="gm_music">ऑडियो · संगीत</string>
+    <string name="gm_original">ऑडियो · मूल आवाज़</string>
+    <string name="gm_images">फ़ोटो · %1$d</string>
+    <string name="gm_all">सभी सेव करें</string>
+    <string name="gm_photos">फ़ोटो डाउनलोड करें</string>
+    <string name="gm_empty">डाउनलोड के लिए मीडिया नहीं है</string>
+    <string name="gm_title">Toki · पोस्ट डाउनलोड करें</string>
+    <string name="gm_busy">डाउनलोड पहले से चल रहा है</string>
+    <string name="gm_downloading">%1$s · डाउनलोड हो रहा है…</string>
+    <string name="gm_failed">%1$s · सेव नहीं हुआ। मीडिया, नेटवर्क और स्टोरेज की अनुमतियाँ जाँचें।</string>
+    <string name="gm_saved">%1$s · सेव हुआ %2$d/%3$d</string>
+    <string name="gm_comments">टिप्पणियाँ नहीं खुलीं</string>
+    <string name="gm_page">पेज उपलब्ध नहीं है</string>
+    <string name="gm_index">फ़ोटो %1$d</string>
+</resources>

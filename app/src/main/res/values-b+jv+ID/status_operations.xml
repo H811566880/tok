@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Akses menyang setelan saka TikTok</string>
+    <string name="status_last_restart">Wiwitan maneh kanthi cepet sing pungkasan</string>
+    <string name="status_restart_failed">Préntah kanggo miwiti maneh gagal. Priksa akses root.</string>
+</resources>

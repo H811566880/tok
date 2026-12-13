@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Khởi động lại TikTok sau lần bật đầu tiên.</string>
+    <string name="metadata_hide">Ẩn</string>
+    <string name="metadata_details">Chi tiết</string>
+    <string name="metadata_opacity_help">Độ mờ đục chỉ áp dụng cho tên, chú thích và thông tin bài đăng. Thời gian gốc và các nút bên cạnh dùng cài đặt của trang video. Cờ giữ nguyên màu gốc.</string>
+    <string name="metadata_color">Màu thời gian và khu vực</string>
+    <string name="metadata_rainbow">Chữ cầu vồng</string>
+    <string name="metadata_opacity">Độ mờ đục của chữ</string>
+    <string name="metadata_preview">Xem trước</string>
+    <string name="metadata_preview_opacity">Độ mờ đục khi xem trước: %1$d%%</string>
+    <string name="metadata_choose_color">Chọn màu</string>
+</resources>

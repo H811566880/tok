@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Hitri ponovni zagon</string>
+  <string name="restart_pending_sync">Nastavitve še niso sinhronizirane. Preverite povezavo z ogrodjem.</string>
+</resources>

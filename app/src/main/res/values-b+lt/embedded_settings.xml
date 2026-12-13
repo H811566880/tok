@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Palaikoma</string>
+    <string name="compat_unsupported">Nepalaikoma</string>
+    <string name="compat_unverified">Nepatikrinta</string>
+    <string name="launcher_change_failed">Nepavyko pakeisti piktogramos</string>
+    <string name="restart_interrupted">Paleidimas iš naujo nutrūko</string>
+    <string name="restart_timeout">Baigėsi paleidimo iš naujo laikas</string>
+    <string name="restart_unconfirmed">Nepavyko patvirtinti paleidimo iš naujo</string>
+</resources>

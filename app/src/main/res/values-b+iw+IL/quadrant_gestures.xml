@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">מחוות ברשת</string>
+  <string name="quadrant_summary">רק עבור TikTok 48.2.3. הפעולות של לחיצה ארוכה והקשה כפולה נשמרות בנפרד לכל רשת.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">למעלה משמאל</string>
+  <string name="quadrant_top_middle">למעלה באמצע</string>
+  <string name="quadrant_top_right">למעלה מימין</string>
+  <string name="quadrant_middle_left">באמצע משמאל</string>
+  <string name="quadrant_center">מרכז</string>
+  <string name="quadrant_middle_right">באמצע מימין</string>
+  <string name="quadrant_bottom_left">למטה משמאל</string>
+  <string name="quadrant_bottom_middle">למטה באמצע</string>
+  <string name="quadrant_bottom_right">למטה מימין</string>
+  <string name="quadrant_hold">לחיצה ארוכה</string>
+  <string name="quadrant_double">הקשה כפולה</string>
+  <string name="quadrant_native">ברירת המחדל של TikTok</string>
+  <string name="quadrant_comments">פתיחת תגובות</string>
+  <string name="quadrant_clean">הצגה או הסתרה של הפקדים</string>
+  <string name="quadrant_disable">מושבת</string>
+  <string name="quadrant_play">הפעלה / השהיה</string>
+  <string name="quadrant_previous">הסרטון הקודם</string>
+  <string name="quadrant_next">הסרטון הבא</string>
+  <string name="quadrant_reset">איפוס הרשת הזו</string>
+</resources>

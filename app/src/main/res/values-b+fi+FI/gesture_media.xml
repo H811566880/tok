@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Avaa moduulin asetukset</string>
+    <string name="gesture_download">Lataa julkaisu</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Ääni</string>
+    <string name="gm_image">Kuva</string>
+    <string name="gm_cancel">Peruuta</string>
+    <string name="gm_unknown">Tuntematon julkaisu</string>
+    <string name="gm_blocked">Julkaisua ei voi ladata</string>
+    <string name="gm_clean">Video · Ilman vesileimaa</string>
+    <string name="gm_unavailable">Videota ei ole saatavilla ilman vesileimaa</string>
+    <string name="gm_music">Ääni · Musiikki</string>
+    <string name="gm_original">Ääni · Alkuperäinen ääni</string>
+    <string name="gm_images">Kuvat · %1$d</string>
+    <string name="gm_all">Tallenna kaikki</string>
+    <string name="gm_photos">Lataa kuvat</string>
+    <string name="gm_empty">Ei ladattavaa mediaa</string>
+    <string name="gm_title">Toki · Lataa julkaisu</string>
+    <string name="gm_busy">Lataus on jo käynnissä</string>
+    <string name="gm_downloading">%1$s · Ladataan…</string>
+    <string name="gm_failed">%1$s · Tallennus epäonnistui. Tarkista tiedosto, verkko ja tallennusoikeudet.</string>
+    <string name="gm_saved">%1$s · Tallennettu %2$d/%3$d</string>
+    <string name="gm_comments">Kommentteja ei voi avata</string>
+    <string name="gm_page">Sivu ei ole käytettävissä</string>
+    <string name="gm_index">Kuva %1$d</string>
+</resources>

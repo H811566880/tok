@@ -20,7 +20,7 @@ android {
         applicationId = "io.github.meiyongai.toki"
         minSdk = 28
         targetSdk = 35
-        versionCode = 45
+        versionCode = 46
         versionName = "1.0.23"
     }
 

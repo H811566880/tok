@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Compatible</string>
+    <string name="compat_unsupported">No compatible</string>
+    <string name="compat_unverified">Sin verificar</string>
+    <string name="launcher_change_failed">No se pudo cambiar el icono de la aplicación</string>
+    <string name="restart_interrupted">Reinicio interrumpido</string>
+    <string name="restart_timeout">Se agotó el tiempo de reinicio</string>
+    <string name="restart_unconfirmed">No se pudo confirmar el reinicio</string>
+</resources>

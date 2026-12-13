@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">راه‌اندازی مجدد سریع</string>
+  <string name="restart_pending_sync">تنظیمات هنوز همگام‌سازی نشده‌اند. اتصال به چارچوب را بررسی کنید.</string>
+</resources>

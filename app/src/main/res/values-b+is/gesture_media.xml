@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Opna stillingar einingar</string>
+    <string name="gesture_download">Sækja færslu</string>
+    <string name="gm_video">Myndband</string>
+    <string name="gm_audio">Hljóð</string>
+    <string name="gm_image">Mynd</string>
+    <string name="gm_cancel">Hætta við</string>
+    <string name="gm_unknown">Óþekkt færsla</string>
+    <string name="gm_blocked">Ekki má sækja færsluna</string>
+    <string name="gm_clean">Myndband · Án vatnsmerkis</string>
+    <string name="gm_unavailable">Ekkert myndband án vatnsmerkis</string>
+    <string name="gm_music">Hljóð · Tónlist</string>
+    <string name="gm_original">Hljóð · Upprunalegt hljóð</string>
+    <string name="gm_images">Myndir · %1$d</string>
+    <string name="gm_all">Vista allt</string>
+    <string name="gm_photos">Sækja myndir</string>
+    <string name="gm_empty">Ekkert efni til að sækja</string>
+    <string name="gm_title">Toki · Sækja færslu</string>
+    <string name="gm_busy">Niðurhal þegar í gangi</string>
+    <string name="gm_downloading">%1$s · Sæki…</string>
+    <string name="gm_failed">%1$s · Vistun mistókst. Athugaðu skrá, net og geymsluheimildir.</string>
+    <string name="gm_saved">%1$s · Vistað %2$d/%3$d</string>
+    <string name="gm_comments">Ekki hægt að opna athugasemdir</string>
+    <string name="gm_page">Síða ekki tiltæk</string>
+    <string name="gm_index">Mynd %1$d</string>
+</resources>

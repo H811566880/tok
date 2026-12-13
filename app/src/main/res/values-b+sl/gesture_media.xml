@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Odpri nastavitve modula</string>
+    <string name="gesture_download">Prenesi objavo</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Zvok</string>
+    <string name="gm_image">Fotografija</string>
+    <string name="gm_cancel">Prekliči</string>
+    <string name="gm_unknown">Neznana objava</string>
+    <string name="gm_blocked">Prenos objave ni dovoljen</string>
+    <string name="gm_clean">Video · Brez vodnega žiga</string>
+    <string name="gm_unavailable">Ni videa brez vodnega žiga</string>
+    <string name="gm_music">Zvok · Glasba</string>
+    <string name="gm_original">Zvok · Izvirni zvok</string>
+    <string name="gm_images">Fotografije · %1$d</string>
+    <string name="gm_all">Shrani vse</string>
+    <string name="gm_photos">Prenesi fotografije</string>
+    <string name="gm_empty">Ni vsebine za prenos</string>
+    <string name="gm_title">Toki · Prenesi objavo</string>
+    <string name="gm_busy">Prenos že poteka</string>
+    <string name="gm_downloading">%1$s · Prenašanje…</string>
+    <string name="gm_failed">%1$s · Shranjevanje ni uspelo. Preverite datoteko, omrežje in dovoljenja za shranjevanje.</string>
+    <string name="gm_saved">%1$s · Shranjeno %2$d/%3$d</string>
+    <string name="gm_comments">Komentarjev ni mogoče odpreti</string>
+    <string name="gm_page">Stran ni na voljo</string>
+    <string name="gm_index">Fotografija %1$d</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Zugang zu den Einstellungen in TikTok</string>
+    <string name="status_last_restart">Letzter Schnellneustart</string>
+    <string name="status_restart_failed">Der Neustartbefehl ist fehlgeschlagen. Prüfe die Root-Berechtigungen.</string>
+</resources>

@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Қолдау бар</string>
+    <string name="compat_unsupported">Қолдау жоқ</string>
+    <string name="compat_unverified">Тексерілмеген</string>
+    <string name="launcher_change_failed">Қолданба белгішесі өзгертілмеді</string>
+    <string name="restart_interrupted">Қайта іске қосу үзілді</string>
+    <string name="restart_timeout">Қайта іске қосу уақыты бітті</string>
+    <string name="restart_unconfirmed">Қайта іске қосу расталмады</string>
+</resources>

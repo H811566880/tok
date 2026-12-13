@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Atverti modulio nustatymus</string>
+    <string name="gesture_download">Atsisiųsti įrašą</string>
+    <string name="gm_video">Vaizdo įrašas</string>
+    <string name="gm_audio">Garsas</string>
+    <string name="gm_image">Nuotrauka</string>
+    <string name="gm_cancel">Atšaukti</string>
+    <string name="gm_unknown">Neatpažintas įrašas</string>
+    <string name="gm_blocked">Įrašo atsisiųsti negalima</string>
+    <string name="gm_clean">Vaizdo įrašas · Be vandens ženklo</string>
+    <string name="gm_unavailable">Vaizdo įrašo be vandens ženklo nėra</string>
+    <string name="gm_music">Garsas · Muzika</string>
+    <string name="gm_original">Garsas · Originalus garsas</string>
+    <string name="gm_images">Nuotraukos · %1$d</string>
+    <string name="gm_all">Išsaugoti viską</string>
+    <string name="gm_photos">Atsisiųsti nuotraukas</string>
+    <string name="gm_empty">Nėra medijos atsisiųsti</string>
+    <string name="gm_title">Toki · Atsisiųsti įrašą</string>
+    <string name="gm_busy">Atsisiuntimas jau vyksta</string>
+    <string name="gm_downloading">%1$s · Atsisiunčiama…</string>
+    <string name="gm_failed">%1$s · Nepavyko išsaugoti. Patikrinkite failą, tinklą ir saugyklos leidimus.</string>
+    <string name="gm_saved">%1$s · Išsaugota %2$d/%3$d</string>
+    <string name="gm_comments">Nepavyko atverti komentarų</string>
+    <string name="gm_page">Puslapis nepasiekiamas</string>
+    <string name="gm_index">Nuotrauka %1$d</string>
+</resources>

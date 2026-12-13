@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Brzo ponovno pokretanje</string>
+  <string name="restart_pending_sync">Postavke još nisu sinkronizirane. Provjerite vezu s programskim okvirom.</string>
+</resources>

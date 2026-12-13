@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">دسترسی به تنظیمات از داخل TikTok</string>
+    <string name="status_last_restart">آخرین راه‌اندازی مجدد سریع</string>
+    <string name="status_restart_failed">اجرای فرمان راه‌اندازی مجدد ناموفق بود. دسترسی روت را بررسی کنید.</string>
+</resources>

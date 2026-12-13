@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">功能設定</string>
+    <string name="compat_supported">目前版本已支援</string>
+    <string name="compat_unsupported">目前版本不支援</string>
+    <string name="compat_unverified">尚未確認相容性</string>
+    <string name="launcher_change_failed">無法變更桌面圖示</string>
+    <string name="restart_interrupted">重新啟動中斷</string>
+    <string name="restart_timeout">重新啟動逾時</string>
+    <string name="restart_unconfirmed">無法確認重新啟動結果</string>
+</resources>

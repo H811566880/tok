@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Támogatott</string>
+    <string name="compat_unsupported">Nem támogatott</string>
+    <string name="compat_unverified">Nem ellenőrzött</string>
+    <string name="launcher_change_failed">Az alkalmazásikon nem módosítható</string>
+    <string name="restart_interrupted">Az újraindítás megszakadt</string>
+    <string name="restart_timeout">Az újraindítás túllépte az időkorlátot</string>
+    <string name="restart_unconfirmed">Az újraindítás nem igazolható</string>
+</resources>

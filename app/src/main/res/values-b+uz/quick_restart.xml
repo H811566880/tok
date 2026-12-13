@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Tez qayta ishga tushirish</string>
+  <string name="restart_pending_sync">Sozlamalar hali sinxronlanmagan. Freymvork bilan ulanishni tekshiring.</string>
+</resources>

@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Gisuportahan</string>
+    <string name="compat_unsupported">Dili suportado</string>
+    <string name="compat_unverified">Wala masusi</string>
+    <string name="launcher_change_failed">Wala mausab ang icon sa app</string>
+    <string name="restart_interrupted">Naputol ang pagsugod pag-usab</string>
+    <string name="restart_timeout">Nahurot ang oras sa pagsugod pag-usab</string>
+    <string name="restart_unconfirmed">Wala makumpirma ang pagsugod pag-usab</string>
+</resources>

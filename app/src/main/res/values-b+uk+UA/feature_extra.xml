@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Після першого ввімкнення перезапустіть TikTok.</string>
+    <string name="metadata_hide">Згорнути</string>
+    <string name="metadata_details">Докладніше</string>
+    <string name="metadata_opacity_help">Непрозорість впливає лише на ім’я, опис і дані публікації. Для початкового часу й бічних кнопок діють налаштування сторінки відео. Прапори зберігають свої кольори.</string>
+    <string name="metadata_color">Колір часу й регіону</string>
+    <string name="metadata_rainbow">Веселковий текст</string>
+    <string name="metadata_opacity">Непрозорість тексту</string>
+    <string name="metadata_preview">Попередній перегляд</string>
+    <string name="metadata_preview_opacity">Непрозорість попереднього перегляду: %1$d%%</string>
+    <string name="metadata_choose_color">Вибрати колір</string>
+</resources>

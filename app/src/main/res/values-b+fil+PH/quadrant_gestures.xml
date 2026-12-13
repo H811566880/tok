@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Mga galaw sa grid</string>
+  <string name="quadrant_summary">Para lang sa TikTok 48.2.3. Hiwalay na sine-save sa bawat grid ang mga aksiyon para sa matagal na pagpindot at pag-tap nang dalawang beses.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Kaliwa sa itaas</string>
+  <string name="quadrant_top_middle">Gitna sa itaas</string>
+  <string name="quadrant_top_right">Kanan sa itaas</string>
+  <string name="quadrant_middle_left">Kaliwa sa gitna</string>
+  <string name="quadrant_center">Gitna</string>
+  <string name="quadrant_middle_right">Kanan sa gitna</string>
+  <string name="quadrant_bottom_left">Kaliwa sa ibaba</string>
+  <string name="quadrant_bottom_middle">Gitna sa ibaba</string>
+  <string name="quadrant_bottom_right">Kanan sa ibaba</string>
+  <string name="quadrant_hold">Pindutin nang matagal</string>
+  <string name="quadrant_double">I-tap nang dalawang beses</string>
+  <string name="quadrant_native">Default ng TikTok</string>
+  <string name="quadrant_comments">Buksan ang mga komento</string>
+  <string name="quadrant_clean">Itago o ipakita ang mga kontrol</string>
+  <string name="quadrant_disable">Naka-off</string>
+  <string name="quadrant_play">I-play / i-pause</string>
+  <string name="quadrant_previous">Nakaraang video</string>
+  <string name="quadrant_next">Susunod na video</string>
+  <string name="quadrant_reset">I-reset ang grid na ito</string>
+</resources>

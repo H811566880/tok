@@ -1,4 +1,26 @@
 <resources>
     <string name="gesture_settings">Open module settings</string>
     <string name="gesture_download">Download media</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Audio</string>
+    <string name="gm_image">Photo</string>
+    <string name="gm_cancel">Cancel</string>
+    <string name="gm_unknown">Post not recognized</string>
+    <string name="gm_blocked">Downloads are disabled for this post</string>
+    <string name="gm_clean">Video · No watermark</string>
+    <string name="gm_unavailable">No watermark-free video available for this post</string>
+    <string name="gm_music">Audio · Soundtrack</string>
+    <string name="gm_original">Audio · Original sound</string>
+    <string name="gm_images">Photos · %1$d</string>
+    <string name="gm_all">Save all</string>
+    <string name="gm_photos">Download photos</string>
+    <string name="gm_empty">No media available to download</string>
+    <string name="gm_title">Toki · Download media</string>
+    <string name="gm_busy">A download is already in progress</string>
+    <string name="gm_downloading">%1$s · Downloading…</string>
+    <string name="gm_failed">%1$s · Save failed. Check media availability, network and storage permissions.</string>
+    <string name="gm_saved">%1$s · Saved %2$d/%3$d</string>
+    <string name="gm_comments">Cannot open comments for this post</string>
+    <string name="gm_page">Page unavailable</string>
+    <string name="gm_index">Photo %1$d</string>
 </resources>

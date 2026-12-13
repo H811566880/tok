@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Kiirtaaskäivitus</string>
+  <string name="restart_pending_sync">Seadeid pole veel sünkroonitud. Kontrolli ühendust raamistikuga.</string>
+</resources>

@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Ruudustiku žestid</string>
+  <string name="quadrant_summary">Ainult TikToki versioonile 48.2.3. Pika vajutuse ja topeltpuudutuse toimingud salvestatakse iga ruudustiku jaoks eraldi.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Ülal vasakul</string>
+  <string name="quadrant_top_middle">Ülal keskel</string>
+  <string name="quadrant_top_right">Ülal paremal</string>
+  <string name="quadrant_middle_left">Keskel vasakul</string>
+  <string name="quadrant_center">Keskel</string>
+  <string name="quadrant_middle_right">Keskel paremal</string>
+  <string name="quadrant_bottom_left">All vasakul</string>
+  <string name="quadrant_bottom_middle">All keskel</string>
+  <string name="quadrant_bottom_right">All paremal</string>
+  <string name="quadrant_hold">Pikk vajutus</string>
+  <string name="quadrant_double">Topeltpuudutus</string>
+  <string name="quadrant_native">TikToki vaiketoiming</string>
+  <string name="quadrant_comments">Ava kommentaarid</string>
+  <string name="quadrant_clean">Peida või kuva juhtnupud</string>
+  <string name="quadrant_disable">Keelatud</string>
+  <string name="quadrant_play">Esita / peata</string>
+  <string name="quadrant_previous">Eelmine video</string>
+  <string name="quadrant_next">Järgmine video</string>
+  <string name="quadrant_reset">Lähtesta see ruudustik</string>
+</resources>

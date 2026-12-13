@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Бързо рестартиране</string>
+  <string name="restart_pending_sync">Настройките още не са синхронизирани. Проверете връзката с фреймуърка.</string>
+</resources>

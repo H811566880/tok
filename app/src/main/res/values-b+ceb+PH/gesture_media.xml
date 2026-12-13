@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Ablihi ang mga setting sa module</string>
+    <string name="gesture_download">I-download ang post</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Audio</string>
+    <string name="gm_image">Litrato</string>
+    <string name="gm_cancel">Kanselahon</string>
+    <string name="gm_unknown">Wala mailhi ang post</string>
+    <string name="gm_blocked">Dili ma-download kini nga post</string>
+    <string name="gm_clean">Video · Walay watermark</string>
+    <string name="gm_unavailable">Walay video nga walay watermark</string>
+    <string name="gm_music">Audio · Musika</string>
+    <string name="gm_original">Audio · Orihinal nga tingog</string>
+    <string name="gm_images">Mga litrato · %1$d</string>
+    <string name="gm_all">Tipigi tanan</string>
+    <string name="gm_photos">I-download ang mga litrato</string>
+    <string name="gm_empty">Walay media nga ma-download</string>
+    <string name="gm_title">Toki · I-download ang post</string>
+    <string name="gm_busy">Adunay nagpadayong pag-download</string>
+    <string name="gm_downloading">%1$s · Nag-download…</string>
+    <string name="gm_failed">%1$s · Wala matipigi. Susiha ang media, network ug mga permiso sa pagtipig.</string>
+    <string name="gm_saved">%1$s · Natipigan %2$d/%3$d</string>
+    <string name="gm_comments">Dili maablihan ang mga komento</string>
+    <string name="gm_page">Dili magamit ang panid</string>
+    <string name="gm_index">Litrato %1$d</string>
+</resources>

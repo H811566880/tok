@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Geste na mreži</string>
+  <string name="quadrant_summary">Samo za TikTok 48.2.3. Radnje za dugi pritisak i dvostruki dodir spremaju se zasebno za svaku mrežu.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Gore lijevo</string>
+  <string name="quadrant_top_middle">Gore u sredini</string>
+  <string name="quadrant_top_right">Gore desno</string>
+  <string name="quadrant_middle_left">U sredini lijevo</string>
+  <string name="quadrant_center">Sredina</string>
+  <string name="quadrant_middle_right">U sredini desno</string>
+  <string name="quadrant_bottom_left">Dolje lijevo</string>
+  <string name="quadrant_bottom_middle">Dolje u sredini</string>
+  <string name="quadrant_bottom_right">Dolje desno</string>
+  <string name="quadrant_hold">Dugi pritisak</string>
+  <string name="quadrant_double">Dvostruki dodir</string>
+  <string name="quadrant_native">Zadana radnja TikToka</string>
+  <string name="quadrant_comments">Otvori komentare</string>
+  <string name="quadrant_clean">Prikaži ili sakrij kontrole</string>
+  <string name="quadrant_disable">Onemogućeno</string>
+  <string name="quadrant_play">Reproduciraj / pauziraj</string>
+  <string name="quadrant_previous">Prethodni videozapis</string>
+  <string name="quadrant_next">Sljedeći videozapis</string>
+  <string name="quadrant_reset">Vrati zadane postavke ove mreže</string>
+</resources>

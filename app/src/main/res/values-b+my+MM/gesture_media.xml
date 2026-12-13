@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">မော်ဂျူးဆက်တင်များ ဖွင့်ရန်</string>
+    <string name="gesture_download">ပို့စ်ကို ဒေါင်းလုဒ်လုပ်ရန်</string>
+    <string name="gm_video">ဗီဒီယို</string>
+    <string name="gm_audio">အသံ</string>
+    <string name="gm_image">ဓာတ်ပုံ</string>
+    <string name="gm_cancel">မလုပ်တော့ပါ</string>
+    <string name="gm_unknown">ပို့စ်ကို မသိရှိနိုင်ပါ</string>
+    <string name="gm_blocked">ဤပို့စ်ကို ဒေါင်းလုဒ်လုပ်၍မရပါ</string>
+    <string name="gm_clean">ဗီဒီယို · ရေစာမပါ</string>
+    <string name="gm_unavailable">ရေစာမပါသော ဗီဒီယို မရှိပါ</string>
+    <string name="gm_music">အသံ · ဂီတ</string>
+    <string name="gm_original">အသံ · မူရင်းအသံ</string>
+    <string name="gm_images">ဓာတ်ပုံများ · %1$d</string>
+    <string name="gm_all">အားလုံးသိမ်းရန်</string>
+    <string name="gm_photos">ဓာတ်ပုံများ ဒေါင်းလုဒ်လုပ်ရန်</string>
+    <string name="gm_empty">ဒေါင်းလုဒ်လုပ်ရန် မီဒီယာမရှိပါ</string>
+    <string name="gm_title">Toki · ပို့စ်ကို ဒေါင်းလုဒ်လုပ်ရန်</string>
+    <string name="gm_busy">ဒေါင်းလုဒ်လုပ်နေပြီးဖြစ်သည်</string>
+    <string name="gm_downloading">%1$s · ဒေါင်းလုဒ်လုပ်နေသည်…</string>
+    <string name="gm_failed">%1$s · မသိမ်းနိုင်ပါ။ မီဒီယာ၊ ကွန်ရက်နှင့် သိမ်းဆည်းခွင့်ကို စစ်ပါ။</string>
+    <string name="gm_saved">%1$s · သိမ်းပြီး %2$d/%3$d</string>
+    <string name="gm_comments">မှတ်ချက်များ မဖွင့်နိုင်ပါ</string>
+    <string name="gm_page">စာမျက်နှာ မရနိုင်ပါ</string>
+    <string name="gm_index">ဓာတ်ပုံ %1$d</string>
+</resources>

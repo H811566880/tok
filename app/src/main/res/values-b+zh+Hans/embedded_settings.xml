@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">功能设置</string>
+    <string name="compat_supported">当前版本已适配</string>
+    <string name="compat_unsupported">当前版本未适配</string>
+    <string name="compat_unverified">适配未确认</string>
+    <string name="launcher_change_failed">桌面图标设置未生效</string>
+    <string name="restart_interrupted">重启被中断</string>
+    <string name="restart_timeout">重启超时</string>
+    <string name="restart_unconfirmed">无法确认重启结果</string>
+</resources>

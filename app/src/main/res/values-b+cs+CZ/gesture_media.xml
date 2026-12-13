@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Otevřít nastavení modulu</string>
+    <string name="gesture_download">Stáhnout příspěvek</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Zvuk</string>
+    <string name="gm_image">Fotka</string>
+    <string name="gm_cancel">Zrušit</string>
+    <string name="gm_unknown">Nerozpoznaný příspěvek</string>
+    <string name="gm_blocked">Příspěvek nelze stáhnout</string>
+    <string name="gm_clean">Video · Bez vodoznaku</string>
+    <string name="gm_unavailable">Video bez vodoznaku není k dispozici</string>
+    <string name="gm_music">Zvuk · Hudba</string>
+    <string name="gm_original">Zvuk · Původní zvuk</string>
+    <string name="gm_images">Fotky · %1$d</string>
+    <string name="gm_all">Uložit vše</string>
+    <string name="gm_photos">Stáhnout fotky</string>
+    <string name="gm_empty">Žádná média ke stažení</string>
+    <string name="gm_title">Toki · Stáhnout příspěvek</string>
+    <string name="gm_busy">Stahování již probíhá</string>
+    <string name="gm_downloading">%1$s · Stahování…</string>
+    <string name="gm_failed">%1$s · Uložení selhalo. Zkontrolujte soubor, síť a oprávnění k úložišti.</string>
+    <string name="gm_saved">%1$s · Uloženo %2$d/%3$d</string>
+    <string name="gm_comments">Nelze otevřít komentáře</string>
+    <string name="gm_page">Stránka není dostupná</string>
+    <string name="gm_index">Fotka %1$d</string>
+</resources>

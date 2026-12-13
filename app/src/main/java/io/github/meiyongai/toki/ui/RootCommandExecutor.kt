@@ -2,6 +2,7 @@ package io.github.meiyongai.toki.ui
 
 import android.content.Context
 import android.util.Log
+import io.github.meiyongai.toki.R
 import io.github.meiyongai.toki.hook.TokiModule
 import java.io.BufferedReader
 import java.io.IOException
@@ -61,7 +62,7 @@ object RootCommandExecutor {
     internal fun restartPackage(context: Context, targetPackage: String): HostRestartResult {
         require(targetPackage in HostRestartPolicy.packages)
         val component = context.packageManager.getLaunchIntentForPackage(targetPackage)?.component
-            ?: return HostRestartResult(false, "未找到 TikTok 启动入口，未执行停止操作。")
+            ?: return HostRestartResult(false, context.getString(R.string.home_host_missing))
         // Android UserHandle.getUserId 的 UID 分组公式；getIdentifier 不是公开 SDK API。
         val userId = context.applicationInfo.uid / 100000
         val command = HostRestartPolicy.command(targetPackage, component.flattenToString(), userId)
@@ -71,7 +72,7 @@ object RootCommandExecutor {
                 .start()
         } catch (e: IOException) {
             Log.e(TAG, "无法启动 su 进程，系统未提供 su 可执行文件或拒绝执行: ${e.message}", e)
-            return HostRestartResult(false, "无法调用 root 服务，请确认已为 Toki 授权。")
+            return HostRestartResult(false, context.getString(R.string.restart_root_required))
         }
 
         val finished = try {
@@ -80,27 +81,27 @@ object RootCommandExecutor {
             Log.e(TAG, "等待 su 命令执行时发生线程中断: ${e.message}", e)
             Thread.currentThread().interrupt()
             process.destroy()
-            return HostRestartResult(false, "重启任务被中断，请通过 Toki 手动重启 TikTok。")
+            return HostRestartResult(false, context.getString(R.string.restart_interrupted))
         }
         if (!finished) {
             process.destroyForcibly()
             Log.e(TAG, "重启超时: $targetPackage")
-            return HostRestartResult(false, "重启等待超时，请检查 Toki 的 root 授权后手动重启 TikTok。")
+            return HostRestartResult(false, context.getString(R.string.restart_timeout))
         }
         val output = try {
             process.inputStream.bufferedReader().use(BufferedReader::readText)
         } catch (e: IOException) {
             Log.e(TAG, "无法读取重启命令结果: $targetPackage", e)
-            return HostRestartResult(false, "无法确认重启结果，请检查 TikTok 运行状态及 Toki 日志。")
+            return HostRestartResult(false, context.getString(R.string.restart_unconfirmed))
         }
         val exitCode = process.exitValue()
         if (exitCode != 0 || output.lineSequence().any { it.startsWith("Error:") || it.startsWith("Exception") }) {
             Log.e(TAG, "su 命令执行失败，进程退出码: $exitCode, 终端输出: $output")
-            return HostRestartResult(false, "自动重启失败（退出码 $exitCode），请确认已授予 Toki root 权限。")
+            return HostRestartResult(false, context.getString(R.string.status_restart_failed))
         }
 
         Log.i(TAG, "su 命令成功执行: $command")
-        return HostRestartResult(true, "重启命令已完成")
+        return HostRestartResult(true, "")
     }
 
     /**

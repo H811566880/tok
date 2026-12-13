@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Atosaigh TikTok tar éis an chéad ghníomhachtaithe.</string>
+    <string name="metadata_hide">Folaigh</string>
+    <string name="metadata_details">Sonraí</string>
+    <string name="metadata_opacity_help">Ní bhaineann an teimhneacht ach leis an ainm, an bhfotheideal agus sonraí an phoist. Leanann an t-am bunaidh agus na cnaipí taoibh socruithe leathanach an fhíseáin. Coinníonn na bratacha a ndathanna.</string>
+    <string name="metadata_color">Dath an ama agus an réigiúin</string>
+    <string name="metadata_rainbow">Téacs ildathach</string>
+    <string name="metadata_opacity">Teimhneacht an téacs</string>
+    <string name="metadata_preview">Réamhamharc</string>
+    <string name="metadata_preview_opacity">Teimhneacht an réamhamhairc: %1$d%%</string>
+    <string name="metadata_choose_color">Roghnaigh dath</string>
+</resources>

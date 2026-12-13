@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Gerakan ing kothak</string>
+  <string name="quadrant_summary">Mung kanggo TikTok 48.2.3. Tumindak kanggo mencet suwé lan nutul ping pindho disimpen kapisah kanggo saben tata kothak.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Ndhuwur kiwa</string>
+  <string name="quadrant_top_middle">Ndhuwur tengah</string>
+  <string name="quadrant_top_right">Ndhuwur tengen</string>
+  <string name="quadrant_middle_left">Tengah kiwa</string>
+  <string name="quadrant_center">Tengah</string>
+  <string name="quadrant_middle_right">Tengah tengen</string>
+  <string name="quadrant_bottom_left">Ngisor kiwa</string>
+  <string name="quadrant_bottom_middle">Ngisor tengah</string>
+  <string name="quadrant_bottom_right">Ngisor tengen</string>
+  <string name="quadrant_hold">Pencet suwé</string>
+  <string name="quadrant_double">Tutul ping pindho</string>
+  <string name="quadrant_native">Setelan gawan TikTok</string>
+  <string name="quadrant_comments">Bukak komentar</string>
+  <string name="quadrant_clean">Delikaké utawa tampilaké kontrol</string>
+  <string name="quadrant_disable">Ora aktif</string>
+  <string name="quadrant_play">Puter / ngaso</string>
+  <string name="quadrant_previous">Video sadurungé</string>
+  <string name="quadrant_next">Video sabanjuré</string>
+  <string name="quadrant_reset">Balèkaké tata kothak iki menyang setelan gawan</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Acceso a los ajustes desde TikTok</string>
+    <string name="status_last_restart">Último reinicio rápido</string>
+    <string name="status_restart_failed">Falló el comando de reinicio. Comprueba los permisos de root.</string>
+</resources>

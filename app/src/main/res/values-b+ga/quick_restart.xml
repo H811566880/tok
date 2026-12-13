@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Atosú tapa</string>
+  <string name="restart_pending_sync">Níl na socruithe sioncronaithe fós. Seiceáil an nasc leis an gcreat.</string>
+</resources>

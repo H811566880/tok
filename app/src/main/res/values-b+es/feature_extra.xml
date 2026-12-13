@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Reinicia TikTok tras la primera activación.</string>
+    <string name="metadata_hide">Ocultar</string>
+    <string name="metadata_details">Detalles</string>
+    <string name="metadata_opacity_help">La opacidad solo afecta al nombre, la descripción y los datos de publicación. La hora original y los botones laterales usan la configuración de la página del vídeo. Las banderas conservan sus colores.</string>
+    <string name="metadata_color">Color de la fecha y la región</string>
+    <string name="metadata_rainbow">Texto multicolor</string>
+    <string name="metadata_opacity">Opacidad del texto</string>
+    <string name="metadata_preview">Vista previa</string>
+    <string name="metadata_preview_opacity">Opacidad de la vista previa: %1$d %%</string>
+    <string name="metadata_choose_color">Elegir color</string>
+</resources>

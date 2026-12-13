@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Snel herstarten</string>
+  <string name="restart_pending_sync">De instellingen zijn nog niet gesynchroniseerd. Controleer de verbinding met het framework.</string>
+</resources>

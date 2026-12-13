@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Dostop do nastavitev iz TikToka</string>
+    <string name="status_last_restart">Zadnji hitri ponovni zagon</string>
+    <string name="status_restart_failed">Ukaz za ponovni zagon ni uspel. Preverite korenska dovoljenja.</string>
+</resources>

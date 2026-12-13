@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Otwórz ustawienia modułu</string>
+    <string name="gesture_download">Pobierz post</string>
+    <string name="gm_video">Film</string>
+    <string name="gm_audio">Dźwięk</string>
+    <string name="gm_image">Zdjęcie</string>
+    <string name="gm_cancel">Anuluj</string>
+    <string name="gm_unknown">Nie rozpoznano posta</string>
+    <string name="gm_blocked">Nie można pobrać tego posta</string>
+    <string name="gm_clean">Film · Bez znaku wodnego</string>
+    <string name="gm_unavailable">Brak filmu bez znaku wodnego</string>
+    <string name="gm_music">Dźwięk · Muzyka</string>
+    <string name="gm_original">Dźwięk · Oryginalny dźwięk</string>
+    <string name="gm_images">Zdjęcia · %1$d</string>
+    <string name="gm_all">Zapisz wszystko</string>
+    <string name="gm_photos">Pobierz zdjęcia</string>
+    <string name="gm_empty">Brak multimediów do pobrania</string>
+    <string name="gm_title">Toki · Pobierz post</string>
+    <string name="gm_busy">Pobieranie już trwa</string>
+    <string name="gm_downloading">%1$s · Pobieranie…</string>
+    <string name="gm_failed">%1$s · Nie udało się zapisać. Sprawdź plik, sieć i uprawnienia do zapisu.</string>
+    <string name="gm_saved">%1$s · Zapisano %2$d/%3$d</string>
+    <string name="gm_comments">Nie można otworzyć komentarzy</string>
+    <string name="gm_page">Strona niedostępna</string>
+    <string name="gm_index">Zdjęcie %1$d</string>
+</resources>

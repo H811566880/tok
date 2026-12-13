@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Ātrā restartēšana</string>
+  <string name="restart_pending_sync">Iestatījumi vēl nav sinhronizēti. Pārbaudiet savienojumu ar ietvaru.</string>
+</resources>

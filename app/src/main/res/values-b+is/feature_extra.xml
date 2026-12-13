@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Endurræstu TikTok eftir fyrstu virkjun.</string>
+    <string name="metadata_hide">Fela</string>
+    <string name="metadata_details">Nánar</string>
+    <string name="metadata_opacity_help">Ógegnsæi á aðeins við um nafn, myndatexta og upplýsingar um færslu. Upprunalegur tími og hliðarhnappar fylgja stillingum myndbandssíðunnar. Fánar halda litum sínum.</string>
+    <string name="metadata_color">Litur tíma og svæðis</string>
+    <string name="metadata_rainbow">Regnbogatexti</string>
+    <string name="metadata_opacity">Ógegnsæi texta</string>
+    <string name="metadata_preview">Forskoðun</string>
+    <string name="metadata_preview_opacity">Ógegnsæi forskoðunar: %1$d%%</string>
+    <string name="metadata_choose_color">Velja lit</string>
+</resources>

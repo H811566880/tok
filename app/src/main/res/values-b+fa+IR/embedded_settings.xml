@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">پشتیبانی می‌شود</string>
+    <string name="compat_unsupported">پشتیبانی نمی‌شود</string>
+    <string name="compat_unverified">تأیید نشده</string>
+    <string name="launcher_change_failed">تغییر نماد برنامه ممکن نشد</string>
+    <string name="restart_interrupted">راه‌اندازی مجدد قطع شد</string>
+    <string name="restart_timeout">مهلت راه‌اندازی مجدد تمام شد</string>
+    <string name="restart_unconfirmed">راه‌اندازی مجدد تأیید نشد</string>
+</resources>

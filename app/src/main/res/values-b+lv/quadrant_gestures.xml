@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Režģa žesti</string>
+  <string name="quadrant_summary">Tikai TikTok versijai 48.2.3. Ilgas nospiešanas un dubultskāriena darbības tiek saglabātas katram režģim atsevišķi.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Augšā pa kreisi</string>
+  <string name="quadrant_top_middle">Augšā vidū</string>
+  <string name="quadrant_top_right">Augšā pa labi</string>
+  <string name="quadrant_middle_left">Vidū pa kreisi</string>
+  <string name="quadrant_center">Vidū</string>
+  <string name="quadrant_middle_right">Vidū pa labi</string>
+  <string name="quadrant_bottom_left">Apakšā pa kreisi</string>
+  <string name="quadrant_bottom_middle">Apakšā vidū</string>
+  <string name="quadrant_bottom_right">Apakšā pa labi</string>
+  <string name="quadrant_hold">Ilga nospiešana</string>
+  <string name="quadrant_double">Dubultskāriens</string>
+  <string name="quadrant_native">TikTok noklusējuma darbība</string>
+  <string name="quadrant_comments">Atvērt komentārus</string>
+  <string name="quadrant_clean">Rādīt vai paslēpt vadīklas</string>
+  <string name="quadrant_disable">Atspējots</string>
+  <string name="quadrant_play">Atskaņot / pauzēt</string>
+  <string name="quadrant_previous">Iepriekšējais video</string>
+  <string name="quadrant_next">Nākamais video</string>
+  <string name="quadrant_reset">Atiestatīt šo režģi</string>
+</resources>

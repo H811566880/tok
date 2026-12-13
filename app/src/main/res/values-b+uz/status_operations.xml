@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">TikTok ichidan sozlamalarga kirish</string>
+    <string name="status_last_restart">Oxirgi tez qayta ishga tushirish</string>
+    <string name="status_restart_failed">Qayta ishga tushirish buyrugʻi bajarilmadi. Root ruxsatlarini tekshiring.</string>
+</resources>

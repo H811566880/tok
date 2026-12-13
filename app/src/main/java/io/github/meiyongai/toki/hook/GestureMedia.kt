@@ -1,5 +1,7 @@
 package io.github.meiyongai.toki.hook
 
+import io.github.meiyongai.toki.R
+import io.github.meiyongai.toki.hook.QuadrantGestureHook.text
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ContentValues
@@ -30,8 +32,10 @@ internal object GestureMedia {
     private const val FEATURE = "QuadrantGestureHook"
     private val worker = Executors.newSingleThreadExecutor()
     private val busy = AtomicBoolean()
-    private enum class Kind(val label: String, val directory: String) {
-        VIDEO("视频", "Movies"), AUDIO("音频", "Music"), IMAGE("图片", "Pictures")
+    private enum class Kind(val diagnostic: String, val directory: String, val label: Int) {
+        VIDEO("视频", "Movies", R.string.gm_video),
+        AUDIO("音频", "Music", R.string.gm_audio),
+        IMAGE("图片", "Pictures", R.string.gm_image)
     }
 
     private fun Any?.call(name: String): Any? = this?.let {
@@ -57,7 +61,7 @@ internal object GestureMedia {
             else android.R.style.Theme_Material_Light_Dialog_Alert
         val dialog = AlertDialog.Builder(activity, theme).setTitle(title)
             .setItems(items) { _, index -> select(index) }
-            .setNegativeButton(android.R.string.cancel, null).show()
+            .setNegativeButton(text(activity, R.string.gm_cancel), null).show()
         dialog.window?.apply {
             setBackgroundDrawable(GradientDrawable().apply {
                 cornerRadius = 26f * activity.resources.displayMetrics.density
@@ -71,9 +75,9 @@ internal object GestureMedia {
 
     fun show(activity: Activity, cell: Any?) {
         val app = activity.applicationContext
-        val post = cell.call("getAweme") ?: return notify(app, "未识别当前作品")
+        val post = cell.call("getAweme") ?: return notify(app, text(activity, R.string.gm_unknown))
         val policy = post.call("getAwemeACLShareInfo").call("getDownloadGeneral")
-        if (policy != null && policy.call("getCode") != 0) return notify(app, "当前作品不支持下载")
+        if (policy != null && policy.call("getCode") != 0) return notify(app, text(activity, R.string.gm_blocked))
         val photo = post.call("getPhotoModeImageInfo")
         val images = (photo.call("getPhotoModeImageList") as? List<*>).orEmpty().map { item ->
             runCatching { item!!.javaClass.getDeclaredField("urlModel").apply { isAccessible = true }.get(item) }.getOrNull().urls()
@@ -83,37 +87,41 @@ internal object GestureMedia {
         val original = video.ifEmpty { model.call("getPlayAddr").urls() }
         val audio = if (original.isNotEmpty()) original else post.call("getMusic").call("getPlayUrl").urls()
         val choices = linkedMapOf<String, () -> Unit>()
-        if (images.isEmpty()) choices["视频 · 无水印"] = {
-            if (video.isEmpty()) notify(app, "当前作品没有可用的无水印视频源")
+        if (images.isEmpty()) choices[text(activity, R.string.gm_clean)] = {
+            if (video.isEmpty()) notify(app, text(activity, R.string.gm_unavailable))
             else save(app, Kind.VIDEO, listOf(video))
         }
         if (audio.isNotEmpty() && policy.call("getMute") != true) {
-            choices[if (original.isEmpty()) "音频 · 作品配乐" else "音频 · 视频原声"] = { save(app, Kind.AUDIO, listOf(audio)) }
+            choices[if (original.isEmpty()) text(activity, R.string.gm_music) else text(activity, R.string.gm_original)] = { save(app, Kind.AUDIO, listOf(audio)) }
         }
-        if (images.any { it.isNotEmpty() }) choices["图片 · ${images.size} 张"] = {
-            val items = arrayOf("保存全部", *images.indices.map { "第 ${it + 1} 张" }.toTypedArray())
-            picker(activity, "下载图片", items) { i ->
+        if (images.any { it.isNotEmpty() }) choices[text(activity, R.string.gm_images, images.size)] = {
+            val items = arrayOf(text(activity, R.string.gm_all), *images.indices.map { text(activity, R.string.gm_index, it + 1) }.toTypedArray())
+            picker(activity, text(activity, R.string.gm_photos), items) { i ->
                 save(app, Kind.IMAGE, if (i == 0) images else listOf(images[i - 1]))
             }
         }
-        if (choices.isEmpty()) return notify(app, "当前作品没有可下载的媒体")
-        picker(activity, "Toki · 下载作品", choices.keys.toTypedArray()) { i ->
+        if (choices.isEmpty()) return notify(app, text(activity, R.string.gm_empty))
+        picker(activity, text(activity, R.string.gm_title), choices.keys.toTypedArray()) { i ->
             choices.values.elementAt(i).invoke()
         }
     }
 
     private fun save(app: Context, kind: Kind, batch: List<List<String>>) {
-        if (!busy.compareAndSet(false, true)) return notify(app, "已有下载进行中")
-        notify(app, "正在下载${kind.label}…")
+        val label = text(app, kind.label)
+        val progress = text(app, R.string.gm_downloading, label)
+        if (!busy.compareAndSet(false, true)) return notify(app, text(app, R.string.gm_busy))
+        notify(app, progress)
         worker.execute {
             try {
                 val stamp = System.currentTimeMillis()
                 val saved = batch.withIndex().count { (index, urls) ->
                     runCatching { download(app, kind, urls, "Toki_${stamp}_${index + 1}") }.isSuccess
                 }
-                HookRuntime.count(FEATURE, "${kind.label}保存成功", saved.toLong())
-                if (saved < batch.size) HookRuntime.count(FEATURE, "${kind.label}保存失败", (batch.size - saved).toLong())
-                notify(app, if (saved == 0) "${kind.label}保存失败，请检查媒体是否可用、网络及存储权限" else "${kind.label}已保存 $saved/${batch.size}")
+                HookRuntime.count(FEATURE, "${kind.diagnostic}保存成功", saved.toLong())
+                if (saved < batch.size) HookRuntime.count(FEATURE, "${kind.diagnostic}保存失败", (batch.size - saved).toLong())
+                val label = text(app, kind.label)
+                notify(app, if (saved == 0) text(app, R.string.gm_failed, label)
+                    else text(app, R.string.gm_saved, label, saved, batch.size))
             } finally { busy.set(false) }
         }
     }

@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">TikTok daxilində ayarlara keçid</string>
+    <string name="status_last_restart">Son sürətli yenidən başlatma</string>
+    <string name="status_restart_failed">Yenidən başlatma əmri uğursuz oldu. Root icazəsini yoxlayın.</string>
+</resources>

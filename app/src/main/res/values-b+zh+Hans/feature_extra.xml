@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">首次开启请重启 TikTok</string>
+    <string name="metadata_hide">收起</string>
+    <string name="metadata_details">说明</string>
+    <string name="metadata_opacity_help">透明度只影响昵称、文案和发布信息。原生时间和右侧按钮跟随视频页设置。国旗保留原色。</string>
+    <string name="metadata_color">时间与地区颜色</string>
+    <string name="metadata_rainbow">炫彩字</string>
+    <string name="metadata_opacity">文字透明度</string>
+    <string name="metadata_preview">预览</string>
+    <string name="metadata_preview_opacity">预览透明度：%1$d%%</string>
+    <string name="metadata_choose_color">选择颜色</string>
+</resources>

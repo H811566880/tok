@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">TikTok में सेटिंग्स का शॉर्टकट</string>
+    <string name="status_last_restart">पिछला त्वरित रीस्टार्ट</string>
+    <string name="status_restart_failed">रीस्टार्ट कमांड विफल रही। रूट ऐक्सेस जाँचें।</string>
+</resources>

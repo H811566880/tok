@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Gestes sur la grille</string>
+  <string name="quadrant_summary">TikTok 48.2.3 uniquement. Les actions de pression prolongée et de double toucher sont enregistrées séparément pour chaque grille.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">En haut à gauche</string>
+  <string name="quadrant_top_middle">En haut au centre</string>
+  <string name="quadrant_top_right">En haut à droite</string>
+  <string name="quadrant_middle_left">Au milieu à gauche</string>
+  <string name="quadrant_center">Centre</string>
+  <string name="quadrant_middle_right">Au milieu à droite</string>
+  <string name="quadrant_bottom_left">En bas à gauche</string>
+  <string name="quadrant_bottom_middle">En bas au centre</string>
+  <string name="quadrant_bottom_right">En bas à droite</string>
+  <string name="quadrant_hold">Pression prolongée</string>
+  <string name="quadrant_double">Double toucher</string>
+  <string name="quadrant_native">Action par défaut de TikTok</string>
+  <string name="quadrant_comments">Ouvrir les commentaires</string>
+  <string name="quadrant_clean">Afficher ou masquer les commandes</string>
+  <string name="quadrant_disable">Désactivé</string>
+  <string name="quadrant_play">Lecture / pause</string>
+  <string name="quadrant_previous">Vidéo précédente</string>
+  <string name="quadrant_next">Vidéo suivante</string>
+  <string name="quadrant_reset">Réinitialiser cette grille</string>
+</resources>

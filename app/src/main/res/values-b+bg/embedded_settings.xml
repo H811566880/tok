@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Поддържа се</string>
+    <string name="compat_unsupported">Не се поддържа</string>
+    <string name="compat_unverified">Непроверено</string>
+    <string name="launcher_change_failed">Иконата не бе променена</string>
+    <string name="restart_interrupted">Рестартирането бе прекъснато</string>
+    <string name="restart_timeout">Времето за рестартиране изтече</string>
+    <string name="restart_unconfirmed">Рестартирането не е потвърдено</string>
+</resources>

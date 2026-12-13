@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">クイック再起動</string>
+  <string name="restart_pending_sync">設定がまだ同期されていません。フレームワークとの接続を確認してください。</string>
+</resources>

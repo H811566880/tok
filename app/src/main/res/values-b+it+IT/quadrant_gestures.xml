@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Gesti sulla griglia</string>
+  <string name="quadrant_summary">Solo per TikTok 48.2.3. Le azioni per la pressione prolungata e il doppio tocco vengono salvate separatamente per ogni griglia.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">In alto a sinistra</string>
+  <string name="quadrant_top_middle">In alto al centro</string>
+  <string name="quadrant_top_right">In alto a destra</string>
+  <string name="quadrant_middle_left">Al centro a sinistra</string>
+  <string name="quadrant_center">Centro</string>
+  <string name="quadrant_middle_right">Al centro a destra</string>
+  <string name="quadrant_bottom_left">In basso a sinistra</string>
+  <string name="quadrant_bottom_middle">In basso al centro</string>
+  <string name="quadrant_bottom_right">In basso a destra</string>
+  <string name="quadrant_hold">Pressione prolungata</string>
+  <string name="quadrant_double">Doppio tocco</string>
+  <string name="quadrant_native">Azione predefinita di TikTok</string>
+  <string name="quadrant_comments">Apri i commenti</string>
+  <string name="quadrant_clean">Mostra o nascondi i controlli</string>
+  <string name="quadrant_disable">Disattivato</string>
+  <string name="quadrant_play">Riproduci / pausa</string>
+  <string name="quadrant_previous">Video precedente</string>
+  <string name="quadrant_next">Video successivo</string>
+  <string name="quadrant_reset">Reimposta questa griglia</string>
+</resources>

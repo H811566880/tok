@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Tor jestləri</string>
+  <string name="quadrant_summary">Yalnız TikTok 48.2.3 üçün. Basıb saxlama və iki dəfə toxunma əməliyyatları hər tor üçün ayrıca saxlanılır.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Yuxarı sol</string>
+  <string name="quadrant_top_middle">Yuxarı orta</string>
+  <string name="quadrant_top_right">Yuxarı sağ</string>
+  <string name="quadrant_middle_left">Orta sol</string>
+  <string name="quadrant_center">Mərkəz</string>
+  <string name="quadrant_middle_right">Orta sağ</string>
+  <string name="quadrant_bottom_left">Aşağı sol</string>
+  <string name="quadrant_bottom_middle">Aşağı orta</string>
+  <string name="quadrant_bottom_right">Aşağı sağ</string>
+  <string name="quadrant_hold">Basıb saxla</string>
+  <string name="quadrant_double">İki dəfə toxun</string>
+  <string name="quadrant_native">TikTok-un standart əməliyyatı</string>
+  <string name="quadrant_comments">Şərhləri aç</string>
+  <string name="quadrant_clean">İdarəetmə elementlərini gizlət və ya göstər</string>
+  <string name="quadrant_disable">Deaktivdir</string>
+  <string name="quadrant_play">Oynat / fasilə ver</string>
+  <string name="quadrant_previous">Əvvəlki video</string>
+  <string name="quadrant_next">Növbəti video</string>
+  <string name="quadrant_reset">Bu toru sıfırla</string>
+</resources>

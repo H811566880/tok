@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Rastergebaren</string>
+  <string name="quadrant_summary">Alleen voor TikTok 48.2.3. Acties voor lang indrukken en dubbel tikken worden per raster apart opgeslagen.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Linksboven</string>
+  <string name="quadrant_top_middle">Middenboven</string>
+  <string name="quadrant_top_right">Rechtsboven</string>
+  <string name="quadrant_middle_left">Linksmidden</string>
+  <string name="quadrant_center">Midden</string>
+  <string name="quadrant_middle_right">Rechtsmidden</string>
+  <string name="quadrant_bottom_left">Linksonder</string>
+  <string name="quadrant_bottom_middle">Middenonder</string>
+  <string name="quadrant_bottom_right">Rechtsonder</string>
+  <string name="quadrant_hold">Lang indrukken</string>
+  <string name="quadrant_double">Dubbel tikken</string>
+  <string name="quadrant_native">Standaardactie van TikTok</string>
+  <string name="quadrant_comments">Reacties openen</string>
+  <string name="quadrant_clean">Bediening tonen of verbergen</string>
+  <string name="quadrant_disable">Uitgeschakeld</string>
+  <string name="quadrant_play">Afspelen / pauzeren</string>
+  <string name="quadrant_previous">Vorige video</string>
+  <string name="quadrant_next">Volgende video</string>
+  <string name="quadrant_reset">Dit raster opnieuw instellen</string>
+</resources>

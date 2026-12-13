@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Start TikTok opnieuw na de eerste activering.</string>
+    <string name="metadata_hide">Verbergen</string>
+    <string name="metadata_details">Details</string>
+    <string name="metadata_opacity_help">De dekking geldt alleen voor de naam, het bijschrift en de berichtgegevens. De oorspronkelijke tijd en de zijknoppen volgen de instellingen van de videopagina. Vlaggen behouden hun kleuren.</string>
+    <string name="metadata_color">Kleur van tijdstempel en regio</string>
+    <string name="metadata_rainbow">Regenboogtekst</string>
+    <string name="metadata_opacity">Tekstdekking</string>
+    <string name="metadata_preview">Voorbeeld</string>
+    <string name="metadata_preview_opacity">Dekking van voorbeeld: %1$d%%</string>
+    <string name="metadata_choose_color">Kleur kiezen</string>
+</resources>

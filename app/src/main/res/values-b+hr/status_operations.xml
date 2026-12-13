@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Pristup postavkama iz TikToka</string>
+    <string name="status_last_restart">Posljednje brzo ponovno pokretanje</string>
+    <string name="status_restart_failed">Naredba za ponovno pokretanje nije uspjela. Provjerite root ovlasti.</string>
+</resources>

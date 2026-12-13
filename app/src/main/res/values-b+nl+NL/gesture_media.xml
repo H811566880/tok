@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Module-instellingen openen</string>
+    <string name="gesture_download">Bericht downloaden</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Audio</string>
+    <string name="gm_image">Foto</string>
+    <string name="gm_cancel">Annuleren</string>
+    <string name="gm_unknown">Bericht niet herkend</string>
+    <string name="gm_blocked">Dit bericht kan niet worden gedownload</string>
+    <string name="gm_clean">Video · Zonder watermerk</string>
+    <string name="gm_unavailable">Geen video zonder watermerk beschikbaar</string>
+    <string name="gm_music">Audio · Muziek</string>
+    <string name="gm_original">Audio · Origineel geluid</string>
+    <string name="gm_images">Foto’s · %1$d</string>
+    <string name="gm_all">Alles opslaan</string>
+    <string name="gm_photos">Foto’s downloaden</string>
+    <string name="gm_empty">Geen media om te downloaden</string>
+    <string name="gm_title">Toki · Bericht downloaden</string>
+    <string name="gm_busy">Er wordt al iets gedownload</string>
+    <string name="gm_downloading">%1$s · Downloaden…</string>
+    <string name="gm_failed">%1$s · Opslaan mislukt. Controleer het bestand, het netwerk en de opslagrechten.</string>
+    <string name="gm_saved">%1$s · Opgeslagen %2$d/%3$d</string>
+    <string name="gm_comments">Reacties kunnen niet worden geopend</string>
+    <string name="gm_page">Pagina niet beschikbaar</string>
+    <string name="gm_index">Foto %1$d</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Reinício rápido</string>
+  <string name="restart_pending_sync">As definições ainda não foram sincronizadas. Verifique a ligação ao framework.</string>
+</resources>

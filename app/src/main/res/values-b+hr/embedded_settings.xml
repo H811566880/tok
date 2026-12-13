@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Podržano</string>
+    <string name="compat_unsupported">Nije podržano</string>
+    <string name="compat_unverified">Neprovjereno</string>
+    <string name="launcher_change_failed">Nije moguće promijeniti ikonu aplikacije</string>
+    <string name="restart_interrupted">Ponovno pokretanje prekinuto</string>
+    <string name="restart_timeout">Isteklo je vrijeme za ponovno pokretanje</string>
+    <string name="restart_unconfirmed">Ponovno pokretanje nije potvrđeno</string>
+</resources>

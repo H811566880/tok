@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Supported</string>
+    <string name="compat_unsupported">Unsupported</string>
+    <string name="compat_unverified">Unverified</string>
+    <string name="launcher_change_failed">Could not change the app icon</string>
+    <string name="restart_interrupted">Restart interrupted</string>
+    <string name="restart_timeout">Restart timed out</string>
+    <string name="restart_unconfirmed">Cannot confirm restart</string>
+</resources>

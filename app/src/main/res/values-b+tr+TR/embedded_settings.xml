@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Destekleniyor</string>
+    <string name="compat_unsupported">Desteklenmiyor</string>
+    <string name="compat_unverified">Doğrulanmadı</string>
+    <string name="launcher_change_failed">Uygulama simgesi değiştirilemedi</string>
+    <string name="restart_interrupted">Yeniden başlatma kesildi</string>
+    <string name="restart_timeout">Yeniden başlatma zaman aşımına uğradı</string>
+    <string name="restart_unconfirmed">Yeniden başlatma doğrulanamadı</string>
+</resources>

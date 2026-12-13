@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Mbështetet</string>
+    <string name="compat_unsupported">Nuk mbështetet</string>
+    <string name="compat_unverified">I paverifikuar</string>
+    <string name="launcher_change_failed">Ikona nuk mund të ndryshohej</string>
+    <string name="restart_interrupted">Rinisja u ndërpre</string>
+    <string name="restart_timeout">Koha për rinisje mbaroi</string>
+    <string name="restart_unconfirmed">Rinisja nuk u konfirmua</string>
+</resources>

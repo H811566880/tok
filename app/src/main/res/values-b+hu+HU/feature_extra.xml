@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Az első bekapcsolás után indítsd újra a TikTokot.</string>
+    <string name="metadata_hide">Elrejtés</string>
+    <string name="metadata_details">Részletek</string>
+    <string name="metadata_opacity_help">A fedettség csak a névre, a leírásra és a bejegyzés adataira vonatkozik. Az eredeti idő és az oldalsó gombok a videóoldal beállításait követik. A zászlók színei megmaradnak.</string>
+    <string name="metadata_color">Az idő és a régió színe</string>
+    <string name="metadata_rainbow">Szivárványszínű szöveg</string>
+    <string name="metadata_opacity">Szöveg fedettsége</string>
+    <string name="metadata_preview">Előnézet</string>
+    <string name="metadata_preview_opacity">Előnézet fedettsége: %1$d%%</string>
+    <string name="metadata_choose_color">Szín kiválasztása</string>
+</resources>

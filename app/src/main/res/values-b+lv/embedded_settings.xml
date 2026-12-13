@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Atbalstīta</string>
+    <string name="compat_unsupported">Neatbalstīta</string>
+    <string name="compat_unverified">Nav pārbaudīta</string>
+    <string name="launcher_change_failed">Neizdevās mainīt ikonu</string>
+    <string name="restart_interrupted">Restartēšana pārtraukta</string>
+    <string name="restart_timeout">Beidzās restartēšanas laiks</string>
+    <string name="restart_unconfirmed">Restartēšana nav apstiprināta</string>
+</resources>

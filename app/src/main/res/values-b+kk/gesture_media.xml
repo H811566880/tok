@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Модуль баптауларын ашу</string>
+    <string name="gesture_download">Жазбаны жүктеу</string>
+    <string name="gm_video">Бейне</string>
+    <string name="gm_audio">Аудио</string>
+    <string name="gm_image">Сурет</string>
+    <string name="gm_cancel">Бас тарту</string>
+    <string name="gm_unknown">Жазба танылмады</string>
+    <string name="gm_blocked">Жазбаны жүктеуге болмайды</string>
+    <string name="gm_clean">Бейне · Су белгісінсіз</string>
+    <string name="gm_unavailable">Су белгісі жоқ бейне қолжетімсіз</string>
+    <string name="gm_music">Аудио · Музыка</string>
+    <string name="gm_original">Аудио · Бастапқы дыбыс</string>
+    <string name="gm_images">Суреттер · %1$d</string>
+    <string name="gm_all">Барлығын сақтау</string>
+    <string name="gm_photos">Суреттерді жүктеу</string>
+    <string name="gm_empty">Жүктейтін медиа жоқ</string>
+    <string name="gm_title">Toki · Жазбаны жүктеу</string>
+    <string name="gm_busy">Жүктеу жүріп жатыр</string>
+    <string name="gm_downloading">%1$s · Жүктелуде…</string>
+    <string name="gm_failed">%1$s · Сақталмады. Файлды, желіні және сақтау рұқсаттарын тексеріңіз.</string>
+    <string name="gm_saved">%1$s · Сақталды %2$d/%3$d</string>
+    <string name="gm_comments">Пікірлерді ашу мүмкін емес</string>
+    <string name="gm_page">Бет қолжетімсіз</string>
+    <string name="gm_index">Сурет %1$d</string>
+</resources>

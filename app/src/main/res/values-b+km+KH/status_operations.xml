@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">ផ្លូវចូលទៅកាន់ការកំណត់ក្នុង TikTok</string>
+    <string name="status_last_restart">ការចាប់ផ្ដើមឡើងវិញរហ័សចុងក្រោយ</string>
+    <string name="status_restart_failed">ពាក្យបញ្ជាចាប់ផ្ដើមឡើងវិញបានបរាជ័យ។ សូមពិនិត្យសិទ្ធិ root។</string>
+</resources>

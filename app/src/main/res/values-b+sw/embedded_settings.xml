@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Inatumika</string>
+    <string name="compat_unsupported">Haitumiki</string>
+    <string name="compat_unverified">Haijathibitishwa</string>
+    <string name="launcher_change_failed">Imeshindikana kubadili aikoni</string>
+    <string name="restart_interrupted">Kuwasha upya kumekatizwa</string>
+    <string name="restart_timeout">Muda wa kuwasha upya umeisha</string>
+    <string name="restart_unconfirmed">Kuwasha upya hakujathibitishwa</string>
+</resources>

@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Abrir ajustes del módulo</string>
+    <string name="gesture_download">Descargar publicación</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Audio</string>
+    <string name="gm_image">Foto</string>
+    <string name="gm_cancel">Cancelar</string>
+    <string name="gm_unknown">No se reconoce la publicación</string>
+    <string name="gm_blocked">Esta publicación no permite descargas</string>
+    <string name="gm_clean">Video · Sin marca de agua</string>
+    <string name="gm_unavailable">No hay video sin marca de agua disponible</string>
+    <string name="gm_music">Audio · Música</string>
+    <string name="gm_original">Audio · Sonido original</string>
+    <string name="gm_images">Fotos · %1$d</string>
+    <string name="gm_all">Guardar todo</string>
+    <string name="gm_photos">Descargar fotos</string>
+    <string name="gm_empty">No hay contenido para descargar</string>
+    <string name="gm_title">Toki · Descargar publicación</string>
+    <string name="gm_busy">Ya hay una descarga en curso</string>
+    <string name="gm_downloading">%1$s · Descargando…</string>
+    <string name="gm_failed">%1$s · Error al guardar. Comprueba el contenido, la red y los permisos de almacenamiento.</string>
+    <string name="gm_saved">%1$s · Guardado %2$d/%3$d</string>
+    <string name="gm_comments">No se pueden abrir los comentarios</string>
+    <string name="gm_page">Página no disponible</string>
+    <string name="gm_index">Foto %1$d</string>
+</resources>

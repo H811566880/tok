@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Bendingar á reitaskipan</string>
+  <string name="quadrant_summary">Aðeins fyrir TikTok 48.2.3. Aðgerðir við að halda inni og tvípikka eru vistaðar sérstaklega fyrir hverja reitaskipan.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Efst til vinstri</string>
+  <string name="quadrant_top_middle">Efst í miðju</string>
+  <string name="quadrant_top_right">Efst til hægri</string>
+  <string name="quadrant_middle_left">Í miðju til vinstri</string>
+  <string name="quadrant_center">Miðja</string>
+  <string name="quadrant_middle_right">Í miðju til hægri</string>
+  <string name="quadrant_bottom_left">Neðst til vinstri</string>
+  <string name="quadrant_bottom_middle">Neðst í miðju</string>
+  <string name="quadrant_bottom_right">Neðst til hægri</string>
+  <string name="quadrant_hold">Halda inni</string>
+  <string name="quadrant_double">Tvípikka</string>
+  <string name="quadrant_native">Sjálfgefin aðgerð TikTok</string>
+  <string name="quadrant_comments">Opna ummæli</string>
+  <string name="quadrant_clean">Sýna eða fela stjórntæki</string>
+  <string name="quadrant_disable">Óvirkt</string>
+  <string name="quadrant_play">Spila / gera hlé</string>
+  <string name="quadrant_previous">Fyrra myndskeið</string>
+  <string name="quadrant_next">Næsta myndskeið</string>
+  <string name="quadrant_reset">Endurstilla þessa reitaskipan</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Жылдам қайта іске қосу</string>
+  <string name="restart_pending_sync">Баптаулар әлі синхрондалмады. Фреймворкпен байланысты тексеріңіз.</string>
+</resources>

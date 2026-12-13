@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Åbn modulindstillinger</string>
+    <string name="gesture_download">Hent opslag</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Lyd</string>
+    <string name="gm_image">Foto</string>
+    <string name="gm_cancel">Annuller</string>
+    <string name="gm_unknown">Ukendt opslag</string>
+    <string name="gm_blocked">Opslaget kan ikke hentes</string>
+    <string name="gm_clean">Video · Uden vandmærke</string>
+    <string name="gm_unavailable">Ingen video uden vandmærke</string>
+    <string name="gm_music">Lyd · Musik</string>
+    <string name="gm_original">Lyd · Original lyd</string>
+    <string name="gm_images">Fotos · %1$d</string>
+    <string name="gm_all">Gem alle</string>
+    <string name="gm_photos">Hent fotos</string>
+    <string name="gm_empty">Ingen medier at hente</string>
+    <string name="gm_title">Toki · Hent opslag</string>
+    <string name="gm_busy">En download er allerede i gang</string>
+    <string name="gm_downloading">%1$s · Henter…</string>
+    <string name="gm_failed">%1$s · Kunne ikke gemme. Tjek filen, netværket og lageradgangen.</string>
+    <string name="gm_saved">%1$s · Gemt %2$d/%3$d</string>
+    <string name="gm_comments">Kan ikke åbne kommentarer</string>
+    <string name="gm_page">Siden er ikke tilgængelig</string>
+    <string name="gm_index">Foto %1$d</string>
+</resources>

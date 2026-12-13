@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Buksan ang mga setting ng module</string>
+    <string name="gesture_download">I-download ang post</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Audio</string>
+    <string name="gm_image">Larawan</string>
+    <string name="gm_cancel">Kanselahin</string>
+    <string name="gm_unknown">Hindi nakilala ang post</string>
+    <string name="gm_blocked">Hindi mada-download ang post na ito</string>
+    <string name="gm_clean">Video · Walang watermark</string>
+    <string name="gm_unavailable">Walang video na walang watermark</string>
+    <string name="gm_music">Audio · Musika</string>
+    <string name="gm_original">Audio · Orihinal na tunog</string>
+    <string name="gm_images">Mga larawan · %1$d</string>
+    <string name="gm_all">I-save lahat</string>
+    <string name="gm_photos">I-download ang mga larawan</string>
+    <string name="gm_empty">Walang media na mada-download</string>
+    <string name="gm_title">Toki · I-download ang post</string>
+    <string name="gm_busy">May nagda-download na</string>
+    <string name="gm_downloading">%1$s · Dina-download…</string>
+    <string name="gm_failed">%1$s · Hindi na-save. Suriin ang media, network at pahintulot sa storage.</string>
+    <string name="gm_saved">%1$s · Na-save %2$d/%3$d</string>
+    <string name="gm_comments">Hindi mabuksan ang mga komento</string>
+    <string name="gm_page">Hindi available ang page</string>
+    <string name="gm_index">Larawan %1$d</string>
+</resources>

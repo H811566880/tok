@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Akses ke setelan dari TikTok</string>
+    <string name="status_last_restart">Mulai ulang cepat terakhir</string>
+    <string name="status_restart_failed">Perintah mulai ulang gagal. Periksa akses root.</string>
+</resources>

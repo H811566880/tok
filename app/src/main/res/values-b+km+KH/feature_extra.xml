@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">បើក TikTok ឡើងវិញ បន្ទាប់ពីបើកមុខងារនេះលើកដំបូង។</string>
+    <string name="metadata_hide">លាក់</string>
+    <string name="metadata_details">ព័ត៌មានលម្អិត</string>
+    <string name="metadata_opacity_help">ភាពស្រអាប់អនុវត្តតែលើឈ្មោះ ចំណងជើង និងព័ត៌មានបង្ហោះ។ ពេលវេលាដើម និងប៊ូតុងចំហៀងប្រើការកំណត់ទំព័រវីដេអូ។ ទង់ជាតិរក្សាពណ៌ដើម។</string>
+    <string name="metadata_color">ពណ៌ពេលវេលា និងតំបន់</string>
+    <string name="metadata_rainbow">អក្សរពណ៌ឥន្ទធនូ</string>
+    <string name="metadata_opacity">ភាពស្រអាប់នៃអក្សរ</string>
+    <string name="metadata_preview">មើលជាមុន</string>
+    <string name="metadata_preview_opacity">ភាពស្រអាប់ពេលមើលជាមុន៖ %1$d%%</string>
+    <string name="metadata_choose_color">ជ្រើសរើសពណ៌</string>
+</resources>

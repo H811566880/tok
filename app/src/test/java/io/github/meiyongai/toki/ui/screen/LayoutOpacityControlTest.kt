@@ -199,7 +199,7 @@ class LayoutOpacityControlTest {
         compose.onNodeWithText("收起").performClick()
         compose.onNodeWithText("原生时间和右侧按钮", substring = true).assertDoesNotExist()
         compose.onNodeWithTag("publish-metadata-preview").assert(
-            SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Preview opacity: 38%")))
+            SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("预览透明度：38%")))
     }
 
     private fun saveDialog(name: String) {

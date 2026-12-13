@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Modul ayarlarını aç</string>
+    <string name="gesture_download">Paylaşımı endir</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Səs</string>
+    <string name="gm_image">Şəkil</string>
+    <string name="gm_cancel">Ləğv et</string>
+    <string name="gm_unknown">Paylaşım tanınmadı</string>
+    <string name="gm_blocked">Bu paylaşımı endirmək olmaz</string>
+    <string name="gm_clean">Video · Su nişanı olmadan</string>
+    <string name="gm_unavailable">Su nişanı olmayan video yoxdur</string>
+    <string name="gm_music">Səs · Musiqi</string>
+    <string name="gm_original">Səs · Orijinal səs</string>
+    <string name="gm_images">Şəkillər · %1$d</string>
+    <string name="gm_all">Hamısını saxla</string>
+    <string name="gm_photos">Şəkilləri endir</string>
+    <string name="gm_empty">Endiriləcək media yoxdur</string>
+    <string name="gm_title">Toki · Paylaşımı endir</string>
+    <string name="gm_busy">Endirmə artıq gedir</string>
+    <string name="gm_downloading">%1$s · Endirilir…</string>
+    <string name="gm_failed">%1$s · Saxlanmadı. Media, şəbəkə və yaddaş icazələrini yoxlayın.</string>
+    <string name="gm_saved">%1$s · Saxlanıldı %2$d/%3$d</string>
+    <string name="gm_comments">Şərhləri açmaq olmur</string>
+    <string name="gm_page">Səhifə əlçatan deyil</string>
+    <string name="gm_index">Şəkil %1$d</string>
+</resources>

@@ -1,4 +1,26 @@
 <resources>
     <string name="gesture_settings">打开模块设置</string>
     <string name="gesture_download">下载作品</string>
+    <string name="gm_video">视频</string>
+    <string name="gm_audio">音频</string>
+    <string name="gm_image">图片</string>
+    <string name="gm_cancel">取消</string>
+    <string name="gm_unknown">未识别当前作品</string>
+    <string name="gm_blocked">当前作品不支持下载</string>
+    <string name="gm_clean">视频 · 无水印</string>
+    <string name="gm_unavailable">当前作品没有可用的无水印视频源</string>
+    <string name="gm_music">音频 · 作品配乐</string>
+    <string name="gm_original">音频 · 视频原声</string>
+    <string name="gm_images">图片 · %1$d 张</string>
+    <string name="gm_all">保存全部</string>
+    <string name="gm_photos">下载图片</string>
+    <string name="gm_empty">当前作品没有可下载的媒体</string>
+    <string name="gm_title">Toki · 下载作品</string>
+    <string name="gm_busy">已有下载进行中</string>
+    <string name="gm_downloading">正在下载%1$s…</string>
+    <string name="gm_failed">%1$s保存失败，请检查媒体是否可用、网络及存储权限</string>
+    <string name="gm_saved">%1$s已保存 %2$d/%3$d</string>
+    <string name="gm_comments">未找到当前作品的评论入口</string>
+    <string name="gm_page">当前页面不可用</string>
+    <string name="gm_index">第 %1$d 张</string>
 </resources>

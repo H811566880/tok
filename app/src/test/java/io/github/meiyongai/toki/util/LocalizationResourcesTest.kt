@@ -32,6 +32,25 @@ class LocalizationResourcesTest {
         }
     }
 
+    @Test fun featureCatalogsCoverEveryLanguage() {
+        val root = File("src/main/res/values")
+        val features = root.listFiles().orEmpty().filter { it.extension == "xml" && it.name != "strings.xml" }
+            .associate { it.name to readStrings(it) }.filterValues { it.isNotEmpty() }
+        assertTrue(features.keys.containsAll(listOf("quadrant_gestures.xml", "embedded_settings.xml", "gesture_media.xml")))
+        for (language in AppLanguage.entries.filterNot { it == AppLanguage.SYSTEM }) {
+            for ((file, expected) in features) {
+                val resource = File(languageResourceFile(language).parentFile, file)
+                val translations = readStrings(resource)
+                assertEquals(resource.path, expected.keys, translations.keys)
+                expected.forEach { (key, source) ->
+                    val value = translations.getValue(key)
+                    assertTrue("$resource/$key", value.trim('"', ' ', '\n').isNotBlank() && '\uFFFD' !in value)
+                    assertEquals("$resource/$key", parameters(source), parameters(value))
+                }
+            }
+        }
+    }
+
     /**
      * 主界面、功能设置、状态页与操作提示共同使用翻译资源，而非只翻译导航。
      * @return Unit；无入参。

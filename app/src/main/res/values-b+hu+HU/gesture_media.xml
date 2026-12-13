@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Modulbeállítások megnyitása</string>
+    <string name="gesture_download">Bejegyzés letöltése</string>
+    <string name="gm_video">Videó</string>
+    <string name="gm_audio">Hang</string>
+    <string name="gm_image">Fénykép</string>
+    <string name="gm_cancel">Mégse</string>
+    <string name="gm_unknown">Ismeretlen bejegyzés</string>
+    <string name="gm_blocked">A bejegyzés nem tölthető le</string>
+    <string name="gm_clean">Videó · Vízjel nélkül</string>
+    <string name="gm_unavailable">Nincs vízjel nélküli videó</string>
+    <string name="gm_music">Hang · Zene</string>
+    <string name="gm_original">Hang · Eredeti hang</string>
+    <string name="gm_images">Fényképek · %1$d</string>
+    <string name="gm_all">Összes mentése</string>
+    <string name="gm_photos">Fényképek letöltése</string>
+    <string name="gm_empty">Nincs letölthető média</string>
+    <string name="gm_title">Toki · Bejegyzés letöltése</string>
+    <string name="gm_busy">Már folyamatban van egy letöltés</string>
+    <string name="gm_downloading">%1$s · Letöltés…</string>
+    <string name="gm_failed">%1$s · A mentés sikertelen. Ellenőrizd a fájlt, a hálózatot és a tárhelyengedélyeket.</string>
+    <string name="gm_saved">%1$s · Mentve %2$d/%3$d</string>
+    <string name="gm_comments">Nem nyithatók meg a hozzászólások</string>
+    <string name="gm_page">Az oldal nem érhető el</string>
+    <string name="gm_index">Fénykép %1$d</string>
+</resources>

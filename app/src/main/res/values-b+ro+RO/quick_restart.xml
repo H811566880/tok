@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Repornire rapidă</string>
+  <string name="restart_pending_sync">Setările nu s-au sincronizat încă. Verifică conexiunea la framework.</string>
+</resources>

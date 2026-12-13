@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">모듈 설정 열기</string>
+    <string name="gesture_download">게시물 다운로드</string>
+    <string name="gm_video">동영상</string>
+    <string name="gm_audio">오디오</string>
+    <string name="gm_image">사진</string>
+    <string name="gm_cancel">취소</string>
+    <string name="gm_unknown">게시물을 확인할 수 없습니다</string>
+    <string name="gm_blocked">이 게시물은 다운로드할 수 없습니다</string>
+    <string name="gm_clean">동영상 · 워터마크 없음</string>
+    <string name="gm_unavailable">워터마크 없는 동영상이 없습니다</string>
+    <string name="gm_music">오디오 · 배경 음악</string>
+    <string name="gm_original">오디오 · 원본 사운드</string>
+    <string name="gm_images">사진 · %1$d</string>
+    <string name="gm_all">모두 저장</string>
+    <string name="gm_photos">사진 다운로드</string>
+    <string name="gm_empty">다운로드할 미디어가 없습니다</string>
+    <string name="gm_title">Toki · 게시물 다운로드</string>
+    <string name="gm_busy">이미 다운로드 중입니다</string>
+    <string name="gm_downloading">%1$s · 다운로드 중…</string>
+    <string name="gm_failed">%1$s · 저장 실패. 미디어, 네트워크 및 저장 권한을 확인하세요</string>
+    <string name="gm_saved">%1$s · 저장됨 %2$d/%3$d</string>
+    <string name="gm_comments">댓글을 열 수 없습니다</string>
+    <string name="gm_page">페이지를 사용할 수 없습니다</string>
+    <string name="gm_index">사진 %1$d</string>
+</resources>

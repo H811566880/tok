@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Mga lihok sa grid</string>
+  <string name="quadrant_summary">Para lang sa TikTok 48.2.3. Ang mga aksiyon sa dugay nga pagpislit ug duha ka pag-tap gitipigan nga bulag sa matag grid.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Ibabaw sa wala</string>
+  <string name="quadrant_top_middle">Ibabaw sa tunga</string>
+  <string name="quadrant_top_right">Ibabaw sa tuo</string>
+  <string name="quadrant_middle_left">Tunga sa wala</string>
+  <string name="quadrant_center">Tunga</string>
+  <string name="quadrant_middle_right">Tunga sa tuo</string>
+  <string name="quadrant_bottom_left">Ubos sa wala</string>
+  <string name="quadrant_bottom_middle">Ubos sa tunga</string>
+  <string name="quadrant_bottom_right">Ubos sa tuo</string>
+  <string name="quadrant_hold">Pislita ug pugngi</string>
+  <string name="quadrant_double">I-tap kaduha</string>
+  <string name="quadrant_native">Kasagarang aksiyon sa TikTok</string>
+  <string name="quadrant_comments">Ablihi ang mga komento</string>
+  <string name="quadrant_clean">Itago o ipakita ang mga kontrol</string>
+  <string name="quadrant_disable">Gipalong</string>
+  <string name="quadrant_play">I-play / ihunong kadiyot</string>
+  <string name="quadrant_previous">Miaging video</string>
+  <string name="quadrant_next">Sunod nga video</string>
+  <string name="quadrant_reset">I-reset kini nga grid</string>
+</resources>

@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Gester i rutnätet</string>
+  <string name="quadrant_summary">Endast för TikTok 48.2.3. Åtgärder för långa tryck och dubbeltryck sparas separat för varje rutnät.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Överst till vänster</string>
+  <string name="quadrant_top_middle">Överst i mitten</string>
+  <string name="quadrant_top_right">Överst till höger</string>
+  <string name="quadrant_middle_left">Mitten till vänster</string>
+  <string name="quadrant_center">I mitten</string>
+  <string name="quadrant_middle_right">Mitten till höger</string>
+  <string name="quadrant_bottom_left">Nederst till vänster</string>
+  <string name="quadrant_bottom_middle">Nederst i mitten</string>
+  <string name="quadrant_bottom_right">Nederst till höger</string>
+  <string name="quadrant_hold">Långt tryck</string>
+  <string name="quadrant_double">Dubbeltryck</string>
+  <string name="quadrant_native">TikToks standardåtgärd</string>
+  <string name="quadrant_comments">Öppna kommentarer</string>
+  <string name="quadrant_clean">Visa eller dölj kontroller</string>
+  <string name="quadrant_disable">Inaktiverad</string>
+  <string name="quadrant_play">Spela upp / pausa</string>
+  <string name="quadrant_previous">Föregående video</string>
+  <string name="quadrant_next">Nästa video</string>
+  <string name="quadrant_reset">Återställ det här rutnätet</string>
+</resources>

@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Ouvrir les paramètres du module</string>
+    <string name="gesture_download">Télécharger la publication</string>
+    <string name="gm_video">Vidéo</string>
+    <string name="gm_audio">Audio</string>
+    <string name="gm_image">Photo</string>
+    <string name="gm_cancel">Annuler</string>
+    <string name="gm_unknown">Publication non reconnue</string>
+    <string name="gm_blocked">Téléchargement désactivé pour cette publication</string>
+    <string name="gm_clean">Vidéo · Sans filigrane</string>
+    <string name="gm_unavailable">Aucune vidéo sans filigrane disponible</string>
+    <string name="gm_music">Audio · Musique</string>
+    <string name="gm_original">Audio · Son original</string>
+    <string name="gm_images">Photos · %1$d</string>
+    <string name="gm_all">Tout enregistrer</string>
+    <string name="gm_photos">Télécharger les photos</string>
+    <string name="gm_empty">Aucun média à télécharger</string>
+    <string name="gm_title">Toki · Télécharger la publication</string>
+    <string name="gm_busy">Un téléchargement est déjà en cours</string>
+    <string name="gm_downloading">%1$s · Téléchargement…</string>
+    <string name="gm_failed">%1$s · Échec de l’enregistrement. Vérifiez le média, le réseau et les autorisations de stockage.</string>
+    <string name="gm_saved">%1$s · Enregistré %2$d/%3$d</string>
+    <string name="gm_comments">Impossible d’ouvrir les commentaires</string>
+    <string name="gm_page">Page indisponible</string>
+    <string name="gm_index">Photo %1$d</string>
+</resources>

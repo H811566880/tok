@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Tacaithe</string>
+    <string name="compat_unsupported">Gan tacaíocht</string>
+    <string name="compat_unverified">Gan deimhniú</string>
+    <string name="launcher_change_failed">Níorbh fhéidir deilbhín na haipe a athrú</string>
+    <string name="restart_interrupted">Cuireadh isteach ar an atosú</string>
+    <string name="restart_timeout">Chuaigh an t-atosú thar am</string>
+    <string name="restart_unconfirmed">Ní féidir an t-atosú a dheimhniú</string>
+</resources>

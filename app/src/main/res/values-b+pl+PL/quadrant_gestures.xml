@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Gesty na siatce</string>
+  <string name="quadrant_summary">Tylko w TikToku 48.2.3. Działania po przytrzymaniu i dwukrotnym dotknięciu są zapisywane osobno dla każdej siatki.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">U góry po lewej</string>
+  <string name="quadrant_top_middle">U góry na środku</string>
+  <string name="quadrant_top_right">U góry po prawej</string>
+  <string name="quadrant_middle_left">Na środku po lewej</string>
+  <string name="quadrant_center">Środek</string>
+  <string name="quadrant_middle_right">Na środku po prawej</string>
+  <string name="quadrant_bottom_left">Na dole po lewej</string>
+  <string name="quadrant_bottom_middle">Na dole na środku</string>
+  <string name="quadrant_bottom_right">Na dole po prawej</string>
+  <string name="quadrant_hold">Przytrzymanie</string>
+  <string name="quadrant_double">Dwukrotne dotknięcie</string>
+  <string name="quadrant_native">Domyślne działanie TikToka</string>
+  <string name="quadrant_comments">Otwórz komentarze</string>
+  <string name="quadrant_clean">Pokaż lub ukryj elementy sterujące</string>
+  <string name="quadrant_disable">Wyłączone</string>
+  <string name="quadrant_play">Odtwórz / wstrzymaj</string>
+  <string name="quadrant_previous">Poprzedni film</string>
+  <string name="quadrant_next">Następny film</string>
+  <string name="quadrant_reset">Przywróć ustawienia domyślne tej siatki</string>
+</resources>

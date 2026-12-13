@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">ပံ့ပိုးသည်</string>
+    <string name="compat_unsupported">မပံ့ပိုးပါ</string>
+    <string name="compat_unverified">မစစ်ဆေးရသေးပါ</string>
+    <string name="launcher_change_failed">အက်ပ်အိုင်ကွန်ကို မပြောင်းနိုင်ပါ</string>
+    <string name="restart_interrupted">ပြန်ဖွင့်ခြင်း ရပ်သွားသည်</string>
+    <string name="restart_timeout">ပြန်ဖွင့်ချိန် ကုန်သွားသည်</string>
+    <string name="restart_unconfirmed">ပြန်ဖွင့်ခြင်းကို အတည်မပြုနိုင်ပါ</string>
+</resources>

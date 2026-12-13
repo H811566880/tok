@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">باز کردن تنظیمات ماژول</string>
+    <string name="gesture_download">دانلود پست</string>
+    <string name="gm_video">ویدیو</string>
+    <string name="gm_audio">صدا</string>
+    <string name="gm_image">عکس</string>
+    <string name="gm_cancel">لغو</string>
+    <string name="gm_unknown">پست شناسایی نشد</string>
+    <string name="gm_blocked">دانلود این پست مجاز نیست</string>
+    <string name="gm_clean">ویدیو · بدون واترمارک</string>
+    <string name="gm_unavailable">ویدیوی بدون واترمارک موجود نیست</string>
+    <string name="gm_music">صدا · موسیقی</string>
+    <string name="gm_original">صدا · صدای اصلی</string>
+    <string name="gm_images">عکس‌ها · %1$d</string>
+    <string name="gm_all">ذخیره همه</string>
+    <string name="gm_photos">دانلود عکس‌ها</string>
+    <string name="gm_empty">رسانه‌ای برای دانلود وجود ندارد</string>
+    <string name="gm_title">Toki · دانلود پست</string>
+    <string name="gm_busy">دانلود دیگری در حال انجام است</string>
+    <string name="gm_downloading">%1$s · در حال دانلود…</string>
+    <string name="gm_failed">%1$s · ذخیره نشد. رسانه، شبکه و مجوزهای ذخیره‌سازی را بررسی کنید.</string>
+    <string name="gm_saved">%1$s · ذخیره شد %2$d/%3$d</string>
+    <string name="gm_comments">باز کردن نظرات ممکن نیست</string>
+    <string name="gm_page">صفحه در دسترس نیست</string>
+    <string name="gm_index">عکس %1$d</string>
+</resources>

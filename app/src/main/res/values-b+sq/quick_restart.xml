@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Rinisje e shpejtë</string>
+  <string name="restart_pending_sync">Cilësimet nuk janë sinkronizuar ende. Kontrollo lidhjen me kornizën e softuerit.</string>
+</resources>

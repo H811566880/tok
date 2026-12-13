@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">รีสตาร์ทด่วน</string>
+  <string name="restart_pending_sync">ยังไม่ได้ซิงค์การตั้งค่า โปรดตรวจสอบการเชื่อมต่อกับเฟรมเวิร์ก</string>
+</resources>

@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">モジュール設定を開く</string>
+    <string name="gesture_download">投稿をダウンロード</string>
+    <string name="gm_video">動画</string>
+    <string name="gm_audio">音声</string>
+    <string name="gm_image">画像</string>
+    <string name="gm_cancel">キャンセル</string>
+    <string name="gm_unknown">投稿を認識できません</string>
+    <string name="gm_blocked">この投稿はダウンロードできません</string>
+    <string name="gm_clean">動画 · 透かしなし</string>
+    <string name="gm_unavailable">透かしのない動画はありません</string>
+    <string name="gm_music">音声 · BGM</string>
+    <string name="gm_original">音声 · オリジナル音声</string>
+    <string name="gm_images">画像 · %1$d</string>
+    <string name="gm_all">すべて保存</string>
+    <string name="gm_photos">画像をダウンロード</string>
+    <string name="gm_empty">ダウンロードできるメディアがありません</string>
+    <string name="gm_title">Toki · 投稿をダウンロード</string>
+    <string name="gm_busy">ダウンロード中です</string>
+    <string name="gm_downloading">%1$s · ダウンロード中…</string>
+    <string name="gm_failed">%1$s · 保存に失敗しました。メディア、接続、ストレージ権限を確認してください</string>
+    <string name="gm_saved">%1$s · 保存済み %2$d/%3$d</string>
+    <string name="gm_comments">コメントを開けません</string>
+    <string name="gm_page">このページは利用できません</string>
+    <string name="gm_index">画像 %1$d</string>
+</resources>

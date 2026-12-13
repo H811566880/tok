@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Mos</string>
+    <string name="compat_unsupported">Mos emas</string>
+    <string name="compat_unverified">Tekshirilmagan</string>
+    <string name="launcher_change_failed">Ilova belgisini oʻzgartirib boʻlmadi</string>
+    <string name="restart_interrupted">Qayta ishga tushirish uzildi</string>
+    <string name="restart_timeout">Qayta ishga tushirish vaqti tugadi</string>
+    <string name="restart_unconfirmed">Qayta ishga tushirish tasdiqlanmadi</string>
+</resources>

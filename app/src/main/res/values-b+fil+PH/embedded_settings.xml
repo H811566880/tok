@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Suportado</string>
+    <string name="compat_unsupported">Hindi suportado</string>
+    <string name="compat_unverified">Hindi pa nasuri</string>
+    <string name="launcher_change_failed">Hindi mabago ang icon ng app</string>
+    <string name="restart_interrupted">Naantala ang pag-restart</string>
+    <string name="restart_timeout">Naubos ang oras sa pag-restart</string>
+    <string name="restart_unconfirmed">Hindi makumpirma ang pag-restart</string>
+</resources>

@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Жестове в мрежата</string>
+  <string name="quadrant_summary">Само за TikTok 48.2.3. Действията при продължително натискане и двойно докосване се запазват отделно за всяка мрежа.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Горе вляво</string>
+  <string name="quadrant_top_middle">Горе в средата</string>
+  <string name="quadrant_top_right">Горе вдясно</string>
+  <string name="quadrant_middle_left">Вляво в средата</string>
+  <string name="quadrant_center">Център</string>
+  <string name="quadrant_middle_right">Вдясно в средата</string>
+  <string name="quadrant_bottom_left">Долу вляво</string>
+  <string name="quadrant_bottom_middle">Долу в средата</string>
+  <string name="quadrant_bottom_right">Долу вдясно</string>
+  <string name="quadrant_hold">Продължително натискане</string>
+  <string name="quadrant_double">Двойно докосване</string>
+  <string name="quadrant_native">По подразбиране в TikTok</string>
+  <string name="quadrant_comments">Отваряне на коментарите</string>
+  <string name="quadrant_clean">Скриване или показване на контролите</string>
+  <string name="quadrant_disable">Изключено</string>
+  <string name="quadrant_play">Възпроизвеждане / пауза</string>
+  <string name="quadrant_previous">Предишен видеоклип</string>
+  <string name="quadrant_next">Следващ видеоклип</string>
+  <string name="quadrant_reset">Нулиране на тази мрежа</string>
+</resources>

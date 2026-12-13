@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Жесты по зонам</string>
+  <string name="quadrant_summary">Только для TikTok 48.2.3. Действия для долгого нажатия и двойного касания сохраняются отдельно для каждой сетки.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Слева вверху</string>
+  <string name="quadrant_top_middle">Вверху по центру</string>
+  <string name="quadrant_top_right">Справа вверху</string>
+  <string name="quadrant_middle_left">Слева посередине</string>
+  <string name="quadrant_center">Центр</string>
+  <string name="quadrant_middle_right">Справа посередине</string>
+  <string name="quadrant_bottom_left">Слева внизу</string>
+  <string name="quadrant_bottom_middle">Внизу по центру</string>
+  <string name="quadrant_bottom_right">Справа внизу</string>
+  <string name="quadrant_hold">Долгое нажатие</string>
+  <string name="quadrant_double">Двойное касание</string>
+  <string name="quadrant_native">По умолчанию в TikTok</string>
+  <string name="quadrant_comments">Открыть комментарии</string>
+  <string name="quadrant_clean">Скрыть или показать элементы управления</string>
+  <string name="quadrant_disable">Отключено</string>
+  <string name="quadrant_play">Воспроизведение / пауза</string>
+  <string name="quadrant_previous">Предыдущее видео</string>
+  <string name="quadrant_next">Следующее видео</string>
+  <string name="quadrant_reset">Сбросить настройки этой сетки</string>
+</resources>

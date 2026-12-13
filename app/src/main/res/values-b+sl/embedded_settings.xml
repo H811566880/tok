@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Podprto</string>
+    <string name="compat_unsupported">Ni podprto</string>
+    <string name="compat_unverified">Nepreverjeno</string>
+    <string name="launcher_change_failed">Ikone ni mogoče spremeniti</string>
+    <string name="restart_interrupted">Ponovni zagon prekinjen</string>
+    <string name="restart_timeout">Čas za ponovni zagon je potekel</string>
+    <string name="restart_unconfirmed">Ponovni zagon ni potrjen</string>
+</resources>

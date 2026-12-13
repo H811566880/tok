@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">初回の有効化後に TikTok を再起動してください。</string>
+    <string name="metadata_hide">閉じる</string>
+    <string name="metadata_details">詳細</string>
+    <string name="metadata_opacity_help">不透明度はニックネーム、説明文、投稿情報にのみ適用されます。標準の時刻と右側のボタンには動画ページの設定が適用されます。国旗の色は変わりません。</string>
+    <string name="metadata_color">投稿日時と地域の色</string>
+    <string name="metadata_rainbow">虹色の文字</string>
+    <string name="metadata_opacity">文字の不透明度</string>
+    <string name="metadata_preview">プレビュー</string>
+    <string name="metadata_preview_opacity">プレビューの不透明度：%1$d%%</string>
+    <string name="metadata_choose_color">色を選択</string>
+</resources>

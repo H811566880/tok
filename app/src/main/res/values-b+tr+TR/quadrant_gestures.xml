@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Izgara hareketleri</string>
+  <string name="quadrant_summary">Yalnızca TikTok 48.2.3 için. Uzun basma ve çift dokunma eylemleri her ızgara için ayrı kaydedilir.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Sol üst</string>
+  <string name="quadrant_top_middle">Üst orta</string>
+  <string name="quadrant_top_right">Sağ üst</string>
+  <string name="quadrant_middle_left">Sol orta</string>
+  <string name="quadrant_center">Orta</string>
+  <string name="quadrant_middle_right">Sağ orta</string>
+  <string name="quadrant_bottom_left">Sol alt</string>
+  <string name="quadrant_bottom_middle">Alt orta</string>
+  <string name="quadrant_bottom_right">Sağ alt</string>
+  <string name="quadrant_hold">Uzun basma</string>
+  <string name="quadrant_double">Çift dokunma</string>
+  <string name="quadrant_native">TikTok varsayılanı</string>
+  <string name="quadrant_comments">Yorumları aç</string>
+  <string name="quadrant_clean">Kontrolleri gizle veya göster</string>
+  <string name="quadrant_disable">Devre dışı</string>
+  <string name="quadrant_play">Oynat / duraklat</string>
+  <string name="quadrant_previous">Önceki video</string>
+  <string name="quadrant_next">Sonraki video</string>
+  <string name="quadrant_reset">Bu ızgarayı sıfırla</string>
+</resources>

@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">গ্রিডের জেসচার</string>
+  <string name="quadrant_summary">শুধু TikTok 48.2.3-এর জন্য। চেপে ধরে রাখলে ও দুবার ট্যাপ করলে কী হবে তা প্রতিটি গ্রিডের জন্য আলাদাভাবে সংরক্ষিত হয়।</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">উপরে বাঁয়ে</string>
+  <string name="quadrant_top_middle">উপরে মাঝে</string>
+  <string name="quadrant_top_right">উপরে ডানে</string>
+  <string name="quadrant_middle_left">মাঝে বাঁয়ে</string>
+  <string name="quadrant_center">কেন্দ্রে</string>
+  <string name="quadrant_middle_right">মাঝে ডানে</string>
+  <string name="quadrant_bottom_left">নিচে বাঁয়ে</string>
+  <string name="quadrant_bottom_middle">নিচে মাঝে</string>
+  <string name="quadrant_bottom_right">নিচে ডানে</string>
+  <string name="quadrant_hold">চেপে ধরে রাখা</string>
+  <string name="quadrant_double">দুবার ট্যাপ</string>
+  <string name="quadrant_native">TikTok-এর ডিফল্ট</string>
+  <string name="quadrant_comments">মন্তব্য খুলুন</string>
+  <string name="quadrant_clean">কন্ট্রোল লুকান বা দেখান</string>
+  <string name="quadrant_disable">বন্ধ</string>
+  <string name="quadrant_play">চালান / বিরতি দিন</string>
+  <string name="quadrant_previous">আগের ভিডিও</string>
+  <string name="quadrant_next">পরের ভিডিও</string>
+  <string name="quadrant_reset">এই গ্রিড রিসেট করুন</string>
+</resources>

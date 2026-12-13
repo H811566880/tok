@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Buka pengaturan modul</string>
+    <string name="gesture_download">Unduh postingan</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Audio</string>
+    <string name="gm_image">Foto</string>
+    <string name="gm_cancel">Batal</string>
+    <string name="gm_unknown">Postingan tidak dikenali</string>
+    <string name="gm_blocked">Postingan ini tidak bisa diunduh</string>
+    <string name="gm_clean">Video · Tanpa watermark</string>
+    <string name="gm_unavailable">Video tanpa watermark tidak tersedia</string>
+    <string name="gm_music">Audio · Musik</string>
+    <string name="gm_original">Audio · Suara asli</string>
+    <string name="gm_images">Foto · %1$d</string>
+    <string name="gm_all">Simpan semua</string>
+    <string name="gm_photos">Unduh foto</string>
+    <string name="gm_empty">Tidak ada media untuk diunduh</string>
+    <string name="gm_title">Toki · Unduh postingan</string>
+    <string name="gm_busy">Unduhan sedang berlangsung</string>
+    <string name="gm_downloading">%1$s · Mengunduh…</string>
+    <string name="gm_failed">%1$s · Gagal menyimpan. Periksa media, jaringan, dan izin penyimpanan.</string>
+    <string name="gm_saved">%1$s · Tersimpan %2$d/%3$d</string>
+    <string name="gm_comments">Komentar tidak bisa dibuka</string>
+    <string name="gm_page">Halaman tidak tersedia</string>
+    <string name="gm_index">Foto %1$d</string>
+</resources>

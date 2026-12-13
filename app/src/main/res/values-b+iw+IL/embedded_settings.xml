@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">נתמך</string>
+    <string name="compat_unsupported">לא נתמך</string>
+    <string name="compat_unverified">לא אומת</string>
+    <string name="launcher_change_failed">לא ניתן לשנות את סמל האפליקציה</string>
+    <string name="restart_interrupted">ההפעלה מחדש נקטעה</string>
+    <string name="restart_timeout">תם הזמן להפעלה מחדש</string>
+    <string name="restart_unconfirmed">לא ניתן לאמת את ההפעלה מחדש</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">तुरंत रीस्टार्ट करें</string>
+  <string name="restart_pending_sync">सेटिंग्स अभी सिंक नहीं हुई हैं। फ़्रेमवर्क से कनेक्शन जाँचें।</string>
+</resources>

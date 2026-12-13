@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Aðgangur að stillingum úr TikTok</string>
+    <string name="status_last_restart">Síðasta fljótlega endurræsing</string>
+    <string name="status_restart_failed">Endurræsingarskipunin mistókst. Athugaðu rótaraðgang.</string>
+</resources>

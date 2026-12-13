@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Tilgang til innstillinger fra TikTok</string>
+    <string name="status_last_restart">Siste hurtige omstart</string>
+    <string name="status_restart_failed">Omstartskommandoen mislyktes. Sjekk root-tilgangen.</string>
+</resources>

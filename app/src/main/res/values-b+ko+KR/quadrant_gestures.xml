@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">그리드 제스처</string>
+  <string name="quadrant_summary">TikTok 48.2.3에서만 지원됩니다. 길게 누르기와 두 번 탭하기 동작은 그리드별로 따로 저장됩니다.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">왼쪽 위</string>
+  <string name="quadrant_top_middle">가운데 위</string>
+  <string name="quadrant_top_right">오른쪽 위</string>
+  <string name="quadrant_middle_left">왼쪽 가운데</string>
+  <string name="quadrant_center">가운데</string>
+  <string name="quadrant_middle_right">오른쪽 가운데</string>
+  <string name="quadrant_bottom_left">왼쪽 아래</string>
+  <string name="quadrant_bottom_middle">가운데 아래</string>
+  <string name="quadrant_bottom_right">오른쪽 아래</string>
+  <string name="quadrant_hold">길게 누르기</string>
+  <string name="quadrant_double">두 번 탭하기</string>
+  <string name="quadrant_native">TikTok 기본 동작</string>
+  <string name="quadrant_comments">댓글 열기</string>
+  <string name="quadrant_clean">화면 구성 요소 숨기기 또는 표시</string>
+  <string name="quadrant_disable">사용 안 함</string>
+  <string name="quadrant_play">재생 / 일시 정지</string>
+  <string name="quadrant_previous">이전 동영상</string>
+  <string name="quadrant_next">다음 동영상</string>
+  <string name="quadrant_reset">이 그리드 초기화</string>
+</resources>

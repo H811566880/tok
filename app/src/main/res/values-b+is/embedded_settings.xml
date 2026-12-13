@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Stutt</string>
+    <string name="compat_unsupported">Ekki stutt</string>
+    <string name="compat_unverified">Óstaðfest</string>
+    <string name="launcher_change_failed">Ekki tókst að breyta tákni forrits</string>
+    <string name="restart_interrupted">Endurræsing rofnaði</string>
+    <string name="restart_timeout">Tími endurræsingar rann út</string>
+    <string name="restart_unconfirmed">Ekki tókst að staðfesta endurræsingu</string>
+</resources>

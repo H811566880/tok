@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Repornește TikTok după prima activare.</string>
+    <string name="metadata_hide">Ascunde</string>
+    <string name="metadata_details">Detalii</string>
+    <string name="metadata_opacity_help">Opacitatea se aplică doar numelui, descrierii și detaliilor postării. Ora inițială și butoanele laterale folosesc setările paginii video. Steagurile își păstrează culorile.</string>
+    <string name="metadata_color">Culoarea orei și a regiunii</string>
+    <string name="metadata_rainbow">Text multicolor</string>
+    <string name="metadata_opacity">Opacitatea textului</string>
+    <string name="metadata_preview">Previzualizare</string>
+    <string name="metadata_preview_opacity">Opacitatea previzualizării: %1$d%%</string>
+    <string name="metadata_choose_color">Alege culoarea</string>
+</resources>

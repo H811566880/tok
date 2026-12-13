@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Ondersteund</string>
+    <string name="compat_unsupported">Niet ondersteund</string>
+    <string name="compat_unverified">Onbekend</string>
+    <string name="launcher_change_failed">Kan app-pictogram niet wijzigen</string>
+    <string name="restart_interrupted">Herstart onderbroken</string>
+    <string name="restart_timeout">Time-out bij herstart</string>
+    <string name="restart_unconfirmed">Herstart niet bevestigd</string>
+</resources>

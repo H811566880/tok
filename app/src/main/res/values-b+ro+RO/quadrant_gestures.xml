@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Gesturi pe grilă</string>
+  <string name="quadrant_summary">Numai pentru TikTok 48.2.3. Acțiunile pentru apăsarea lungă și atingerea dublă sunt salvate separat pentru fiecare grilă.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Stânga sus</string>
+  <string name="quadrant_top_middle">Centru sus</string>
+  <string name="quadrant_top_right">Dreapta sus</string>
+  <string name="quadrant_middle_left">Stânga la mijloc</string>
+  <string name="quadrant_center">Centru</string>
+  <string name="quadrant_middle_right">Dreapta la mijloc</string>
+  <string name="quadrant_bottom_left">Stânga jos</string>
+  <string name="quadrant_bottom_middle">Centru jos</string>
+  <string name="quadrant_bottom_right">Dreapta jos</string>
+  <string name="quadrant_hold">Apăsare lungă</string>
+  <string name="quadrant_double">Atingere dublă</string>
+  <string name="quadrant_native">Acțiunea implicită TikTok</string>
+  <string name="quadrant_comments">Deschide comentariile</string>
+  <string name="quadrant_clean">Afișează sau ascunde comenzile</string>
+  <string name="quadrant_disable">Dezactivat</string>
+  <string name="quadrant_play">Redare / pauză</string>
+  <string name="quadrant_previous">Videoclipul anterior</string>
+  <string name="quadrant_next">Videoclipul următor</string>
+  <string name="quadrant_reset">Resetează această grilă</string>
+</resources>

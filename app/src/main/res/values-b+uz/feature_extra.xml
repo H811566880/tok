@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Birinchi marta yoqqandan keyin TikTok’ni qayta ishga tushiring.</string>
+    <string name="metadata_hide">Yashirish</string>
+    <string name="metadata_details">Tafsilotlar</string>
+    <string name="metadata_opacity_help">Shaffof emaslik faqat ism, tavsif va post ma’lumotlariga ta’sir qiladi. Asl vaqt va yon tugmalar video sahifasi sozlamalariga amal qiladi. Bayroqlar o‘z rangini saqlaydi.</string>
+    <string name="metadata_color">Vaqt va hudud rangi</string>
+    <string name="metadata_rainbow">Kamalak rangli matn</string>
+    <string name="metadata_opacity">Matnning shaffof emasligi</string>
+    <string name="metadata_preview">Ko‘rib chiqish</string>
+    <string name="metadata_preview_opacity">Ko‘rib chiqishdagi shaffof emaslik: %1$d%%</string>
+    <string name="metadata_choose_color">Rang tanlash</string>
+</resources>

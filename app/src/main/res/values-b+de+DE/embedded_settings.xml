@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Kompatibel</string>
+    <string name="compat_unsupported">Inkompatibel</string>
+    <string name="compat_unverified">Ungeprüft</string>
+    <string name="launcher_change_failed">App-Symbol konnte nicht geändert werden</string>
+    <string name="restart_interrupted">Neustart unterbrochen</string>
+    <string name="restart_timeout">Zeitüberschreitung beim Neustart</string>
+    <string name="restart_unconfirmed">Neustart nicht bestätigt</string>
+</resources>

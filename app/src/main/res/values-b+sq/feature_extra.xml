@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Rinis TikTok pas aktivizimit të parë.</string>
+    <string name="metadata_hide">Fshih</string>
+    <string name="metadata_details">Hollësi</string>
+    <string name="metadata_opacity_help">Opaciteti ndikon vetëm te emri, përshkrimi dhe të dhënat e postimit. Ora origjinale dhe butonat anësorë ndjekin cilësimet e faqes së videos. Flamujt ruajnë ngjyrat e tyre.</string>
+    <string name="metadata_color">Ngjyra e orës dhe rajonit</string>
+    <string name="metadata_rainbow">Tekst shumëngjyrësh</string>
+    <string name="metadata_opacity">Opaciteti i tekstit</string>
+    <string name="metadata_preview">Pamja paraprake</string>
+    <string name="metadata_preview_opacity">Opaciteti i pamjes paraprake: %1$d%%</string>
+    <string name="metadata_choose_color">Zgjidh ngjyrën</string>
+</resources>

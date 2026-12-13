@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Hurtig omstart</string>
+  <string name="restart_pending_sync">Innstillingene er ikke synkronisert ennå. Sjekk tilkoblingen til rammeverket.</string>
+</resources>

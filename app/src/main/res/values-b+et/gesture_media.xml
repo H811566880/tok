@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Ava mooduli seaded</string>
+    <string name="gesture_download">Laadi postitus alla</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Heli</string>
+    <string name="gm_image">Foto</string>
+    <string name="gm_cancel">Loobu</string>
+    <string name="gm_unknown">Tundmatu postitus</string>
+    <string name="gm_blocked">Postitust ei saa alla laadida</string>
+    <string name="gm_clean">Video · Vesimärgita</string>
+    <string name="gm_unavailable">Vesimärgita video puudub</string>
+    <string name="gm_music">Heli · Muusika</string>
+    <string name="gm_original">Heli · Algne heli</string>
+    <string name="gm_images">Fotod · %1$d</string>
+    <string name="gm_all">Salvesta kõik</string>
+    <string name="gm_photos">Laadi fotod alla</string>
+    <string name="gm_empty">Allalaaditav meedia puudub</string>
+    <string name="gm_title">Toki · Laadi postitus alla</string>
+    <string name="gm_busy">Allalaadimine juba käib</string>
+    <string name="gm_downloading">%1$s · Allalaadimine…</string>
+    <string name="gm_failed">%1$s · Salvestamine nurjus. Kontrolli faili, võrku ja salvestusõigusi.</string>
+    <string name="gm_saved">%1$s · Salvestatud %2$d/%3$d</string>
+    <string name="gm_comments">Kommentaare ei saa avada</string>
+    <string name="gm_page">Leht pole saadaval</string>
+    <string name="gm_index">Foto %1$d</string>
+</resources>

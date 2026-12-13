@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Agianan paingon sa mga setting sa TikTok</string>
+    <string name="status_last_restart">Kataposang daling pag-restart</string>
+    <string name="status_restart_failed">Napakyas ang sugo sa pag-restart. Susiha ang root access.</string>
+</resources>

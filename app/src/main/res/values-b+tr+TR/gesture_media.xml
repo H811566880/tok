@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Modül ayarlarını aç</string>
+    <string name="gesture_download">Gönderiyi indir</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Ses</string>
+    <string name="gm_image">Fotoğraf</string>
+    <string name="gm_cancel">İptal</string>
+    <string name="gm_unknown">Gönderi tanınamadı</string>
+    <string name="gm_blocked">Bu gönderi indirilemez</string>
+    <string name="gm_clean">Video · Filigransız</string>
+    <string name="gm_unavailable">Filigransız video yok</string>
+    <string name="gm_music">Ses · Müzik</string>
+    <string name="gm_original">Ses · Orijinal ses</string>
+    <string name="gm_images">Fotoğraflar · %1$d</string>
+    <string name="gm_all">Tümünü kaydet</string>
+    <string name="gm_photos">Fotoğrafları indir</string>
+    <string name="gm_empty">İndirilebilir medya yok</string>
+    <string name="gm_title">Toki · Gönderiyi indir</string>
+    <string name="gm_busy">İndirme zaten devam ediyor</string>
+    <string name="gm_downloading">%1$s · İndiriliyor…</string>
+    <string name="gm_failed">%1$s · Kaydedilemedi. Medyayı, ağı ve depolama izinlerini kontrol edin.</string>
+    <string name="gm_saved">%1$s · Kaydedildi %2$d/%3$d</string>
+    <string name="gm_comments">Yorumlar açılamadı</string>
+    <string name="gm_page">Sayfa kullanılamıyor</string>
+    <string name="gm_index">Fotoğraf %1$d</string>
+</resources>

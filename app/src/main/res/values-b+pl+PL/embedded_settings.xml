@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Obsługiwana</string>
+    <string name="compat_unsupported">Nieobsługiwana</string>
+    <string name="compat_unverified">Niezweryfikowana</string>
+    <string name="launcher_change_failed">Nie udało się zmienić ikony</string>
+    <string name="restart_interrupted">Przerwano ponowne uruchamianie</string>
+    <string name="restart_timeout">Przekroczono czas ponownego uruchamiania</string>
+    <string name="restart_unconfirmed">Nie potwierdzono ponownego uruchomienia</string>
+</resources>

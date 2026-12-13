@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">مدخل الإعدادات في TikTok</string>
+    <string name="status_last_restart">آخر إعادة تشغيل سريعة</string>
+    <string name="status_restart_failed">فشل أمر إعادة التشغيل. تحقّق من صلاحيات الروت.</string>
+</resources>

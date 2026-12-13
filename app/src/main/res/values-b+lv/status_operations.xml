@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Piekļuve iestatījumiem no TikTok</string>
+    <string name="status_last_restart">Pēdējā ātrā restartēšana</string>
+    <string name="status_restart_failed">Restartēšanas komanda neizdevās. Pārbaudiet saknes lietotāja tiesības.</string>
+</resources>

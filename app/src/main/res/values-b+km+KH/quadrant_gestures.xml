@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">កាយវិការលើក្រឡាចត្រង្គ</string>
+  <string name="quadrant_summary">សម្រាប់តែ TikTok 48.2.3 ប៉ុណ្ណោះ។ សកម្មភាពចុចឱ្យជាប់ និងចុចពីរដងត្រូវបានរក្សាទុកដាច់ដោយឡែកសម្រាប់ក្រឡាចត្រង្គនីមួយៗ។</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">លើឆ្វេង</string>
+  <string name="quadrant_top_middle">លើកណ្ដាល</string>
+  <string name="quadrant_top_right">លើស្ដាំ</string>
+  <string name="quadrant_middle_left">កណ្ដាលឆ្វេង</string>
+  <string name="quadrant_center">កណ្ដាល</string>
+  <string name="quadrant_middle_right">កណ្ដាលស្ដាំ</string>
+  <string name="quadrant_bottom_left">ក្រោមឆ្វេង</string>
+  <string name="quadrant_bottom_middle">ក្រោមកណ្ដាល</string>
+  <string name="quadrant_bottom_right">ក្រោមស្ដាំ</string>
+  <string name="quadrant_hold">ចុចឱ្យជាប់</string>
+  <string name="quadrant_double">ចុចពីរដង</string>
+  <string name="quadrant_native">លំនាំដើមរបស់ TikTok</string>
+  <string name="quadrant_comments">បើកមតិយោបល់</string>
+  <string name="quadrant_clean">លាក់ ឬបង្ហាញប៊ូតុងបញ្ជា</string>
+  <string name="quadrant_disable">បានបិទ</string>
+  <string name="quadrant_play">ចាក់ / ផ្អាក</string>
+  <string name="quadrant_previous">វីដេអូមុន</string>
+  <string name="quadrant_next">វីដេអូបន្ទាប់</string>
+  <string name="quadrant_reset">កំណត់ក្រឡាចត្រង្គនេះឡើងវិញ</string>
+</resources>

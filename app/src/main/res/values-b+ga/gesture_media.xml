@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Oscail socruithe an mhodúil</string>
+    <string name="gesture_download">Íoslódáil an postáil</string>
+    <string name="gm_video">Físeán</string>
+    <string name="gm_audio">Fuaim</string>
+    <string name="gm_image">Grianghraf</string>
+    <string name="gm_cancel">Cealaigh</string>
+    <string name="gm_unknown">Postáil anaithnid</string>
+    <string name="gm_blocked">Ní féidir an phostáil a íoslódáil</string>
+    <string name="gm_clean">Físeán · Gan comhartha uisce</string>
+    <string name="gm_unavailable">Níl físeán gan chomhartha uisce ar fáil</string>
+    <string name="gm_music">Fuaim · Ceol</string>
+    <string name="gm_original">Fuaim · Bunfhuaim</string>
+    <string name="gm_images">Grianghraif · %1$d</string>
+    <string name="gm_all">Sábháil uile</string>
+    <string name="gm_photos">Íoslódáil grianghraif</string>
+    <string name="gm_empty">Níl meáin le híoslódáil</string>
+    <string name="gm_title">Toki · Íoslódáil an postáil</string>
+    <string name="gm_busy">Tá íoslódáil ar siúl cheana</string>
+    <string name="gm_downloading">%1$s · Á íoslódáil…</string>
+    <string name="gm_failed">%1$s · Theip ar shábháil. Seiceáil an comhad, an líonra agus na ceadanna stórála.</string>
+    <string name="gm_saved">%1$s · Sábháilte %2$d/%3$d</string>
+    <string name="gm_comments">Ní féidir tráchtanna a oscailt</string>
+    <string name="gm_page">Níl an leathanach ar fáil</string>
+    <string name="gm_index">Grianghraf %1$d</string>
+</resources>

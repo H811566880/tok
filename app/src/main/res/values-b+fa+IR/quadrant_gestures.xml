@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">حرکت‌های لمسی شبکه</string>
+  <string name="quadrant_summary">فقط برای TikTok 48.2.3. عملکردهای لمس طولانی و دو بار ضربه زدن برای هر شبکه جداگانه ذخیره می‌شوند.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">بالا چپ</string>
+  <string name="quadrant_top_middle">بالا وسط</string>
+  <string name="quadrant_top_right">بالا راست</string>
+  <string name="quadrant_middle_left">وسط چپ</string>
+  <string name="quadrant_center">مرکز</string>
+  <string name="quadrant_middle_right">وسط راست</string>
+  <string name="quadrant_bottom_left">پایین چپ</string>
+  <string name="quadrant_bottom_middle">پایین وسط</string>
+  <string name="quadrant_bottom_right">پایین راست</string>
+  <string name="quadrant_hold">لمس طولانی</string>
+  <string name="quadrant_double">دو بار ضربه زدن</string>
+  <string name="quadrant_native">پیش‌فرض TikTok</string>
+  <string name="quadrant_comments">باز کردن دیدگاه‌ها</string>
+  <string name="quadrant_clean">نمایش یا پنهان کردن کنترل‌ها</string>
+  <string name="quadrant_disable">غیرفعال</string>
+  <string name="quadrant_play">پخش / مکث</string>
+  <string name="quadrant_previous">ویدیوی قبلی</string>
+  <string name="quadrant_next">ویدیوی بعدی</string>
+  <string name="quadrant_reset">بازنشانی این شبکه</string>
+</resources>

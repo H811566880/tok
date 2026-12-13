@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Quick restart</string>
+  <string name="restart_pending_sync">Settings have not synced yet. Check the framework connection.</string>
+</resources>

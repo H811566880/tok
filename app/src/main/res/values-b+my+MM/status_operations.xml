@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">TikTok အတွင်းရှိ ဆက်တင်များသို့ ဝင်ရန်လမ်းကြောင်း</string>
+    <string name="status_last_restart">နောက်ဆုံး အမြန်ပြန်စမှု</string>
+    <string name="status_restart_failed">ပြန်စရန် အမိန့် မအောင်မြင်ပါ။ root အသုံးပြုခွင့်ကို စစ်ဆေးပါ။</string>
+</resources>

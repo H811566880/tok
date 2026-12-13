@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Cử chỉ theo ô</string>
+  <string name="quadrant_summary">Chỉ dành cho TikTok 48.2.3. Thao tác nhấn giữ và nhấn đúp được lưu riêng cho từng bố cục lưới.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Trên bên trái</string>
+  <string name="quadrant_top_middle">Trên ở giữa</string>
+  <string name="quadrant_top_right">Trên bên phải</string>
+  <string name="quadrant_middle_left">Giữa bên trái</string>
+  <string name="quadrant_center">Chính giữa</string>
+  <string name="quadrant_middle_right">Giữa bên phải</string>
+  <string name="quadrant_bottom_left">Dưới bên trái</string>
+  <string name="quadrant_bottom_middle">Dưới ở giữa</string>
+  <string name="quadrant_bottom_right">Dưới bên phải</string>
+  <string name="quadrant_hold">Nhấn giữ</string>
+  <string name="quadrant_double">Nhấn đúp</string>
+  <string name="quadrant_native">Mặc định của TikTok</string>
+  <string name="quadrant_comments">Mở bình luận</string>
+  <string name="quadrant_clean">Ẩn hoặc hiện các nút điều khiển</string>
+  <string name="quadrant_disable">Đã tắt</string>
+  <string name="quadrant_play">Phát / tạm dừng</string>
+  <string name="quadrant_previous">Video trước</string>
+  <string name="quadrant_next">Video tiếp theo</string>
+  <string name="quadrant_reset">Đặt lại lưới này</string>
+</resources>

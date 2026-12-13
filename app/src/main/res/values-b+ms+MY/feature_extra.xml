@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Mulakan semula TikTok selepas pengaktifan pertama.</string>
+    <string name="metadata_hide">Sembunyikan</string>
+    <string name="metadata_details">Butiran</string>
+    <string name="metadata_opacity_help">Kelegapan hanya digunakan pada nama, kapsyen dan butiran siaran. Masa asal dan butang sisi mengikut tetapan halaman video. Bendera mengekalkan warna asal.</string>
+    <string name="metadata_color">Warna masa dan rantau</string>
+    <string name="metadata_rainbow">Teks pelangi</string>
+    <string name="metadata_opacity">Kelegapan teks</string>
+    <string name="metadata_preview">Pratonton</string>
+    <string name="metadata_preview_opacity">Kelegapan pratonton: %1$d%%</string>
+    <string name="metadata_choose_color">Pilih warna</string>
+</resources>

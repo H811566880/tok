@@ -152,7 +152,7 @@ private fun GestureMenu(gesture: Int, action: Char, onSelect: (Char) -> Unit) {
                     }
                 }
             }, confirmButton = {}, dismissButton = {
-                TextButton(onClick = { expanded = false }) { Text(stringResource(android.R.string.cancel)) }
+                TextButton(onClick = { expanded = false }) { Text(stringResource(R.string.common_cancel)) }
             })
     }
 }

@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Åpne modulinnstillinger</string>
+    <string name="gesture_download">Last ned innlegg</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Lyd</string>
+    <string name="gm_image">Bilde</string>
+    <string name="gm_cancel">Avbryt</string>
+    <string name="gm_unknown">Ukjent innlegg</string>
+    <string name="gm_blocked">Innlegget kan ikke lastes ned</string>
+    <string name="gm_clean">Video · Uten vannmerke</string>
+    <string name="gm_unavailable">Ingen video uten vannmerke</string>
+    <string name="gm_music">Lyd · Musikk</string>
+    <string name="gm_original">Lyd · Original lyd</string>
+    <string name="gm_images">Bilder · %1$d</string>
+    <string name="gm_all">Lagre alle</string>
+    <string name="gm_photos">Last ned bilder</string>
+    <string name="gm_empty">Ingen medier å laste ned</string>
+    <string name="gm_title">Toki · Last ned innlegg</string>
+    <string name="gm_busy">En nedlasting pågår allerede</string>
+    <string name="gm_downloading">%1$s · Laster ned…</string>
+    <string name="gm_failed">%1$s · Kunne ikke lagre. Sjekk filen, nettverket og lagringstillatelsene.</string>
+    <string name="gm_saved">%1$s · Lagret %2$d/%3$d</string>
+    <string name="gm_comments">Kan ikke åpne kommentarer</string>
+    <string name="gm_page">Siden er utilgjengelig</string>
+    <string name="gm_index">Bilde %1$d</string>
+</resources>

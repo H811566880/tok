@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Compatibile</string>
+    <string name="compat_unsupported">Non compatibile</string>
+    <string name="compat_unverified">Non verificata</string>
+    <string name="launcher_change_failed">Impossibile modificare l’icona</string>
+    <string name="restart_interrupted">Riavvio interrotto</string>
+    <string name="restart_timeout">Tempo di riavvio scaduto</string>
+    <string name="restart_unconfirmed">Riavvio non confermato</string>
+</resources>

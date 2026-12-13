@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Buka tetapan modul</string>
+    <string name="gesture_download">Muat turun siaran</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Audio</string>
+    <string name="gm_image">Foto</string>
+    <string name="gm_cancel">Batal</string>
+    <string name="gm_unknown">Siaran tidak dikenali</string>
+    <string name="gm_blocked">Siaran ini tidak boleh dimuat turun</string>
+    <string name="gm_clean">Video · Tanpa tera air</string>
+    <string name="gm_unavailable">Tiada video tanpa tera air</string>
+    <string name="gm_music">Audio · Muzik</string>
+    <string name="gm_original">Audio · Bunyi asal</string>
+    <string name="gm_images">Foto · %1$d</string>
+    <string name="gm_all">Simpan semua</string>
+    <string name="gm_photos">Muat turun foto</string>
+    <string name="gm_empty">Tiada media untuk dimuat turun</string>
+    <string name="gm_title">Toki · Muat turun siaran</string>
+    <string name="gm_busy">Muat turun sedang berjalan</string>
+    <string name="gm_downloading">%1$s · Memuat turun…</string>
+    <string name="gm_failed">%1$s · Gagal menyimpan. Semak media, rangkaian dan kebenaran storan.</string>
+    <string name="gm_saved">%1$s · Disimpan %2$d/%3$d</string>
+    <string name="gm_comments">Tidak dapat membuka komen</string>
+    <string name="gm_page">Halaman tidak tersedia</string>
+    <string name="gm_index">Foto %1$d</string>
+</resources>

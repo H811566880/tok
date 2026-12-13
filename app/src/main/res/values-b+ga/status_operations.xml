@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Rochtain ar na socruithe ó TikTok</string>
+    <string name="status_last_restart">An t-atosú tapa is déanaí</string>
+    <string name="status_restart_failed">Theip ar an ordú atosaithe. Seiceáil ceadanna an fhorúsáideora.</string>
+</resources>

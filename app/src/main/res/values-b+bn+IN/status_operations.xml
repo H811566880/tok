@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">TikTok থেকে সেটিংসে যাওয়ার বিকল্প</string>
+    <string name="status_last_restart">শেষবার দ্রুত রিস্টার্ট</string>
+    <string name="status_restart_failed">রিস্টার্টের কমান্ড ব্যর্থ হয়েছে। রুট অ্যাক্সেস পরীক্ষা করুন।</string>
+</resources>

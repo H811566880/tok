@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Restart TikTok after first enabling.</string>
+    <string name="metadata_hide">Hide</string>
+    <string name="metadata_details">Details</string>
+    <string name="metadata_opacity_help">Opacity applies to the author, caption and publication details. Native time and side buttons use video page opacity. Flags keep their original colours.</string>
+    <string name="metadata_color">Module timestamp and region colour</string>
+    <string name="metadata_rainbow">Rainbow text</string>
+    <string name="metadata_opacity">Text opacity</string>
+    <string name="metadata_preview">Preview</string>
+    <string name="metadata_preview_opacity">Preview opacity: %1$d%%</string>
+    <string name="metadata_choose_color">Choose colour</string>
+</resources>

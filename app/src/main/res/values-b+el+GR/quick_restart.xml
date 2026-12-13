@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Γρήγορη επανεκκίνηση</string>
+  <string name="restart_pending_sync">Οι ρυθμίσεις δεν έχουν συγχρονιστεί ακόμα. Ελέγξτε τη σύνδεση με το πλαίσιο λογισμικού.</string>
+</resources>

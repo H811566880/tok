@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Gjestet në rrjetë</string>
+  <string name="quadrant_summary">Vetëm për TikTok 48.2.3. Veprimet për shtypjen e gjatë dhe prekjen e dyfishtë ruhen veçmas për çdo rrjetë.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Lart majtas</string>
+  <string name="quadrant_top_middle">Lart në mes</string>
+  <string name="quadrant_top_right">Lart djathtas</string>
+  <string name="quadrant_middle_left">Në mes majtas</string>
+  <string name="quadrant_center">Qendra</string>
+  <string name="quadrant_middle_right">Në mes djathtas</string>
+  <string name="quadrant_bottom_left">Poshtë majtas</string>
+  <string name="quadrant_bottom_middle">Poshtë në mes</string>
+  <string name="quadrant_bottom_right">Poshtë djathtas</string>
+  <string name="quadrant_hold">Shtypje e gjatë</string>
+  <string name="quadrant_double">Prekje e dyfishtë</string>
+  <string name="quadrant_native">Veprimi i parazgjedhur i TikTok</string>
+  <string name="quadrant_comments">Hap komentet</string>
+  <string name="quadrant_clean">Shfaq ose fshih komandat</string>
+  <string name="quadrant_disable">Çaktivizuar</string>
+  <string name="quadrant_play">Luaj / vendos në pauzë</string>
+  <string name="quadrant_previous">Videoja e mëparshme</string>
+  <string name="quadrant_next">Videoja tjetër</string>
+  <string name="quadrant_reset">Rivendos këtë rrjetë</string>
+</resources>

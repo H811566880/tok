@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Dostęp do ustawień z TikToka</string>
+    <string name="status_last_restart">Ostatni szybki restart</string>
+    <string name="status_restart_failed">Polecenie ponownego uruchomienia nie powiodło się. Sprawdź uprawnienia roota.</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">إعادة تشغيل سريعة</string>
+  <string name="restart_pending_sync">لم تتم مزامنة الإعدادات بعد. تحقّق من الاتصال بإطار العمل.</string>
+</resources>

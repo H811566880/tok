@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Fljótleg endurræsing</string>
+  <string name="restart_pending_sync">Stillingarnar hafa ekki verið samstilltar enn. Athugaðu tenginguna við hugbúnaðarrammann.</string>
+</resources>

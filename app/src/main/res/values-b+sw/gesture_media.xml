@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Fungua mipangilio ya moduli</string>
+    <string name="gesture_download">Pakua chapisho</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Sauti</string>
+    <string name="gm_image">Picha</string>
+    <string name="gm_cancel">Ghairi</string>
+    <string name="gm_unknown">Chapisho halijatambuliwa</string>
+    <string name="gm_blocked">Huwezi kupakua chapisho hili</string>
+    <string name="gm_clean">Video · Bila alama ya maji</string>
+    <string name="gm_unavailable">Hakuna video isiyo na alama ya maji</string>
+    <string name="gm_music">Sauti · Muziki</string>
+    <string name="gm_original">Sauti · Sauti asili</string>
+    <string name="gm_images">Picha · %1$d</string>
+    <string name="gm_all">Hifadhi zote</string>
+    <string name="gm_photos">Pakua picha</string>
+    <string name="gm_empty">Hakuna maudhui ya kupakua</string>
+    <string name="gm_title">Toki · Pakua chapisho</string>
+    <string name="gm_busy">Upakuaji unaendelea</string>
+    <string name="gm_downloading">%1$s · Inapakua…</string>
+    <string name="gm_failed">%1$s · Imeshindwa kuhifadhi. Kagua faili, mtandao na ruhusa za kuhifadhi.</string>
+    <string name="gm_saved">%1$s · Imehifadhiwa %2$d/%3$d</string>
+    <string name="gm_comments">Imeshindwa kufungua maoni</string>
+    <string name="gm_page">Ukurasa haupatikani</string>
+    <string name="gm_index">Picha %1$d</string>
+</resources>

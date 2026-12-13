@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Вход в настройки из TikTok</string>
+    <string name="status_last_restart">Последний быстрый перезапуск</string>
+    <string name="status_restart_failed">Не удалось выполнить команду перезапуска. Проверьте права root.</string>
+</resources>

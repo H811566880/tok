@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">TikTok 内の設定への入口</string>
+    <string name="status_last_restart">前回のクイック再起動</string>
+    <string name="status_restart_failed">再起動コマンドが失敗しました。root 権限を確認してください。</string>
+</resources>

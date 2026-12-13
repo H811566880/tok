@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Støttet</string>
+    <string name="compat_unsupported">Ikke støttet</string>
+    <string name="compat_unverified">Ikke bekreftet</string>
+    <string name="launcher_change_failed">Kunne ikke endre appikonet</string>
+    <string name="restart_interrupted">Omstart avbrutt</string>
+    <string name="restart_timeout">Tidsavbrudd ved omstart</string>
+    <string name="restart_unconfirmed">Kunne ikke bekrefte omstart</string>
+</resources>

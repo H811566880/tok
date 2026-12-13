@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Genstart TikTok efter første aktivering.</string>
+    <string name="metadata_hide">Skjul</string>
+    <string name="metadata_details">Detaljer</string>
+    <string name="metadata_opacity_help">Opaciteten gælder kun navn, billedtekst og opslagets oplysninger. Det oprindelige tidspunkt og sideknapperne følger videosidens indstillinger. Flag beholder deres farver.</string>
+    <string name="metadata_color">Farve på tidspunkt og region</string>
+    <string name="metadata_rainbow">Regnbuetekst</string>
+    <string name="metadata_opacity">Tekstens opacitet</string>
+    <string name="metadata_preview">Eksempel</string>
+    <string name="metadata_preview_opacity">Eksemplets opacitet: %1$d %%</string>
+    <string name="metadata_choose_color">Vælg farve</string>
+</resources>

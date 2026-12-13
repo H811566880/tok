@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Gestos na grade</string>
+  <string name="quadrant_summary">Somente para o TikTok 48.2.3. As ações de toque longo e toque duplo são salvas separadamente para cada grade.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Superior esquerdo</string>
+  <string name="quadrant_top_middle">Superior central</string>
+  <string name="quadrant_top_right">Superior direito</string>
+  <string name="quadrant_middle_left">Centro à esquerda</string>
+  <string name="quadrant_center">Centro</string>
+  <string name="quadrant_middle_right">Centro à direita</string>
+  <string name="quadrant_bottom_left">Inferior esquerdo</string>
+  <string name="quadrant_bottom_middle">Inferior central</string>
+  <string name="quadrant_bottom_right">Inferior direito</string>
+  <string name="quadrant_hold">Toque longo</string>
+  <string name="quadrant_double">Toque duplo</string>
+  <string name="quadrant_native">Ação padrão do TikTok</string>
+  <string name="quadrant_comments">Abrir comentários</string>
+  <string name="quadrant_clean">Mostrar ou ocultar controles</string>
+  <string name="quadrant_disable">Desativado</string>
+  <string name="quadrant_play">Reproduzir / pausar</string>
+  <string name="quadrant_previous">Vídeo anterior</string>
+  <string name="quadrant_next">Próximo vídeo</string>
+  <string name="quadrant_reset">Redefinir esta grade</string>
+</resources>

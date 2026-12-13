@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">グリッドジェスチャー</string>
+  <string name="quadrant_summary">TikTok 48.2.3 のみ対応。長押しとダブルタップの操作はグリッドごとに保存されます。</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">左上</string>
+  <string name="quadrant_top_middle">上中央</string>
+  <string name="quadrant_top_right">右上</string>
+  <string name="quadrant_middle_left">左中央</string>
+  <string name="quadrant_center">中央</string>
+  <string name="quadrant_middle_right">右中央</string>
+  <string name="quadrant_bottom_left">左下</string>
+  <string name="quadrant_bottom_middle">下中央</string>
+  <string name="quadrant_bottom_right">右下</string>
+  <string name="quadrant_hold">長押し</string>
+  <string name="quadrant_double">ダブルタップ</string>
+  <string name="quadrant_native">TikTok の標準操作</string>
+  <string name="quadrant_comments">コメントを開く</string>
+  <string name="quadrant_clean">クリアモードを切り替える</string>
+  <string name="quadrant_disable">無効</string>
+  <string name="quadrant_play">再生 / 一時停止</string>
+  <string name="quadrant_previous">前の動画</string>
+  <string name="quadrant_next">次の動画</string>
+  <string name="quadrant_reset">このグリッドをリセット</string>
+</resources>

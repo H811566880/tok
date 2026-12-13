@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Wiwiti maneh TikTok sawise diuripake sepisanan.</string>
+    <string name="metadata_hide">Delikake</string>
+    <string name="metadata_details">Rincian</string>
+    <string name="metadata_opacity_help">Opasitas mung kanggo jeneng, katrangan lan rincian kiriman. Wektu asli lan tombol sisih manut setelan kaca video. Werna gendera tetep padha.</string>
+    <string name="metadata_color">Werna wektu lan wilayah</string>
+    <string name="metadata_rainbow">Teks warna pelangi</string>
+    <string name="metadata_opacity">Opasitas teks</string>
+    <string name="metadata_preview">Pratinjau</string>
+    <string name="metadata_preview_opacity">Opasitas pratinjau: %1$d%%</string>
+    <string name="metadata_choose_color">Pilih werna</string>
+</resources>

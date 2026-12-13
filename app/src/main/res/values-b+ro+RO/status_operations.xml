@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Acces la setări din TikTok</string>
+    <string name="status_last_restart">Ultima repornire rapidă</string>
+    <string name="status_restart_failed">Comanda de repornire a eșuat. Verifică permisiunile root.</string>
+</resources>

@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Gestos de la quadrícula</string>
+  <string name="quadrant_summary">Només per a TikTok 48.2.3. Les accions de la pulsació llarga i del doble toc es desen per separat per a cada quadrícula.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Dalt a l’esquerra</string>
+  <string name="quadrant_top_middle">Dalt al centre</string>
+  <string name="quadrant_top_right">Dalt a la dreta</string>
+  <string name="quadrant_middle_left">Centre esquerra</string>
+  <string name="quadrant_center">Centre</string>
+  <string name="quadrant_middle_right">Centre dreta</string>
+  <string name="quadrant_bottom_left">Baix a l’esquerra</string>
+  <string name="quadrant_bottom_middle">Baix al centre</string>
+  <string name="quadrant_bottom_right">Baix a la dreta</string>
+  <string name="quadrant_hold">Pulsació llarga</string>
+  <string name="quadrant_double">Doble toc</string>
+  <string name="quadrant_native">Acció predeterminada de TikTok</string>
+  <string name="quadrant_comments">Obre els comentaris</string>
+  <string name="quadrant_clean">Mostra o amaga els controls</string>
+  <string name="quadrant_disable">Desactivat</string>
+  <string name="quadrant_play">Reprodueix / posa en pausa</string>
+  <string name="quadrant_previous">Vídeo anterior</string>
+  <string name="quadrant_next">Vídeo següent</string>
+  <string name="quadrant_reset">Restableix aquesta quadrícula</string>
+</resources>

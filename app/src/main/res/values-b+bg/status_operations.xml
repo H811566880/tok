@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Достъп до настройките в TikTok</string>
+    <string name="status_last_restart">Последно бързо рестартиране</string>
+    <string name="status_restart_failed">Командата за рестартиране не бе изпълнена. Проверете root достъпа.</string>
+</resources>

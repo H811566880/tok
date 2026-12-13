@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Reinici ràpid</string>
+  <string name="restart_pending_sync">La configuració encara no s’ha sincronitzat. Comprova la connexió amb el marc de treball.</string>
+</resources>

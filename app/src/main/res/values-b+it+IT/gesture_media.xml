@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Apri impostazioni del modulo</string>
+    <string name="gesture_download">Scarica post</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Audio</string>
+    <string name="gm_image">Foto</string>
+    <string name="gm_cancel">Annulla</string>
+    <string name="gm_unknown">Post non riconosciuto</string>
+    <string name="gm_blocked">Download disabilitato per questo post</string>
+    <string name="gm_clean">Video · Senza filigrana</string>
+    <string name="gm_unavailable">Nessun video senza filigrana disponibile</string>
+    <string name="gm_music">Audio · Musica</string>
+    <string name="gm_original">Audio · Audio originale</string>
+    <string name="gm_images">Foto · %1$d</string>
+    <string name="gm_all">Salva tutto</string>
+    <string name="gm_photos">Scarica foto</string>
+    <string name="gm_empty">Nessun contenuto da scaricare</string>
+    <string name="gm_title">Toki · Scarica post</string>
+    <string name="gm_busy">Un download è già in corso</string>
+    <string name="gm_downloading">%1$s · Download in corso…</string>
+    <string name="gm_failed">%1$s · Salvataggio non riuscito. Controlla contenuto, rete e autorizzazioni di archiviazione.</string>
+    <string name="gm_saved">%1$s · Salvati %2$d/%3$d</string>
+    <string name="gm_comments">Impossibile aprire i commenti</string>
+    <string name="gm_page">Pagina non disponibile</string>
+    <string name="gm_index">Foto %1$d</string>
+</resources>

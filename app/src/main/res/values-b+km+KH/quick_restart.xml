@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">ចាប់ផ្ដើមឡើងវិញរហ័ស</string>
+  <string name="restart_pending_sync">ការកំណត់មិនទាន់បានធ្វើសមកាលកម្មទេ។ សូមពិនិត្យការតភ្ជាប់ទៅកាន់ក្របខណ្ឌ។</string>
+</resources>

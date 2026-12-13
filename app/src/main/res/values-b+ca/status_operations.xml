@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Accés a la configuració des de TikTok</string>
+    <string name="status_last_restart">Últim reinici ràpid</string>
+    <string name="status_restart_failed">Ha fallat l’ordre de reinici. Comprova els permisos de superusuari.</string>
+</resources>

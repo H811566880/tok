@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">После первого включения перезапустите TikTok.</string>
+    <string name="metadata_hide">Свернуть</string>
+    <string name="metadata_details">Подробнее</string>
+    <string name="metadata_opacity_help">Непрозрачность применяется только к имени, описанию и данным публикации. Для исходного времени и боковых кнопок действуют настройки страницы видео. Цвета флагов сохраняются.</string>
+    <string name="metadata_color">Цвет времени и региона</string>
+    <string name="metadata_rainbow">Радужный текст</string>
+    <string name="metadata_opacity">Непрозрачность текста</string>
+    <string name="metadata_preview">Предпросмотр</string>
+    <string name="metadata_preview_opacity">Непрозрачность предпросмотра: %1$d%%</string>
+    <string name="metadata_choose_color">Выбрать цвет</string>
+</resources>

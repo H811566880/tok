@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Gyors újraindítás</string>
+  <string name="restart_pending_sync">A beállítások szinkronizálása még nem történt meg. Ellenőrizd a kapcsolatot a keretrendszerrel.</string>
+</resources>

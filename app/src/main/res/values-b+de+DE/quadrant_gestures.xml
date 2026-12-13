@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Rastergesten</string>
+  <string name="quadrant_summary">Nur für TikTok 48.2.3. Aktionen für langes Drücken und Doppeltippen werden für jedes Raster separat gespeichert.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Oben links</string>
+  <string name="quadrant_top_middle">Oben mittig</string>
+  <string name="quadrant_top_right">Oben rechts</string>
+  <string name="quadrant_middle_left">Mitte links</string>
+  <string name="quadrant_center">Mitte</string>
+  <string name="quadrant_middle_right">Mitte rechts</string>
+  <string name="quadrant_bottom_left">Unten links</string>
+  <string name="quadrant_bottom_middle">Unten mittig</string>
+  <string name="quadrant_bottom_right">Unten rechts</string>
+  <string name="quadrant_hold">Langes Drücken</string>
+  <string name="quadrant_double">Doppeltippen</string>
+  <string name="quadrant_native">TikTok-Standard</string>
+  <string name="quadrant_comments">Kommentare öffnen</string>
+  <string name="quadrant_clean">Bedienelemente ein- oder ausblenden</string>
+  <string name="quadrant_disable">Deaktiviert</string>
+  <string name="quadrant_play">Wiedergabe / Pause</string>
+  <string name="quadrant_previous">Vorheriges Video</string>
+  <string name="quadrant_next">Nächstes Video</string>
+  <string name="quadrant_reset">Dieses Raster zurücksetzen</string>
+</resources>

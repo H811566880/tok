@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Tuettu</string>
+    <string name="compat_unsupported">Ei tuettu</string>
+    <string name="compat_unverified">Ei vahvistettu</string>
+    <string name="launcher_change_failed">Sovelluskuvaketta ei voitu muuttaa</string>
+    <string name="restart_interrupted">Uudelleenkäynnistys keskeytyi</string>
+    <string name="restart_timeout">Uudelleenkäynnistys aikakatkaistiin</string>
+    <string name="restart_unconfirmed">Uudelleenkäynnistystä ei voitu vahvistaa</string>
+</resources>

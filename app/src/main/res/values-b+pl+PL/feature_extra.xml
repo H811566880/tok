@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Po pierwszym włączeniu uruchom ponownie TikToka.</string>
+    <string name="metadata_hide">Ukryj</string>
+    <string name="metadata_details">Szczegóły</string>
+    <string name="metadata_opacity_help">Krycie dotyczy tylko nazwy, opisu i szczegółów publikacji. Oryginalny czas i boczne przyciski korzystają z ustawień strony filmu. Flagi zachowują swoje kolory.</string>
+    <string name="metadata_color">Kolor czasu i regionu</string>
+    <string name="metadata_rainbow">Tęczowy tekst</string>
+    <string name="metadata_opacity">Krycie tekstu</string>
+    <string name="metadata_preview">Podgląd</string>
+    <string name="metadata_preview_opacity">Krycie podglądu: %1$d%%</string>
+    <string name="metadata_choose_color">Wybierz kolor</string>
+</resources>

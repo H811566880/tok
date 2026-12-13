@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Juurdepääs seadetele TikTokis</string>
+    <string name="status_last_restart">Viimane kiirtaaskäivitus</string>
+    <string name="status_restart_failed">Taaskäivituskäsk nurjus. Kontrolli juurkasutaja õigusi.</string>
+</resources>

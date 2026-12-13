@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Gestos de la cuadrícula</string>
+  <string name="quadrant_summary">Solo para TikTok 48.2.3. Las acciones de pulsación larga y doble toque se guardan por separado para cada cuadrícula.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Arriba a la izquierda</string>
+  <string name="quadrant_top_middle">Arriba en el centro</string>
+  <string name="quadrant_top_right">Arriba a la derecha</string>
+  <string name="quadrant_middle_left">Centro izquierda</string>
+  <string name="quadrant_center">Centro</string>
+  <string name="quadrant_middle_right">Centro derecha</string>
+  <string name="quadrant_bottom_left">Abajo a la izquierda</string>
+  <string name="quadrant_bottom_middle">Abajo en el centro</string>
+  <string name="quadrant_bottom_right">Abajo a la derecha</string>
+  <string name="quadrant_hold">Pulsación larga</string>
+  <string name="quadrant_double">Doble toque</string>
+  <string name="quadrant_native">Acción predeterminada de TikTok</string>
+  <string name="quadrant_comments">Abrir comentarios</string>
+  <string name="quadrant_clean">Mostrar u ocultar controles+419</string>
+  <string name="quadrant_disable">Desactivado</string>
+  <string name="quadrant_play">Reproducir / pausar</string>
+  <string name="quadrant_previous">Video anterior</string>
+  <string name="quadrant_next">Video siguiente</string>
+  <string name="quadrant_reset">Restablecer esta cuadrícula</string>
+</resources>

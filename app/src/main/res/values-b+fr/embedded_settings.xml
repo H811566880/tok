@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Compatible</string>
+    <string name="compat_unsupported">Incompatible</string>
+    <string name="compat_unverified">Non vérifié</string>
+    <string name="launcher_change_failed">Impossible de modifier l’icône</string>
+    <string name="restart_interrupted">Redémarrage interrompu</string>
+    <string name="restart_timeout">Délai de redémarrage dépassé</string>
+    <string name="restart_unconfirmed">Redémarrage non confirmé</string>
+</resources>

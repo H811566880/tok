@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Открыть настройки модуля</string>
+    <string name="gesture_download">Скачать публикацию</string>
+    <string name="gm_video">Видео</string>
+    <string name="gm_audio">Аудио</string>
+    <string name="gm_image">Фото</string>
+    <string name="gm_cancel">Отмена</string>
+    <string name="gm_unknown">Не удалось распознать публикацию</string>
+    <string name="gm_blocked">Скачивание этой публикации запрещено</string>
+    <string name="gm_clean">Видео · Без водяного знака</string>
+    <string name="gm_unavailable">Видео без водяного знака недоступно</string>
+    <string name="gm_music">Аудио · Музыка</string>
+    <string name="gm_original">Аудио · Оригинальный звук</string>
+    <string name="gm_images">Фото · %1$d</string>
+    <string name="gm_all">Сохранить всё</string>
+    <string name="gm_photos">Скачать фото</string>
+    <string name="gm_empty">Нет материалов для скачивания</string>
+    <string name="gm_title">Toki · Скачать публикацию</string>
+    <string name="gm_busy">Скачивание уже выполняется</string>
+    <string name="gm_downloading">%1$s · Загрузка…</string>
+    <string name="gm_failed">%1$s · Не удалось сохранить. Проверьте доступность файла, подключение и права на запись.</string>
+    <string name="gm_saved">%1$s · Сохранено %2$d/%3$d</string>
+    <string name="gm_comments">Не удалось открыть комментарии</string>
+    <string name="gm_page">Страница недоступна</string>
+    <string name="gm_index">Фото %1$d</string>
+</resources>

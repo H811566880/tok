@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">ग्रिड के जेस्चर</string>
+  <string name="quadrant_summary">सिर्फ़ TikTok 48.2.3 के लिए। देर तक दबाने और दो बार टैप करने की कार्रवाइयाँ हर ग्रिड के लिए अलग-अलग सेव होती हैं।</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">ऊपर बाएँ</string>
+  <string name="quadrant_top_middle">ऊपर बीच में</string>
+  <string name="quadrant_top_right">ऊपर दाएँ</string>
+  <string name="quadrant_middle_left">बीच में बाएँ</string>
+  <string name="quadrant_center">केंद्र</string>
+  <string name="quadrant_middle_right">बीच में दाएँ</string>
+  <string name="quadrant_bottom_left">नीचे बाएँ</string>
+  <string name="quadrant_bottom_middle">नीचे बीच में</string>
+  <string name="quadrant_bottom_right">नीचे दाएँ</string>
+  <string name="quadrant_hold">देर तक दबाएँ</string>
+  <string name="quadrant_double">दो बार टैप करें</string>
+  <string name="quadrant_native">TikTok का डिफ़ॉल्ट</string>
+  <string name="quadrant_comments">टिप्पणियाँ खोलें</string>
+  <string name="quadrant_clean">कंट्रोल छिपाएँ या दिखाएँ</string>
+  <string name="quadrant_disable">बंद</string>
+  <string name="quadrant_play">चलाएँ / रोकें</string>
+  <string name="quadrant_previous">पिछला वीडियो</string>
+  <string name="quadrant_next">अगला वीडियो</string>
+  <string name="quadrant_reset">इस ग्रिड को रीसेट करें</string>
+</resources>

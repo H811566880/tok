@@ -2424,16 +2424,11 @@ fun CustomLanguageDialog(
 ) {
     val strings = LocalContext.current.resources
     var langTag by remember { mutableStateOf(initialLanguage) }
-    val commonLangs = listOf(
-        "ja-JP" to "日本語",
-        "zh-TW" to "繁體中文 (台灣)",
-        "zh-HK" to "繁體中文 (香港)",
-        "en-US" to "English (US)",
-        "ko-KR" to "한국어",
-        "th-TH" to "ไทย",
-        "vi-VN" to "Tiếng Việt",
-        "id-ID" to "Bahasa Indonesia"
-    )
+    val commonLangs = remember(strings.configuration.locales[0]) {
+        listOf("ja-JP", "zh-TW", "zh-HK", "en-US", "ko-KR", "th-TH", "vi-VN", "id-ID").map { tag ->
+            tag to Locale.forLanguageTag(tag).getDisplayName(strings.configuration.locales[0])
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -2767,7 +2762,7 @@ private fun AddSpeedDialog(
                         isInputError = false
                     },
                     label = { Text(strings.getString(R.string.speed_input)) },
-                    placeholder = { Text("0.1 ~ 3.0") },
+                    placeholder = { Text("${PlaybackSpeedHook.MIN_SPEED}–${PlaybackSpeedHook.MAX_SPEED}") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     isError = isInputError || isOutOfRange,
                     supportingText = {
@@ -2853,7 +2848,7 @@ private fun EditSpeedDialog(
                         isInputError = false
                     },
                     label = { Text(strings.getString(R.string.speed_input)) },
-                    placeholder = { Text("0.1 ~ 3.0") },
+                    placeholder = { Text("${PlaybackSpeedHook.MIN_SPEED}–${PlaybackSpeedHook.MAX_SPEED}") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     isError = isInputError || isOutOfRange,
                     supportingText = {

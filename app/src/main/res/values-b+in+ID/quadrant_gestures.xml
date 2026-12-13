@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Gestur kisi</string>
+  <string name="quadrant_summary">Khusus TikTok 48.2.3. Tindakan tekan lama dan ketuk dua kali disimpan terpisah untuk setiap kisi.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Kiri atas</string>
+  <string name="quadrant_top_middle">Tengah atas</string>
+  <string name="quadrant_top_right">Kanan atas</string>
+  <string name="quadrant_middle_left">Kiri tengah</string>
+  <string name="quadrant_center">Tengah</string>
+  <string name="quadrant_middle_right">Kanan tengah</string>
+  <string name="quadrant_bottom_left">Kiri bawah</string>
+  <string name="quadrant_bottom_middle">Tengah bawah</string>
+  <string name="quadrant_bottom_right">Kanan bawah</string>
+  <string name="quadrant_hold">Tekan lama</string>
+  <string name="quadrant_double">Ketuk dua kali</string>
+  <string name="quadrant_native">Bawaan TikTok</string>
+  <string name="quadrant_comments">Buka komentar</string>
+  <string name="quadrant_clean">Tampilkan atau sembunyikan kontrol</string>
+  <string name="quadrant_disable">Nonaktif</string>
+  <string name="quadrant_play">Putar / jeda</string>
+  <string name="quadrant_previous">Video sebelumnya</string>
+  <string name="quadrant_next">Video berikutnya</string>
+  <string name="quadrant_reset">Setel ulang kisi ini</string>
+</resources>

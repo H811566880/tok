@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Start TikTok på nytt etter første aktivering.</string>
+    <string name="metadata_hide">Skjul</string>
+    <string name="metadata_details">Detaljer</string>
+    <string name="metadata_opacity_help">Dekkevnen gjelder bare navn, bildetekst og innleggsdetaljer. Opprinnelig tid og sideknappene følger innstillingene for videosiden. Flaggene beholder fargene sine.</string>
+    <string name="metadata_color">Farge på tid og region</string>
+    <string name="metadata_rainbow">Regnbuetekst</string>
+    <string name="metadata_opacity">Tekstens dekkevne</string>
+    <string name="metadata_preview">Forhåndsvisning</string>
+    <string name="metadata_preview_opacity">Dekkevne i forhåndsvisning: %1$d %%</string>
+    <string name="metadata_choose_color">Velg farge</string>
+</resources>

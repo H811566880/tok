@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Sugdi pag-usab ang TikTok human sa unang pagpaandar.</string>
+    <string name="metadata_hide">Tagoa</string>
+    <string name="metadata_details">Mga detalye</string>
+    <string name="metadata_opacity_help">Ang pagka-dili molapos sa kahayag alang lang sa ngalan, kapsyon ug detalye sa post. Ang orihinal nga oras ug mga buton sa kilid mosunod sa mga setting sa panid sa video. Magpabilin ang mga kolor sa bandila.</string>
+    <string name="metadata_color">Kolor sa oras ug rehiyon</string>
+    <string name="metadata_rainbow">Teksto nga kolor sa balangaw</string>
+    <string name="metadata_opacity">Kaklaro sa teksto</string>
+    <string name="metadata_preview">Paunang tan-aw</string>
+    <string name="metadata_preview_opacity">Kaklaro sa paunang tan-aw: %1$d%%</string>
+    <string name="metadata_choose_color">Pili og kolor</string>
+</resources>

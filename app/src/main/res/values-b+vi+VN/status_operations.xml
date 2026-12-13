@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Lối vào phần cài đặt trong TikTok</string>
+    <string name="status_last_restart">Lần khởi động lại nhanh gần nhất</string>
+    <string name="status_restart_failed">Lệnh khởi động lại không thành công. Hãy kiểm tra quyền root.</string>
+</resources>

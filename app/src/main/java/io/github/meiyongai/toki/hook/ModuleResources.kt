@@ -13,6 +13,7 @@ import android.os.LocaleList
 import java.util.Locale
 import android.util.DisplayMetrics
 import android.view.LayoutInflater
+import io.github.meiyongai.toki.provider.ConfigClient
 
 /**
  * 由框架已加载的模块信息提供资源来源，避免再次向宿主查询模块包是否可见。
@@ -40,13 +41,7 @@ internal class ModuleResources(applicationInfo: ApplicationInfo, private val cla
      */
     @Suppress("DEPRECATION")
     fun getString(context: Context, id: Int, languageTag: String?, vararg formatArgs: Any): String {
-        val configuration = Configuration(context.resources.configuration).apply {
-            if (!languageTag.isNullOrBlank() && languageTag != "system") {
-                setLocales(LocaleList(Locale.forLanguageTag(languageTag)))
-            } else if (locales.isEmpty) {
-                setLocales(LocaleList(Locale.ENGLISH))
-            }
-        }
+        val configuration = localizedConfiguration(context, languageTag)
         val resources = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             context.packageManager.getResourcesForApplication(moduleInfo, configuration)
         } else {
@@ -57,13 +52,22 @@ internal class ModuleResources(applicationInfo: ApplicationInfo, private val cla
         return resources.getString(id, *formatArgs)
     }
 
+    private fun localizedConfiguration(context: Context, languageTag: String?) =
+        Configuration(context.resources.configuration).apply {
+            if (!languageTag.isNullOrBlank() && languageTag != "system") {
+                setLocales(LocaleList(Locale.forLanguageTag(languageTag)))
+            } else if (locales.isEmpty) {
+                setLocales(LocaleList(Locale.ENGLISH))
+            }
+        }
+
     /**
      * 为本次前台 Activity 创建独立资源和主题，窗口服务仍属于宿主 Activity。
      * 重建 Activity 后使用新的显示参数和配置；API 31 起由 Android 直接创建配置资源。
      */
     @Suppress("DEPRECATION") // API 28 起可用的公开 Resources 构造器，不使用 hidden AssetManager API。
     fun createActivityContext(activity: Activity): Context {
-        val configuration = Configuration(activity.resources.configuration)
+        val configuration = localizedConfiguration(activity, ConfigClient.getString("publish_metadata_locale", "system"))
         val resources = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             activity.packageManager.getResourcesForApplication(moduleInfo, configuration)
         } else {

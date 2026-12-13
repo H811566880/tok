@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Gesta v mřížce</string>
+  <string name="quadrant_summary">Pouze pro TikTok 48.2.3. Akce pro dlouhé stisknutí a dvojité klepnutí se ukládají pro každou mřížku zvlášť.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Vlevo nahoře</string>
+  <string name="quadrant_top_middle">Uprostřed nahoře</string>
+  <string name="quadrant_top_right">Vpravo nahoře</string>
+  <string name="quadrant_middle_left">Vlevo uprostřed</string>
+  <string name="quadrant_center">Střed</string>
+  <string name="quadrant_middle_right">Vpravo uprostřed</string>
+  <string name="quadrant_bottom_left">Vlevo dole</string>
+  <string name="quadrant_bottom_middle">Uprostřed dole</string>
+  <string name="quadrant_bottom_right">Vpravo dole</string>
+  <string name="quadrant_hold">Dlouhé stisknutí</string>
+  <string name="quadrant_double">Dvojité klepnutí</string>
+  <string name="quadrant_native">Výchozí akce TikToku</string>
+  <string name="quadrant_comments">Otevřít komentáře</string>
+  <string name="quadrant_clean">Skrýt nebo zobrazit ovládací prvky</string>
+  <string name="quadrant_disable">Vypnuto</string>
+  <string name="quadrant_play">Přehrát / pozastavit</string>
+  <string name="quadrant_previous">Předchozí video</string>
+  <string name="quadrant_next">Další video</string>
+  <string name="quadrant_reset">Obnovit výchozí gesta této mřížky</string>
+</resources>

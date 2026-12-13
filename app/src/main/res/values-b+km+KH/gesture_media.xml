@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">បើកការកំណត់ម៉ូឌុល</string>
+    <string name="gesture_download">ទាញយកការបង្ហោះ</string>
+    <string name="gm_video">វីដេអូ</string>
+    <string name="gm_audio">សំឡេង</string>
+    <string name="gm_image">រូបថត</string>
+    <string name="gm_cancel">បោះបង់</string>
+    <string name="gm_unknown">មិនស្គាល់ការបង្ហោះ</string>
+    <string name="gm_blocked">មិនអាចទាញយកការបង្ហោះនេះបានទេ</string>
+    <string name="gm_clean">វីដេអូ · គ្មានសញ្ញាទឹក</string>
+    <string name="gm_unavailable">មិនមានវីដេអូគ្មានសញ្ញាទឹកទេ</string>
+    <string name="gm_music">សំឡេង · តន្ត្រី</string>
+    <string name="gm_original">សំឡេង · សំឡេងដើម</string>
+    <string name="gm_images">រូបថត · %1$d</string>
+    <string name="gm_all">រក្សាទុកទាំងអស់</string>
+    <string name="gm_photos">ទាញយករូបថត</string>
+    <string name="gm_empty">គ្មានមេឌៀសម្រាប់ទាញយក</string>
+    <string name="gm_title">Toki · ទាញយកការបង្ហោះ</string>
+    <string name="gm_busy">មានការទាញយកកំពុងដំណើរការ</string>
+    <string name="gm_downloading">%1$s · កំពុងទាញយក…</string>
+    <string name="gm_failed">%1$s · រក្សាទុកមិនបាន។ សូមពិនិត្យឯកសារ បណ្ដាញ និងសិទ្ធិផ្ទុក។</string>
+    <string name="gm_saved">%1$s · បានរក្សាទុក %2$d/%3$d</string>
+    <string name="gm_comments">មិនអាចបើកមតិបានទេ</string>
+    <string name="gm_page">ទំព័រមិនអាចប្រើបាន</string>
+    <string name="gm_index">រូបថត %1$d</string>
+</resources>

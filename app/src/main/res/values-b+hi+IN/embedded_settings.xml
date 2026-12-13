@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">समर्थित</string>
+    <string name="compat_unsupported">असमर्थित</string>
+    <string name="compat_unverified">अपुष्ट</string>
+    <string name="launcher_change_failed">ऐप का आइकन नहीं बदला जा सका</string>
+    <string name="restart_interrupted">रीस्टार्ट बाधित हुआ</string>
+    <string name="restart_timeout">रीस्टार्ट का समय समाप्त</string>
+    <string name="restart_unconfirmed">रीस्टार्ट की पुष्टि नहीं हुई</string>
+</resources>

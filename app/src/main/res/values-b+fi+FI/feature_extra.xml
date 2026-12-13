@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Käynnistä TikTok uudelleen ensimmäisen käyttöönoton jälkeen.</string>
+    <string name="metadata_hide">Piilota</string>
+    <string name="metadata_details">Lisätiedot</string>
+    <string name="metadata_opacity_help">Peittävyys koskee vain nimeä, kuvatekstiä ja julkaisun tietoja. Alkuperäinen aika ja sivupainikkeet noudattavat videosivun asetuksia. Lippujen värit säilyvät.</string>
+    <string name="metadata_color">Ajan ja alueen väri</string>
+    <string name="metadata_rainbow">Sateenkaariteksti</string>
+    <string name="metadata_opacity">Tekstin peittävyys</string>
+    <string name="metadata_preview">Esikatselu</string>
+    <string name="metadata_preview_opacity">Esikatselun peittävyys: %1$d %%</string>
+    <string name="metadata_choose_color">Valitse väri</string>
+</resources>

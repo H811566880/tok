@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">TikTok سے ترتیبات تک رسائی</string>
+    <string name="status_last_restart">آخری فوری ری اسٹارٹ</string>
+    <string name="status_restart_failed">ری اسٹارٹ کی کمانڈ ناکام ہو گئی۔ روٹ کی اجازت چیک کریں۔</string>
+</resources>

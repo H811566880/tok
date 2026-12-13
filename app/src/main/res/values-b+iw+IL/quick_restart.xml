@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">הפעלה מחדש מהירה</string>
+  <string name="restart_pending_sync">ההגדרות עדיין לא סונכרנו. יש לבדוק את החיבור לסביבת העבודה.</string>
+</resources>

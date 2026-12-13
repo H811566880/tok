@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Qasja te cilësimet nga TikTok</string>
+    <string name="status_last_restart">Rinisja e fundit e shpejtë</string>
+    <string name="status_restart_failed">Komanda e rinisjes dështoi. Kontrollo lejet e përdoruesit root.</string>
+</resources>

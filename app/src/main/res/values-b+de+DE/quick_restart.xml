@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Schnellneustart</string>
+  <string name="restart_pending_sync">Die Einstellungen wurden noch nicht synchronisiert. Prüfe die Verbindung zum Framework.</string>
+</resources>

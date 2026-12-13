@@ -1,4 +1,26 @@
 <resources>
     <string name="gesture_settings">開啟模組設定</string>
     <string name="gesture_download">下載作品</string>
+    <string name="gm_video">影片</string>
+    <string name="gm_audio">音訊</string>
+    <string name="gm_image">圖片</string>
+    <string name="gm_cancel">取消</string>
+    <string name="gm_unknown">無法辨識目前的作品</string>
+    <string name="gm_blocked">此作品不支援下載</string>
+    <string name="gm_clean">影片 · 無浮水印</string>
+    <string name="gm_unavailable">此作品沒有可用的無浮水印影片</string>
+    <string name="gm_music">音訊 · 作品配樂</string>
+    <string name="gm_original">音訊 · 影片原聲</string>
+    <string name="gm_images">圖片 · %1$d 張</string>
+    <string name="gm_all">全部儲存</string>
+    <string name="gm_photos">下載圖片</string>
+    <string name="gm_empty">此作品沒有可下載的媒體</string>
+    <string name="gm_title">Toki · 下載作品</string>
+    <string name="gm_busy">已有下載正在進行</string>
+    <string name="gm_downloading">正在下載%1$s…</string>
+    <string name="gm_failed">%1$s儲存失敗，請確認媒體是否可用、網路連線和儲存權限</string>
+    <string name="gm_saved">%1$s已儲存 %2$d/%3$d</string>
+    <string name="gm_comments">找不到此作品的留言入口</string>
+    <string name="gm_page">目前無法使用此頁面</string>
+    <string name="gm_index">第 %1$d 張</string>
 </resources>

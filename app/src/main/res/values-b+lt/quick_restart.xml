@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Greitas paleidimas iš naujo</string>
+  <string name="restart_pending_sync">Nustatymai dar nesinchronizuoti. Patikrinkite ryšį su programinės įrangos karkasu.</string>
+</resources>

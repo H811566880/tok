@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Πρόσβαση στις ρυθμίσεις μέσα από το TikTok</string>
+    <string name="status_last_restart">Τελευταία γρήγορη επανεκκίνηση</string>
+    <string name="status_restart_failed">Η εντολή επανεκκίνησης απέτυχε. Ελέγξτε τα δικαιώματα root.</string>
+</resources>

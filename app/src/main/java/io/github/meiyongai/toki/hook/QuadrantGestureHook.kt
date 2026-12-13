@@ -1,6 +1,9 @@
 package io.github.meiyongai.toki.hook
 
+import android.content.Context
 import android.graphics.Rect
+import io.github.meiyongai.toki.R
+import io.github.meiyongai.toki.provider.ConfigClient
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
@@ -22,8 +25,14 @@ internal object QuadrantGestureHook {
     private lateinit var select: java.lang.reflect.Method
     private lateinit var idle: java.lang.reflect.Method
 
+    private lateinit var messages: ModuleResources
+
+    internal fun text(context: Context, id: Int, vararg args: Any): String =
+        messages.getString(context, id, ConfigClient.getString("publish_metadata_locale", "system"), *args)
+
     fun init(module: XposedModule, loader: ClassLoader) {
         check(HostSymbols.currentIdentity() == HostSymbols.HOST_4823_IDENTITY)
+        messages = ModuleResources(module.moduleApplicationInfo, checkNotNull(javaClass.classLoader))
         val pager = loader.loadClass("com.ss.android.ugc.aweme.common.widget.VerticalViewPager")
         current = pager.getMethod("getCurrentItem")
         select = pager.getMethod("setCurrentItem", Int::class.javaPrimitiveType)
@@ -159,7 +168,7 @@ internal object QuadrantGestureHook {
                 when (action) {
                     'O' -> if (commentTarget(v)?.performClick() != true) {
                         HookRuntime.count(FEATURE, "当前作品评论入口未命中")
-                        android.widget.Toast.makeText(v.context, "未找到当前作品的评论入口", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(v.context, text(v.context, R.string.gm_comments), android.widget.Toast.LENGTH_SHORT).show()
                     }
                     'C' -> AutoCleanModeHook.toggleClean(v)
                     'P' -> tap(v, e)
@@ -172,7 +181,7 @@ internal object QuadrantGestureHook {
                             .take(16).filterIsInstance<android.app.Activity>().firstOrNull()
                             ?: v.rootView.findFocus()?.context as? android.app.Activity
                         if (activity == null || activity.isFinishing || activity.isDestroyed) {
-                            android.widget.Toast.makeText(v.context, "当前页面不可用", android.widget.Toast.LENGTH_SHORT).show()
+                            android.widget.Toast.makeText(v.context, text(v.context, R.string.gm_page), android.widget.Toast.LENGTH_SHORT).show()
                         } else if (action == 'S') SettingsEntry4823.open(activity)
                         else GestureMedia.show(activity, cell.get())
                     }

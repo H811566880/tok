@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">گرڈ کے اشارے</string>
+  <string name="quadrant_summary">صرف TikTok 48.2.3 کے لیے۔ دیر تک دبانے اور دو بار ٹیپ کرنے کے اعمال ہر گرڈ کے لیے الگ الگ محفوظ ہوتے ہیں۔</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">اوپر بائیں</string>
+  <string name="quadrant_top_middle">اوپر درمیان</string>
+  <string name="quadrant_top_right">اوپر دائیں</string>
+  <string name="quadrant_middle_left">درمیان بائیں</string>
+  <string name="quadrant_center">درمیان</string>
+  <string name="quadrant_middle_right">درمیان دائیں</string>
+  <string name="quadrant_bottom_left">نیچے بائیں</string>
+  <string name="quadrant_bottom_middle">نیچے درمیان</string>
+  <string name="quadrant_bottom_right">نیچے دائیں</string>
+  <string name="quadrant_hold">دیر تک دبائیں</string>
+  <string name="quadrant_double">دو بار ٹیپ کریں</string>
+  <string name="quadrant_native">TikTok کا ڈیفالٹ عمل</string>
+  <string name="quadrant_comments">تبصرے کھولیں</string>
+  <string name="quadrant_clean">کنٹرولز دکھائیں یا چھپائیں</string>
+  <string name="quadrant_disable">غیر فعال</string>
+  <string name="quadrant_play">چلائیں / وقفہ دیں</string>
+  <string name="quadrant_previous">پچھلی ویڈیو</string>
+  <string name="quadrant_next">اگلی ویڈیو</string>
+  <string name="quadrant_reset">اس گرڈ کو ری سیٹ کریں</string>
+</resources>

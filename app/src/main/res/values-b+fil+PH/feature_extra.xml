@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">I-restart ang TikTok pagkatapos i-on sa unang pagkakataon.</string>
+    <string name="metadata_hide">Itago</string>
+    <string name="metadata_details">Mga detalye</string>
+    <string name="metadata_opacity_help">Ang opacity ay para lang sa pangalan, caption at detalye ng post. Sinusunod ng orihinal na oras at mga button sa gilid ang mga setting ng page ng video. Hindi magbabago ang kulay ng mga bandila.</string>
+    <string name="metadata_color">Kulay ng oras at rehiyon</string>
+    <string name="metadata_rainbow">Tekstong kulay bahaghari</string>
+    <string name="metadata_opacity">Opacity ng teksto</string>
+    <string name="metadata_preview">Preview</string>
+    <string name="metadata_preview_opacity">Opacity ng preview: %1$d%%</string>
+    <string name="metadata_choose_color">Pumili ng kulay</string>
+</resources>

@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Hỗ trợ</string>
+    <string name="compat_unsupported">Không hỗ trợ</string>
+    <string name="compat_unverified">Chưa xác minh</string>
+    <string name="launcher_change_failed">Không thể đổi biểu tượng ứng dụng</string>
+    <string name="restart_interrupted">Khởi động lại bị gián đoạn</string>
+    <string name="restart_timeout">Hết thời gian khởi động lại</string>
+    <string name="restart_unconfirmed">Không thể xác nhận khởi động lại</string>
+</resources>

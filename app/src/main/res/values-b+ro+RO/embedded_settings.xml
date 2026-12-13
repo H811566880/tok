@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Compatibilă</string>
+    <string name="compat_unsupported">Incompatibilă</string>
+    <string name="compat_unverified">Neverificată</string>
+    <string name="launcher_change_failed">Pictograma nu a putut fi schimbată</string>
+    <string name="restart_interrupted">Repornire întreruptă</string>
+    <string name="restart_timeout">Timpul de repornire a expirat</string>
+    <string name="restart_unconfirmed">Repornire neconfirmată</string>
+</resources>

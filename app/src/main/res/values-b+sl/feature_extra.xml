@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Po prvem vklopu znova zaženite TikTok.</string>
+    <string name="metadata_hide">Skrij</string>
+    <string name="metadata_details">Podrobnosti</string>
+    <string name="metadata_opacity_help">Neprosojnost vpliva le na ime, opis in podatke o objavi. Izvirni čas in stranski gumbi sledijo nastavitvam strani videoposnetka. Zastave ohranijo svoje barve.</string>
+    <string name="metadata_color">Barva časa in regije</string>
+    <string name="metadata_rainbow">Mavrično besedilo</string>
+    <string name="metadata_opacity">Neprosojnost besedila</string>
+    <string name="metadata_preview">Predogled</string>
+    <string name="metadata_preview_opacity">Neprosojnost predogleda: %1$d %%</string>
+    <string name="metadata_choose_color">Izberi barvo</string>
+</resources>

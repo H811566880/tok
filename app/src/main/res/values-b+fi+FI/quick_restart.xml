@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Pikakäynnistys uudelleen</string>
+  <string name="restart_pending_sync">Asetuksia ei ole vielä synkronoitu. Tarkista yhteys sovelluskehykseen.</string>
+</resources>

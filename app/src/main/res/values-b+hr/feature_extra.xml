@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Nakon prvog uključivanja ponovno pokrenite TikTok.</string>
+    <string name="metadata_hide">Sakrij</string>
+    <string name="metadata_details">Pojedinosti</string>
+    <string name="metadata_opacity_help">Neprozirnost utječe samo na ime, opis i podatke o objavi. Izvorno vrijeme i bočni gumbi slijede postavke stranice videozapisa. Zastave zadržavaju izvorne boje.</string>
+    <string name="metadata_color">Boja vremena i regije</string>
+    <string name="metadata_rainbow">Tekst u duginim bojama</string>
+    <string name="metadata_opacity">Neprozirnost teksta</string>
+    <string name="metadata_preview">Pretpregled</string>
+    <string name="metadata_preview_opacity">Neprozirnost pretpregleda: %1$d %%</string>
+    <string name="metadata_choose_color">Odaberi boju</string>
+</resources>

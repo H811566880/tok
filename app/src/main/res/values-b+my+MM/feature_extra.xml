@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">ပထမဆုံး ဖွင့်ပြီးနောက် TikTok ကို ပြန်စပါ။</string>
+    <string name="metadata_hide">ဖျောက်ရန်</string>
+    <string name="metadata_details">အသေးစိတ်</string>
+    <string name="metadata_opacity_help">အလင်းပိတ်မှုသည် အမည်၊ စာတန်းနှင့် ပို့စ်အချက်အလက်များအတွက်သာ သက်ရောက်သည်။ မူရင်းအချိန်နှင့် ဘေးဘက်ခလုတ်များသည် ဗီဒီယိုစာမျက်နှာ ဆက်တင်များအတိုင်း ဖြစ်သည်။ အလံအရောင်များ မပြောင်းပါ။</string>
+    <string name="metadata_color">အချိန်နှင့် ဒေသအရောင်</string>
+    <string name="metadata_rainbow">သက်တံရောင်စာသား</string>
+    <string name="metadata_opacity">စာသားအလင်းပိတ်မှု</string>
+    <string name="metadata_preview">အကြိုကြည့်ရန်</string>
+    <string name="metadata_preview_opacity">အကြိုကြည့်ရှုမှု အလင်းပိတ်မှု - %1$d%%</string>
+    <string name="metadata_choose_color">အရောင်ရွေးရန်</string>
+</resources>

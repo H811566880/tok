@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Moduleinstellungen öffnen</string>
+    <string name="gesture_download">Beitrag herunterladen</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Audio</string>
+    <string name="gm_image">Foto</string>
+    <string name="gm_cancel">Abbrechen</string>
+    <string name="gm_unknown">Beitrag nicht erkannt</string>
+    <string name="gm_blocked">Downloads sind für diesen Beitrag deaktiviert</string>
+    <string name="gm_clean">Video · Ohne Wasserzeichen</string>
+    <string name="gm_unavailable">Kein Video ohne Wasserzeichen verfügbar</string>
+    <string name="gm_music">Audio · Musik</string>
+    <string name="gm_original">Audio · Originalton</string>
+    <string name="gm_images">Fotos · %1$d</string>
+    <string name="gm_all">Alle speichern</string>
+    <string name="gm_photos">Fotos herunterladen</string>
+    <string name="gm_empty">Keine Medien zum Herunterladen verfügbar</string>
+    <string name="gm_title">Toki · Beitrag herunterladen</string>
+    <string name="gm_busy">Ein Download läuft bereits</string>
+    <string name="gm_downloading">%1$s · Wird heruntergeladen…</string>
+    <string name="gm_failed">%1$s · Speichern fehlgeschlagen. Prüfe Medien, Netzwerk und Speicherberechtigungen.</string>
+    <string name="gm_saved">%1$s · Gespeichert %2$d/%3$d</string>
+    <string name="gm_comments">Kommentare können nicht geöffnet werden</string>
+    <string name="gm_page">Seite nicht verfügbar</string>
+    <string name="gm_index">Foto %1$d</string>
+</resources>

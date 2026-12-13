@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Prieiga prie nustatymų iš „TikTok“</string>
+    <string name="status_last_restart">Paskutinis greitas paleidimas iš naujo</string>
+    <string name="status_restart_failed">Nepavyko įvykdyti paleidimo iš naujo komandos. Patikrinkite „root“ teises.</string>
+</resources>

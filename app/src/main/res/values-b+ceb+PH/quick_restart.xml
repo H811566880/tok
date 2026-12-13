@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Daling pag-restart</string>
+  <string name="restart_pending_sync">Wala pa ma-sync ang mga setting. Susiha ang koneksiyon sa framework.</string>
+</resources>

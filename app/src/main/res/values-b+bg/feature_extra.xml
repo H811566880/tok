@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Рестартирайте TikTok след първото включване.</string>
+    <string name="metadata_hide">Скриване</string>
+    <string name="metadata_details">Подробности</string>
+    <string name="metadata_opacity_help">Непрозрачността важи само за името, описанието и данните за публикацията. Оригиналният час и страничните бутони следват настройките на страницата за видео. Знамената запазват цветовете си.</string>
+    <string name="metadata_color">Цвят на часа и региона</string>
+    <string name="metadata_rainbow">Многоцветен текст</string>
+    <string name="metadata_opacity">Непрозрачност на текста</string>
+    <string name="metadata_preview">Преглед</string>
+    <string name="metadata_preview_opacity">Непрозрачност на прегледа: %1$d%%</string>
+    <string name="metadata_choose_color">Избор на цвят</string>
+</resources>

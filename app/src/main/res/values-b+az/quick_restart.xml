@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Sürətli yenidən başlatma</string>
+  <string name="restart_pending_sync">Ayarlar hələ sinxronlaşdırılmayıb. Freymvorkla bağlantını yoxlayın.</string>
+</resources>

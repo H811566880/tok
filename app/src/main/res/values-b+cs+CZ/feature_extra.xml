@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Po prvním zapnutí restartujte TikTok.</string>
+    <string name="metadata_hide">Skrýt</string>
+    <string name="metadata_details">Podrobnosti</string>
+    <string name="metadata_opacity_help">Krytí ovlivňuje pouze jméno, popisek a údaje o příspěvku. Původní čas a boční tlačítka se řídí nastavením stránky videa. Vlajky si zachovají původní barvy.</string>
+    <string name="metadata_color">Barva času a oblasti</string>
+    <string name="metadata_rainbow">Duhový text</string>
+    <string name="metadata_opacity">Krytí textu</string>
+    <string name="metadata_preview">Náhled</string>
+    <string name="metadata_preview_opacity">Krytí náhledu: %1$d %%</string>
+    <string name="metadata_choose_color">Vybrat barvu</string>
+</resources>

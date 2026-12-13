@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Hap cilësimet e modulit</string>
+    <string name="gesture_download">Shkarko postimin</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Audio</string>
+    <string name="gm_image">Foto</string>
+    <string name="gm_cancel">Anulo</string>
+    <string name="gm_unknown">Postim i panjohur</string>
+    <string name="gm_blocked">Nuk lejohet shkarkimi i postimit</string>
+    <string name="gm_clean">Video · Pa filigran</string>
+    <string name="gm_unavailable">Nuk ka video pa filigran</string>
+    <string name="gm_music">Audio · Muzikë</string>
+    <string name="gm_original">Audio · Zëri origjinal</string>
+    <string name="gm_images">Foto · %1$d</string>
+    <string name="gm_all">Ruaji të gjitha</string>
+    <string name="gm_photos">Shkarko fotot</string>
+    <string name="gm_empty">Nuk ka media për shkarkim</string>
+    <string name="gm_title">Toki · Shkarko postimin</string>
+    <string name="gm_busy">Një shkarkim është në vazhdim</string>
+    <string name="gm_downloading">%1$s · Po shkarkohet…</string>
+    <string name="gm_failed">%1$s · Ruajtja dështoi. Kontrollo skedarin, rrjetin dhe lejet e ruajtjes.</string>
+    <string name="gm_saved">%1$s · U ruajt %2$d/%3$d</string>
+    <string name="gm_comments">Nuk hapen komentet</string>
+    <string name="gm_page">Faqja nuk është e disponueshme</string>
+    <string name="gm_index">Foto %1$d</string>
+</resources>

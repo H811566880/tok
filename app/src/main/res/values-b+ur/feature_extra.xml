@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">پہلی بار فعال کرنے کے بعد TikTok دوبارہ شروع کریں۔</string>
+    <string name="metadata_hide">چھپائیں</string>
+    <string name="metadata_details">تفصیلات</string>
+    <string name="metadata_opacity_help">غیر شفافیت صرف نام، کیپشن اور اشاعت کی تفصیلات پر لاگو ہوتی ہے۔ اصل وقت اور سائیڈ بٹن ویڈیو صفحے کی ترتیبات کے مطابق رہتے ہیں۔ جھنڈوں کے اصل رنگ برقرار رہتے ہیں۔</string>
+    <string name="metadata_color">وقت اور علاقے کا رنگ</string>
+    <string name="metadata_rainbow">قوس قزح کے رنگوں میں متن</string>
+    <string name="metadata_opacity">متن کی غیر شفافیت</string>
+    <string name="metadata_preview">پیش نظارہ</string>
+    <string name="metadata_preview_opacity">پیش نظارے کی غیر شفافیت: %1$d٪</string>
+    <string name="metadata_choose_color">رنگ منتخب کریں</string>
+</resources>

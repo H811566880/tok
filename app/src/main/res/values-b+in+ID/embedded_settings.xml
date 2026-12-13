@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Didukung</string>
+    <string name="compat_unsupported">Tidak didukung</string>
+    <string name="compat_unverified">Belum diperiksa</string>
+    <string name="launcher_change_failed">Tidak dapat mengubah ikon aplikasi</string>
+    <string name="restart_interrupted">Mulai ulang terhenti</string>
+    <string name="restart_timeout">Waktu mulai ulang habis</string>
+    <string name="restart_unconfirmed">Mulai ulang tidak dapat dikonfirmasi</string>
+</resources>

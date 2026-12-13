@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Accesso alle impostazioni da TikTok</string>
+    <string name="status_last_restart">Ultimo riavvio rapido</string>
+    <string name="status_restart_failed">Comando di riavvio non riuscito. Controlla i permessi di root.</string>
+</resources>

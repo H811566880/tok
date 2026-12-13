@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Įjungę pirmą kartą, iš naujo paleiskite „TikTok“.</string>
+    <string name="metadata_hide">Slėpti</string>
+    <string name="metadata_details">Išsamiau</string>
+    <string name="metadata_opacity_help">Nepermatomumas taikomas tik vardui, aprašui ir įrašo informacijai. Pradiniam laikui ir šoniniams mygtukams taikomi vaizdo įrašo puslapio nustatymai. Vėliavų spalvos nesikeičia.</string>
+    <string name="metadata_color">Laiko ir regiono spalva</string>
+    <string name="metadata_rainbow">Vaivorykštės spalvų tekstas</string>
+    <string name="metadata_opacity">Teksto nepermatomumas</string>
+    <string name="metadata_preview">Peržiūra</string>
+    <string name="metadata_preview_opacity">Peržiūros nepermatomumas: %1$d %%</string>
+    <string name="metadata_choose_color">Pasirinkti spalvą</string>
+</resources>

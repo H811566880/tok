@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Hurtig genstart</string>
+  <string name="restart_pending_sync">Indstillingerne er ikke synkroniseret endnu. Tjek forbindelsen til frameworket.</string>
+</resources>

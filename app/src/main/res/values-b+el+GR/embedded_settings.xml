@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Συμβατή</string>
+    <string name="compat_unsupported">Μη συμβατή</string>
+    <string name="compat_unverified">Άγνωστη</string>
+    <string name="launcher_change_failed">Αδυναμία αλλαγής εικονιδίου</string>
+    <string name="restart_interrupted">Η επανεκκίνηση διακόπηκε</string>
+    <string name="restart_timeout">Έληξε το χρονικό όριο επανεκκίνησης</string>
+    <string name="restart_unconfirmed">Δεν επιβεβαιώθηκε η επανεκκίνηση</string>
+</resources>

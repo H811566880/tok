@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Підтримується</string>
+    <string name="compat_unsupported">Не підтримується</string>
+    <string name="compat_unverified">Не перевірено</string>
+    <string name="launcher_change_failed">Не вдалося змінити значок застосунку</string>
+    <string name="restart_interrupted">Перезапуск перервано</string>
+    <string name="restart_timeout">Час перезапуску вичерпано</string>
+    <string name="restart_unconfirmed">Перезапуск не підтверджено</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Rýchly reštart</string>
+  <string name="restart_pending_sync">Nastavenia ešte neboli synchronizované. Skontrolujte pripojenie k frameworku.</string>
+</resources>

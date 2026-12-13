@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">ท่าทางสัมผัสตามช่อง</string>
+  <string name="quadrant_summary">สำหรับ TikTok 48.2.3 เท่านั้น ระบบจะบันทึกการทำงานเมื่อกดค้างและแตะสองครั้งแยกกันสำหรับแต่ละรูปแบบตาราง</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">ซ้ายบน</string>
+  <string name="quadrant_top_middle">กลางบน</string>
+  <string name="quadrant_top_right">ขวาบน</string>
+  <string name="quadrant_middle_left">ซ้ายกลาง</string>
+  <string name="quadrant_center">กึ่งกลาง</string>
+  <string name="quadrant_middle_right">ขวากลาง</string>
+  <string name="quadrant_bottom_left">ซ้ายล่าง</string>
+  <string name="quadrant_bottom_middle">กลางล่าง</string>
+  <string name="quadrant_bottom_right">ขวาล่าง</string>
+  <string name="quadrant_hold">กดค้าง</string>
+  <string name="quadrant_double">แตะสองครั้ง</string>
+  <string name="quadrant_native">ค่าเริ่มต้นของ TikTok</string>
+  <string name="quadrant_comments">เปิดความคิดเห็น</string>
+  <string name="quadrant_clean">แสดงหรือซ่อนปุ่มควบคุม</string>
+  <string name="quadrant_disable">ปิดใช้งาน</string>
+  <string name="quadrant_play">เล่น / หยุดชั่วคราว</string>
+  <string name="quadrant_previous">วิดีโอก่อนหน้า</string>
+  <string name="quadrant_next">วิดีโอถัดไป</string>
+  <string name="quadrant_reset">รีเซ็ตตารางนี้</string>
+</resources>

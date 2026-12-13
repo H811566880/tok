@@ -16,6 +16,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import io.github.meiyongai.toki.R
 import androidx.compose.ui.platform.testTag
 import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.contentDescription
@@ -30,7 +32,6 @@ private val metadataPalette = listOf("#80DEEA", "#FFD180", "#FFFFFF", "#000000",
 @Composable
 internal fun PublishMetadataCard() {
     val context = LocalContext.current
-    val zh = context.resources.configuration.locales[0].language == "zh"
     var enabled by remember { mutableStateOf(ConfigClient.getBoolean(context, "publish_metadata_enabled")) }
     var time by remember { mutableStateOf(ConfigClient.getString(context, "publish_time_color", "#80DEEA")!!) }
     var rainbow by remember { mutableStateOf(ConfigClient.getBoolean(context, "publish_metadata_rainbow")) }
@@ -50,27 +51,26 @@ internal fun PublishMetadataCard() {
     fun choose() { choosing = true }
     Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            CompactPreferenceSwitch(title = if (zh) "显示发布信息" else "Publication metadata", checked = enabled,
+            CompactPreferenceSwitch(title = stringResource(R.string.status_feature_publish_metadata), checked = enabled,
                 onCheckedChange = { enabled = it; ConfigClient.putBoolean(context, "publish_metadata_enabled", it) })
             if (enabled) {
                 var details by remember { mutableStateOf(false) }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (zh) "首次开启请重启 TikTok" else "Restart TikTok after first enabling.",
+                    Text(stringResource(R.string.metadata_restart),
                         Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton(onClick = { details = !details }) {
-                        Text(if (zh) (if (details) "收起" else "说明") else (if (details) "Hide" else "Details"),
+                        Text(stringResource(if (details) R.string.metadata_hide else R.string.metadata_details),
                             style = MaterialTheme.typography.labelMedium)
                     }
                 }
                 if (details) Text(
-                    if (zh) "透明度只影响昵称、文案和发布信息。原生时间和右侧按钮跟随视频页设置。国旗保留原色。"
-                    else "Opacity applies to the author, caption and publication details. Native time and side buttons use video page opacity. Flags keep their original colors.",
+                    stringResource(R.string.metadata_opacity_help),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                SwatchChoice(if (zh) "时间与地区颜色" else "Module timestamp and region color", time) { choose() }
-                CompactPreferenceSwitch(title = if (zh) "炫彩字" else "Rainbow text", checked = rainbow, onCheckedChange = { rainbow = it; ConfigClient.putBoolean(context, "publish_metadata_rainbow", it) })
+                SwatchChoice(stringResource(R.string.metadata_color), time) { choose() }
+                CompactPreferenceSwitch(title = stringResource(R.string.metadata_rainbow), checked = rainbow, onCheckedChange = { rainbow = it; ConfigClient.putBoolean(context, "publish_metadata_rainbow", it) })
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (zh) "文字透明度" else "Text opacity", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.metadata_opacity), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     Text("${opacity.roundToInt()}%", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 }
                 Slider(modifier = Modifier.testTag("opacity:publish_metadata_opacity"), value = opacity,
@@ -80,16 +80,18 @@ internal fun PublishMetadataCard() {
                     }, valueRange = 0f..100f,
                     onValueChangeFinished = { ConfigClient.putString(context, "publish_metadata_opacity", opacity.roundToInt().toString()) })
 
-                Text(if (zh) "预览" else "Preview", style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
+                Text(stringResource(R.string.metadata_preview), style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
+                val description = stringResource(R.string.metadata_preview_opacity, (previewOpacity * 100).roundToInt())
+                val region = java.util.Locale.forLanguageTag("und-PH").getDisplayCountry(context.resources.configuration.locales[0])
                 Column(Modifier.testTag("publish-metadata-preview").semantics {
-                    contentDescription = "Preview opacity: ${(previewOpacity * 100).roundToInt()}%"
+                    contentDescription = description
                 }.alpha(previewOpacity)) {
                     var previewSpectrum by remember { mutableStateOf<PublishMetadataSpectrum?>(null) }
                     DisposableEffect(Unit) { onDispose { previewSpectrum?.close(); previewSpectrum = null } }
                     AndroidView(factory = { TextView(it).apply { textSize = 12f } }, update = { label ->
                         label.setTextColor(android.graphics.Color.parseColor(time))
                         label.text = android.text.SpannableStringBuilder("2026-11-28 12:30  ·  ")
-                            .append(RegionIconSpan.decorate(label.context, if (zh) "（PH）菲律宾" else "(PH) Philippines"))
+                            .append(RegionIconSpan.decorate(label.context, "(PH) $region"))
                             .let { text ->
                                 val spectrum = previewSpectrum ?: PublishMetadataSpectrum(label).also { previewSpectrum = it }
                                 spectrum.decorate(text, rainbow)
@@ -101,7 +103,7 @@ internal fun PublishMetadataCard() {
     }
     if (choosing) AlertDialog(
         onDismissRequest = { choosing = false },
-        title = { Text(if (zh) "选择颜色" else "Choose color") },
+        title = { Text(stringResource(R.string.metadata_choose_color)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 metadataPalette.chunked(5).forEach { colors ->
@@ -126,7 +128,7 @@ internal fun PublishMetadataCard() {
             }
         },
         confirmButton = {
-            TextButton(onClick = { choosing = false }) { Text(if (zh) "取消" else "Cancel") }
+            TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.common_cancel)) }
         }
     )
 }

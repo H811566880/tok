@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Άνοιγμα ρυθμίσεων μονάδας</string>
+    <string name="gesture_download">Λήψη ανάρτησης</string>
+    <string name="gm_video">Βίντεο</string>
+    <string name="gm_audio">Ήχος</string>
+    <string name="gm_image">Φωτογραφία</string>
+    <string name="gm_cancel">Ακύρωση</string>
+    <string name="gm_unknown">Άγνωστη ανάρτηση</string>
+    <string name="gm_blocked">Δεν επιτρέπεται η λήψη</string>
+    <string name="gm_clean">Βίντεο · Χωρίς υδατογράφημα</string>
+    <string name="gm_unavailable">Δεν υπάρχει βίντεο χωρίς υδατογράφημα</string>
+    <string name="gm_music">Ήχος · Μουσική</string>
+    <string name="gm_original">Ήχος · Αρχικός ήχος</string>
+    <string name="gm_images">Φωτογραφίες · %1$d</string>
+    <string name="gm_all">Αποθήκευση όλων</string>
+    <string name="gm_photos">Λήψη φωτογραφιών</string>
+    <string name="gm_empty">Δεν υπάρχουν πολυμέσα για λήψη</string>
+    <string name="gm_title">Toki · Λήψη ανάρτησης</string>
+    <string name="gm_busy">Η λήψη είναι ήδη σε εξέλιξη</string>
+    <string name="gm_downloading">%1$s · Λήψη…</string>
+    <string name="gm_failed">%1$s · Αποτυχία αποθήκευσης. Ελέγξτε το αρχείο, το δίκτυο και τις άδειες αποθήκευσης.</string>
+    <string name="gm_saved">%1$s · Αποθηκεύτηκαν %2$d/%3$d</string>
+    <string name="gm_comments">Αδυναμία ανοίγματος σχολίων</string>
+    <string name="gm_page">Μη διαθέσιμη σελίδα</string>
+    <string name="gm_index">Φωτογραφία %1$d</string>
+</resources>

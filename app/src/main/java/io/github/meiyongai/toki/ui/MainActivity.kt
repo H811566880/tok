@@ -256,20 +256,20 @@ fun MainAppScreen(hostPackage: String? = null, onHostRestarted: () -> Unit = {},
                                 runCatching { context.packageManager.getPackageInfo(hostPackage, 0).versionName }
                                     .getOrNull()?.takeIf { it.isNotBlank() }
                             }
-                            val zh = strings.configuration.locales[0].language == "zh"
-                            val status = when {
-                                verified4823 && version == "48.2.3" -> if (zh) "当前版本已适配" else "Supported"
+                            val status = strings.getString(when {
+                                verified4823 && version == "48.2.3" -> R.string.compat_supported
                                 version == null || "v$version" in io.github.meiyongai.toki.util.TikTokVersionHelper.SUPPORTED_VERSIONS ->
-                                    if (zh) "适配未确认" else "Unverified"
-                                else -> if (zh) "当前版本未适配" else "Unsupported"
-                            }
+                                    R.string.compat_unverified
+                                else -> R.string.compat_unsupported
+                            })
+                            val wide = strings.configuration.locales[0].language in setOf("zh", "ja")
                             val hint = androidx.compose.ui.text.SpanStyle(
                                 fontSize = MaterialTheme.typography.titleMedium.fontSize,
                                 fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(androidx.compose.ui.text.buildAnnotatedString {
-                                append(if (zh) "功能设置" else title)
+                                append(strings.getString(R.string.embedded_features))
                                 pushStyle(hint)
-                                append(if (zh) "（$status）" else " ($status)")
+                                append(if (wide) "（$status）" else " ($status)")
                                 pop()
                             }, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge,
                                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">پس از اولین فعال‌سازی، TikTok را دوباره اجرا کنید.</string>
+    <string name="metadata_hide">پنهان کردن</string>
+    <string name="metadata_details">جزئیات</string>
+    <string name="metadata_opacity_help">کدری فقط روی نام، توضیح و اطلاعات انتشار اثر می‌گذارد. زمان اصلی و دکمه‌های کناری از تنظیمات صفحهٔ ویدیو پیروی می‌کنند. رنگ پرچم‌ها حفظ می‌شود.</string>
+    <string name="metadata_color">رنگ زمان و منطقه</string>
+    <string name="metadata_rainbow">متن رنگین‌کمانی</string>
+    <string name="metadata_opacity">کدری متن</string>
+    <string name="metadata_preview">پیش‌نمایش</string>
+    <string name="metadata_preview_opacity">کدری پیش‌نمایش: %1$d٪</string>
+    <string name="metadata_choose_color">انتخاب رنگ</string>
+</resources>

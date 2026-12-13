@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Didhukung</string>
+    <string name="compat_unsupported">Ora didhukung</string>
+    <string name="compat_unverified">Durung dipriksa</string>
+    <string name="launcher_change_failed">Ora bisa ngganti ikon aplikasi</string>
+    <string name="restart_interrupted">Wiwiti maneh keganggu</string>
+    <string name="restart_timeout">Wektu wiwiti maneh entek</string>
+    <string name="restart_unconfirmed">Wiwiti maneh durung bisa dipesthekake</string>
+</resources>

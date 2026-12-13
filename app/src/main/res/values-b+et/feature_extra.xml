@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Pärast esimest lubamist taaskäivita TikTok.</string>
+    <string name="metadata_hide">Peida</string>
+    <string name="metadata_details">Üksikasjad</string>
+    <string name="metadata_opacity_help">Läbipaistmatus mõjutab ainult nime, kirjeldust ja postituse andmeid. Algne kellaaeg ja külgnupud järgivad videolehe sätteid. Lippude värvid säilivad.</string>
+    <string name="metadata_color">Aja ja piirkonna värv</string>
+    <string name="metadata_rainbow">Vikerkaarevärvides tekst</string>
+    <string name="metadata_opacity">Teksti läbipaistmatus</string>
+    <string name="metadata_preview">Eelvaade</string>
+    <string name="metadata_preview_opacity">Eelvaate läbipaistmatus: %1$d%%</string>
+    <string name="metadata_choose_color">Vali värv</string>
+</resources>

@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Ruudukon eleet</string>
+  <string name="quadrant_summary">Vain TikTok 48.2.3. Pitkän painalluksen ja kaksoisnapautuksen toiminnot tallennetaan kullekin ruudukolle erikseen.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Ylävasen</string>
+  <string name="quadrant_top_middle">Ylhäällä keskellä</string>
+  <string name="quadrant_top_right">Yläoikea</string>
+  <string name="quadrant_middle_left">Keskellä vasemmalla</string>
+  <string name="quadrant_center">Keskellä</string>
+  <string name="quadrant_middle_right">Keskellä oikealla</string>
+  <string name="quadrant_bottom_left">Alavasen</string>
+  <string name="quadrant_bottom_middle">Alhaalla keskellä</string>
+  <string name="quadrant_bottom_right">Alaoikea</string>
+  <string name="quadrant_hold">Pitkä painallus</string>
+  <string name="quadrant_double">Kaksoisnapautus</string>
+  <string name="quadrant_native">TikTokin oletustoiminto</string>
+  <string name="quadrant_comments">Avaa kommentit</string>
+  <string name="quadrant_clean">Näytä tai piilota säätimet</string>
+  <string name="quadrant_disable">Ei käytössä</string>
+  <string name="quadrant_play">Toista / keskeytä</string>
+  <string name="quadrant_previous">Edellinen video</string>
+  <string name="quadrant_next">Seuraava video</string>
+  <string name="quadrant_reset">Palauta tämän ruudukon oletukset</string>
+</resources>

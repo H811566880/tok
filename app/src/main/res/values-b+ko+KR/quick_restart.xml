@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">빠른 재시작</string>
+  <string name="restart_pending_sync">설정이 아직 동기화되지 않았습니다. 프레임워크 연결을 확인하세요.</string>
+</resources>

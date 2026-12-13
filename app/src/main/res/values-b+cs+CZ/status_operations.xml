@@ -1,0 +1,5 @@
+<resources>
+    <string name="status_settings_entry">Odkaz na nastavení v TikToku</string>
+    <string name="status_last_restart">Poslední rychlý restart</string>
+    <string name="status_restart_failed">Příkaz k restartování selhal. Zkontrolujte oprávnění root.</string>
+</resources>

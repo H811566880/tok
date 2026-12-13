@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Bukak setelan modul</string>
+    <string name="gesture_download">Undhuh postingan</string>
+    <string name="gm_video">Video</string>
+    <string name="gm_audio">Audio</string>
+    <string name="gm_image">Foto</string>
+    <string name="gm_cancel">Batal</string>
+    <string name="gm_unknown">Postingan ora dingerteni</string>
+    <string name="gm_blocked">Postingan iki ora kena diundhuh</string>
+    <string name="gm_clean">Video · Tanpa tandha banyu</string>
+    <string name="gm_unavailable">Ora ana video tanpa tandha banyu</string>
+    <string name="gm_music">Audio · Musik</string>
+    <string name="gm_original">Audio · Swara asli</string>
+    <string name="gm_images">Foto · %1$d</string>
+    <string name="gm_all">Simpen kabeh</string>
+    <string name="gm_photos">Undhuh foto</string>
+    <string name="gm_empty">Ora ana media kanggo diundhuh</string>
+    <string name="gm_title">Toki · Undhuh postingan</string>
+    <string name="gm_busy">Ana undhuhan sing lagi mlaku</string>
+    <string name="gm_downloading">%1$s · Ngundhuh…</string>
+    <string name="gm_failed">%1$s · Gagal nyimpen. Priksa media, jaringan lan idin panyimpenan.</string>
+    <string name="gm_saved">%1$s · Disimpen %2$d/%3$d</string>
+    <string name="gm_comments">Komentar ora bisa dibukak</string>
+    <string name="gm_page">Kaca ora kasedhiya</string>
+    <string name="gm_index">Foto %1$d</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Алғаш қосқаннан кейін TikTok қолданбасын қайта іске қосыңыз.</string>
+    <string name="metadata_hide">Жасыру</string>
+    <string name="metadata_details">Толығырақ</string>
+    <string name="metadata_opacity_help">Мөлдір еместік тек атқа, сипаттамаға және жарияланым деректеріне әсер етеді. Бастапқы уақыт пен бүйірлік түймелер бейне бетінің параметрлерін қолданады. Тулардың түсі сақталады.</string>
+    <string name="metadata_color">Уақыт пен аймақ түсі</string>
+    <string name="metadata_rainbow">Кемпірқосақ түсті мәтін</string>
+    <string name="metadata_opacity">Мәтіннің мөлдір еместігі</string>
+    <string name="metadata_preview">Алдын ала қарау</string>
+    <string name="metadata_preview_opacity">Алдын ала қараудың мөлдір еместігі: %1$d%%</string>
+    <string name="metadata_choose_color">Түс таңдау</string>
+</resources>

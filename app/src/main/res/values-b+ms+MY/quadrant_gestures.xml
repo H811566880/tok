@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Gerak isyarat grid</string>
+  <string name="quadrant_summary">Untuk TikTok 48.2.3 sahaja. Tindakan tekan lama dan ketik dua kali disimpan secara berasingan bagi setiap grid.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Kiri atas</string>
+  <string name="quadrant_top_middle">Tengah atas</string>
+  <string name="quadrant_top_right">Kanan atas</string>
+  <string name="quadrant_middle_left">Kiri tengah</string>
+  <string name="quadrant_center">Tengah</string>
+  <string name="quadrant_middle_right">Kanan tengah</string>
+  <string name="quadrant_bottom_left">Kiri bawah</string>
+  <string name="quadrant_bottom_middle">Tengah bawah</string>
+  <string name="quadrant_bottom_right">Kanan bawah</string>
+  <string name="quadrant_hold">Tekan lama</string>
+  <string name="quadrant_double">Ketik dua kali</string>
+  <string name="quadrant_native">Lalai TikTok</string>
+  <string name="quadrant_comments">Buka komen</string>
+  <string name="quadrant_clean">Tunjukkan atau sembunyikan kawalan</string>
+  <string name="quadrant_disable">Dilumpuhkan</string>
+  <string name="quadrant_play">Main / jeda</string>
+  <string name="quadrant_previous">Video sebelumnya</string>
+  <string name="quadrant_next">Video seterusnya</string>
+  <string name="quadrant_reset">Tetapkan semula grid ini</string>
+</resources>

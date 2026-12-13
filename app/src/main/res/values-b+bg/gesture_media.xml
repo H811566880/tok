@@ -1,0 +1,26 @@
+<resources>
+    <string name="gesture_settings">Отваряне на настройките на модула</string>
+    <string name="gesture_download">Изтегляне на публикацията</string>
+    <string name="gm_video">Видео</string>
+    <string name="gm_audio">Аудио</string>
+    <string name="gm_image">Снимка</string>
+    <string name="gm_cancel">Отказ</string>
+    <string name="gm_unknown">Неразпозната публикация</string>
+    <string name="gm_blocked">Изтеглянето е забранено</string>
+    <string name="gm_clean">Видео · Без воден знак</string>
+    <string name="gm_unavailable">Няма видео без воден знак</string>
+    <string name="gm_music">Аудио · Музика</string>
+    <string name="gm_original">Аудио · Оригинален звук</string>
+    <string name="gm_images">Снимки · %1$d</string>
+    <string name="gm_all">Запазване на всички</string>
+    <string name="gm_photos">Изтегляне на снимки</string>
+    <string name="gm_empty">Няма медия за изтегляне</string>
+    <string name="gm_title">Toki · Изтегляне на публикацията</string>
+    <string name="gm_busy">Вече се изтегля</string>
+    <string name="gm_downloading">%1$s · Изтегляне…</string>
+    <string name="gm_failed">%1$s · Грешка при запис. Проверете файла, мрежата и разрешенията за запис.</string>
+    <string name="gm_saved">%1$s · Запазени %2$d/%3$d</string>
+    <string name="gm_comments">Коментарите не се отварят</string>
+    <string name="gm_page">Страницата не е налична</string>
+    <string name="gm_index">Снимка %1$d</string>
+</resources>

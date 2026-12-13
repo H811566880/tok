@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Stöds</string>
+    <string name="compat_unsupported">Stöds inte</string>
+    <string name="compat_unverified">Ej verifierad</string>
+    <string name="launcher_change_failed">Kunde inte ändra appikonen</string>
+    <string name="restart_interrupted">Omstart avbruten</string>
+    <string name="restart_timeout">Tidsgränsen för omstart överskreds</string>
+    <string name="restart_unconfirmed">Omstart kunde inte bekräftas</string>
+</resources>

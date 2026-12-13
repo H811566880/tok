@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Bevegelser i rutenettet</string>
+  <string name="quadrant_summary">Kun for TikTok 48.2.3. Handlinger for lange trykk og dobbelttrykk lagres separat for hvert rutenett.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Øverst til venstre</string>
+  <string name="quadrant_top_middle">Øverst i midten</string>
+  <string name="quadrant_top_right">Øverst til høyre</string>
+  <string name="quadrant_middle_left">Midt til venstre</string>
+  <string name="quadrant_center">I midten</string>
+  <string name="quadrant_middle_right">Midt til høyre</string>
+  <string name="quadrant_bottom_left">Nederst til venstre</string>
+  <string name="quadrant_bottom_middle">Nederst i midten</string>
+  <string name="quadrant_bottom_right">Nederst til høyre</string>
+  <string name="quadrant_hold">Langt trykk</string>
+  <string name="quadrant_double">Dobbelttrykk</string>
+  <string name="quadrant_native">Standardhandling i TikTok</string>
+  <string name="quadrant_comments">Åpne kommentarer</string>
+  <string name="quadrant_clean">Vis eller skjul kontroller</string>
+  <string name="quadrant_disable">Deaktivert</string>
+  <string name="quadrant_play">Spill av / sett på pause</string>
+  <string name="quadrant_previous">Forrige video</string>
+  <string name="quadrant_next">Neste video</string>
+  <string name="quadrant_reset">Tilbakestill dette rutenettet</string>
+</resources>

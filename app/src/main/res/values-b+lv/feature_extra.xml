@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_restart">Pēc pirmās ieslēgšanas restartējiet TikTok.</string>
+    <string name="metadata_hide">Paslēpt</string>
+    <string name="metadata_details">Sīkāk</string>
+    <string name="metadata_opacity_help">Necaurspīdīgums attiecas tikai uz vārdu, aprakstu un ziņas informāciju. Sākotnējam laikam un sānu pogām piemēro video lapas iestatījumus. Karogu krāsas nemainās.</string>
+    <string name="metadata_color">Laika un reģiona krāsa</string>
+    <string name="metadata_rainbow">Varavīksnes teksts</string>
+    <string name="metadata_opacity">Teksta necaurspīdīgums</string>
+    <string name="metadata_preview">Priekšskatījums</string>
+    <string name="metadata_preview_opacity">Priekšskatījuma necaurspīdīgums: %1$d %%</string>
+    <string name="metadata_choose_color">Izvēlēties krāsu</string>
+</resources>

@@ -1,0 +1,25 @@
+<resources>
+  <string name="quadrant_title">Kataklardagi imo-ishoralar</string>
+  <string name="quadrant_summary">Faqat TikTok 48.2.3 uchun. Bosib turish va ikki marta tegish amallari har bir kataklar tartibi uchun alohida saqlanadi.</string>
+  <string name="quadrant_four">2 × 2</string>
+  <string name="quadrant_nine">3 × 3</string>
+  <string name="quadrant_top_left">Yuqori chap</string>
+  <string name="quadrant_top_middle">Yuqori oʻrta</string>
+  <string name="quadrant_top_right">Yuqori oʻng</string>
+  <string name="quadrant_middle_left">Oʻrta chap</string>
+  <string name="quadrant_center">Markaz</string>
+  <string name="quadrant_middle_right">Oʻrta oʻng</string>
+  <string name="quadrant_bottom_left">Pastki chap</string>
+  <string name="quadrant_bottom_middle">Pastki oʻrta</string>
+  <string name="quadrant_bottom_right">Pastki oʻng</string>
+  <string name="quadrant_hold">Bosib turish</string>
+  <string name="quadrant_double">Ikki marta tegish</string>
+  <string name="quadrant_native">TikTok standart amali</string>
+  <string name="quadrant_comments">Izohlarni ochish</string>
+  <string name="quadrant_clean">Boshqaruv tugmalarini yashirish yoki koʻrsatish</string>
+  <string name="quadrant_disable">Oʻchirilgan</string>
+  <string name="quadrant_play">Ijro etish / pauza</string>
+  <string name="quadrant_previous">Oldingi video</string>
+  <string name="quadrant_next">Keyingi video</string>
+  <string name="quadrant_reset">Bu kataklar tartibini asliga qaytarish</string>
+</resources>

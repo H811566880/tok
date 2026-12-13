@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">معاونت دستیاب</string>
+    <string name="compat_unsupported">معاونت نہیں</string>
+    <string name="compat_unverified">غیر مصدقہ</string>
+    <string name="launcher_change_failed">ایپ کا آئیکن تبدیل نہیں ہو سکا</string>
+    <string name="restart_interrupted">دوبارہ آغاز میں خلل پڑا</string>
+    <string name="restart_timeout">دوبارہ آغاز کا وقت ختم ہو گیا</string>
+    <string name="restart_unconfirmed">دوبارہ آغاز کی تصدیق نہیں ہوئی</string>
+</resources>

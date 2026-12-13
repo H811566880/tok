@@ -1,0 +1,10 @@
+<resources>
+    <string name="embedded_features">@string/page_features</string>
+    <string name="compat_supported">Toetatud</string>
+    <string name="compat_unsupported">Toetamata</string>
+    <string name="compat_unverified">Kontrollimata</string>
+    <string name="launcher_change_failed">Rakenduse ikooni ei saanud muuta</string>
+    <string name="restart_interrupted">Taaskäivitamine katkes</string>
+    <string name="restart_timeout">Taaskäivitamine aegus</string>
+    <string name="restart_unconfirmed">Taaskäivitamist ei saanud kinnitada</string>
+</resources>

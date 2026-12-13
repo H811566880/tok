@@ -1,0 +1,4 @@
+<resources>
+  <string name="quick_restart">Швидкий перезапуск</string>
+  <string name="restart_pending_sync">Налаштування ще не синхронізовано. Перевірте з’єднання з фреймворком.</string>
+</resources>
