@@ -59,12 +59,12 @@ internal fun ProgressTimeCard(shape: Shape) {
             if (enabled) {
                 Box(Modifier.fillMaxWidth().background(Color(0xFF25262B), MaterialTheme.shapes.small)
                     .padding(top = 6.dp, bottom = 4.dp)) {
-                    Box(Modifier.fillMaxWidth().height(2.dp).background(Color.Gray))
+                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).background(Color.Gray))
                     Box(Modifier.fillMaxWidth().padding(top = 2.dp).heightIn(min = 20.dp)) {
                         Text("00:12 / 01:35", style = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr, lineHeight = (style.size + 4).sp),
                             fontSize = style.size.sp, maxLines = 1,
                             color = Color(android.graphics.Color.parseColor(style.color)).copy(alpha = style.alpha / 100f),
-                            modifier = Modifier.align(BiasAbsoluteAlignment(style.left / 100f - 1f, style.bottom / 100f - 1f)))
+                            modifier = Modifier.align(BiasAbsoluteAlignment(0.60f - style.left / 140f, 1f - style.bottom / 100f)))
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

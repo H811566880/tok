@@ -27,44 +27,24 @@ class ProgressTimeTest {
         assertFalse(ConfigSnapshot(emptyMap()).boolean("progress_time_enabled"))
     }
 
-    @Test fun playbackTimeAvoidsNavigationIcons() {
-        val icons = listOf(TimeObstacle(155, 2437, 235, 2500), TimeObstacle(540, 2437, 620, 2500))
-        fun place(left: Int, width: Int, height: Int) = fitProgressTime(left, width, height, 2419, 2435, icons, 1163)
-        assertEquals(TimePlacement(35, 2419), place(35, 136, 18))
-        assertEquals(TimePlacement(260, 2435), place(260, 136, 18))
-        assertEquals(TimePlacement(235, 2435), place(35, 160, 30))
-        assertEquals(TimePlacement(235, 2435), place(160, 190, 50))
-        assertEquals(TimePlacement(620, 2435), place(35, 400, 60))
-        assertEquals(TimePlacement(350, 2435), place(360, 190, 50))
+    @Test fun clockUsesMarkedSpaceAboveTrackAndAvoidsShare() {
+        val share = listOf(TimeObstacle(1120, 2560, 1250, 2630))
+        val edge = clockRight(1272, 2577, 25, share)
+        assertEquals(1043, edge)
+        assertTrue(clockFits(edge - 185, 2577, 185, 25, 2638, share))
+        assertFalse(clockFits(980, 2577, 185, 25, 2638, share))
+        assertFalse(clockFits(265, 2650, 185, 25, 2638, share))
+        assertFalse(clockFits(-10, 2577, 1200, 25, 2638, share))
+        val wideShare = listOf(TimeObstacle(990, 2560, 1250, 2630))
+        assertEquals(990, clockRight(1272, 2577, 25, wideShare))
+        assertFalse(clockFits(858, 2577, 185, 25, 2638, listOf(TimeObstacle(0, 2510, 1250, 2600))))
     }
 
-    @Test fun largeClockHidesWhenNoGapFits() {
-        val full = listOf(TimeObstacle(0, 2437, 1163, 2560))
-        assertNull(fitProgressTime(35, 600, 80, 2419, 2422, full, 1163))
-        assertNull(fitProgressTime(0, 1164, 80, 2419, 2422, emptyList(), 1163))
-    }
-
-    @Test fun selectedSizeSurvivesConfigAndBadgeMayBlockTheLastGap() {
+    @Test fun selectedSizeSurvivesConfig() {
         for (size in 8..32) {
             val config = ConfigSchema.validate(mapOf("progress_time_size" to size.toString()))
             assertEquals(size, ProgressTimeStyle.from(ConfigSnapshot(config)).size)
         }
-        val icons = listOf(TimeObstacle(155, 2437, 235, 2500), TimeObstacle(540, 2437, 620, 2500),
-            TimeObstacle(925, 2437, 1005, 2500))
-        val badge = TimeObstacle(600, 2425, 645, 2470)
-        fun place(width: Int, controls: List<TimeObstacle>) =
-            fitProgressTime(620, width, 30, 2419, 2422, controls, 1163)
-        assertEquals(TimePlacement(645, 2422), place(270, icons + badge))
-        assertNull(place(306, icons + badge))
-        assertEquals(TimePlacement(620, 2422), place(305, icons))
-    }
-
-    @Test fun timeStaysBelowTrackAndInsideViewport() {
-        assertEquals(1, ProgressTimeStyle.from(ConfigSnapshot(emptyMap())).bottom)
-        assertEquals(2404, progressTimeTop(2404, 0, 54, 2560))
-        assertEquals(2407, progressTimeTop(2404, 3, 54, 2560))
-        assertEquals(2506, progressTimeTop(2404, 600, 54, 2560))
-        assertNull(progressTimeTop(2510, 3, 54, 2560))
     }
 
     @Test fun dpiLimitsAndSystemDefault() {

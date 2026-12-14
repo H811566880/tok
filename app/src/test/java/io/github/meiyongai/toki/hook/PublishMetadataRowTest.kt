@@ -20,6 +20,32 @@ import org.robolectric.annotation.GraphicsMode
 // Full-width replacement tests must run inside a matching physical test display.
 @Config(sdk = [35], qualifiers = "w1080dp-h1920dp-mdpi")
 class PublishMetadataRowTest {
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test fun clockReservationCompactsOnlyWhenNecessaryAndRestoresFlagAndName() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
+        val root = LinearLayout(activity).apply { id = 2131368691; orientation = LinearLayout.VERTICAL }
+        activity.setContentView(root)
+        val row = PublishMetadataRow(root)
+        row.bind(1700000000, "JP")
+        row.configure(ConfigSnapshot(mapOf("publish_metadata_enabled" to true,
+            "publish_metadata_locale" to "en", "publish_metadata_rainbow" to true)))
+        frame(activity)
+        val text = row.clockAnchor
+        val full = text.text.toString()
+        assertTrue(full.contains("Japan"))
+        val token = Any()
+        row.reserveClock(token, android.text.Layout.getDesiredWidth(text.text, text.paint).toInt() - 2)
+        frame(activity)
+        assertTrue(text.text.toString().contains("(JP)"))
+        assertFalse(text.text.toString().contains("Japan"))
+        assertJapaneseFlagUsesOneUnbrokenRainbowSpan(text.text)
+        row.reserveClock(token, 1); frame(activity)
+        assertFalse(row.clockReady())
+        row.releaseClock(token); frame(activity)
+        assertEquals(full, text.text.toString())
+        row.close()
+    }
+
     private fun transition(view: View) = View::class.java.getMethod("getTransitionAlpha").invoke(view) as Float
     private fun frame(activity: Activity, width: Int = 1080) {
         val decor = activity.window.decorView

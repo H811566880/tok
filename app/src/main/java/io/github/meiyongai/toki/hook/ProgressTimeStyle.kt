@@ -14,12 +14,6 @@ internal data class ProgressTimeStyle(val color: String, val size: Int, val alph
     }
 }
 
-internal fun progressTimeTop(trackBottom: Int, gap: Int, height: Int, viewportBottom: Int): Int? {
-    val lastTop = viewportBottom - height
-    if (lastTop < trackBottom) return null
-    return (trackBottom + gap).coerceIn(trackBottom, lastTop)
-}
-
 internal fun progressSeconds(durationMs: Int, progress: Int, max: Int): Long? {
     if (durationMs <= 0 || max <= 0) return null
     return durationMs.toLong() * progress.coerceIn(0, max) / max / 1000
@@ -31,35 +25,20 @@ internal fun clockTime(seconds: Long): String {
     return "$hours${two(seconds / 60 % 60)}:${two(seconds % 60)}"
 }
 
-/** Keep the chosen sp size. Reduce the gap first, then try the nearest free icon boundary. */
 internal data class TimePlacement(val left: Int, val top: Int)
+internal data class TimeObstacle(val left: Int, val top: Int, val right: Int, val bottom: Int)
 
-internal fun fitProgressTime(left: Int, width: Int, height: Int, trackBottom: Int, preferredTop: Int,
-                             controls: List<TimeObstacle>, viewportWidth: Int): TimePlacement? {
-    fun at(x: Int): TimePlacement? {
-        if (x < 0 || x + width > viewportWidth) return null
-        var top = preferredTop
-        for (control in controls) {
-            if (control.right <= x || control.left >= x + width || control.bottom <= trackBottom) continue
-            top = minOf(top, control.top - height)
-            if (top < trackBottom) return null
-        }
-        return TimePlacement(x, top)
+/** Keep the right edge stable as digits change. Reserve the share column even if its view is custom. */
+internal fun clockRight(viewport: Int, top: Int, height: Int, controls: List<TimeObstacle>): Int {
+    var end = viewport * 82 / 100
+    for (item in controls) {
+        if (item.bottom <= top || item.top >= top + height || item.left >= end) continue
+        if (item.left >= viewport / 2) end = item.left
     }
-    at(left)?.let { return it }
-    var nearest: TimePlacement? = null
-    var distance = Int.MAX_VALUE
-    fun consider(x: Int) {
-        val shift = kotlin.math.abs(x - left)
-        if (shift >= distance) return
-        nearest = at(x) ?: return
-        distance = shift
-    }
-    for (control in controls) {
-        consider(control.right)
-        consider(control.left - width)
-    }
-    return nearest
+    return end
 }
 
-internal data class TimeObstacle(val left: Int, val top: Int, val right: Int, val bottom: Int)
+internal fun clockFits(x: Int, y: Int, width: Int, height: Int, track: Int, controls: List<TimeObstacle>) =
+    x >= 0 && y >= 0 && y + height <= track && controls.none {
+        it.right > x && it.left < x + width && it.bottom > y && it.top < y + height
+    }
