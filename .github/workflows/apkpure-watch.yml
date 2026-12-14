@@ -1,0 +1,252 @@
+name: TikTok APKPure watch
+on:
+  schedule:
+    - cron: '0 0,12 * * *'
+  workflow_dispatch:
+    inputs:
+      verify:
+        description: '即使样本相同也运行完整校验和回归'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: toki-apkpure-watch
+  cancel-in-progress: false
+env:
+  BASE: cabf0acb29675ee2d96ddd0a94fcdf259e66cd039f02863f05d8bfe5341b1cfb
+  PACKAGE: com.zhiliaoapp.musically
+  PAGE: https://apkpure.com/cn/tiktok-app/com.zhiliaoapp.musically/download
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: read
+    outputs:
+      sha: ${{ steps.check.outputs.sha }}
+      version: ${{ steps.check.outputs.version }}
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.verify }}
+        run: |
+          set -euo pipefail
+          curl --proto '=https' -fsSL --max-filesize 5000000 --retry 2 --max-time 60 "$PAGE" -o page.html
+          python3 - <<'PY'
+          import re,os,html,pathlib
+          raw=html.unescape(pathlib.Path('page.html').read_text())
+          text=' '.join(re.sub('<[^>]+>', ' ',raw).split())
+          found=set(re.findall(r'(?:最新版本\s*|下载 TikTok APK\s*|TikTok\s+)([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})(?=\s*更新日志|\s*安卓版|\s*\(|\s*APK Download)',text))
+          hashes=set(x.lower() for x in re.findall(r'(?:SHA-256\s*[:：]\s*|virustotal.com/gui/file/)([a-fA-F0-9]{64})\b',text+' '+raw))
+          if len(found)!=1 or len(hashes)!=1 or os.environ['PACKAGE'] not in raw:
+              raise ValueError(f'页面无法唯一确定版本和哈希 {found} / {len(hashes)}')
+          v=found.pop()
+          if tuple(map(int,v.split('.'))) < (48,2,4): raise ValueError('渠道版本回退')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              print('version='+v,file=out)
+              print('sha='+hashes.pop(),file=out)
+          PY
+          sha=$(awk -F= '/^sha=/{print $2}' "$GITHUB_OUTPUT")
+          version=$(awk -F= '/^version=/{print $2}' "$GITHUB_OUTPUT")
+          echo "检测到 TikTok $version · $sha" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ $FORCE != true ]]; then
+            if [[ $sha == "$BASE" && $version == 48.2.4 ]]; then
+              echo '与已验收版本相同，跳过构建。' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100" --jq '.[]|select(.user.login=="github-actions[bot]")|.title' > issues.txt
+            if grep -Fxq "[Toki] 已检查 $version $sha" issues.txt; then exit 0; fi
+          fi
+          echo run=yes >> "$GITHUB_OUTPUT"
+  regression:
+    needs: detect
+    if: needs.detect.outputs.run == 'yes'
+    env:
+      SHA: ${{ needs.detect.outputs.sha }}
+      VERSION: ${{ needs.detect.outputs.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          ref: 6ee2aa0eae6772d8988701c107d3608069042e12
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          packages: ''
+      - run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
+      - run: ./gradlew :app:compileDebugUnitTestKotlin --console=plain
+      - name: Retrieve pinned samples on runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p validation/feed
+          cd validation/feed
+          fetch() {
+            local file="tiktok-global-$1.apk" asset="repos/$GITHUB_REPOSITORY/releases/assets/$2"
+            if ! gh api "$asset" -H 'Accept: application/octet-stream' > "$file"; then
+              test -n "$SAMPLE_TOKEN"
+              GH_TOKEN="$SAMPLE_TOKEN" gh api "$asset" -H 'Accept: application/octet-stream' > "$file"
+            fi
+            test "$(stat -c %s "$file")" = "$3"
+            if [ -n "${4:-}" ]; then echo "$4  $file" | sha256sum -c -; fi
+          }
+          fetch 48.0.2 801890243 490218939
+          fetch 48.0.4 822736714 489051247 596d8a1841a47017e6f64eed2a091a175a96711cd7c8e261ab316f1115367c09
+          fetch 48.1.3 832425754 491783073 4836d67b9e7debea0fe4e760fbbb17e49059311eec3578ad05cb1984dd064a10
+          curl --retry 3 -fsSL "https://media.githubusercontent.com/media/$GITHUB_REPOSITORY/ebb1b660f87659446f8ef6990f2f9530ca4b9bdf/uploads/TikTok_48.2.1_APKPure.apk" -o tiktok-global-48.2.1.apk
+          echo '63b2eb96101f04ac7b1900b2008efaff2b82f7ce474488ef8cd1c903f4efdc3c  tiktok-global-48.2.1.apk' | sha256sum -c -
+          fetch 48.2.3 863898150 492625404 cd28260148eb0aeba1a6fdc98f5274101932f3e3e934bf138545f4d2556e254d
+          fetch 48.2.4 880719893 492494332 cabf0acb29675ee2d96ddd0a94fcdf259e66cd039f02863f05d8bfe5341b1cfb
+      - name: 下载并校验新版 APK
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME/build-tools/37.0.0"
+          base=validation/feed/tiktok-global-48.2.4.apk
+          apk=validation/feed/candidate.apk
+          if [[ $SHA == "$BASE" ]]; then
+            cp "$base" "$apk"
+          else
+            curl -fsSL --proto '=https' --max-time 480 --retry 2 --max-filesize 850000000 "https://d.apkpure.com/b/APK/$PACKAGE?version=latest" -o "$apk"
+          fi
+          echo "$SHA  $apk" | sha256sum -c -
+          for file in "$base" "$apk"; do
+            "$sdk/apksigner" verify --print-certs "$file" | awk '/certificate SHA-256 digest:/{print $NF}' | sort -u > "$file.cert"
+          done
+          test -s "$base.cert"
+          cmp "$base.cert" "$apk.cert"
+          "$sdk/aapt" dump badging "$apk" > info.txt
+          grep '^package:' info.txt | grep -F "name='$PACKAGE'" | grep -F "versionName='$VERSION'" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '包名、版本、SHA-256、签名校验已通过。' >> "$GITHUB_STEP_SUMMARY"
+      - run: python3 .github/scripts/prefetch_robolectric.py
+      - name: Verify all six hosts
+        env:
+          TOKI_VERIFY_4802: '1'
+          TOKI_VERIFY_4804: '1'
+          TOKI_VERIFY_4813: '1'
+          TOKI_VERIFY_4821: '1'
+          TOKI_VERIFY_4823: '1'
+          TOKI_VERIFY_4824: '1'
+        run: |
+          ./gradlew :app:testDebugUnitTest --continue \
+            --tests '*ProgressTime4823DexContractTest' \
+            --tests '*ProgressTimeTest' \
+            --tests '*ProgressTimeSettingsDexContractTest' \
+            --tests '*QuadrantGestureDexContractTest' \
+            --tests '*Host4824CatalogTest' \
+            --tests '*CloudMappingProbeTest' \
+            --console=plain
+      - name: Summarize test evidence
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET, os
+          reports = list(pathlib.Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml'))
+          seen = set()
+          for report in reports:
+              suite = ET.parse(report).getroot()
+              for line in suite.findtext('system-out','').splitlines():
+                  if line.startswith('PROBE '): print(line)
+              for case in suite.findall('testcase'):
+                  if len(case) == 0: print("PASS", case.get("name"))
+                  for failure in case.findall('failure'):
+                      print(case.get('name'), failure.text[:1000])
+                  if len(case) == 0: seen.add(case.get('name'))
+          print(len(reports), 'suites')
+          # Gradle owns pass/fail status; this step only publishes a compact
+          # summary and must not turn a diagnostic report into a second failure.
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
+              print(f'{len(reports)} test suites collected for six pinned hosts.',file=out)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: host-test-results
+          path: app/build/test-results/testDebugUnitTest/*.xml
+      - name: 在临时工作区验证新样本的完整目录、进度和手势
+        run: |
+          set -euo pipefail
+          export TOKI_VERIFY_4824=1 TOKI_VERIFY_4823=1
+          root=app/src/test/java/io/github/meiyongai/toki/hook
+          cat > "$root/CandidateIdentityTest.kt" <<'KOTLIN'
+          package io.github.meiyongai.toki.hook
+          import org.junit.Test
+          class CandidateIdentityTest {
+              @Test fun identify() {
+                  java.io.File("../candidate.id").writeText(HostDexIndex.identity(listOf("../validation/feed/candidate.apk")))
+              }
+          }
+          KOTLIN
+          ./gradlew :app:testDebugUnitTest --tests '*CandidateIdentityTest' --console=plain
+          id=$(cat candidate.id)
+          [[ $id =~ ^[0-9a-f]{64}$ ]]
+          echo "候选 DEX 指纹 $id" >> "$GITHUB_STEP_SUMMARY"
+          old=a29e4008be41b58d19b59614ba2f645cbc3fe4c4c8d398db918f2f3088802afb
+          if [[ $id != "$old" ]]; then
+            sed -i "s/$old/$id/g" app/src/main/java/io/github/meiyongai/toki/hook/HostSymbols.kt
+          fi
+          cp validation/feed/candidate.apk validation/feed/tiktok-global-48.2.4.apk
+          ./gradlew :app:testDebugUnitTest --rerun-tasks --continue --console=plain --tests '*Host4824CatalogTest' --tests '*ProgressTimeSettingsDexContractTest.clockAndSettings4824' --tests '*QuadrantGestureDexContractTest.gestures4824'
+          echo '新版通过 48.2.4 配置验证。候选包临时复用该配置槽位，请勿作为六版本通用包发布。' >> "$GITHUB_STEP_SUMMARY"
+      - name: 候选样本测试报告
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-results
+          path: app/build/test-results/testDebugUnitTest/*.xml
+      - name: Build and sign test APK
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleRelease --console=plain
+          SOURCE=https://raw.githubusercontent.com/aosp-mirror/platform_build/045a3d6a3e359633a14853a5a5e1e4f2a11cbdae/target/product/security
+          curl -fsSL "$SOURCE/testkey.pk8" -o "$RUNNER_TEMP/testkey.pk8"
+          curl -fsSL "$SOURCE/testkey.x509.pem" -o "$RUNNER_TEMP/testkey.x509.pem"
+          SDK="$ANDROID_HOME/build-tools/37.0.0"
+          "$SDK/apksigner" sign --key "$RUNNER_TEMP/testkey.pk8" --cert "$RUNNER_TEMP/testkey.x509.pem" --out Toki-1.1-test.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$SDK/apksigner" verify --print-certs Toki-1.1-test.apk | grep -iF 'certificate SHA-256 digest: a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc'
+          "$SDK/aapt" dump badging Toki-1.1-test.apk | grep '^package:'
+          sha256sum Toki-1.1-test.apk | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Toki-1.1-test
+          path: Toki-1.1-test.apk
+          if-no-files-found: error
+  notify:
+    needs: [detect, regression]
+    if: always() && !cancelled() && (failure() || (needs.regression.result == 'success' && needs.detect.outputs.sha != 'cabf0acb29675ee2d96ddd0a94fcdf259e66cd039f02863f05d8bfe5341b1cfb'))
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      actions: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.detect.outputs.sha }}
+          VERSION: ${{ needs.detect.outputs.version }}
+          STATUS: ${{ needs.regression.result }}
+        run: |
+          set -euo pipefail
+          if [[ $STATUS == success ]]; then
+            title="[Toki] 已检查 $VERSION $SHA"
+            message='旧版回归及新版静态检查通过，候选安装包见本次运行。若指纹变化，测试包会替换 48.2.4 配置槽位，合并前需要保留旧版并真机验收。'
+          else
+            title="[Toki] 检查异常 ${VERSION:-APKPure} $SHA"
+            title=${title% }
+            failed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '.jobs[].steps[]|select(.conclusion=="failure")|.name')
+            message="失败步骤 $failed 。请查看日志与测试报告。下次定时检查会自动重试。"
+          fi
+          body="$message [查看运行](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · [APKPure]($PAGE)"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100" --jq '.[]|select(.user.login=="github-actions[bot]")|.title' > issues.txt
+          if ! grep -Fxq "$title" issues.txt; then
+            gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" --jq .html_url
+          fi
