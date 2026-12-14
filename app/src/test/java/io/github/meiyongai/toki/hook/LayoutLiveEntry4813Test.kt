@@ -40,6 +40,15 @@ class LayoutLiveEntry4813Test {
         fun LJIILIIL(value: Boolean) {}
         fun onDestroyView() {}
     }
+    class Generator4821 {
+        @JvmField var LLJJJIL: ImageView? = null
+        @JvmField var LLJJJ = LayoutLiveEntry4813.START_CENTER_VERTICAL
+        @JvmField var LLJZ = "live"
+        fun getTag() = LLJZ
+        fun x2(context: Context): View? = LLJJJIL
+        fun LJIIL(value: Boolean) {}
+        fun onDestroyView() {}
+    }
     class Generator4823 {
         @JvmField var LLJJJIL: ImageView? = null
         @JvmField var LLJJJ = LayoutLiveEntry4813.START_CENTER_VERTICAL
@@ -63,7 +72,9 @@ class LayoutLiveEntry4813Test {
             Triple(HostSymbols.HOST_4802_IDENTITY, Generator4802(), "l2" to "LJIIL"),
             Triple(HostSymbols.HOST_4804_IDENTITY, Generator4804(), "p2" to "LJIILIIL"),
             Triple(HostSymbols.HOST_4813_IDENTITY, Generator(), "q2" to "LJIIL"),
+            Triple(HostSymbols.HOST_4821_IDENTITY, Generator4821(), "x2" to "LJIIL"),
             Triple(HostSymbols.HOST_4823_IDENTITY, Generator4823(), "s2" to "LJIIL"),
+            Triple(HostSymbols.HOST_4824_IDENTITY, Generator4823(), "s2" to "LJIIL"),
         )
         rows.forEach { (identity, owner, methods) ->
             val c = LayoutLiveEntry4813.contract(identity) { owner.javaClass }!!

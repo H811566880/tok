@@ -35,7 +35,8 @@ internal object VideoTrack {
 /** The native bar supplies progress/max. A drawable leaves touch dispatch and layout untouched. */
 internal class ProgressTimeOverlay(anchor: View, private val source: Source, private val style: ProgressTimeStyle) :
     Drawable(), View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener {
-    class Source(type: Class<*>, controller: Class<*>, aweme: Class<*>, private val panel: java.lang.reflect.Field) {
+    class Source(type: Class<*>, controller: Class<*>, aweme: Class<*>, private val panel: java.lang.reflect.Field,
+        val abi: ProgressClockAbi) {
         private data class PhotoClock(val current: java.lang.reflect.Method, val position: java.lang.reflect.Method,
             val duration: java.lang.reflect.Method, val images: java.lang.reflect.Method)
         private data class PlayerAccess(val field: java.lang.reflect.Field, val position: java.lang.reflect.Method,
@@ -45,9 +46,9 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
             val field = base.getDeclaredField("LLLLLLZ").apply { isAccessible = true }
             PlayerAccess(field, field.type.getMethod("getCurrentPosition"),
                 runCatching {
-                    PhotoClock(field.type.getMethod("LJ").also { require(it.returnType == aweme) },
-                        field.type.getMethod("LJIJJ").also { require(it.returnType == Long::class.javaPrimitiveType) },
-                        field.type.getMethod("Dp").also { require(it.returnType == Long::class.javaPrimitiveType) },
+                    PhotoClock(field.type.getMethod(abi.current).also { require(it.returnType == aweme) },
+                        field.type.getMethod(abi.position).also { require(it.returnType == Long::class.javaPrimitiveType) },
+                        field.type.getMethod(abi.duration).also { require(it.returnType == Long::class.javaPrimitiveType) },
                         aweme.getMethod("getPhotoModeImageInfo"))
                 }.getOrNull())
         }.getOrNull()

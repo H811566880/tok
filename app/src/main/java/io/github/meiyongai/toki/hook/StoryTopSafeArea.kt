@@ -12,6 +12,7 @@ import kotlin.math.roundToInt
 /** Reversible, owner-local repair; never changes bI1 or shared windows. */
 internal class StoryTopSafeArea(private val ownerType: Class<*>,
                                 private val allow4823: Boolean = false,
+                                private val allow4821: Boolean = false,
                                 private val enabled: () -> Boolean) : AutoCloseable {
     private val container = ownerType.getMethod("getContainerView").apply {
         check(View::class.java.isAssignableFrom(returnType) && !java.lang.reflect.Modifier.isStatic(modifiers))
@@ -24,7 +25,7 @@ internal class StoryTopSafeArea(private val ownerType: Class<*>,
     fun bind(owner: Any, view: View) {
         unbind(owner)
         if (closed || !owned(owner, view)) return
-        val selection = Story4813Contract.select(view, allow4823) ?: return
+        val selection = Story4813Contract.select(view, allow4823, allow4821) ?: return
         bindings.removeAll { if (it.isRoot(view)) { it.close(); true } else it.expired() }
         bindings.add(Binding(owner, view, selection).also { it.start() })
     }

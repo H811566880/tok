@@ -15,14 +15,14 @@ import java.util.WeakHashMap
 
 /** Photo pages can play audio without ever showing the video seek view. */
 internal class PhotoPageClock(player: Class<*>, fragment: Class<*>, aweme: Class<*>,
-    private val samples: PlaybackSamples, private val style: () -> ProgressTimeStyle?) : Runnable {
+    private val samples: PlaybackSamples, abi: ProgressClockAbi, private val style: () -> ProgressTimeStyle?) : Runnable {
     private val page = fragment.getMethod("getView")
     private val resumed = fragment.getMethod("isResumed")
     private val visible = fragment.getMethod("isVisible")
-    private val current = player.getMethod("LJ")
-    private val panel = player.getMethod("LJJIZ")
-    private val duration = player.getMethod("LLLILZLLLI", aweme)
-    private val position = player.getMethod("LJIJJ")
+    private val current = player.getMethod(abi.current).also { require(it.returnType == aweme) }
+    private val panel = player.getMethod(abi.panel)
+    private val duration = player.getMethod(abi.postDuration, aweme).also { require(it.returnType == Long::class.javaPrimitiveType) }
+    private val position = player.getMethod(abi.position).also { require(it.returnType == Long::class.javaPrimitiveType) }
     private val images = aweme.getMethod("getPhotoModeImageInfo")
     private val stories = StoryClockFilter(aweme)
     private val aid = aweme.getMethod("getAid")

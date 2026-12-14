@@ -172,19 +172,29 @@ class Story4813ApkContractTest {
         }
     }
     @Test fun exact4823StoryTopAreaMatchesPinnedFfbXmlAndDexNames() {
-        val expected = Story4813Contract.anchors4823
         if (System.getenv("TOKI_VERIFY_4823") != "1") {
+            val expected = Story4813Contract.anchors4823
             assertEquals("mxt", expected.first().entry)
             assertEquals(0x7f0a3cf1, expected.first().id)
             return
         }
-        val apk4823 = Path.of("../validation/feed/tiktok-global-48.2.3.apk")
-        assertTrue("requires exact pinned 48.2.3 APK", Files.isRegularFile(apk4823))
-        val paths = listOf(apk4823.toAbsolutePath().toString())
-        assertEquals(HostSymbols.HOST_4823_IDENTITY, HostDexIndex.identity(paths))
-        ZipFile(apk4823.toFile()).use { z ->
+        verifySharedFfbLayout("48.2.3", HostSymbols.HOST_4823_IDENTITY)
+    }
+
+    @Test fun exact4824StoryTopAreaMatchesPinnedFfbXmlAndDexNames() {
+        if (System.getenv("TOKI_VERIFY_4824") != "1") return
+        verifySharedFfbLayout("48.2.4", HostSymbols.HOST_4824_IDENTITY)
+    }
+
+    private fun verifySharedFfbLayout(version: String, identity: String) {
+        val expected = Story4813Contract.anchors4823
+        val sample = Path.of("../validation/feed/tiktok-global-$version.apk")
+        assertTrue("requires exact pinned $version APK", Files.isRegularFile(sample))
+        val paths = listOf(sample.toAbsolutePath().toString())
+        assertEquals(identity, HostDexIndex.identity(paths))
+        ZipFile(sample.toFile()).use { z ->
             val arsc = entry(z, "resources.arsc", "b8d6b2eb072c385fb1bb13c2ca140fd5a2ec7de377cc0f7fc08efcc6c10f9830")
-            for (node in expected) assertEquals("48.2.3 Story id ${node.id.toString(16)}",
+            for (node in expected) assertEquals("$version Story id ${node.id.toString(16)}",
                 setOf(Resource("com.zhiliaoapp.musically:id/${node.entry}", null)), resource(arsc, node.id))
             assertEquals(setOf(Resource("com.zhiliaoapp.musically:layout/fvv", "res/b/ffb.xml")),
                 resource(arsc, 0x7f0d1f77))

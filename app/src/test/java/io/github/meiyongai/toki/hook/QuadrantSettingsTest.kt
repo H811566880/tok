@@ -19,14 +19,21 @@ class QuadrantSettingsTest {
 
     @Test fun onlyVerifiedHostInstallsGestureDependencies() {
         val request = ConfigSnapshot(mapOf(ConfigSchema.QUADRANT_ENABLED to true))
-        for (identity in listOf(null,"unknown",HostSymbols.HOST_4821_IDENTITY,HostSymbols.HOST_4813_IDENTITY,HostSymbols.HOST_4804_IDENTITY)) {
+        for (identity in listOf(null, "unknown")) {
             val plan = HostFeaturePlan(request,identity)
             assertTrue(plan.features.isEmpty())
             assertFalse(plan.apply(request).quadrantSettings().enabled)
+            assertNull(QuadrantGestureHook.panelMethod(identity))
+            assertTrue(InteractionCountContract.specsForHost(identity).isEmpty())
         }
-        val plan = HostFeaturePlan(request,HostSymbols.HOST_4823_IDENTITY)
-        assertEquals(setOf("ProgressBarHook","AutoCleanModeHook","QuadrantGestureHook"),plan.features)
-        assertFalse(plan.apply(request).boolean("clean_mode_on_play"))
+        for (identity in listOf(HostSymbols.HOST_4802_IDENTITY, HostSymbols.HOST_4804_IDENTITY,
+            HostSymbols.HOST_4813_IDENTITY, HostSymbols.HOST_4821_IDENTITY,
+            HostSymbols.HOST_4823_IDENTITY, HostSymbols.HOST_4824_IDENTITY)) {
+            val plan = HostFeaturePlan(request, identity)
+            assertEquals(setOf("ProgressBarHook", "AutoCleanModeHook", "QuadrantGestureHook"), plan.features)
+            assertTrue(plan.apply(request).quadrantSettings().enabled)
+            assertFalse(plan.apply(request).boolean("clean_mode_on_play"))
+        }
     }
 
     @Test fun customDoubleTapSurvivesNativeHoldAndHostPlan() {

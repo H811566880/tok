@@ -343,6 +343,27 @@ class Story4813GeometryTest {
         repair.close(); repair.bind(owner, root); layout(); assertTrue(frame()); assertEquals(20, margin())
     }
 
+    @Test fun exact4821StoryUsesItsOwnResourceNamesAndRejectsOtherFfbTrees() {
+        val tree = fixture.story4823()
+        assertNull(Story4813Contract.select(tree, allow4821 = true))
+        // The 48.2.1 ffb tree has the same topology, with all fourteen IDs two higher.
+        val names = listOf("mxv", "k_2", "fo6", "omc", "ffn", "kc8", "wh6", "wh7",
+            "wb6", "w_i", "w_j", "w_3", "k_7", "jjz")
+        var index = 0
+        fun remap(view: View) {
+            view.id += 2
+            fixture.resources.names[view.id] = names[index++]
+            if (view is ViewGroup) for (i in 0 until view.childCount) remap(view.getChildAt(i))
+        }
+        remap(tree)
+        assertEquals(names.size, index)
+        assertNull(Story4813Contract.select(tree, allow4823 = true))
+        val selection = checkNotNull(Story4813Contract.select(tree, allow4821 = true))
+        assertTrue(selection.matches(tree))
+        fixture.resources.names[tree.id] = "mxt"
+        assertFalse(selection.matches(tree))
+    }
+
     @Test fun exact4823StoryLayoutUsesItsOwnPinnedNamesAndParentTree() {
         repair.close(); stage.removeView(root)
         fixture = HostViews(activity)

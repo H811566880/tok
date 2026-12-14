@@ -83,11 +83,11 @@ internal class AutoScrollPages(loader: ClassLoader, private val controller: Clas
     }
     private val menuContext = ThreadLocal<Any?>()
     private val state = AutoScrollPageState()
-    private val defaults = if (HostSymbols.currentIdentity() == HostSymbols.HOST_4823_IDENTITY) {
-        AutoScrollDefault4823(loader, rootPanel, fragment, controller, state, ::pageOf) { owner ->
+    private val defaults = AutoScrollAbi.forIdentity(HostSymbols.currentIdentity())?.let { abi ->
+        AutoScrollDefault(abi, loader, rootPanel, fragment, controller, state, ::pageOf) { owner ->
             resumed.invoke(owner) as Boolean && visible.invoke(owner) as Boolean && pageVisible.invoke(owner) as Boolean
         }
-    } else null
+    }
 
     /** @param role 行为规则角色。@return 已验证的页面判断入口。Callers: 初始化。 */
     private fun gate(role: String) = utility.getDeclaredMethod(

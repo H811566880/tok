@@ -147,8 +147,10 @@ object ProgressBarHook {
         check(getter.returnType == control && !Modifier.isStatic(getter.modifiers))
         check(listOf(show, drag).all { it.type == Int::class.javaPrimitiveType && !Modifier.isStatic(it.modifiers) })
 
-        val source = if (HostSymbols.currentIdentity() == HostSymbols.HOST_4823_IDENTITY) {
-            runCatching { ProgressTimeOverlay.Source(seekBar, controller, aweme, contract.panel) }
+        val identity = HostSymbols.currentIdentity()
+        val source = if (HostSymbols.isSupportedHost(identity)) {
+            runCatching { ProgressTimeOverlay.Source(seekBar, controller, aweme, contract.panel,
+                checkNotNull(ProgressClockAbi.forIdentity(identity))) }
                 .onFailure { Log.w(TAG, "进度时间接口不可用", it) }.getOrNull()
         } else null
         var style: ProgressTimeStyle? = null
@@ -158,7 +160,7 @@ object ProgressBarHook {
                 val player = classLoader.loadClass("com.ss.android.ugc.aweme.feed.controller.PlayerController")
                 val fragment = classLoader.loadClass("androidx.fragment.app.Fragment")
                 val attach = player.getDeclaredMethod("onAttach", android.app.Activity::class.java, fragment)
-                val clock = PhotoPageClock(player, fragment, aweme, source.samples) { style }
+                val clock = PhotoPageClock(player, fragment, aweme, source.samples, source.abi) { style }
                 module.trackHook("ProgressBarHook", attach, requiresConfiguration = false).intercept { chain ->
                     val result = chain.proceed()
                     val owner = chain.thisObject

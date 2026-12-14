@@ -1,0 +1,103 @@
+name: Six-host regression
+on:
+  push:
+    branches: [test/photo-progress-time-fallback]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: regression-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          packages: ''
+      - run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
+      - run: ./gradlew :app:compileDebugUnitTestKotlin --console=plain
+      - name: Retrieve pinned samples on runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p validation/feed
+          cd validation/feed
+          fetch() {
+            local file="tiktok-global-$1.apk" asset="repos/$GITHUB_REPOSITORY/releases/assets/$2"
+            if ! gh api "$asset" -H 'Accept: application/octet-stream' > "$file"; then
+              test -n "$SAMPLE_TOKEN"
+              GH_TOKEN="$SAMPLE_TOKEN" gh api "$asset" -H 'Accept: application/octet-stream' > "$file"
+            fi
+            test "$(stat -c %s "$file")" = "$3"
+            if [ -n "${4:-}" ]; then echo "$4  $file" | sha256sum -c -; fi
+          }
+          fetch 48.0.2 801890243 490218939
+          fetch 48.0.4 822736714 489051247 596d8a1841a47017e6f64eed2a091a175a96711cd7c8e261ab316f1115367c09
+          fetch 48.1.3 832425754 491783073 4836d67b9e7debea0fe4e760fbbb17e49059311eec3578ad05cb1984dd064a10
+          curl --retry 3 -fsSL "https://media.githubusercontent.com/media/$GITHUB_REPOSITORY/ebb1b660f87659446f8ef6990f2f9530ca4b9bdf/uploads/TikTok_48.2.1_APKPure.apk" -o tiktok-global-48.2.1.apk
+          echo '63b2eb96101f04ac7b1900b2008efaff2b82f7ce474488ef8cd1c903f4efdc3c  tiktok-global-48.2.1.apk' | sha256sum -c -
+          fetch 48.2.3 863898150 492625404 cd28260148eb0aeba1a6fdc98f5274101932f3e3e934bf138545f4d2556e254d
+          fetch 48.2.4 880719893 492494332 cabf0acb29675ee2d96ddd0a94fcdf259e66cd039f02863f05d8bfe5341b1cfb
+      - run: python3 .github/scripts/prefetch_robolectric.py
+      - name: Verify all six hosts
+        env:
+          TOKI_VERIFY_4802: '1'
+          TOKI_VERIFY_4804: '1'
+          TOKI_VERIFY_4813: '1'
+          TOKI_VERIFY_4821: '1'
+          TOKI_VERIFY_4823: '1'
+          TOKI_VERIFY_4824: '1'
+        run: ./gradlew :app:testDebugUnitTest --continue --console=plain
+      - name: Summarize test evidence
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET, os
+          reports = list(pathlib.Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml'))
+          seen = set()
+          for report in reports:
+              suite = ET.parse(report).getroot()
+              for case in suite.findall('testcase'):
+                  for failure in case.findall('failure'):
+                      print(case.get('name'), failure.text[:1000])
+                  if len(case) == 0: seen.add(case.get('name'))
+          print(len(reports), 'suites')
+          for version in ('4802','4804','4813','4821','4823','4824'):
+              assert 'clockAndSettings'+version in seen, version
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
+              print(f'{len(reports)} test suites. Six pinned host clock and settings checks passed.',file=out)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: host-test-results
+          path: app/build/test-results/testDebugUnitTest/*.xml
+      - name: Build and sign test APK
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleRelease --console=plain
+          SOURCE=https://raw.githubusercontent.com/aosp-mirror/platform_build/045a3d6a3e359633a14853a5a5e1e4f2a11cbdae/target/product/security
+          curl -fsSL "$SOURCE/testkey.pk8" -o "$RUNNER_TEMP/testkey.pk8"
+          curl -fsSL "$SOURCE/testkey.x509.pem" -o "$RUNNER_TEMP/testkey.x509.pem"
+          SDK="$ANDROID_HOME/build-tools/37.0.0"
+          "$SDK/apksigner" sign --key "$RUNNER_TEMP/testkey.pk8" --cert "$RUNNER_TEMP/testkey.x509.pem" --out Toki-1.1-test.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$SDK/apksigner" verify --print-certs Toki-1.1-test.apk | grep -iF 'certificate SHA-256 digest: a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc'
+          "$SDK/aapt" dump badging Toki-1.1-test.apk | grep '^package:'
+          sha256sum Toki-1.1-test.apk | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Toki-1.1-test
+          path: Toki-1.1-test.apk
+          if-no-files-found: error
