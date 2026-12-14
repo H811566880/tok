@@ -22,7 +22,9 @@ class ProgressTime4823DexContractTest {
         val player = checkNotNull(fieldType) { "Missing active player field on $panelType" }
         val pending = mutableSetOf(player)
         val visited = mutableSetOf<String>()
-        val missing = mutableSetOf("getCurrentPosition", "getDuration")
+        val abi = checkNotNull(ProgressClockAbi.forIdentity(HostSymbols.HOST_4823_IDENTITY))
+        val missing = mutableSetOf("getCurrentPosition", abi.duration)
+        assertEquals(2, missing.size)
         while (pending.isNotEmpty() && missing.isNotEmpty()) {
             val level = pending.toSet()
             pending.clear()
@@ -31,6 +33,13 @@ class ProgressTime4823DexContractTest {
                 if (cls.type in level) {
                     cls.methods.forEach { method ->
                         if (method.name in missing && method.parameterTypes.isEmpty() && method.returnType == "J") {
+                            assertEquals("$method must be public and non-static", 1, method.accessFlags and 9)
+                            if (method.name == abi.duration) {
+                                val target = "->${abi.postDuration}(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)J"
+                                assertTrue("$method must call $target", method.implementation?.instructions?.any {
+                                    (it as? org.jf.dexlib2.iface.instruction.ReferenceInstruction)?.reference?.toString()?.endsWith(target) == true
+                                } == true)
+                            }
                             missing.remove(method.name)
                         }
                     }

@@ -43,7 +43,7 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
             val base = controller.classLoader.loadClass("com.ss.android.ugc.aweme.feed.panel.BaseListFragmentPanel")
             val field = base.getDeclaredField("LLLLLLZ").apply { isAccessible = true }
             PlayerAccess(field, field.type.getMethod("getCurrentPosition"),
-                runCatching { field.type.getMethod("getDuration") }.getOrNull())
+                runCatching { field.type.getMethod(abi.duration).apply { require(returnType == java.lang.Long.TYPE) } }.getOrNull())
         }.getOrNull()
 
         val samples = PlaybackSamples()

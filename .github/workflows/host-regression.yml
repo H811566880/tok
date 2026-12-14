@@ -62,6 +62,7 @@ jobs:
         run: |
           ./gradlew :app:testDebugUnitTest --continue \
             --tests '*ProgressTime4823DexContractTest' \
+            --tests '*ProgressTimeTest' \
             --tests '*ProgressTimeSettingsDexContractTest' \
             --tests '*QuadrantGestureDexContractTest' \
             --tests '*Host4824CatalogTest' \
