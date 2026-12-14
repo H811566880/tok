@@ -35,6 +35,8 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
 
         val samples = PlaybackSamples()
         private val aid = aweme.getMethod("getAid")
+        private val stories = runCatching { StoryClockFilter(aweme) }.getOrNull()
+        fun isStory(owner: Any) = current.get(owner)?.let { stories?.matches(it) } == true
         fun position(owner: Any, durationMs: Int, cursor: PlaybackCursor, bar: AbsSeekBar, dragging: Boolean): Long? {
             val post = current.get(owner) ?: return null
             val id = aid.invoke(post) as? String
@@ -177,6 +179,7 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         if (style.alpha == 0 || nativeAlpha <= 0f || (anchor !== bar && anchor.alpha <= 0f)) return false
         // The window overlay does not inherit the current panel's clean-mode visibility.
         if (!ProgressBarHook.allowsClock(anchor)) return false
+        if (source.isStory(controller)) return false
         val ms = source.duration(controller)
         val position = source.position(controller, ms, cursor, bar, bar.isPressed || anchor.isPressed)
         val now = playbackSeconds(ms, position, bar.progress, bar.max) ?: return false

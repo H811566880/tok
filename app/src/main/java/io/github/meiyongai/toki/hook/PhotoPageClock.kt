@@ -13,6 +13,7 @@ import java.util.WeakHashMap
 internal class PhotoPageClock(player: Class<*>, fragment: Class<*>, aweme: Class<*>,
     private val samples: PlaybackSamples, private val style: () -> ProgressTimeStyle?) : Runnable {
     private val page = fragment.getMethod("getView")
+    private val activity = fragment.getMethod("getActivity")
     private val resumed = fragment.getMethod("isResumed")
     private val visible = fragment.getMethod("isVisible")
     private val current = player.getMethod("LJ")
@@ -20,6 +21,7 @@ internal class PhotoPageClock(player: Class<*>, fragment: Class<*>, aweme: Class
     private val duration = player.getMethod("LLLILZLLLI", aweme)
     private val position = player.getMethod("LJIJJ")
     private val images = aweme.getMethod("getPhotoModeImageInfo")
+    private val stories = StoryClockFilter(aweme)
     private val aid = aweme.getMethod("getAid")
     private val pages = WeakHashMap<Any, WeakReference<Any>>()
     private val handler = Handler(Looper.getMainLooper())
@@ -60,7 +62,7 @@ internal class PhotoPageClock(player: Class<*>, fragment: Class<*>, aweme: Class
         val root = page.invoke(screen) as? ViewGroup ?: return false
         if (!root.isShown || !root.hasWindowFocus() || !root.getGlobalVisibleRect(android.graphics.Rect())) return false
         val post = current.invoke(owner) ?: return false
-        if (images.invoke(post) == null) return false
+        if (images.invoke(post) == null || stories.matches(post)) return false
         if (ProgressBarHook.hasVisibleClock(root.rootView)) return false
         val list = panel.invoke(owner) ?: return false
         if (!clockAllowed(AutoCleanModeHook.isCleanActive(list)) {
@@ -74,6 +76,7 @@ internal class PhotoPageClock(player: Class<*>, fragment: Class<*>, aweme: Class
         if (host.get() !== root || config != applied) hide()
         val view = label.get() ?: TextView(root.context).apply {
             setTextColor(Color.parseColor(config.color))
+            includeFontPadding = false
             textSize = config.size.toFloat()
             alpha = config.alpha / 100f
             setShadowLayer(2f, 0f, 1f, Color.BLACK)
@@ -85,12 +88,34 @@ internal class PhotoPageClock(player: Class<*>, fragment: Class<*>, aweme: Class
         if (view.text != text) view.text = text
         view.measure(0, 0)
         val dp = root.resources.displayMetrics.density
-        val fit = placeClock((8 * dp).toInt(), root.height - view.measuredHeight - (12 * dp).toInt(),
+        val tabs = ImmersiveFullScreenHook.tabTop(root)
+        val window = root.rootView
+        val xy = IntArray(2)
+        root.getLocationInWindow(xy)
+        @Suppress("DEPRECATION")
+        val inset = window.rootWindowInsets?.systemWindowInsetBottom ?: 0
+        val reserve = if (tabs == null && activity.invoke(screen)?.javaClass?.name ==
+            "com.ss.android.ugc.aweme.main.MainActivity") (52 * dp).toInt() else 0
+        val bottom = photoContentBottom(root.height, tabs, window.height - xy[1] - inset - reserve)
+        val fit = placeClock((8 * dp).toInt(), bottom - view.measuredHeight - (2 * dp).toInt(),
             (config.left * dp).toInt(), (config.bottom * dp).toInt(), view.measuredWidth, view.measuredHeight,
-            root.width, root.height) ?: return false
+            root.width, bottom) ?: return false
         view.layout(fit.left, fit.top, fit.left + view.measuredWidth, fit.top + view.measuredHeight)
         return true
     }
+}
+
+internal fun photoContentBottom(height: Int, tabTop: Int?, fallback: Int) =
+    (tabTop?.takeIf { it > 0 } ?: fallback).coerceIn(0, height)
+
+internal class StoryClockFilter(type: Class<*>) {
+    private val flag = type.getMethod("getIsTikTokStory")
+    private val preview = type.getMethod("getUserStory")
+    private val story = type.getMethod("getStory")
+    private val converted = type.getMethod("getIsStoryToNormal")
+
+    fun matches(post: Any): Boolean = converted.invoke(post) != true &&
+        (flag.invoke(post) == true || preview.invoke(post) != null || story.invoke(post) != null)
 }
 
 internal fun photoClockLabel(position: Long?, duration: Int?): String? {

@@ -23,6 +23,17 @@ object ImmersiveFullScreenHook {
     private const val PADDING = "com.ss.android.ugc.aweme.videoadaption.adaptionparams.AdaptionPaddingValues"
     private const val BOTTOM = "com.ss.android.ugc.aweme.main.assems.mainfragment.BottomTabAssemBase"
     private const val MAIN_ACTIVITY = "com.ss.android.ugc.aweme.main.MainActivity"
+    private var bottomTabs = java.lang.ref.WeakReference<ViewGroup>(null)
+
+    internal fun tabTop(page: ViewGroup): Int? {
+        val tabs = bottomTabs.get() ?: return null
+        if (tabs.rootView !== page.rootView || !tabs.isShown || tabs.alpha <= 0f || tabs.height == 0) return null
+        val xy = IntArray(2)
+        tabs.getLocationInWindow(xy)
+        val top = xy[1]
+        page.getLocationInWindow(xy)
+        return top - xy[1]
+    }
 
     /**
      * 在注册前核对屏幕预留和视频区域解析器的完整类型契约。
@@ -155,6 +166,7 @@ object ImmersiveFullScreenHook {
         }
         module.trackHook("ImmersiveFullScreenHook", views.bottomView).intercept { chain ->
             val view = chain.proceed() as? ViewGroup
+            if (view != null && bottomTabs.get() !== view) bottomTabs = java.lang.ref.WeakReference(view)
             if (view != null && enabled()) view.background = null
             view
         }
