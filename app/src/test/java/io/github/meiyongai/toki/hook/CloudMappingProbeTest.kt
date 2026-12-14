@@ -7,6 +7,15 @@ class CloudMappingProbeTest {
             if (System.getenv("TOKI_VERIFY_482$v") != "1") continue
             val paths = listOf("../validation/feed/tiktok-global-48.2.$v.apk")
             HostDexIndex.visit(paths) { c ->
+                val candidates = setOf("LX/0Mod;","LX/0PvP;","LX/0lK6;","LX/04dr;","LX/068L;","LX/068M;","LX/1Ql1;","LX/0Nos;")
+                if (c.type in candidates || c.type in setOf("LX/04hc;","LX/078B;","LX/0HoW;","LX/0KGn;")) c.methods.filter { it.name in setOf("invoke","LJI","<init>") }.forEach { m ->
+                    val refs = m.implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }.orEmpty()
+                    println("PROBE DETAIL $v ${c.type} ${m.name} ${m.parameterTypes} ${refs.take(12)}")
+                }
+                if (v == "4") c.methods.filter { it.parameterTypes.singleOrNull()?.toString()?.endsWith("/IMContact;") == true && it.returnType == "Z" && it.accessFlags and 8 != 0 }.forEach { m ->
+                    val refs = m.implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }.orEmpty()
+                    if (refs.any { it.contains("isSelf") } || m.name == "LJII") println("PROBE CONTACT ${c.type} ${m.name} ${refs.take(7)}")
+                }
                 val bind = c.type.endsWith("/TextTranslateAssem;")
                 val decl = "Lkotlin/jvm/functions/Function1;" in c.interfaces
                 val gate = c.type in setOf("LX/0786;", "LX/04hV;", "LX/04Qj;") || (v == "1" && c.type.startsWith("LX/0") && c.methods.any { it.name == "LIZ" && it.returnType == "Z" && it.parameterTypes.isEmpty() } && HostDexIndex.shape(c).startsWith("0a2d2d1047c9"))
