@@ -53,15 +53,14 @@ def main():
     if not self_test and not only:
         try:
             remote = channel()
-            summary('APKPure 可下载版本 ' + remote[0])
+            print('APKPure 可下载版本 ' + remote[0])
         except (OSError, ValueError, subprocess.SubprocessError, IndexError) as error:
-            summary('⚠️ APKPure 下载或识别失败，外部版本未知。')
-            print('::warning::APKPure unavailable: ' + type(error).__name__)
+            print('APKPure 下载或识别失败，外部版本未知。', type(error).__name__)
             if not draft and os.getenv('FORCE') != 'true':
-                raise SystemExit('没有新草稿，无法确认渠道是否更新。')
+                return
     candidate = None if self_test else choose(pins, draft, remote)
     if not candidate and not self_test and os.getenv('FORCE') != 'true':
-        summary('没有可处理的新草稿。' if only else '无更高版本或新草稿。')
+        print('没有可处理的新草稿。' if only else '无更高版本或新草稿。')
         return
     v, digest, asset = candidate or baseline
     source = '自检' if not candidate else ('草稿' if asset else 'APKPure')

@@ -338,7 +338,7 @@ jobs:
         run: python3 .github/scripts/samples.py commit
   notify:
     needs: [inventory, detect, regression, accept]
-    if: always() && !cancelled() && inputs.baseline != true && (failure() || needs.accept.result == 'success')
+    if: always() && !cancelled() && needs.detect.outputs.accept == 'yes' && (failure() || needs.accept.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -349,7 +349,6 @@ jobs:
           SHA: ${{ needs.detect.outputs.sha }}
           VERSION: ${{ needs.detect.outputs.version }}
           STATUS: ${{ needs.accept.result }}
-          CHECK: ${{ needs.detect.result }}
           VERSIONS: ${{ needs.regression.outputs.versions }}
           LINK: ${{ needs.regression.outputs.link }}
         run: |
@@ -357,9 +356,6 @@ jobs:
           if [[ $STATUS == success ]]; then
             title="[Toki] 已检查 $VERSION $SHA"
             message="**待确认发布** · [下载 Toki 候选包]($LINK) · 支持 TikTok $VERSIONS 。请真机验收后再发布。"
-          elif [[ $CHECK == failure ]]; then
-            title="[Toki] 无法确认 APKPure 最新版本"
-            message="外部版本未知。可上传 tiktok-版本号 草稿并运行 draft_only。"
           else
             title="[Toki] 检查异常 ${VERSION:-草稿清单} $SHA"
             title=${title% }
