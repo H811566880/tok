@@ -130,7 +130,7 @@ class CleanConfigurationLifecycleTest {
 
         // 存储不可用时不会由绘制回调重新读取它，显示决策来自已验证的配置事件。
         assertThrows(IllegalStateException::class.java) { ConfigClient.snapshot() }
-        applyConfiguration(ConfigSnapshot(mapOf("clean_mode_on_play" to true, "clean_mode_show_progress_bar" to true), 1))
+        applyConfiguration(ConfigSnapshot(mapOf("clean_mode_on_play" to true, "always_show_progress_bar" to true), 1))
         assertEquals(0, seekBar.mode)
         root.viewTreeObserver.dispatchOnPreDraw()
         assertEquals(View.INVISIBLE, controls.visibility)
@@ -146,7 +146,8 @@ class CleanConfigurationLifecycleTest {
         // 暂停监听期间宿主可更改自己的属性；恢复后不覆盖这些原生意图。
         controls.visibility = gate.visibility(controls, View.GONE)
         controls.alpha = 0.4f
-        applyConfiguration(ConfigSnapshot(mapOf("clean_mode_on_play" to true), 2))
+        // 升级后遗留的旧开关不能单独开启清屏进度条。
+        applyConfiguration(ConfigSnapshot(mapOf("clean_mode_on_play" to true, "clean_mode_show_progress_bar" to true), 2))
         assertEquals(4, seekBar.mode)
         root.viewTreeObserver.dispatchOnPreDraw()
         assertEquals(2, commits)
