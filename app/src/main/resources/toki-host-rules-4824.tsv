@@ -1,3 +1,14 @@
 # TikTok 48.2.4 exact DEX contracts from host probe identity a29e4008be41b58d19b59614ba2f645cbc3fe4c4c8d398db918f2f3088802afb.
 # The 48.2.3 contact self-check owner moved while the method contract stayed stable.
 DM_SELF_CHECK	method-v1	(Lcom/ss/android/ugc/aweme/im/contacts/api/model/IMContact;)Z	static|owner:LX/0vl4;|name:LJII	self
+DM_TRANSLATE	method-v1	()Z	owner:Lcom/ss/android/ugc/aweme/service/CaptionKevaServiceImpl;|name:LJJLIIIJJIZ|string:key_is_dm_translation_toggle_on|call:Lcom/bytedance/keva/Keva;->getBoolean(Ljava/lang/String;Z)Z	toggle
+DM_AUTO_TRANSLATE	method-v1	()Z	owner:Lcom/ss/android/ugc/aweme/im/chatroom/translation/IMTranslationServiceImpl;|name:LJII|call:Lcom/ss/android/ugc/aweme/im/chatroom/translation/IMTranslationServiceImpl;->LJIIZILJ()Z|field:LX/0G5F;->B2C_AUTO_TRANSLATION:LX/0G5F;	auto
+DM_TRANSLATE_BIND	method-v1	(LX/0Eoa;Z)V	owner:Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;|name:lt|call:Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;->pt(LX/0Eoa;)V|call:Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;->Ft(LX/0Eoa;)V	bind
+AUTO_SCROLL_CONTEXT	method-v1	(Ljava/lang/String;)Z	static|owner:LX/078b;|name:LJI|string:homepage_hot|string:homepage_series|string:paid_series_detail_page	page
+AUTO_SCROLL_CONTEXT	method-v1	(Ljava/lang/String;)Z	static|owner:LX/078b;|name:LJIIJ|string:general_search|string:search_result	search
+AUTO_SCROLL_CONTEXT	method-v1	(LX/02LM;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;	static|owner:LX/078b;|name:LIZIZ|string:For You|string:getAutoScrollAbility enterFrom=|field:LX/078b;->LIZ:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;	resolve
+AUTO_SCROLL_REGISTRATION	method-v1	(Ljava/lang/Object;)Ljava/lang/Object;	owner:LX/0Nos;|name:invoke|class:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;	declaration
+COMMENT_TRANSLATION	method-v1	()Z	static|owner:LX/07WD;|name:LIZJ	button
+COMMENT_TRANSLATION	method-v1	(Z)Z	static|owner:LX/07WD;|name:LIZ	translation
+COMMENT_TRANSLATION	method-v1	()Z	static|owner:LX/07WD;|name:LIZIZ	preload
+TRANSLATION_REVERSE	method-v1	()Z	static|owner:LX/0786;|name:LIZ	blocked

@@ -61,6 +61,7 @@ jobs:
           TOKI_VERIFY_4824: '1'
         run: |
           ./gradlew :app:testDebugUnitTest --continue \
+            --tests '*ProgressTime4823DexContractTest' \
             --tests '*ProgressTimeSettingsDexContractTest' \
             --tests '*QuadrantGestureDexContractTest' \
             --tests '*Host4824CatalogTest' \
@@ -78,6 +79,7 @@ jobs:
               for line in suite.findtext('system-out','').splitlines():
                   if line.startswith('PROBE '): print(line)
               for case in suite.findall('testcase'):
+                  if len(case) == 0: print("PASS", case.get("name"))
                   for failure in case.findall('failure'):
                       print(case.get('name'), failure.text[:1000])
                   if len(case) == 0: seen.add(case.get('name'))
