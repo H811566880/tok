@@ -37,20 +37,13 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
     Drawable(), View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener {
     class Source(type: Class<*>, controller: Class<*>, aweme: Class<*>, private val panel: java.lang.reflect.Field,
         val abi: ProgressClockAbi) {
-        private data class PhotoClock(val current: java.lang.reflect.Method, val position: java.lang.reflect.Method,
-            val duration: java.lang.reflect.Method, val images: java.lang.reflect.Method)
         private data class PlayerAccess(val field: java.lang.reflect.Field, val position: java.lang.reflect.Method,
-            val photo: PhotoClock?)
+            val duration: java.lang.reflect.Method?)
         private val player = runCatching {
             val base = controller.classLoader.loadClass("com.ss.android.ugc.aweme.feed.panel.BaseListFragmentPanel")
             val field = base.getDeclaredField("LLLLLLZ").apply { isAccessible = true }
             PlayerAccess(field, field.type.getMethod("getCurrentPosition"),
-                runCatching {
-                    PhotoClock(field.type.getMethod(abi.current).also { require(it.returnType == aweme) },
-                        field.type.getMethod(abi.position).also { require(it.returnType == Long::class.javaPrimitiveType) },
-                        field.type.getMethod(abi.duration).also { require(it.returnType == Long::class.javaPrimitiveType) },
-                        aweme.getMethod("getPhotoModeImageInfo"))
-                }.getOrNull())
+                runCatching { field.type.getMethod("getDuration") }.getOrNull())
         }.getOrNull()
 
         val samples = PlaybackSamples()
@@ -60,23 +53,8 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         fun position(owner: Any, durationMs: Int, cursor: PlaybackCursor, bar: AbsSeekBar, dragging: Boolean): Long? {
             val post = current.get(owner) ?: return null
             val id = aid.invoke(post) as? String
-            val photo = photoValue(owner, post, false)
-            return cursor.read(id ?: post, durationMs, if (photo == null) samples.position(id, durationMs) else null,
-                photo ?: poll(owner), bar.progress, bar.max, dragging)
-        }
-        private fun photoValue(owner: Any, post: Any, total: Boolean): Long? {
-            val clock = player?.photo ?: return null
-            return runCatching {
-                if (clock.images.invoke(post) == null) return null
-                val active = activePlayer(owner)
-                val playing = clock.current.invoke(active) ?: return null
-                if (playing !== post) {
-                    val id = aid.invoke(post) as? String
-                    if (id.isNullOrBlank() || id != aid.invoke(playing)) return null
-                }
-                val method = if (total) clock.duration else clock.position
-                (method.invoke(active) as? Long)?.takeIf { it >= 0 }
-            }.getOrNull()
+            return cursor.read(id ?: post, durationMs, samples.position(id, durationMs),
+                poll(owner), bar.progress, bar.max, dragging)
         }
         private fun poll(owner: Any): Long? {
             val access = player ?: return null
@@ -100,9 +78,14 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         fun bar(view: View) = seek.invoke(view) as? AbsSeekBar
         fun duration(owner: Any): Int {
             val post = current.get(owner) ?: return 0
-            validDurationMs(photoValue(owner, post, true))?.let { return it }
             val mediaDuration = (video.invoke(post)?.let { duration.invoke(it) } as? Int) ?: 0
             if (mediaDuration > 0) return mediaDuration
+            // Photo-mode Aweme may have no video duration. The active player exposes its own
+            // duration even when PlayerController progress callbacks are not emitted for photos.
+            val activeDuration = player?.duration?.let { method -> runCatching {
+                validDurationMs(method.invoke(activePlayer(owner)))
+            }.getOrNull() } ?: 0
+            if (activeDuration > 0) return activeDuration
             return samples.duration(aid.invoke(post) as? String) ?: 0
         }
     }

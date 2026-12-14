@@ -22,8 +22,7 @@ class ProgressTime4823DexContractTest {
         val player = checkNotNull(fieldType) { "Missing active player field on $panelType" }
         val pending = mutableSetOf(player)
         val visited = mutableSetOf<String>()
-        val missing = mutableMapOf("getCurrentPosition" to "J", "LJIJJ" to "J", "Dp" to "J",
-            "LJ" to "Lcom/ss/android/ugc/aweme/feed/model/Aweme;")
+        val missing = mutableSetOf("getCurrentPosition", "getDuration")
         while (pending.isNotEmpty() && missing.isNotEmpty()) {
             val level = pending.toSet()
             pending.clear()
@@ -31,8 +30,7 @@ class ProgressTime4823DexContractTest {
             HostDexIndex.visit(paths) { cls ->
                 if (cls.type in level) {
                     cls.methods.forEach { method ->
-                        if (missing[method.name] == method.returnType && method.parameterTypes.isEmpty() &&
-                            method.accessFlags and 1 != 0) {
+                        if (method.name in missing && method.parameterTypes.isEmpty() && method.returnType == "J") {
                             missing.remove(method.name)
                         }
                     }

@@ -41,6 +41,10 @@ Toki 是一个面向 Android 官方版 TikTok 的 LSPosed 模块，可自定义�
 - Android 9（API 28）及以上，已安装支持 **libxposed API 102** 的 LSPosed。
 - 作用域选择官方 TikTok 包 `com.zhiliaoapp.musically` 或 `com.ss.android.ugc.trill`。不支持 TikTok Central 等第三方修改版。
 
+### TikTok 安卓 APK
+
+- [从 APKPure 下载 TikTok 48.2.4 安卓版最新版本 APK](https://apkpure.com/cn/tiktok-app/com.zhiliaoapp.musically/download) —— 第三方下载渠道。下载后请核对包名、版本号和构建指纹；本项目不运营也不背书该下载服务。Toki 对 48.2.4 的兼容性尚未验证。
+
 | TikTok 版本 | 功能差异 |
 | --- | --- |
 | **48.2.3** | 匹配目标构建指纹后，可从 TikTok 设置进入 Toki，使用宫格手势。开启「自动连播增强」后，模块会尝试自动启动连播。 |

@@ -41,6 +41,10 @@ Toki is an LSPosed module for the official TikTok Android app. Customize your fe
 - Android 9 (API 28) or newer with a working LSPosed installation supporting **libxposed API 102**.
 - Select the official TikTok package `com.zhiliaoapp.musically` or `com.ss.android.ugc.trill` in the module scope. Modified clients such as TikTok Central are unsupported.
 
+### TikTok Android APK
+
+- [Download the latest TikTok 48.2.4 Android APK from APKPure](https://apkpure.com/cn/tiktok-app/com.zhiliaoapp.musically/download) — third-party source. Check the package, version and build fingerprint; this project does not operate or endorse the download service. Toki compatibility with 48.2.4 has not been verified.
+
 | TikTok version | What to expect |
 | --- | --- |
 | **48.2.3** | Matching builds offer a Toki entry in TikTok settings and grid gestures. Enhanced auto scroll tries to start scrolling automatically when enabled. |
