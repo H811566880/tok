@@ -125,12 +125,20 @@ internal object HostSymbols {
         }.bufferedReader().use { it.readText() }
     }
 
+    /** Exact contracts recovered from the pinned 48.2.4 host DEX probe. */
+    private val exact4824Rules: String by lazy {
+        checkNotNull(HostSymbols::class.java.getResourceAsStream("/toki-host-rules-4824.tsv")) {
+            "模块缺少 48.2.4 DEX 特征规则"
+        }.bufferedReader().use { it.readText() }
+    }
+
     /** Final scanner input; legacy and unknown identities keep byte-identical original rules. */
     internal fun finalRulesForIdentity(identity: String): String = when (identity) {
         HOST_4804_IDENTITY -> rulesForIdentity(identity) + translation4804Rules
         HOST_4813_IDENTITY -> rulesForIdentity(identity) + exact4813Rules
         HOST_4821_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4821Rules)
-        HOST_4823_IDENTITY, HOST_4824_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4823Rules)
+        HOST_4823_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4823Rules)
+        HOST_4824_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4824Rules)
         else -> rulesForIdentity(identity)
     }
 
