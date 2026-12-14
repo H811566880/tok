@@ -11,7 +11,7 @@ import io.github.meiyongai.toki.provider.ConfigClient
 import io.github.meiyongai.toki.provider.ConfigSchema
 import java.util.WeakHashMap
 
-/** 点按打开原生面板，长按在支持的版本中配置每日续火。 */
+/** 信息页半透明火花按钮：点按立即给已选择好友发送，长按打开选择设置。 */
 internal object StreakStickerHook {
     private const val OWNER = "com.ss.android.ugc.aweme.im.chatroom.input.components.stickerbtn.InputEmojiButtonUIAssem"
     private val bound = WeakHashMap<View, Boolean>()
@@ -39,13 +39,13 @@ internal object StreakStickerHook {
             text = "🔥"
             textSize = 19f
             gravity = Gravity.CENTER
-            // Keep the accessible label language-neutral; the system reads the flame emoji in its active locale.
-            contentDescription = "🔥"
+            contentDescription = "发送火花"
+            alpha = 0.62f
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xfffce7dc.toInt()) }
             elevation = resources.displayMetrics.density * 3
             visibility = View.GONE
             setOnClickListener {
-                if (available() && anchor.hasWindowFocus()) anchor.performClick()
+                if (available() && anchor.hasWindowFocus()) StreakAuto.sendNow()
             }
             setOnLongClickListener { available() && anchor.hasWindowFocus() && StreakAuto.settings(anchor) }
         }

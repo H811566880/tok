@@ -11,7 +11,6 @@ import io.github.meiyongai.toki.provider.ConfigClient
 import io.github.meiyongai.toki.provider.ConfigSchema
 import java.time.LocalTime
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 import org.json.JSONArray
 import org.json.JSONObject
 import io.github.meiyongai.toki.provider.StreakBridgeProvider
@@ -26,12 +25,18 @@ internal object StreakAuto {
             active = null
             session.worker.shutdownNow()
         }
-        session.worker.scheduleWithFixedDelay({ runCatching { session.tick() } }, 15, 60, TimeUnit.SECONDS)
+        // Deliberately no background scheduler: sending is user initiated from the message page.
     }
 
     fun settings(anchor: View): Boolean {
         val session = active ?: return false
         session.configure(anchor)
+        return true
+    }
+
+    fun sendNow(): Boolean {
+        val session = active ?: return false
+        session.worker.execute { runCatching { session.sendNow() } }
         return true
     }
 
@@ -43,34 +48,26 @@ internal object StreakAuto {
         private fun selected(uid: String) = prefs.getStringSet("peers:$uid", emptySet()).orEmpty().toSet()
         private fun time(uid: String) = LocalTime.ofSecondOfDay(prefs.getInt("minute:$uid", 540) * 60L)
 
-        fun tick() {
+        fun sendNow() {
             if (!enabled()) return
             val uid = host.account()?.takeIf { it.isNotBlank() } ?: return
-            val request = bridge("consume_sync_request")
-            if (request?.getBoolean("requested") == true) {
-                val friends = host.friends(uid)
-                val rows = JSONArray()
-                friends.forEach { (id, name) -> rows.put(JSONObject().put("id", id).put("name", name)) }
-                bridge("publish_friends", Bundle().apply { putString("account", uid); putString("friends", rows.toString()) })
-            }
+            val friends = host.friends(uid)
+            val rows = JSONArray()
+            friends.forEach { (id, name) -> rows.put(JSONObject().put("id", id).put("name", name)) }
+            bridge("publish_friends", Bundle().apply { putString("account", uid); putString("friends", rows.toString()) })
+            val favorites = host.favorites(uid)
+            val stickerRows = JSONArray()
+            favorites.forEach { (id, _) -> stickerRows.put(id) }
+            bridge("publish_stickers", Bundle().apply { putString("account", uid); putString("stickers", stickerRows.toString()) })
             val state = bridge("read_state")
             val moduleConfigured = state?.getString("account") == uid
-            val at = if (moduleConfigured) {
-                val minute = state?.getInt("minute", 540) ?: 540
-                if (minute !in 0..1439) return
-                LocalTime.ofSecondOfDay(minute * 60L)
-            } else {
-                if (!prefs.contains("configured")) return
-                time(uid)
-            }
-            if (LocalTime.now().isBefore(at)) return
-            val gate = StreakDailyGate(app, at)
+            if (!moduleConfigured && !prefs.contains("configured")) return
             val moduleSelected = if (moduleConfigured) {
                 runCatching { JSONArray(state?.getString("selected") ?: "[]") }.getOrNull()
                     ?.let { array -> (0 until array.length()).map { array.optString(it) } }?.toSet().orEmpty()
             } else emptySet()
             val selectedPeers = if (moduleConfigured) moduleSelected else selected(uid)
-            val pending = selectedPeers.filterNot { gate.hasClaim(uid, it) }
+            val pending = selectedPeers
             if (pending.isEmpty()) return
             val friends = host.friends(uid)
             val pool by lazy { host.favorites(uid).values.toList() }
@@ -84,7 +81,7 @@ internal object StreakAuto {
                     (0 until arr.length()).map { arr.optString(it) }.toSet()
                 }.getOrDefault(emptySet())) else peer in selected(uid)
                 if (!enabled() || uid != host.account() || !stillSelected) return
-                runCatching { host.send(uid, peer, sticker) { enabled() && gate.tryAcquire(uid, peer) } }
+                runCatching { host.send(uid, peer, sticker) { enabled() } }
             }
         }
 

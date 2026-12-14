@@ -17,6 +17,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +48,7 @@ fun StreakSettingsCard(shape: Shape, enabled: Boolean) {
     var selected by remember { mutableStateOf(setOf<String>()) }
     var minute by remember { mutableStateOf(540) }
     var loading by remember { mutableStateOf(false) }
+    var friendQuery by remember { mutableStateOf("") }
 
     fun refresh() {
         scope.launch {
@@ -107,8 +109,16 @@ fun StreakSettingsCard(shape: Shape, enabled: Boolean) {
                             TimePickerDialog(context, { _, hour, m -> minute = hour * 60 + m }, minute / 60, minute % 60, true).show()
                         }) { Text("选择时间") }
                         if (friends.isEmpty()) Text("好友列表为空；请确认 TikTok 登录并稍后刷新。")
+                        else OutlinedTextField(
+                            value = friendQuery,
+                            onValueChange = { friendQuery = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text("搜索好友") },
+                            placeholder = { Text("输入昵称或账号") }
+                        )
                         LazyColumn(Modifier.heightIn(max = 320.dp)) {
-                            items(friends, key = { it.id }) { friend ->
+                            items(friends.filter { friendQuery.isBlank() || it.name.contains(friendQuery, true) || it.id.contains(friendQuery) }, key = { it.id }) { friend ->
                                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Checkbox(checked = friend.id in selected, onCheckedChange = { checked ->
                                         selected = if (checked) selected + friend.id else selected - friend.id
