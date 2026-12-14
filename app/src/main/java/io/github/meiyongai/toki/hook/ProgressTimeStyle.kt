@@ -2,14 +2,15 @@ package io.github.meiyongai.toki.hook
 
 import io.github.meiyongai.toki.provider.ConfigSnapshot
 
-internal data class ProgressTimeStyle(val color: String, val size: Int, val alpha: Int, val left: Int, val bottom: Int) {
+internal data class ProgressTimeStyle(val color: String, val size: Int, val alpha: Int, val left: Int, val bottom: Int, val barAlpha: Int = 100) {
     companion object {
         fun from(config: ConfigSnapshot) = ProgressTimeStyle(
             config.string("progress_time_color") ?: "#FFFFFF",
             config.string("progress_time_size")?.toIntOrNull() ?: 13,
             config.string("progress_time_alpha")?.toIntOrNull() ?: 100,
             config.string("progress_time_left")?.toIntOrNull() ?: 0,
-            config.string("progress_time_bottom")?.toIntOrNull() ?: 1
+            config.string("progress_time_bottom")?.toIntOrNull() ?: 1,
+            config.barOpacity()
         )
     }
 }
@@ -33,3 +34,6 @@ internal fun placeClock(trackLeft: Int, trackBottom: Int, dx: Int, dy: Int, widt
     return TimePlacement((trackLeft + dx).coerceIn(0, viewportWidth - width),
         (trackBottom + dy).coerceIn(0, viewportHeight - height))
 }
+
+internal fun ConfigSnapshot.barOpacity(): Int =
+    string("progress_bar_alpha")?.toIntOrNull()?.takeIf { it in 0..100 } ?: 100

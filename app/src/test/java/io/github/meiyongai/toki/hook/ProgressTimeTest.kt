@@ -43,6 +43,23 @@ class ProgressTimeTest {
         }
     }
 
+    @Test fun trackOpacityIsIndependentFromClockOpacity() {
+        assertEquals(100, ProgressTimeStyle.from(ConfigSnapshot(emptyMap())).barAlpha)
+        for (percent in 0..100) {
+            val snapshot = ConfigSnapshot(ConfigSchema.validate(mapOf(
+                "progress_bar_alpha" to percent.toString(), "progress_time_alpha" to "73")))
+            val style = ProgressTimeStyle.from(snapshot)
+            assertEquals(73, style.alpha)
+            assertEquals(percent, style.barAlpha)
+            assertEquals(percent < 100, HostFeaturePlan.enabled("ProgressBarHook", snapshot))
+        }
+        for (value in listOf("-1", "101", "50%")) {
+            assertThrows(IllegalArgumentException::class.java) {
+                ConfigSchema.validate(mapOf("progress_bar_alpha" to value))
+            }
+        }
+    }
+
     @Test fun selectedSizeSurvivesConfig() {
         for (size in 8..32) {
             val config = ConfigSchema.validate(mapOf("progress_time_size" to size.toString()))

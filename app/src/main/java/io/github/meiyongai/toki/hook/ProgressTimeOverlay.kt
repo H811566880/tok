@@ -34,6 +34,7 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         }
     }
 
+    private val track = TrackOpacity()
     private val view = WeakReference(anchor)
     private var root = WeakReference<View>(null)
     private val xy = IntArray(2)
@@ -73,12 +74,14 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
             if (host.viewTreeObserver.isAlive) host.viewTreeObserver.removeOnPreDrawListener(this)
             host.overlay.remove(this)
         }
+        track.restore()
         root.clear()
         showing = false
         elapsed = -1L
     }
 
     fun close() {
+        track.restore()
         view.get()?.let { it.removeOnAttachStateChangeListener(this); onViewDetachedFromWindow(it) }
     }
 
@@ -105,9 +108,13 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
     }
 
     private fun update(host: View, anchor: View, controller: Any): Boolean {
-        if (!anchor.isShown || anchor.alpha <= 0f || !anchor.getGlobalVisibleRect(visible)) return false
-        val bar = source.bar(anchor) ?: return false
-        if (!bar.isShown || bar.alpha <= 0f || !bar.getGlobalVisibleRect(visible)) return false
+        val bar = source.bar(anchor)
+        if (bar == null || !anchor.isShown || !bar.isShown || !bar.getGlobalVisibleRect(visible)) {
+            track.restore()
+            return false
+        }
+        val nativeAlpha = track.apply(bar, style.barAlpha, bar.isPressed || anchor.isPressed)
+        if (style.alpha == 0 || nativeAlpha <= 0f || (anchor !== bar && anchor.alpha <= 0f)) return false
         val ms = source.duration(controller)
         val now = progressSeconds(ms, bar.progress, bar.max) ?: return false
         val changed = now != elapsed || total != ms / 1000L
@@ -151,4 +158,29 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
     override fun setColorFilter(colorFilter: ColorFilter?) { paint.colorFilter = colorFilter }
     @Deprecated("Deprecated in Android")
     override fun getOpacity() = PixelFormat.TRANSLUCENT
+}
+
+/** Only change the seek view's paint opacity. Preserve touch dispatch and the host fade. */
+internal class TrackOpacity {
+    private var target = WeakReference<View>(null)
+    private var original = 1f
+    private var written = Float.NaN
+
+    fun apply(bar: View, percent: Int, dragging: Boolean): Float {
+        if (target.get() !== bar) {
+            restore()
+            target = WeakReference(bar)
+        }
+        if (bar.alpha != written) original = bar.alpha
+        val desired = if (dragging) original else original * (percent / 100f)
+        if (bar.alpha != desired) bar.alpha = desired
+        written = desired
+        return original
+    }
+
+    fun restore() {
+        target.get()?.let { if (it.alpha == written && it.alpha != original) it.alpha = original }
+        target.clear()
+        written = Float.NaN
+    }
 }

@@ -155,7 +155,13 @@ object ProgressBarHook {
             if (source != null) binding.clock = ProgressTimeOverlay(view, source, current).also { it.start(owner) }
         }
         if (source != null) HookRuntime.subscribe("ProgressBarHook") { snapshot ->
-            val next = snapshot?.takeIf { it.boolean("progress_time_enabled") }?.let { ProgressTimeStyle.from(it) }
+            val next = snapshot?.let {
+                when {
+                    it.boolean("progress_time_enabled") -> ProgressTimeStyle.from(it)
+                    it.barOpacity() < 100 -> ProgressTimeStyle.from(it).copy(alpha = 0)
+                    else -> null
+                }
+            }
             if (style != next) {
                 style = next
                 seekBars.forEach { (view, binding) -> refresh(view, binding) }

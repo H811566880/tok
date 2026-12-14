@@ -63,8 +63,12 @@ internal fun ProgressTimeCard(shape: Shape) {
             CompactPreferenceSwitch(title = stringResource(R.string.progress_time),
                 summary = stringResource(R.string.progress_time_help), checked = enabled,
                 onCheckedChange = { ConfigClient.putBoolean(context, "progress_time_enabled", it) })
+            if (enabled) PlaybackPreview(style)
+            val opacity = stringResource(R.string.progress_time_alpha)
+            TimeSlider("${stringResource(R.string.status_feature_progress)} · $opacity", "progress_bar_alpha", style.barAlpha, 0..100, "%") {
+                style = style.copy(barAlpha = it)
+            }
             if (enabled) {
-                PlaybackPreview(style)
                 Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { picking = true }
                     .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -80,7 +84,7 @@ internal fun ProgressTimeCard(shape: Shape) {
                     ConfigClient.putString(context, "progress_time_color", value)
                 }
                 TimeSlider(stringResource(R.string.progress_time_size), "progress_time_size", style.size, 8..32, "sp") { style = style.copy(size = it) }
-                TimeSlider(stringResource(R.string.progress_time_alpha), "progress_time_alpha", style.alpha, 0..100, "%") { style = style.copy(alpha = it) }
+                TimeSlider("${stringResource(R.string.progress_time)} · $opacity", "progress_time_alpha", style.alpha, 0..100, "%") { style = style.copy(alpha = it) }
                 TimeSlider(stringResource(R.string.progress_time_left), "progress_time_left", style.left, -200..200, "dp") { style = style.copy(left = it) }
                 TimeSlider(stringResource(R.string.progress_time_bottom), "progress_time_bottom", style.bottom, -200..200, "dp") { style = style.copy(bottom = it) }
             }
@@ -93,14 +97,14 @@ private fun PlaybackPreview(style: ProgressTimeStyle) {
     val ink = Color(android.graphics.Color.parseColor(style.color))
     val dark = ink.luminance() > 0.18f
     val background = if (dark) Color(0xFF25262B) else Color(0xFFF1F1F5)
-    val track = if (dark) Color.White else Color(0xFF262733)
+    val track = (if (dark) Color.White else Color(0xFF262733)).copy(alpha = style.barAlpha / 100f)
     Box(Modifier.fillMaxWidth().background(background, MaterialTheme.shapes.medium)
         .padding(horizontal = 14.dp, vertical = 12.dp)) {
         // Compress offsets into the available space without reserving a full video viewport.
         Box(Modifier.fillMaxWidth().drawBehind {
             val start = Offset(0f, 2.dp.toPx())
             val played = Offset(size.width * 12f / 95f, start.y)
-            drawLine(track.copy(alpha = 0.26f), start, Offset(size.width, start.y), 2.dp.toPx(), StrokeCap.Round)
+            drawLine(track.copy(alpha = track.alpha * 0.26f), start, Offset(size.width, start.y), 2.dp.toPx(), StrokeCap.Round)
             drawLine(track, start, played, 2.dp.toPx(), StrokeCap.Round)
             drawCircle(track, 3.dp.toPx(), played)
         }.padding(top = 8.dp)) {

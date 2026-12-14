@@ -48,7 +48,7 @@ object ConfigSchema {
             "layout_opacity_left_enabled" to false, "layout_opacity_right_enabled" to false,
             "hide_immersive_navigation_bar" to false, QUADRANT_NINE to false)
     private val rangePrefixes = listOf("feed_filter_views", "feed_filter_likes", "feed_filter_duration")
-    private val stringKeys = setOf("tiktok_dpi_percent", "progress_time_color", "progress_time_size", "progress_time_alpha",
+    private val stringKeys = setOf("tiktok_dpi_percent", "progress_time_color", "progress_time_size", "progress_time_alpha", "progress_bar_alpha",
         "progress_time_left", "progress_time_bottom", QUADRANT_SLOTS, NINE_SLOTS, "target_region", "sim_operator_code", "sim_operator_name",
         "custom_language", "custom_timezone", "custom_latitude", "custom_longitude",
         "fixed_speed_value", "speed_expand_list", "download_video_path", "download_image_path",
@@ -98,7 +98,7 @@ object ConfigSchema {
                 }
                 "tiktok_dpi_percent" -> require(value.toIntOrNull() in 75..125)
                 "progress_time_size" -> require(value.toIntOrNull() in 8..32)
-                "progress_time_alpha" -> require(value.toIntOrNull() in 0..100)
+                "progress_time_alpha", "progress_bar_alpha" -> require(value.toIntOrNull() in 0..100)
                 "progress_time_left", "progress_time_bottom" -> require(value.toIntOrNull() in -200..200)
                 "progress_time_color", "publish_time_color", "publish_location_color" -> require(value.matches(Regex("#[0-9a-fA-F]{6}"))) { "颜色必须为 #RRGGBB" }
                 "publish_metadata_opacity" -> require(value.toIntOrNull() in 0..100) { "透明度必须为 0 至 100" }

@@ -95,6 +95,31 @@ class ProgressBarRegistrationTest {
         }
     }
 
+    @Test fun transparentTrackKeepsNativeTouchAndRestoresAfterDragAndRebind() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val bar = android.widget.SeekBar(context)
+        val next = android.widget.SeekBar(context)
+        val track = TrackOpacity()
+        assertEquals(1f, track.apply(bar, 0, false), 0f)
+        assertEquals(0f, bar.alpha, 0f)
+        assertEquals(android.view.View.VISIBLE, bar.visibility)
+        assertTrue(bar.isEnabled)
+        track.apply(bar, 0, true)
+        assertEquals(1f, bar.alpha, 0f)
+        track.apply(bar, 0, false)
+        assertEquals(0f, bar.alpha, 0f)
+        next.alpha = 0.8f
+        repeat(5) { track.apply(next, 50, false) }
+        assertEquals(1f, bar.alpha, 0f)
+        assertEquals(0.4f, next.alpha, 0.001f)
+        track.restore()
+        assertEquals(0.8f, next.alpha, 0.001f)
+        track.apply(next, 50, false)
+        next.alpha = 0f
+        track.restore()
+        assertEquals(0f, next.alpha, 0f)
+    }
+
     @Test fun missingSeekBarIsRejectedBeforeAccessingAnyHostMethods() {
         val field = HostSymbols::class.java.getDeclaredField("resolved").apply { isAccessible = true }
         val previous = field.get(null)

@@ -134,8 +134,7 @@ internal object HookRuntime {
     }
 
     private fun featureEnabled(feature: String, snapshot: ConfigSnapshot): Boolean =
-        if (feature == "ProgressBarHook") snapshot.boolean("progress_time_enabled") || snapshot.boolean("always_show_progress_bar") ||
-            snapshot.boolean("clean_mode_on_play")
+        if (feature == "ProgressBarHook") HostFeaturePlan.enabled(feature, snapshot)
         else ConfigSchema.featureSwitches[feature]?.any { snapshot.boolean(it) } == true
 
     /**
