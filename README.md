@@ -41,12 +41,9 @@ Toki is an LSPosed module for the official TikTok Android app. Customize your fe
 - Android 9 (API 28) or newer with a working LSPosed installation supporting **libxposed API 102**.
 - Select the official TikTok package `com.zhiliaoapp.musically` or `com.ss.android.ugc.trill` in the module scope. Modified clients such as TikTok Central are unsupported.
 
-| TikTok version | What to expect |
-| --- | --- |
-| **48.2.3** | Matching builds offer a Toki entry in TikTok settings and grid gestures. Enhanced auto scroll tries to start scrolling automatically when enabled. |
-| **48.1.3, 48.0.4, 48.0.2** | Earlier versions listed on Home. Use the Toki app to configure them. The embedded entry and grid gestures are unavailable. After enabling enhanced auto scroll, also long-press a video and enable Auto scroll in TikTok. |
+**Grid gestures** passed [static checks](https://github.com/H811566880/tok/actions/runs/49399021939) on all six tested TikTok builds (48.2.4, 48.2.3, 48.2.1, 48.1.3, 48.0.4 and 48.0.2).
 
-Builds with the same version number can have different code fingerprints. The embedded page shows **Supported** only for a confirmed 48.2.3 match. Check **Home → Feature status** for individual features.
+Builds from different channels may have different fingerprints. Check **Home → Feature status** in Toki for available features. If auto scroll does not start, long-press a video and enable **Auto scroll** in TikTok.
 
 ### Enable the module
 
@@ -69,7 +66,7 @@ Builds with the same version number can have different code fingerprints. The em
 | Feed | Filter ads across video lists, including creator profiles. On For You, filter LIVE, photos, AI-labeled posts, suggested topics and creators. Filter by keyword, author, views, likes or duration and block offline video insertion on poor connections. |
 | Playback | Remember speed, edit the speed menu, hide controls during playback, enhance auto scroll, enable background audio and set long-video alerts. Center videos or use fullscreen and hide the status and system navigation bars. |
 | Progress | Keep the progress bar visible even on short videos. Show elapsed and total time, adjust text color, size, position and opacity, and set bar opacity separately. |
-| Grid gestures (matching 48.2.3 only) | Save separate long-press and double-tap actions per cell in 2×2 and 3×3 grids. Keep or disable the default action, play/pause, skip forward/back, toggle clear mode, open comments, favorite/unfavorite, share, download media or open Toki settings. |
+| Grid gestures | Save separate long-press and double-tap actions per cell in 2×2 and 3×3 grids. Keep or disable the default action, play/pause, skip forward/back, toggle clear mode, open comments, favorite/unfavorite, share, download media or open Toki settings. |
 | Creators and posts | Show creator flags and country codes, publication time and region. Preview custom colors, rainbow text and opacity. Show full numbers for likes, comments, favorites and shares on the right. |
 | Layout | Hide individual top, bottom and video-page controls and adjust top, bottom, left and right opacity. Options include tabs, interaction buttons, creator and caption text, music, effects, search suggestions, rewards, events, product and ad cards, photo hints, quick messages, surveys, banners and the stop auto-scroll button. |
 | Downloads and audio | Prefer watermark-free video sources when saving from the long-press or share menu. Choose separate video and image folders under `Movies`, `Pictures` or `DCIM`. Try to restore restricted audio. |
