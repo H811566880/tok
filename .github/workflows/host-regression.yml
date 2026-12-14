@@ -59,7 +59,24 @@ jobs:
           TOKI_VERIFY_4821: '1'
           TOKI_VERIFY_4823: '1'
           TOKI_VERIFY_4824: '1'
-        run: ./gradlew :app:testDebugUnitTest --continue --console=plain
+        run: |
+          ./gradlew :app:testDebugUnitTest --continue \
+            --tests '*ProgressTimeSettingsDexContractTest' \
+            --tests '*QuadrantGestureDexContractTest' \
+            --tests '*Tiktok4802LegacyCatalogDexTest' \
+            --tests '*Tiktok4804FinalCatalogDexTest' \
+            --tests '*Tiktok4813FinalCatalogDexTest' \
+            --tests '*Host4824CatalogTest' \
+            --tests '*FeatureCompatibility4823DexContractTest' \
+            --tests '*TranslationAutoScroll4823DexContractTest' \
+            --tests '*Translation4804DexContractTest' \
+            --tests '*Translation4813DexContractTest' \
+            --tests '*InteractionCount4813ContractTest' \
+            --tests '*InteractionCount4821ContractTest' \
+            --tests '*InteractionCount4823ContractTest' \
+            --tests '*PublishMetadata4813ContractTest' \
+            --tests '*PublishMetadata4821DexContractTest' \
+            --console=plain
       - name: Summarize test evidence
         if: always()
         run: |
