@@ -19,12 +19,17 @@ class PhotoPageClockTest {
         assertFalse(filter.matches(Post()))
     }
     @Test fun clockStaysAboveTabsEvenWithPositiveOffset() {
-        val bottom = photoContentBottom(2560, 2418, 2400)
+        val bottom = photoContentBottom(2560, 2418, 2560, 0, 2.75f)
         assertEquals(2418, bottom)
         val fit = checkNotNull(placeClock(24, 2490, 0, 80, 164, 36, 1163, bottom))
         assertTrue(fit.top + 36 <= 2418)
-        assertEquals(2300, photoContentBottom(2300, 2418, 2400))
-        assertEquals(2417, photoContentBottom(2560, null, 2560 - 143))
+        assertEquals(2300, photoContentBottom(2300, 2418, 2560, 0, 2.75f))
+    }
+    @Test fun handlesDetailPagesWithoutTabsAndAlreadyInsetPages() {
+        assertEquals(2417, photoContentBottom(2560, null, 2560, 0, 2.75f))
+        assertEquals(2217, photoContentBottom(2440, null, 2560 - 120, 80, 2.75f))
+        assertEquals(2100, photoContentBottom(2100, null, 2440, 80, 2.75f))
+        assertEquals(0, photoContentBottom(100, null, 100, 0, 3f))
     }
     @Test fun partialClockDoesNotInventMusicLength() {
         assertEquals("00:07 / --:--", photoClockLabel(7500L, null))

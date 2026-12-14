@@ -13,7 +13,6 @@ import java.util.WeakHashMap
 internal class PhotoPageClock(player: Class<*>, fragment: Class<*>, aweme: Class<*>,
     private val samples: PlaybackSamples, private val style: () -> ProgressTimeStyle?) : Runnable {
     private val page = fragment.getMethod("getView")
-    private val activity = fragment.getMethod("getActivity")
     private val resumed = fragment.getMethod("isResumed")
     private val visible = fragment.getMethod("isVisible")
     private val current = player.getMethod("LJ")
@@ -94,9 +93,7 @@ internal class PhotoPageClock(player: Class<*>, fragment: Class<*>, aweme: Class
         root.getLocationInWindow(xy)
         @Suppress("DEPRECATION")
         val inset = window.rootWindowInsets?.systemWindowInsetBottom ?: 0
-        val reserve = if (tabs == null && activity.invoke(screen)?.javaClass?.name ==
-            "com.ss.android.ugc.aweme.main.MainActivity") (52 * dp).toInt() else 0
-        val bottom = photoContentBottom(root.height, tabs, window.height - xy[1] - inset - reserve)
+        val bottom = photoContentBottom(root.height, tabs, window.height - xy[1], inset, dp)
         val fit = placeClock((8 * dp).toInt(), bottom - view.measuredHeight - (2 * dp).toInt(),
             (config.left * dp).toInt(), (config.bottom * dp).toInt(), view.measuredWidth, view.measuredHeight,
             root.width, bottom) ?: return false
@@ -105,8 +102,13 @@ internal class PhotoPageClock(player: Class<*>, fragment: Class<*>, aweme: Class
     }
 }
 
-internal fun photoContentBottom(height: Int, tabTop: Int?, fallback: Int) =
-    (tabTop?.takeIf { it > 0 } ?: fallback).coerceIn(0, height)
+// All feed entry points can extend behind the bottom controls. Subtract the fallback
+// from the window once, then clip to the page if it already ends above the controls.
+internal fun photoContentBottom(height: Int, tabTop: Int?, windowBottom: Int, inset: Int, dp: Float): Int {
+    val safe = (windowBottom - inset).coerceAtLeast(0)
+    val boundary = tabTop?.takeIf { it in 1 until safe } ?: (safe - (52 * dp).toInt())
+    return boundary.coerceIn(0, height)
+}
 
 internal class StoryClockFilter(type: Class<*>) {
     private val flag = type.getMethod("getIsTikTokStory")
