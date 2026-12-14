@@ -310,19 +310,21 @@ class ConfigStoreTest {
     /** Upgrades from the unfinished streak build may retain its removed setting. */
     @Test fun removedStreakSettingDoesNotBreakLocalOrHostStartup() {
         val local = preferences()
-        assertTrue(local.edit().putBoolean("streak_button_enabled", true).putBoolean("streak_enabled", true).commit())
+        assertTrue(local.edit().putBoolean("streak_button_enabled", true).putBoolean("streak_enabled", true).putBoolean("streak_sticker", true).commit())
         val manager = ConfigStore({}, { throw AssertionError(it) })
         manager.attachLocal(local)
         assertTrue(manager.isReady)
         assertFalse(manager.snapshot().configuration().containsKey("streak_button_enabled"))
         assertFalse(manager.snapshot().configuration().containsKey("streak_enabled"))
+        assertFalse(manager.snapshot().configuration().containsKey("streak_sticker"))
 
-        val remote = published().apply { edit().putBoolean("streak_button_enabled", true).putBoolean("streak_enabled", true).commit() }
+        val remote = published().apply { edit().putBoolean("streak_button_enabled", true).putBoolean("streak_enabled", true).putBoolean("streak_sticker", true).commit() }
         val host = ConfigStore({}, { throw AssertionError(it) })
         assertTrue(host.attachHost({ remote }, {}))
         assertTrue(host.isReady)
         assertFalse(host.snapshot().configuration().containsKey("streak_button_enabled"))
         assertFalse(host.snapshot().configuration().containsKey("streak_enabled"))
+        assertFalse(host.snapshot().configuration().containsKey("streak_sticker"))
     }
 
     @Test fun subscriberFailureDoesNotBecomeAConfigurationConnectionFailure() {

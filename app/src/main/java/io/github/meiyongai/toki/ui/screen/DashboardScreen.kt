@@ -83,7 +83,6 @@ import io.github.meiyongai.toki.model.KeywordFilterConfig
 import io.github.meiyongai.toki.model.RegionPreset
 import io.github.meiyongai.toki.model.RegionPresets
 import io.github.meiyongai.toki.provider.ConfigClient
-import io.github.meiyongai.toki.provider.ConfigSchema
 import io.github.meiyongai.toki.ui.component.CompactPreferenceActions
 import io.github.meiyongai.toki.ui.component.CompactPreferenceCategories
 import io.github.meiyongai.toki.ui.component.CompactPreferenceSwitch
@@ -195,9 +194,6 @@ fun DashboardScreen(
 
     var isDmTranslateEnabled by remember {
         mutableStateOf(ConfigClient.getBoolean(context, "dm_translate_enabled"))
-    }
-    var isStreakStickerEnabled by remember {
-        mutableStateOf(ConfigClient.getBoolean(context, ConfigSchema.STREAK_STICKER))
     }
     var isDmTranslateReceivedOnly by remember {
         mutableStateOf(ConfigClient.getBoolean(context, "dm_translate_received_only"))
@@ -581,10 +577,10 @@ fun DashboardScreen(
 
         LayoutCleanupSection()
 
-        // === 分组 3: 内容下载与操作增强 (共 11 项) ===
+        // === 分组 3: 内容下载与操作增强 (共 10 项) ===
         PreferenceSection(title = strings.getString(R.string.feature_media_section)) {
             SwitchPreferenceItem(
-                shape = getGroupedShape(0, 11),
+                shape = getGroupedShape(0, 10),
                 title = strings.getString(R.string.feature_download),
                 summary = strings.getString(R.string.feature_download_summary),
                 checked = isDownloadForceEnabled,
@@ -595,7 +591,7 @@ fun DashboardScreen(
             )
 
             DownloadPathCard(
-                shape = getGroupedShape(1, 11),
+                shape = getGroupedShape(1, 10),
                 enabled = isDownloadPathEnabled,
                 onEnabledChange = { state ->
                     isDownloadPathEnabled = state
@@ -607,7 +603,7 @@ fun DashboardScreen(
             )
 
             SwitchPreferenceItem(
-                shape = getGroupedShape(2, 11),
+                shape = getGroupedShape(2, 10),
                 title = strings.getString(R.string.feature_music),
                 summary = strings.getString(R.string.feature_music_summary),
                 checked = isMusicUnlockEnabled,
@@ -618,7 +614,7 @@ fun DashboardScreen(
             )
 
             SwitchPreferenceItem(
-                shape = getGroupedShape(3, 11),
+                shape = getGroupedShape(3, 10),
                 title = strings.getString(R.string.feature_author_region),
                 summary = strings.getString(R.string.feature_author_region_summary),
                 checked = isAuthorLocationEnabled,
@@ -629,7 +625,7 @@ fun DashboardScreen(
             )
 
             SwitchPreferenceItem(
-                shape = getGroupedShape(4, 11),
+                shape = getGroupedShape(4, 10),
                 title = strings.getString(R.string.feature_copy_comment),
                 checked = isCopyCommentTextOnlyEnabled,
                 onCheckedChange = { state ->
@@ -639,7 +635,7 @@ fun DashboardScreen(
             )
 
             SwitchPreferenceItem(
-                shape = getGroupedShape(5, 11),
+                shape = getGroupedShape(5, 10),
                 title = strings.getString(R.string.feature_video_translation),
                 summary = strings.getString(R.string.feature_video_translation_summary),
                 checked = isVideoTranslateEnabled,
@@ -650,7 +646,7 @@ fun DashboardScreen(
             )
 
             SwitchPreferenceItem(
-                shape = getGroupedShape(6, 11),
+                shape = getGroupedShape(6, 10),
                 title = strings.getString(R.string.feature_comment_translation),
                 summary = strings.getString(R.string.feature_comment_translation_summary),
                 checked = isCommentTranslateEnabled,
@@ -660,7 +656,7 @@ fun DashboardScreen(
                 }
             )
             SwitchPreferenceItem(
-                shape = getGroupedShape(7, 11),
+                shape = getGroupedShape(7, 10),
                 title = strings.getString(R.string.feature_dm_translation),
                 summary = strings.getString(R.string.feature_dm_translation_summary),
                 checked = isDmTranslateEnabled,
@@ -670,7 +666,7 @@ fun DashboardScreen(
                 }
             )
             SwitchPreferenceItem(
-                shape = getGroupedShape(8, 11),
+                shape = getGroupedShape(8, 10),
                 title = strings.getString(R.string.feature_dm_translation_received_only),
                 summary = strings.getString(R.string.feature_dm_translation_received_only_summary),
                 checked = isDmTranslateReceivedOnly,
@@ -680,18 +676,7 @@ fun DashboardScreen(
                 }
             )
             SwitchPreferenceItem(
-                shape = getGroupedShape(9, 12),
-                title = strings.getString(R.string.feature_streak_sticker),
-                summary = strings.getString(R.string.feature_streak_sticker_summary),
-                checked = isStreakStickerEnabled,
-                onCheckedChange = { state ->
-                    isStreakStickerEnabled = state
-                    ConfigClient.putBoolean(context, ConfigSchema.STREAK_STICKER, state)
-                }
-            )
-            StreakSettingsCard(shape = getGroupedShape(10, 12), enabled = isStreakStickerEnabled)
-            SwitchPreferenceItem(
-                shape = getGroupedShape(11, 12),
+                shape = getGroupedShape(9, 10),
                 title = strings.getString(R.string.feature_background_audio),
                 checked = isBackgroundAudioEnabled,
                 onCheckedChange = { state ->

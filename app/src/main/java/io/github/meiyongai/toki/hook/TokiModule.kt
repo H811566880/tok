@@ -77,10 +77,7 @@ class TokiModule : XposedModule() {
                     val info = app.applicationInfo
                     HostDexIndex.identity(listOf(info.sourceDir) + info.splitSourceDirs.orEmpty())
                 }.getOrNull()
-                if (identity == HostSymbols.HOST_4823_IDENTITY) {
-                    SettingsEntry4823.install(this, app.classLoader)
-                    if ("StreakStickerHook" in installed) StreakAuto.attach(app)
-                }
+                if (identity == HostSymbols.HOST_4823_IDENTITY) SettingsEntry4823.install(this, app.classLoader)
             }
             if (plan.requiresScan && processName == app.packageName) {
                 HostScanController.attach(app, ModuleResources(moduleApplicationInfo,
@@ -162,7 +159,6 @@ class TokiModule : XposedModule() {
             "CommentTranslateHook" -> CommentTranslateHook.init(this, loader)
             "VideoTranslateHook" -> VideoTranslateHook.init(this, loader)
             "DmTranslateHook" -> DmTranslateHook.init(this, loader)
-            "StreakStickerHook" -> StreakStickerHook.init(this, loader)
             "BackgroundAudioHook" -> BackgroundAudioHook.init(this, loader)
             "CommentCopyHook" -> CommentCopyHook.init(this, loader)
             "AuthorLocationHook" -> AuthorLocationHook.init(this, loader)
@@ -195,16 +191,12 @@ class TokiModule : XposedModule() {
             hookApplication()
             plan.platformFeatures.forEach { install(it) }
         }
-        val streak = initial?.boolean(ConfigSchema.STREAK_STICKER) == true
-        if (processName == param.packageName && (initial?.quadrantSettings()?.enabled == true || streak)) {
+        if (processName == param.packageName && initial?.quadrantSettings()?.enabled == true) {
             val info = param.applicationInfo
             val identity = runCatching { HostDexIndex.identity(listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()) }.getOrNull()
             plan = HostFeaturePlan(initial, identity)
             ConfigClient.refreshHostSession()
-            if (initial?.quadrantSettings()?.enabled == true && "QuadrantGestureHook" !in plan.features)
-                HookRuntime.state("QuadrantGestureHook", "仅支持 48.2.3")
-            if (streak && "StreakStickerHook" !in plan.features)
-                HookRuntime.state("StreakStickerHook", "仅支持 48.2.3、48.1.3、48.0.4")
+            if ("QuadrantGestureHook" !in plan.features) HookRuntime.state("QuadrantGestureHook", "仅支持 48.2.3")
         }
         if (plan.directHostFeatures.isNotEmpty()) {
             val loader = param.classLoader

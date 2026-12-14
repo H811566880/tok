@@ -51,22 +51,6 @@ class LocalizationResourcesTest {
         }
     }
 
-    @Test fun streakStickerCatalogCoversEverySelectableLanguage() {
-        val root = File("src/main/res")
-        val baseline = readStrings(File(root, "values/streak_sticker.xml"))
-        assertEquals(setOf("feature_streak_sticker", "feature_streak_sticker_summary"), baseline.keys)
-        for (language in AppLanguage.entries.filterNot { it == AppLanguage.SYSTEM }) {
-            val resource = File(languageResourceFile(language).parentFile, "streak_sticker.xml")
-            val localized = readStrings(resource)
-            assertEquals("${language.languageTag}/streak sticker keys", baseline.keys, localized.keys)
-            baseline.keys.forEach { key ->
-                val value = localized.getValue(key)
-                assertTrue("${language.languageTag}/$key: empty translation", value.trim('"', ' ', '\n').isNotBlank())
-                assertFalse("${language.languageTag}/$key: invalid Unicode", '\uFFFD' in value)
-            }
-        }
-    }
-
     /**
      * 主界面、功能设置、状态页与操作提示共同使用翻译资源，而非只翻译导航。
      * @return Unit；无入参。
