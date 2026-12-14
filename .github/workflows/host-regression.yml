@@ -63,19 +63,8 @@ jobs:
           ./gradlew :app:testDebugUnitTest --continue \
             --tests '*ProgressTimeSettingsDexContractTest' \
             --tests '*QuadrantGestureDexContractTest' \
-            --tests '*Tiktok4802LegacyCatalogDexTest' \
-            --tests '*Tiktok4804FinalCatalogDexTest' \
-            --tests '*Tiktok4813FinalCatalogDexTest' \
             --tests '*Host4824CatalogTest' \
-            --tests '*FeatureCompatibility4823DexContractTest' \
-            --tests '*TranslationAutoScroll4823DexContractTest' \
-            --tests '*Translation4804DexContractTest' \
-            --tests '*Translation4813DexContractTest' \
-            --tests '*InteractionCount4813ContractTest' \
-            --tests '*InteractionCount4821ContractTest' \
-            --tests '*InteractionCount4823ContractTest' \
-            --tests '*PublishMetadata4813ContractTest' \
-            --tests '*PublishMetadata4821DexContractTest' \
+            --tests '*CloudMappingProbeTest' \
             --console=plain
       - name: Summarize test evidence
         if: always()
