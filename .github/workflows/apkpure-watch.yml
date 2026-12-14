@@ -8,6 +8,10 @@ on:
         description: '仅使用仓库最新支持样本自检，不检查渠道'
         type: boolean
         default: false
+      draft_only:
+        description: '只检查 Release 草稿，不访问 APKPure'
+        type: boolean
+        default: false
       verify:
         description: '即使样本相同也运行完整校验和回归'
         type: boolean
@@ -18,11 +22,11 @@ concurrency:
   group: toki-apkpure-watch
   cancel-in-progress: false
 env:
-  BASE: cabf0acb29675ee2d96ddd0a94fcdf259e66cd039f02863f05d8bfe5341b1cfb
   PACKAGE: com.zhiliaoapp.musically
   PAGE: https://apkpure.com/cn/tiktok-app/com.zhiliaoapp.musically/download
 jobs:
   cadence:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions: {}
     outputs:
@@ -36,126 +40,46 @@ jobs:
   inventory:
     needs: cadence
     if: needs.cadence.outputs.due == 'yes'
-    # GitHub requires push access to enumerate draft releases. No checkout or third-party steps.
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     permissions:
       contents: write
     outputs:
-      sha: ${{ steps.list.outputs.sha }}
-      version: ${{ steps.list.outputs.version }}
-      asset: ${{ steps.list.outputs.asset }}
       samples: ${{ steps.list.outputs.samples }}
+      candidate: ${{ steps.list.outputs.candidate }}
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
       - id: list
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > drafts.json
-          for script in samples rolling; do
-            gh api "repos/$GITHUB_REPOSITORY/contents/.github/scripts/$script.py?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > "$script.py"
-          done
-          gh api "repos/$GITHUB_REPOSITORY/contents/.github/toki-window.json?ref=main" -H 'Accept: application/vnd.github.raw+json' > window.json
-          python3 samples.py inventory
-          python3 - <<'PY'
-          import os,json,re
-          candidates=[]
-          for page in json.load(open('drafts.json')):
-              for release in page:
-                  tag=re.fullmatch(r'tiktok-([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})',release['tag_name'])
-                  if not release['draft'] or not tag: continue
-                  version=tuple(map(int,tag[1].split('.')))
-                  if version < (48,2,4): continue
-                  for a in release['assets']:
-                      if a['state']=='uploaded' and a['name'].lower().endswith('.apk') and re.fullmatch('sha256:[a-f0-9]{64}',a.get('digest') or ''):
-                          candidates.append((version,a['id'],tag[1],a['digest'][7:]))
-          if not candidates: raise SystemExit(0)
-          _,asset,v,digest=max(candidates)
-          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
-              print('version='+v,file=out)
-              print('sha='+digest,file=out)
-              print('asset='+str(asset),file=out)
-          PY
+          CLEAN: ${{ inputs.baseline != true && github.event_name == 'schedule' }}
+        run: python3 .github/scripts/samples.py inventory
   detect:
     needs: inventory
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      issues: read
+    timeout-minutes: 12
     outputs:
       sha: ${{ steps.check.outputs.sha }}
       version: ${{ steps.check.outputs.version }}
       run: ${{ steps.check.outputs.run }}
       asset: ${{ steps.check.outputs.asset }}
+      accept: ${{ steps.check.outputs.accept }}
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
       - id: check
         env:
-          GH_TOKEN: ${{ github.token }}
-          DRAFT_SHA: ${{ needs.inventory.outputs.sha }}
-          DRAFT_VERSION: ${{ needs.inventory.outputs.version }}
-          DRAFT_ASSET: ${{ needs.inventory.outputs.asset }}
+          CANDIDATE: ${{ needs.inventory.outputs.candidate }}
           FORCE: ${{ inputs.verify }}
           BASELINE: ${{ inputs.baseline }}
+          DRAFT_ONLY: ${{ inputs.draft_only }}
           SAMPLES: ${{ needs.inventory.outputs.samples }}
-        run: |
-          set -euo pipefail
-          if [[ $BASELINE == true ]]; then
-            echo '仅使用仓库基准样本，未检查渠道。' >> "$GITHUB_STEP_SUMMARY"
-            jq -r 'to_entries | max_by(.key|split(".")|map(tonumber)) | "version=\(.key)\nsha=\(.value[1])\nasset=\(.value[0])\nrun=yes"' <<< "$SAMPLES" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if curl --proto '=https' -fsSL --max-filesize 5000000 --retry 2 --max-time 60 "$PAGE" -o page.html &&
-          python3 - <<'PY'
-          import re,os,html,pathlib
-          raw=html.unescape(pathlib.Path('page.html').read_text())
-          text=' '.join(re.sub('<[^>]+>', ' ',raw).split())
-          found=set(re.findall(r'(?:最新版本\s*|下载 TikTok APK\s*|TikTok\s+)([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})(?=\s*更新日志|\s*安卓版|\s*\(|\s*APK Download)',text))
-          hashes=set(x.lower() for x in re.findall(r'(?:SHA-256\s*[:：]\s*|virustotal.com/gui/file/)([a-fA-F0-9]{64})\b',text+' '+raw))
-          if len(found)!=1 or len(hashes)!=1 or os.environ['PACKAGE'] not in raw:
-              raise ValueError(f'页面无法唯一确定版本和哈希 {found} / {len(hashes)}')
-          v=found.pop()
-          if tuple(map(int,v.split('.'))) < (48,2,4): raise ValueError('渠道版本回退')
-          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
-              print('version='+v,file=out)
-              print('sha='+hashes.pop(),file=out)
-          PY
-          then
-            echo '来源为 APKPure 版本页' >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo '页面不可用，检查 APKPure 公开 APK 下载链接。' | tee -a "$GITHUB_STEP_SUMMARY"
-            if curl -fsSL --proto '=https' --max-time 300 --retry 1 --max-filesize 850000000 "https://d.apkpure.com/b/APK/$PACKAGE?version=latest" -o latest.apk; then
-            digest=$(sha256sum latest.apk | cut -d' ' -f1)
-            if [[ $digest == "$BASE" ]]; then
-              v=48.2.4
-            else
-              sdk=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-              "$sdk/aapt" dump badging latest.apk > metadata
-              v=$(grep '^package:' metadata | grep -F "name='$PACKAGE'" | sed -n "s/.* versionName='\([^']*\)'.*/\1/p")
-              [[ $v =~ ^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]]
-              [[ $(printf '%s\n' 48.2.4 "$v" | sort -V | head -1) == 48.2.4 ]]
-            fi
-            printf 'version=%s\nsha=%s\n' "$v" "$digest" >> "$GITHUB_OUTPUT"
-            else
-              echo '::warning::APKPure 无法访问，仅检查仓库草稿。外部版本未知。'
-              echo 'APKPure 无法访问，仅检查仓库草稿。外部版本未知。' >> "$GITHUB_STEP_SUMMARY"
-              [[ -n $DRAFT_SHA && -n $DRAFT_VERSION && -n $DRAFT_ASSET ]]
-              printf 'version=%s\nsha=%s\nasset=%s\n' "$DRAFT_VERSION" "$DRAFT_SHA" "$DRAFT_ASSET" >> "$GITHUB_OUTPUT"
-            fi
-          fi
-          sha=$(awk -F= '/^sha=/{print $2}' "$GITHUB_OUTPUT")
-          version=$(awk -F= '/^version=/{print $2}' "$GITHUB_OUTPUT")
-          echo "检测到 TikTok $version · $sha" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [[ $FORCE != true ]]; then
-            if [[ $sha == "$BASE" && $version == 48.2.4 ]]; then
-              echo '与已验收版本相同，跳过构建。' >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-            gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100" --jq '.[]|select(.user.login=="github-actions[bot]")|.title' > issues.txt
-            if grep -Fxq "[Toki] 已检查 $version $sha" issues.txt; then exit 0; fi
-          fi
-          echo run=yes >> "$GITHUB_OUTPUT"
+        run: python3 .github/scripts/detect.py
   regression:
     outputs:
       window: ${{ steps.roll.outputs.window }}
@@ -192,7 +116,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p validation/feed
-          gh api "repos/$GITHUB_REPOSITORY/contents/.github/toki-window.json?ref=main" -H 'Accept: application/vnd.github.raw+json' > window.json
+          gh api "repos/$GITHUB_REPOSITORY/contents/.github/toki-window.json?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' | jq -e .window > window.json
           cd validation/feed
           fetch() {
             local file="tiktok-global-$1.apk" asset="repos/$GITHUB_REPOSITORY/releases/assets/$2"
@@ -233,8 +157,6 @@ jobs:
           apk=validation/feed/candidate.apk
           if [[ -f validation/feed/tiktok-global-candidate.apk ]]; then
             cp validation/feed/tiktok-global-candidate.apk "$apk"
-          elif [[ $SHA == "$BASE" ]]; then
-            cp validation/feed/tiktok-global-48.2.4.apk "$apk"
           else
             curl -fsSL --proto '=https' --max-time 480 --retry 2 --max-filesize 850000000 "https://d.apkpure.com/b/APK/$PACKAGE?version=latest" -o "$apk"
           fi
@@ -355,15 +277,18 @@ jobs:
             Toki-1.1-test.apk
             supported.json
           if-no-files-found: error
-  notify:
+  accept:
     needs: [detect, regression]
-    if: always() && !cancelled() && (failure() || (inputs.baseline != true && needs.regression.result == 'success' && needs.detect.outputs.sha != 'cabf0acb29675ee2d96ddd0a94fcdf259e66cd039f02863f05d8bfe5341b1cfb'))
+    if: needs.detect.outputs.accept == 'yes' && needs.regression.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     permissions:
-      issues: write
       contents: write
-      actions: read
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
       - name: 先存档已通过验证的新版原包
         id: archive
         if: needs.regression.result == 'success'
@@ -371,15 +296,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ needs.detect.outputs.sha }}
           VERSION: ${{ needs.detect.outputs.version }}
+          ASSET: ${{ needs.detect.outputs.asset }}
         run: |
           set -euo pipefail
           [[ $SHA =~ ^[a-f0-9]{64}$ && $VERSION =~ ^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]]
           repo="repos/$GITHUB_REPOSITORY/releases"
+          if [[ -n "$ASSET" ]]; then
+            [[ $ASSET =~ ^[0-9]+$ ]]
+            echo "ident=$ASSET" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           tag="tiktok-$VERSION"
           gh api --paginate "$repo?per_page=100" | jq -s --arg tag "$tag" '[.[][] | select(.tag_name == $tag)]' > matches.json
           jq -e 'length == 0 or (length == 1 and .[0].draft == true)' matches.json >/dev/null
           if jq -e --arg digest "sha256:$SHA" 'any(.[].assets[]; .state == "uploaded" and .digest == $digest and (.name | ascii_downcase | endswith(".apk")))' matches.json >/dev/null; then
-            echo "已存档 $VERSION，跳过重复上传。" >> "$GITHUB_STEP_SUMMARY"
+            ident=$(jq -er --arg digest "sha256:$SHA" '[.[].assets[] | select(.state=="uploaded" and .digest==$digest and (.name|ascii_downcase|endswith(".apk"))) | .id] | max' matches.json)
+            echo "ident=$ident" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # Avoid exposing the host APK as a public Actions artifact. Require the exact tested bytes.
@@ -392,45 +324,50 @@ jobs:
           [[ $rid =~ ^[0-9]+$ ]]
           gh api "$repo/$rid" | jq -e --arg tag "$tag" '.draft and .tag_name == $tag' >/dev/null
           name="$tag-$SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.apk"
-          gh api "https://uploads.github.com/$repo/$rid/assets?name=$name" -X POST -H 'Content-Type: application/vnd.android.package-archive' --input host.apk |
-            jq -e --arg digest "sha256:$SHA" '.state == "uploaded" and .digest == $digest'
+          ident=$(gh api "https://uploads.github.com/$repo/$rid/assets?name=$name" -X POST -H 'Content-Type: application/vnd.android.package-archive' --input host.apk |
+            jq -e --arg digest "sha256:$SHA" 'select(.state == "uploaded" and .digest == $digest) | .id')
+          echo "ident=$ident" >> "$GITHUB_OUTPUT"
           echo "已追加存档 $VERSION · $SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: 复核草稿并更新六版名单，最后移除已淘汰附件
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.detect.outputs.version }}
+          SHA: ${{ needs.detect.outputs.sha }}
+          WINDOW: ${{ needs.regression.outputs.window }}
+          IDENT: ${{ steps.archive.outputs.ident }}
+        run: python3 .github/scripts/samples.py commit
+  notify:
+    needs: [inventory, detect, regression, accept]
+    if: always() && !cancelled() && inputs.baseline != true && (failure() || needs.accept.result == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      actions: read
+    steps:
       - env:
-          ARCHIVE: ${{ steps.archive.outcome }}
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ needs.detect.outputs.sha }}
           VERSION: ${{ needs.detect.outputs.version }}
-          STATUS: ${{ needs.regression.result }}
-          WINDOW: ${{ needs.regression.outputs.window }}
+          STATUS: ${{ needs.accept.result }}
+          CHECK: ${{ needs.detect.result }}
           VERSIONS: ${{ needs.regression.outputs.versions }}
           LINK: ${{ needs.regression.outputs.link }}
-        if: always() && !cancelled()
         run: |
           set -euo pipefail
-          if [[ $STATUS == success && $ARCHIVE == success ]]; then
+          if [[ $STATUS == success ]]; then
             title="[Toki] 已检查 $VERSION $SHA"
-            test -n "$LINK"
-            file="repos/$GITHUB_REPOSITORY/contents/.github/toki-window.json"
-            current=$(gh api "$file?ref=$GITHUB_SHA" --jq .sha)
-            test "$current" = "$(gh api "$file?ref=main" --jq .sha)"
-            data=$(printf '%s' "$WINDOW" | jq -e 'select(length == 6 and all(.[]; test("^[0-9a-f]{64}$")))' | base64 -w0)
-            export WINDOW_BLOB
-            WINDOW_BLOB=$(gh api "$file" -X PUT -f branch=main -f sha="$current" -f message="ci: record validated window for $VERSION" -f content="$data" --jq .content.sha)
-            printf '%s' "$WINDOW" > window.json
-            gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > drafts.json
-            for script in samples rolling; do
-              gh api "repos/$GITHUB_REPOSITORY/contents/.github/scripts/$script.py?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > "$script.py"
-            done
-            python3 samples.py prune
-            message="**待确认发布** · [下载 Toki 1.1 候选包]($LINK) · 支持 TikTok $VERSIONS 。请真机验收后再发布。"
+            message="**待确认发布** · [下载 Toki 候选包]($LINK) · 支持 TikTok $VERSIONS 。请真机验收后再发布。"
+          elif [[ $CHECK == failure ]]; then
+            title="[Toki] 无法确认 APKPure 最新版本"
+            message="外部版本未知。可上传 tiktok-版本号 草稿并运行 draft_only。"
           else
-            title="[Toki] 检查异常 ${VERSION:-APKPure} $SHA"
+            title="[Toki] 检查异常 ${VERSION:-草稿清单} $SHA"
             title=${title% }
             failed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '.jobs[].steps[]|select(.conclusion=="failure")|.name')
-            message="失败步骤 $failed 。请查看日志与测试报告。下次定时检查会自动重试。"
+            message="失败步骤 $failed 。请查看日志与测试报告。"
           fi
           body="$message [查看运行](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · [APKPure]($PAGE)"
-          gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100" --jq '.[]|select(.user.login=="github-actions[bot]")|.title' > issues.txt
+          gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq '.[]|select(.user.login=="github-actions[bot]")|.title' > issues.txt
           if ! grep -Fxq "$title" issues.txt; then
             gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" --jq .html_url
           fi
