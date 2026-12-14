@@ -57,7 +57,8 @@ class HostFeaturePlanTest {
     @Test fun platformAndDirectFeaturesNeverRequireDexAdaptation() {
         for (feature in HostFeaturePlan.platform + HostFeaturePlan.directHost) {
             val key = ConfigSchema.featureSwitches.getValue(feature).first()
-            val plan = HostFeaturePlan(config(key to true))
+            val identity = if (feature == "StreakStickerHook") HostSymbols.HOST_4823_IDENTITY else null
+            val plan = HostFeaturePlan(config(key to true), identity)
             assertEquals(feature, setOf(feature), plan.features)
             assertFalse(feature, plan.requiresScan)
         }
