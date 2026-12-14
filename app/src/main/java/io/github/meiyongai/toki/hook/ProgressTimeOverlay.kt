@@ -17,10 +17,13 @@ import java.lang.ref.WeakReference
 internal class ProgressTimeOverlay(anchor: View, private val source: Source, private val style: ProgressTimeStyle) :
     Drawable(), View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener {
     class Source(type: Class<*>, controller: Class<*>, aweme: Class<*>, private val panel: java.lang.reflect.Field) {
+        private data class PlayerAccess(val field: java.lang.reflect.Field, val position: java.lang.reflect.Method,
+            val duration: java.lang.reflect.Method?)
         private val player = runCatching {
             val base = controller.classLoader.loadClass("com.ss.android.ugc.aweme.feed.panel.BaseListFragmentPanel")
             val field = base.getDeclaredField("LLLLLLZ").apply { isAccessible = true }
-            field to field.type.getMethod("getCurrentPosition")
+            PlayerAccess(field, field.type.getMethod("getCurrentPosition"),
+                runCatching { field.type.getMethod("getDuration") }.getOrNull())
         }.getOrNull()
 
         val samples = PlaybackSamples()
@@ -32,13 +35,14 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
                 poll(owner), bar.progress, bar.max, dragging)
         }
         private fun poll(owner: Any): Long? {
-            val (field, method) = player ?: return null
-            return runCatching {
-                val page = panel.get(owner) ?: return null
-                if (!field.declaringClass.isInstance(page)) return null
-                val active = field.get(page) ?: return null
-                method.invoke(active) as? Long
-            }.getOrNull()
+            val access = player ?: return null
+            return runCatching { access.position.invoke(activePlayer(owner)) as? Long }.getOrNull()
+        }
+        private fun activePlayer(owner: Any): Any {
+            val access = checkNotNull(player)
+            val page = checkNotNull(panel.get(owner))
+            check(access.field.declaringClass.isInstance(page))
+            return checkNotNull(access.field.get(page))
         }
         private val seek = type.getMethod("getMutableSeekBar").apply {
             require(AbsSeekBar::class.java.isAssignableFrom(returnType))
@@ -54,8 +58,12 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
             val post = current.get(owner) ?: return 0
             val mediaDuration = (video.invoke(post)?.let { duration.invoke(it) } as? Int) ?: 0
             if (mediaDuration > 0) return mediaDuration
-            // Photo-mode posts can have no video duration. Use only the duration reported
-            // by the matching active-player progress callback; never guess from seekbar max.
+            // Photo-mode Aweme may have no video duration. The active player exposes its own
+            // duration even when PlayerController progress callbacks are not emitted for photos.
+            val activeDuration = player?.duration?.let { method -> runCatching {
+                validDurationMs(method.invoke(activePlayer(owner)))
+            }.getOrNull() } ?: 0
+            if (activeDuration > 0) return activeDuration
             return samples.duration(aid.invoke(post) as? String) ?: 0
         }
     }

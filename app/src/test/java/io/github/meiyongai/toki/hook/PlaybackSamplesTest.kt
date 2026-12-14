@@ -4,6 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PlaybackSamplesTest {
+    @Test fun acceptsPlayerDurationAsIntOrLongMilliseconds() {
+        assertEquals(12_345, validDurationMs(12_345))
+        assertEquals(12_345, validDurationMs(12_345L))
+        assertNull(validDurationMs(null))
+        assertNull(validDurationMs(0L))
+        assertNull(validDurationMs(-1L))
+        assertNull(validDurationMs(Int.MAX_VALUE.toLong() + 1))
+    }
+
     @Test fun movingSourceTakesOverWhenOtherSourcesFreeze() {
         val cursor = PlaybackCursor()
         fun seconds(event: Long?, player: Long?, bar: Int, drag: Boolean = false, id: String = "a") =

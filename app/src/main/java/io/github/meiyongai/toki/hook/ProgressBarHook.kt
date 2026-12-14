@@ -180,15 +180,20 @@ object ProgressBarHook {
         seekBarShowTypeMethod = contract.apply
         panelField = contract.panel
         if (source != null) {
-            val progress = classLoader.loadClass("com.ss.android.ugc.aweme.feed.controller.PlayerController")
-                .getDeclaredMethod("onPlayProgressChange", String::class.java, Long::class.javaPrimitiveType,
-                    Long::class.javaPrimitiveType)
-            module.trackHook("ProgressBarHook", progress).intercept { chain ->
-                val result = chain.proceed()
-                val id = chain.args[0] as? String
-                if (!id.isNullOrBlank()) source.samples.record(id, chain.args[1] as Long, chain.args[2] as Long)
-                result
-            }
+            // Some builds route photo-mode progress through the active player without
+            // exposing this callback class. Its absence must not roll back the whole hook.
+            runCatching {
+                classLoader.loadClass("com.ss.android.ugc.aweme.feed.controller.PlayerController")
+                    .getDeclaredMethod("onPlayProgressChange", String::class.java, Long::class.javaPrimitiveType,
+                        Long::class.javaPrimitiveType)
+            }.onSuccess { progress ->
+                module.trackHook("ProgressBarHook", progress).intercept { chain ->
+                    val result = chain.proceed()
+                    val id = chain.args[0] as? String
+                    if (!id.isNullOrBlank()) source.samples.record(id, chain.args[1] as Long, chain.args[2] as Long)
+                    result
+                }
+            }.onFailure { Log.i(TAG, "播放进度回调不可用，改用播放器状态读取", it) }
         }
         for (constructor in contract.constructors) {
             module.trackHook("ProgressBarHook", constructor, requiresConfiguration = false).intercept { chain ->

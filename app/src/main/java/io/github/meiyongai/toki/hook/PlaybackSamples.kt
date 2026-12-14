@@ -25,6 +25,10 @@ internal class PlaybackSamples {
     }
 }
 
+/** TikTok player contracts expose duration as either int or long, both in milliseconds. */
+internal fun validDurationMs(value: Any?): Int? =
+    (value as? Number)?.toLong()?.takeIf { it in 1..Int.MAX_VALUE.toLong() }?.toInt()
+
 /** Per overlay. Follow a moving source and hold its last value during a pause. */
 internal class PlaybackCursor {
     private var video: Any? = null
