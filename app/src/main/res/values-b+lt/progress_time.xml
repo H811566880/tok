@@ -3,7 +3,7 @@
     <string name="gesture_share">Atidaryti bendrinimo skydelį</string>
     <string name="gesture_button_missing">Šio vaizdo įrašo mygtukas nepasiekiamas</string>
     <string name="progress_time">Laikas eigos juostoje</string>
-    <string name="progress_time_help">Praėjęs laikas / bendra trukmė • TikTok 48.2.3</string>
+    <string name="progress_time_help">Praėjęs laikas / bendra trukmė</string>
     <string name="progress_time_color">Teksto spalva</string>
     <string name="progress_time_size">Teksto dydis</string>
     <string name="progress_time_alpha">Nepermatomumas</string>

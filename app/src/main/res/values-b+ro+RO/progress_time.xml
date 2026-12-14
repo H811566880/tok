@@ -3,7 +3,7 @@
     <string name="gesture_share">Deschide panoul de distribuire</string>
     <string name="gesture_button_missing">Buton indisponibil pentru acest videoclip</string>
     <string name="progress_time">Timp pe bara de progres</string>
-    <string name="progress_time_help">Timp scurs / total • TikTok 48.2.3</string>
+    <string name="progress_time_help">Timp scurs / total</string>
     <string name="progress_time_color">Culoarea textului</string>
     <string name="progress_time_size">Dimensiunea textului</string>
     <string name="progress_time_alpha">Opacitate</string>

@@ -3,7 +3,7 @@
     <string name="gesture_share">Opna deilingarvalmynd</string>
     <string name="gesture_button_missing">Hnappurinn er ekki í boði fyrir þetta myndskeið</string>
     <string name="progress_time">Tími á framvindustiku</string>
-    <string name="progress_time_help">Liðinn tími / heildarlengd • TikTok 48.2.3</string>
+    <string name="progress_time_help">Liðinn tími / heildarlengd</string>
     <string name="progress_time_color">Textalitur</string>
     <string name="progress_time_size">Textastærð</string>
     <string name="progress_time_alpha">Ógegnsæi</string>

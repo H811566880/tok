@@ -3,7 +3,7 @@
     <string name="gesture_share">Deelmenu openen</string>
     <string name="gesture_button_missing">Knop niet beschikbaar voor deze video</string>
     <string name="progress_time">Tijd op de voortgangsbalk</string>
-    <string name="progress_time_help">Verstreken / totaal • TikTok 48.2.3</string>
+    <string name="progress_time_help">Verstreken / totaal</string>
     <string name="progress_time_color">Tekstkleur</string>
     <string name="progress_time_size">Tekstgrootte</string>
     <string name="progress_time_alpha">Dekking</string>

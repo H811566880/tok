@@ -48,13 +48,10 @@ internal fun ProgressTimeCard(shape: Shape) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             TimeSlider("TikTok DPI", "tiktok_dpi_percent", dpi, 75..125, "%") { dpi = it }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.restart_tiktok), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                TextButton(enabled = dpi != 100, onClick = {
-                    dpi = 100
-                    ConfigClient.putString(context, "tiktok_dpi_percent", "100")
-                }) { Text(stringResource(R.string.language_system)) }
-            }
+            TextButton(modifier = Modifier.align(Alignment.End), enabled = dpi != 100, onClick = {
+                dpi = 100
+                ConfigClient.putString(context, "tiktok_dpi_percent", "100")
+            }) { Text(stringResource(R.string.language_system)) }
             HorizontalDivider()
             CompactPreferenceSwitch(title = stringResource(R.string.progress_time),
                 summary = stringResource(R.string.progress_time_help), checked = enabled,

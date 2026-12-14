@@ -3,7 +3,7 @@
     <string name="gesture_share">Åbn delingspanelet</string>
     <string name="gesture_button_missing">Knappen er ikke tilgængelig for denne video</string>
     <string name="progress_time">Tid på statuslinjen</string>
-    <string name="progress_time_help">Forløbet tid / samlet varighed • TikTok 48.2.3</string>
+    <string name="progress_time_help">Forløbet tid / samlet varighed</string>
     <string name="progress_time_color">Tekstfarve</string>
     <string name="progress_time_size">Tekststørrelse</string>
     <string name="progress_time_alpha">Opacitet</string>

@@ -3,7 +3,7 @@
     <string name="gesture_share">共有パネルを開く</string>
     <string name="gesture_button_missing">この動画ではボタンを使用できません</string>
     <string name="progress_time">シークバーの時間表示</string>
-    <string name="progress_time_help">経過時間 / 総再生時間 • TikTok 48.2.3</string>
+    <string name="progress_time_help">経過時間 / 総再生時間</string>
     <string name="progress_time_color">文字色</string>
     <string name="progress_time_size">文字サイズ</string>
     <string name="progress_time_alpha">不透明度</string>

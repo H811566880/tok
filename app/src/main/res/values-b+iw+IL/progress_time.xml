@@ -3,7 +3,7 @@
     <string name="gesture_share">פתיחת חלונית השיתוף</string>
     <string name="gesture_button_missing">הכפתור לא זמין לסרטון הזה</string>
     <string name="progress_time">זמן בסרגל ההתקדמות</string>
-    <string name="progress_time_help">זמן שחלף / משך כולל • TikTok 48.2.3</string>
+    <string name="progress_time_help">זמן שחלף / משך כולל</string>
     <string name="progress_time_color">צבע הטקסט</string>
     <string name="progress_time_size">גודל הטקסט</string>
     <string name="progress_time_alpha">אטימות</string>

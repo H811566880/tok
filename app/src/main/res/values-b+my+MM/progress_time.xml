@@ -3,7 +3,7 @@
     <string name="gesture_share">မျှဝေရန် အကန့်ကို ဖွင့်ပါ</string>
     <string name="gesture_button_missing">ဤဗီဒီယိုအတွက် ခလုတ်ကို အသုံးပြု၍မရပါ</string>
     <string name="progress_time">ဖွင့်ပြမှုဘားပေါ်ရှိ အချိန်</string>
-    <string name="progress_time_help">ကုန်လွန်ချိန် / စုစုပေါင်းကြာချိန် • TikTok 48.2.3</string>
+    <string name="progress_time_help">ကုန်လွန်ချိန် / စုစုပေါင်းကြာချိန်</string>
     <string name="progress_time_color">စာသားအရောင်</string>
     <string name="progress_time_size">စာသားအရွယ်အစား</string>
     <string name="progress_time_alpha">အလင်းပိတ်နှုန်း</string>

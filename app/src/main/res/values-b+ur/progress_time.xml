@@ -3,7 +3,7 @@
     <string name="gesture_share">شیئر پینل کھولیں</string>
     <string name="gesture_button_missing">اس ویڈیو کے لیے بٹن دستیاب نہیں ہے</string>
     <string name="progress_time">پروگریس بار پر وقت</string>
-    <string name="progress_time_help">گزرا ہوا وقت / کل وقت • TikTok 48.2.3</string>
+    <string name="progress_time_help">گزرا ہوا وقت / کل وقت</string>
     <string name="progress_time_color">متن کا رنگ</string>
     <string name="progress_time_size">متن کا سائز</string>
     <string name="progress_time_alpha">غیر شفافیت</string>

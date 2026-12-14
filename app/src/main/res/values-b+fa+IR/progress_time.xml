@@ -3,7 +3,7 @@
     <string name="gesture_share">باز کردن پنل اشتراک‌گذاری</string>
     <string name="gesture_button_missing">این دکمه برای این ویدیو در دسترس نیست</string>
     <string name="progress_time">زمان روی نوار پیشرفت</string>
-    <string name="progress_time_help">زمان سپری‌شده / مدت کل • TikTok 48.2.3</string>
+    <string name="progress_time_help">زمان سپری‌شده / مدت کل</string>
     <string name="progress_time_color">رنگ متن</string>
     <string name="progress_time_size">اندازهٔ متن</string>
     <string name="progress_time_alpha">کدری</string>

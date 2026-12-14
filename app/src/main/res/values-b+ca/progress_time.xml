@@ -3,7 +3,7 @@
     <string name="gesture_share">Obre el tauler per compartir</string>
     <string name="gesture_button_missing">El botó no està disponible per a aquest vídeo</string>
     <string name="progress_time">Temps a la barra de progrés</string>
-    <string name="progress_time_help">Temps transcorregut / durada total • TikTok 48.2.3</string>
+    <string name="progress_time_help">Temps transcorregut / durada total</string>
     <string name="progress_time_color">Color del text</string>
     <string name="progress_time_size">Mida del text</string>
     <string name="progress_time_alpha">Opacitat</string>

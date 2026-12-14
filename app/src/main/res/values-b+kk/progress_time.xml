@@ -3,7 +3,7 @@
     <string name="gesture_share">Бөлісу тақтасын ашу</string>
     <string name="gesture_button_missing">Бұл видео үшін түйме қолжетімсіз</string>
     <string name="progress_time">Ойнату жолағындағы уақыт</string>
-    <string name="progress_time_help">Өткен уақыт / жалпы ұзақтық • TikTok 48.2.3</string>
+    <string name="progress_time_help">Өткен уақыт / жалпы ұзақтық</string>
     <string name="progress_time_color">Мәтін түсі</string>
     <string name="progress_time_size">Мәтін өлшемі</string>
     <string name="progress_time_alpha">Мөлдір еместік</string>

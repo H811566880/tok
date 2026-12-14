@@ -3,7 +3,7 @@
     <string name="gesture_share">Otvori ploču za dijeljenje</string>
     <string name="gesture_button_missing">Gumb nije dostupan za ovaj videozapis</string>
     <string name="progress_time">Vrijeme na traci napretka</string>
-    <string name="progress_time_help">Proteklo vrijeme / ukupno trajanje • TikTok 48.2.3</string>
+    <string name="progress_time_help">Proteklo vrijeme / ukupno trajanje</string>
     <string name="progress_time_color">Boja teksta</string>
     <string name="progress_time_size">Veličina teksta</string>
     <string name="progress_time_alpha">Neprozirnost</string>

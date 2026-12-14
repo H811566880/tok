@@ -3,7 +3,7 @@
     <string name="gesture_share">Hap panelin e ndarjes</string>
     <string name="gesture_button_missing">Butoni nuk është i disponueshëm për këtë video</string>
     <string name="progress_time">Koha në shiritin e ecurisë</string>
-    <string name="progress_time_help">Koha e kaluar / totale • TikTok 48.2.3</string>
+    <string name="progress_time_help">Koha e kaluar / totale</string>
     <string name="progress_time_color">Ngjyra e tekstit</string>
     <string name="progress_time_size">Madhësia e tekstit</string>
     <string name="progress_time_alpha">Opaciteti</string>

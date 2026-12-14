@@ -3,7 +3,7 @@
     <string name="gesture_share">Paylaşım panelini aç</string>
     <string name="gesture_button_missing">Bu video üçün düymə əlçatan deyil</string>
     <string name="progress_time">İrəliləyiş çubuğunda vaxt</string>
-    <string name="progress_time_help">Keçən vaxt / ümumi müddət • TikTok 48.2.3</string>
+    <string name="progress_time_help">Keçən vaxt / ümumi müddət</string>
     <string name="progress_time_color">Mətnin rəngi</string>
     <string name="progress_time_size">Mətnin ölçüsü</string>
     <string name="progress_time_alpha">Qeyri-şəffaflıq</string>

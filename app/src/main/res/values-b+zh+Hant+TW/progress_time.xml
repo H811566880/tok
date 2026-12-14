@@ -3,7 +3,7 @@
     <string name="gesture_share">開啟分享面板</string>
     <string name="gesture_button_missing">目前作品的操作按鈕無法使用</string>
     <string name="progress_time">進度條時間</string>
-    <string name="progress_time_help">已播放 / 總時長 · TikTok 48.2.3</string>
+    <string name="progress_time_help">已播放 / 總時長</string>
     <string name="progress_time_color">字體顏色</string>
     <string name="progress_time_size">字體大小</string>
     <string name="progress_time_alpha">不透明度</string>

@@ -3,7 +3,7 @@
     <string name="gesture_share">Ulashish panelini ochish</string>
     <string name="gesture_button_missing">Bu video uchun tugma mavjud emas</string>
     <string name="progress_time">Ijro panelidagi vaqt</string>
-    <string name="progress_time_help">Oʻtgan vaqt / umumiy vaqt • TikTok 48.2.3</string>
+    <string name="progress_time_help">Oʻtgan vaqt / umumiy vaqt</string>
     <string name="progress_time_color">Matn rangi</string>
     <string name="progress_time_size">Matn oʻlchami</string>
     <string name="progress_time_alpha">Noshaffoflik</string>

@@ -3,7 +3,7 @@
     <string name="gesture_share">공유 패널 열기</string>
     <string name="gesture_button_missing">이 동영상에서는 버튼을 사용할 수 없습니다</string>
     <string name="progress_time">재생 막대 시간 표시</string>
-    <string name="progress_time_help">경과 시간 / 전체 재생 시간 • TikTok 48.2.3</string>
+    <string name="progress_time_help">경과 시간 / 전체 재생 시간</string>
     <string name="progress_time_color">글자 색상</string>
     <string name="progress_time_size">글자 크기</string>
     <string name="progress_time_alpha">불투명도</string>

@@ -3,7 +3,7 @@
     <string name="gesture_share">Atvērt kopīgošanas paneli</string>
     <string name="gesture_button_missing">Šim videoklipam poga nav pieejama</string>
     <string name="progress_time">Laiks norises joslā</string>
-    <string name="progress_time_help">Pagājušais laiks / kopējais ilgums • TikTok 48.2.3</string>
+    <string name="progress_time_help">Pagājušais laiks / kopējais ilgums</string>
     <string name="progress_time_color">Teksta krāsa</string>
     <string name="progress_time_size">Teksta lielums</string>
     <string name="progress_time_alpha">Necaurspīdīgums</string>

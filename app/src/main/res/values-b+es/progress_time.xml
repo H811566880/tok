@@ -3,7 +3,7 @@
     <string name="gesture_share">Abrir el panel para compartir</string>
     <string name="gesture_button_missing">El botón no está disponible para este vídeo</string>
     <string name="progress_time">Tiempo en la barra de progreso</string>
-    <string name="progress_time_help">Tiempo transcurrido / duración total • TikTok 48.2.3</string>
+    <string name="progress_time_help">Tiempo transcurrido / duración total</string>
     <string name="progress_time_color">Color del texto</string>
     <string name="progress_time_size">Tamaño del texto</string>
     <string name="progress_time_alpha">Opacidad</string>

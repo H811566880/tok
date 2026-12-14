@@ -3,7 +3,7 @@
     <string name="gesture_share">Bukak panel enggo bareng</string>
     <string name="gesture_button_missing">Tombol ora kasedhiya kanggo video iki</string>
     <string name="progress_time">Wektu ing garis progres</string>
-    <string name="progress_time_help">Wektu sing wis kliwat / total durasi • TikTok 48.2.3</string>
+    <string name="progress_time_help">Wektu sing wis kliwat / total durasi</string>
     <string name="progress_time_color">Werna teks</string>
     <string name="progress_time_size">Ukuran teks</string>
     <string name="progress_time_alpha">Kelegapan</string>

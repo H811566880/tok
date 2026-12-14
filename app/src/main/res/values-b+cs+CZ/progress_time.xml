@@ -3,7 +3,7 @@
     <string name="gesture_share">Otevřít panel sdílení</string>
     <string name="gesture_button_missing">Tlačítko není pro toto video dostupné</string>
     <string name="progress_time">Čas na ukazateli průběhu</string>
-    <string name="progress_time_help">Uplynulý čas / celková délka • TikTok 48.2.3</string>
+    <string name="progress_time_help">Uplynulý čas / celková délka</string>
     <string name="progress_time_color">Barva textu</string>
     <string name="progress_time_size">Velikost textu</string>
     <string name="progress_time_alpha">Krytí</string>

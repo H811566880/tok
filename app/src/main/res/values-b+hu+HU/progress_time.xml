@@ -3,7 +3,7 @@
     <string name="gesture_share">Megosztási panel megnyitása</string>
     <string name="gesture_button_missing">A gomb ennél a videónál nem érhető el</string>
     <string name="progress_time">Idő a folyamatjelző sávon</string>
-    <string name="progress_time_help">Eltelt idő / teljes időtartam • TikTok 48.2.3</string>
+    <string name="progress_time_help">Eltelt idő / teljes időtartam</string>
     <string name="progress_time_color">Szövegszín</string>
     <string name="progress_time_size">Szövegméret</string>
     <string name="progress_time_alpha">Átlátszatlanság</string>

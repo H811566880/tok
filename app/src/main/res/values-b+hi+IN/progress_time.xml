@@ -3,7 +3,7 @@
     <string name="gesture_share">शेयर पैनल खोलें</string>
     <string name="gesture_button_missing">इस वीडियो के लिए बटन उपलब्ध नहीं है</string>
     <string name="progress_time">प्रोग्रेस बार पर समय</string>
-    <string name="progress_time_help">बीता समय / कुल समय • TikTok 48.2.3</string>
+    <string name="progress_time_help">बीता समय / कुल समय</string>
     <string name="progress_time_color">टेक्स्ट का रंग</string>
     <string name="progress_time_size">टेक्स्ट का आकार</string>
     <string name="progress_time_alpha">अपारदर्शिता</string>
