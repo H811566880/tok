@@ -1,5 +1,10 @@
 # Changelog
 
+## Toki 1.1 (62) — 2026-12-15 · Test build / 测试版
+
+- Complete the 48.2.4 translation and auto-scroll contracts. Read playback duration through the verified host wrapper. [Six-host CI](https://github.com/H811566880/tok/actions/runs/49399021939) passed 24 checks at `6ee2aa0`. Device acceptance is pending.
+- 补全 48.2.4 翻译和自动连播规则，改用各版本已验证的播放器时长方法。六版本云端回归通过 24 项检查，图文播放与交互仍待真机验收。
+
 ## 验收候选修复：1.0.20（versionCode 34；内部测试候选，非正式发布）— 2026-12-13
 
 ### English
