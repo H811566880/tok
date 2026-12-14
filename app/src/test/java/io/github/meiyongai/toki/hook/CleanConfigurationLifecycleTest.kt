@@ -71,18 +71,27 @@ class CleanConfigurationLifecycleTest {
             field(type, "owner").get(page) as CleanViewGate.Owner
         }
         bars.indices.forEach { registerSeekBar(bars[it], controllers[it]) }
+        val bindings = field(ProgressBarHook::class.java, "seekBars").get(null) as Map<*, *>
+        fun playback(index: Int): ProgressBarHook.SeekMode {
+            val binding = checkNotNull(bindings[bars[index]])
+            return field(binding.javaClass, "playback").get(binding) as ProgressBarHook.SeekMode
+        }
+        playback(0).request(0, false, false)
+        playback(1).request(4, false, false)
         owners[0].clean = true
-        ProgressBarHook.assertPlayingSeekBarMode(true)
-        assertEquals(0, bars[0].mode)
+        ProgressBarHook.assertPlayingSeekBarMode(false)
+        assertEquals(4, bars[0].mode)
         assertEquals(-1, bars[1].mode)
         owners[0].clean = false
         owners[1].clean = true
-        ProgressBarHook.assertPlayingSeekBarMode(false)
+        ProgressBarHook.assertPlayingSeekBarMode(true)
         assertEquals(0, bars[0].mode)
+        assertEquals(0, bars[1].mode)
+        owners[1].clean = false
+        ProgressBarHook.assertPlayingSeekBarMode(true)
         assertEquals(4, bars[1].mode)
-        val bindings = field(ProgressBarHook::class.java, "seekBars").get(null) as Map<*, *>
-        val binding = checkNotNull(bindings[bars[1]])
-        field(binding.javaClass, "mode").setInt(binding, 100)
+        owners[1].clean = true
+        playback(1).request(100, true, true)
         ProgressBarHook.assertPlayingSeekBarMode(true)
         assertEquals(100, bars[1].mode)
     }
