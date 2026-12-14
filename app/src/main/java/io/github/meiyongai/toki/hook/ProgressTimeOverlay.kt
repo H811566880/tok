@@ -107,7 +107,6 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
     private val clearance = kotlin.math.ceil(metrics.density).toInt()
     private var nextScan = 0L
     private var placement: TimePlacement? = null
-    private var drawnScale = 1f
     private var scanTop = -1
     private var scanWidth = -1
     private var scanHostWidth = -1
@@ -155,7 +154,7 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         if (first || changed || tick >= nextScan || scanTop != top || scanWidth != width || scanHostWidth != host.width || scanLeft != preferred) {
             occupied.clear()
             collectControls(host, bar, trackBottom, top + height)
-            placement = fitProgressTime(preferred, width, height, trackBottom, top, occupied)
+            placement = fitProgressTime(preferred, width, height, trackBottom, top, occupied, host.width)
             nextScan = tick + 300L
             scanTop = top
             scanWidth = width
@@ -163,13 +162,12 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
             scanLeft = preferred
         }
         val fit = placement ?: return false
-        val right = preferred + kotlin.math.ceil(width * fit.scale).toInt()
-        val bottom = fit.top + kotlin.math.ceil(height * fit.scale).toInt()
-        if (bounds.left != preferred - 2 || bounds.top != fit.top - 2 || bounds.right != right + 2 ||
-            bounds.bottom != bottom + 3 || drawnScale != fit.scale) {
+        val right = fit.left + width
+        val bottom = fit.top + height
+        if (bounds.left != fit.left - 2 || bounds.top != fit.top - 2 || bounds.right != right + 2 ||
+            bounds.bottom != bottom + 3) {
             invalidateSelf()
-            drawnScale = fit.scale
-            setBounds(preferred - 2, fit.top - 2, right + 2, bottom + 3)
+            setBounds(fit.left - 2, fit.top - 2, right + 2, bottom + 3)
             invalidateSelf()
         }
         if (first) host.overlay.add(this) else if (changed) invalidateSelf()
@@ -179,7 +177,6 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
     override fun draw(canvas: Canvas) {
         val saved = canvas.save()
         canvas.translate(bounds.left + 2f, bounds.top + 2f)
-        canvas.scale(drawnScale, drawnScale)
         canvas.drawText(label, -inkBounds.left.toFloat(), -inkBounds.top.toFloat(), paint)
         canvas.restoreToCount(saved)
     }

@@ -31,27 +31,36 @@ internal fun clockTime(seconds: Long): String {
     return "$hours${two(seconds / 60 % 60)}:${two(seconds % 60)}"
 }
 
-/** Keep the requested left edge. First reduce the gap, then fit the text before the icon. */
-internal data class TimePlacement(val top: Int, val scale: Float)
+/** Keep the chosen sp size. Reduce the gap first, then try the nearest free icon boundary. */
+internal data class TimePlacement(val left: Int, val top: Int)
 
 internal fun fitProgressTime(left: Int, width: Int, height: Int, trackBottom: Int, preferredTop: Int,
-                             controls: List<TimeObstacle>): TimePlacement? {
-    var top = preferredTop
-    var scale = 1f
-    for (control in controls) {
-        if (control.right <= left || control.left >= left + width || control.bottom <= trackBottom ||
-            control.top >= preferredTop + height) continue
-        val above = control.top - trackBottom
-        if (above >= height) {
+                             controls: List<TimeObstacle>, viewportWidth: Int): TimePlacement {
+    fun at(x: Int): TimePlacement? {
+        if (x < 0 || x + width > viewportWidth) return null
+        var top = preferredTop
+        for (control in controls) {
+            if (control.right <= x || control.left >= x + width || control.bottom <= trackBottom) continue
             top = minOf(top, control.top - height)
-            continue
+            if (top < trackBottom) return null
         }
-        val beside = (control.left - left).toFloat() / width
-        val over = above.toFloat() / height
-        if (over >= beside) top = trackBottom
-        scale = minOf(scale, maxOf(beside, over))
+        return TimePlacement(x, top)
     }
-    return if (scale >= 0.5f) TimePlacement(top, scale) else null
+    at(left)?.let { return it }
+    var nearest: TimePlacement? = null
+    var distance = Int.MAX_VALUE
+    fun consider(x: Int) {
+        val shift = kotlin.math.abs(x - left)
+        if (shift >= distance) return
+        nearest = at(x) ?: return
+        distance = shift
+    }
+    for (control in controls) {
+        consider(control.right)
+        consider(control.left - width)
+    }
+    // A crowded navigation row can have no free span. Keep the clock visible at the saved offset.
+    return nearest ?: TimePlacement(left, preferredTop)
 }
 
 internal data class TimeObstacle(val left: Int, val top: Int, val right: Int, val bottom: Int)

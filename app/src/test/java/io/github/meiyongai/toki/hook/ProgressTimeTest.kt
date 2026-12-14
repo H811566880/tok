@@ -29,12 +29,18 @@ class ProgressTimeTest {
 
     @Test fun playbackTimeAvoidsNavigationIcons() {
         val icons = listOf(TimeObstacle(155, 2437, 235, 2500), TimeObstacle(540, 2437, 620, 2500))
-        // 1163 px screenshot: the old horizontal search moved the label past the home icon.
-        assertEquals(TimePlacement(2419, 1f), fitProgressTime(35, 136, 18, 2419, 2435, icons))
-        assertEquals(TimePlacement(2435, 1f), fitProgressTime(260, 136, 18, 2419, 2435, icons))
-        assertEquals(TimePlacement(2435, 0.75f), fitProgressTime(35, 160, 30, 2419, 2435, icons))
-        assertNull(fitProgressTime(160, 190, 50, 2419, 2435, icons))
-        assertEquals(TimePlacement(2435, 1f), fitProgressTime(35, 190, 50, 2419, 2435, emptyList()))
+        fun place(left: Int, width: Int, height: Int) = fitProgressTime(left, width, height, 2419, 2435, icons, 1163)
+        assertEquals(TimePlacement(35, 2419), place(35, 136, 18))
+        assertEquals(TimePlacement(260, 2435), place(260, 136, 18))
+        assertEquals(TimePlacement(235, 2435), place(35, 160, 30))
+        assertEquals(TimePlacement(235, 2435), place(160, 190, 50))
+        assertEquals(TimePlacement(620, 2435), place(35, 400, 60))
+        assertEquals(TimePlacement(350, 2435), place(360, 190, 50))
+    }
+
+    @Test fun largeClockKeepsItsOffsetWhenNoGapFits() {
+        val full = listOf(TimeObstacle(0, 2437, 1163, 2560))
+        assertEquals(TimePlacement(35, 2422), fitProgressTime(35, 600, 80, 2419, 2422, full, 1163))
     }
 
     @Test fun timeStaysBelowTrackAndInsideViewport() {
