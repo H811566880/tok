@@ -1,23 +1,20 @@
 # Toki
 
-<img src="https://raw.githubusercontent.com/MeiYongAI/Toki/main/docs/assets/toki.svg" align="right" width="96" height="96" alt="Toki 图标">
+<img src="https://raw.githubusercontent.com/H811566880/tok/main/docs/assets/toki.svg" align="right" width="96" height="96" alt="Toki 图标">
 
-面向 TikTok 的 LSPosed 模块，让 TikTok 更合你的使用习惯。
+Toki 是一个面向 Android 官方版 TikTok 的 LSPosed 模块，可自定义推荐内容、播放操作、页面布局和媒体保存方式。
 
-[![构建](https://github.com/MeiYongAI/Toki/actions/workflows/build.yml/badge.svg)](https://github.com/MeiYongAI/Toki/actions/workflows/build.yml)
-[![许可证：MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/MeiYongAI/Toki/blob/main/LICENSE)
+[![构建](https://github.com/H811566880/tok/actions/workflows/build.yml/badge.svg)](https://github.com/H811566880/tok/actions/workflows/build.yml)
+[![许可证：MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/H811566880/tok/blob/main/LICENSE)
 [![Android 9+](https://img.shields.io/badge/Android-9%2B-3DDC84.svg)](#使用条件)
 
 [English](README.md) · **简体中文**
 
-[下载](https://github.com/MeiYongAI/Toki/releases) ·
-[模块仓库](https://github.com/Xposed-Modules-Repo/io.github.meiyongai.toki) ·
-[更新日志](https://github.com/MeiYongAI/Toki/blob/main/CHANGELOG.md) ·
-[问题反馈](https://github.com/MeiYongAI/Toki/issues/new/choose) ·
-[Telegram 群组](https://t.me/toki_lsposed)
+[本仓库发布页](https://github.com/H811566880/tok/releases) · [构建记录](https://github.com/H811566880/tok/actions/workflows/build.yml) · [更新日志](CHANGELOG.md) · [问题反馈](https://github.com/H811566880/tok/issues)
 
-Toki 提供信息流过滤、播放控制、媒体工具和区域设置，采用 Material 3 界面，
-提供 57 种界面语言选项。
+[H811566880/tok](https://github.com/H811566880/tok) 基于 [MeiYongAI/Toki](https://github.com/MeiYongAI/Toki) 开发。以下说明对应 `main` 分支的源码和界面，功能可用性取决于具体的 TikTok 构建与模块适配结果。
+
+> **Toki 1.1（versionCode 62）** 沿用公开的 AOSP 测试证书，任何人都可以使用对应密钥签名。请只从本仓库下载预编译 APK，安装前将文件的 SHA-256 校验和与对应发布页或构建日志中的值逐一核对。
 
 > **AI 生成声明：** 本模块使用 AI 生成的代码进行开发，可能存在错误。
 > 请在使用前了解变更并充分测试，不要将其视为可靠性保证。
@@ -39,54 +36,48 @@ Toki 提供信息流过滤、播放控制、媒体工具和区域设置，采用
 
 ## 安装
 
-#已验证的构建直接使用内置适配结果，首次启动无需查找。其他构建使用原生方法查找，完成后需重启。
+### 使用条件
 
-## 使用条件
+- Android 9（API 28）及以上，已安装支持 **libxposed API 102** 的 LSPosed。
+- 作用域选择官方 TikTok 包 `com.zhiliaoapp.musically` 或 `com.ss.android.ugc.trill`。不支持 TikTok Central 等第三方修改版。
 
-| 条件 | 支持范围 |
+| TikTok 版本 | 功能差异 |
 | --- | --- |
-| Android | Android 9（API 28）及以上 |
-| 框架 | 已正常运行且支持 **libxposed API 102** 的 LSPosed |
-| TikTok | 官方客户端；已适配版本：**47.1.4**、**47.0.3**、**46.8.3** |
-| 模块作用域 | `com.zhiliaoapp.musically` 或 `com.ss.android.ugc.trill` |
+| **48.2.3** | 匹配目标构建指纹后，可从 TikTok 设置进入 Toki，使用宫格手势。开启「自动连播增强」后，模块会尝试自动启动连播。 |
+| **48.1.3、48.0.4、48.0.2** | 首页列出的较早版本。请从 Toki 应用配置，不提供上述内嵌入口和宫格手势。开启连播增强后，还需长按视频，在 TikTok 菜单中打开自动连播。 |
+| 其他版本 | 不在首页适配清单内。源码含 48.2.1 的部分规则，但首页未列出该版本。 |
 
-Toki **目前仅支持官方版 TikTok**，不支持或适配 TikTok Central 等第三方修改版。
-
-Toki 需要框架才能对 TikTok 生效。其他 TikTok 版本不在文档所述的兼容范围内。
-不同下载渠道的构建可能包含不同代码，因此版本号相同也不代表所有功能
-都能正常使用。
+同版本号的不同渠道包也可能有不同的代码指纹。内嵌页仅在确认匹配 48.2.3 时显示「支持」。具体功能请查看「首页 → 功能状态」。
 
 ### 启用模块
 
-1. 从 [Releases](https://github.com/MeiYongAI/Toki/releases) 下载并安装 Toki APK。
-2. 在 LSPosed 中启用 Toki，并在模块作用域中勾选已安装的 TikTok。
-3. 打开 Toki，检查首页的激活状态，并选择需要启用的功能。
-4. 强行停止 TikTok 后重新打开。如果出现方法查找窗口，请等待完成；
-   成功后点击「知道了」关闭提示，再手动强行停止 TikTok 并重新打开，以应用适配结果。
+1. 查看[本仓库发布页](https://github.com/H811566880/tok/releases)是否有可用 APK，或按[开发说明](#开发)自行构建并签名。切换签名之前先导出配置。
+2. 安装 Toki，在 LSPosed 中启用模块并勾选已安装的 TikTok。
+3. 打开 Toki，检查首页激活状态，再到「功能」打开所需开关。
+4. 强行停止并重新打开 TikTok。若能使用内置或缓存的适配结果，可能无需查找。若出现方法查找窗口，等待成功后关闭提示，再次强行停止并重新打开 TikTok。
 
 ## 使用
 
-在 Toki 中设置功能、切换界面语言、查看功能状态，或从首页导入、导出配置。
-
-例如，想过滤广告时，在信息流设置中启用广告过滤，重启 TikTok；
-打开 TikTok 后，再回到 Toki 查看该功能的状态。
-
-- **按提示重启：** 新启用的功能，以及地区伪装、播放倍速和沉浸布局的设置变化，
-  可能需要新的 TikTok 会话。功能状态页提示需要重启时，请强行停止 TikTok 后重新打开。
-- **查看功能状态：** 状态页区分已请求的设置与本次会话实际应用的设置，
-  并报告适配失败。已安装的过滤、清屏等功能会在会话中接收配置更新。
-- **备份配置：** 重装或大幅调整设置前先导出配置，需要时从首页导入。
+- 修改设置后按「功能状态」提示重启 TikTok。顶部的快捷重启需要 Root 授权，无法使用时可在系统应用信息页手动强行停止后重新打开。
+- 功能状态区分已请求的配置与当前会话的实际状态。首次开启功能或更改地区、倍速、视频显示设置后可能需要重启。部分已加载的过滤和清屏设置可以即时更新。
+- 在首页导出配置作为备份。确认导入后会覆盖现有功能配置。隐藏 Toki 桌面图标后，可从 LSPosed 打开模块。
 
 ## 主要功能
 
-| 分类 | 功能 |
+| 分类 | 可用设置 |
 | --- | --- |
-| 信息流过滤 | 跨视频列表过滤广告，包含作者主页。推荐页支持过滤直播、图文、标记为 AI 生成的视频与照片、话题及创作者推荐卡片，按关键词、作者、时长、播放量和点赞量筛选，并阻止离线视频插入。 |
-| 页面布局净化 | 顶栏、底栏、视频页面独立隐藏控件，包括金币奖励、活动卡片、停止连播按钮，并支持控件透明度调整。 |
-| 播放控制 | 自定义倍速、自动清屏、全屏播放、进度条设置与跨视频页面的自动连播增强。 |
-| 媒体与工具 | 优先使用无水印下载地址、自定义保存目录、音频限制处理、翻译选项，以及评论原文或译文复制。 |
-| 区域设置 | 在 TikTok 内伪装地区、SIM 卡、语言、时区与位置，显示作者地区。 |
-| 便捷管理 | 功能状态查看、配置导入导出、自动查找适配方法，以及 57 种界面语言选项。 |
+| 地区与设备 | 在 TikTok 内模拟地区和 SIM 卡。语言、时区和 GPS 坐标可分别跟随地区预设或自定义。 |
+| 信息流 | 跨视频列表过滤广告，包含作者主页。在推荐页过滤直播、图文、AI 标记内容、话题和创作者推荐卡片，按关键词、作者、播放量、点赞量或时长筛选，阻止弱网时插入离线视频。 |
+| 播放 | 记忆倍速、编辑倍速菜单、播放时自动清屏、增强连播、后台音频、长视频时长提醒。可选择居中或全屏显示，隐藏状态栏及系统导航条。 |
+| 播放进度 | 短视频也可常显进度条。显示已播放时间和总时长，调整时间文字的颜色、大小、位置与透明度，单独设置进度条透明度。 |
+| 宫格手势（仅匹配的 48.2.3） | 四宫格和九宫格分别保存每格的长按、双击操作。可保留默认行为、禁用、播放或暂停、切换上下一条、开关清屏、打开评论、收藏或取消收藏、分享、下载媒体或打开模块设置。 |
+| 作者与作品 | 显示作者地区旗帜及国家代码、发布时间与地区。支持颜色、彩虹文字、透明度和预览。右侧点赞、评论、收藏、分享计数可显示完整数字。 |
+| 页面布局 | 分别隐藏顶栏、底栏和视频页控件，调整顶部、底部、左侧和右侧透明度。可隐藏导航标签、互动按钮、作者和文案、音乐、特效标签、搜索推荐、奖励、活动、商品广告卡、图文提示、快捷消息、调查、底部横幅及停止连播按钮等。 |
+| 下载与音频 | 从长按或分享菜单保存时优先使用无水印视频源。视频和图片可分别指定 `Movies`、`Pictures` 或 `DCIM` 下的目录。可尝试恢复受限音频。 |
+| 字幕、评论与私信 | 在长按菜单显示字幕和翻译入口，一键翻译评论，复制评论原文或译文的纯文本。私信可自动翻译整段对话或仅翻译收到的消息。 |
+| 模块管理 | Material 3 界面，支持跟随系统或选择 57 种界面语言，提供激活与版本信息、功能诊断、配置导入导出、桌面图标管理和快捷重启。 |
+
+当前分支已移除续火花和相关发信功能，升级后会忽略旧开关。私信翻译仍可单独设置。
 
 ## 常见问题
 
@@ -117,10 +108,7 @@ Toki 需要框架才能对 TikTok 生效。其他 TikTok 版本不在文档所�
 
 ## 开发
 
-[MeiYongAI/Toki](https://github.com/MeiYongAI/Toki) 统一维护源码、问题反馈和正式版本。
-[Xposed 模块仓库](https://github.com/Xposed-Modules-Repo/io.github.meiyongai.toki)
-分发同一份已签名 APK，供模块目录收录。维护者发布时请按
-[版本同步说明](https://github.com/MeiYongAI/Toki/blob/main/docs/releasing.md)同步两个仓库。
+本分支使用[本仓库构建工作流](.github/workflows/build.yml)。[上游模块目录](https://github.com/Xposed-Modules-Repo/io.github.meiyongai.toki)和[上游发布同步说明](docs/releasing.md)属于原项目的分发流程。
 
 ### 开发环境
 
@@ -142,12 +130,12 @@ Toki 需要框架才能对 TikTok 生效。其他 TikTok 版本不在文档所�
 克隆仓库，并安装 CI 使用的 SDK 组件：
 
 ```bash
-git clone https://github.com/MeiYongAI/Toki.git
-cd Toki
+git clone https://github.com/H811566880/tok.git
+cd tok
 sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
 ```
 
-构建 Debug APK，并运行与 [CI](https://github.com/MeiYongAI/Toki/blob/main/.github/workflows/build.yml) 一致的检查任务：
+构建 Debug APK，并运行与 [CI](https://github.com/H811566880/tok/blob/main/.github/workflows/build.yml) 一致的检查任务：
 
 ```bash
 ./gradlew :app:assembleDebug
@@ -172,16 +160,12 @@ Release 构建启用 R8 和资源压缩。
 
 ### Release 签名
 
-将 [keystore.properties.example](https://github.com/MeiYongAI/Toki/blob/main/keystore/keystore.properties.example) 复制为
+将 [keystore.properties.example](https://github.com/H811566880/tok/blob/main/keystore/keystore.properties.example) 复制为
 `keystore/keystore.properties`，填写自己的密钥路径、别名和凭据。
 密钥路径相对于仓库根目录；没有该配置文件时，Release APK 不签名，签名后才能安装。
 
 请私下备份并保护自己的密钥和 `keystore/keystore.properties`。
-覆盖更新同一个已安装应用需要使用相同的签名密钥。项目公开的发布证书指纹为：
-
-```text
-SHA-256 34:22:83:7D:EA:4C:40:EC:06:1F:8E:59:94:70:51:2E:87:23:4A:28:4B:C8:51:E1:A6:EA:87:3A:9E:DE:5D:32
-```
+覆盖更新要求签名一致。本仓库 CI 使用公开的 AOSP 测试密钥，无法凭该证书确认发布者身份。请核对下载来源，正式分发请使用自己的私有签名密钥。
 
 ### 源码结构与适配机制
 
@@ -196,19 +180,16 @@ SHA-256 34:22:83:7D:EA:4C:40:EC:06:1F:8E:59:94:70:51:2E:87:23:4A:28:4B:C8:51:E1:
 <details>
 <summary>功能安装与方法查找行为</summary>
 
-Toki 按启动时的配置选择要安装的功能。全部主功能关闭时，保留会话诊断，
-不安装业务 Hook 或启动适配扫描。SIM、语言、时区、GPS、下载路径调整、状态栏和时长提示
-不需要符号扫描；无水印下载需要适配选源方法。保留的进度条子选项或地区预设不会单独启用其主功能。
+Toki 按启动配置选择功能，按需查找方法。地区、语言、时区、GPS、下载路径、状态栏和时长提醒不依赖符号扫描。无水印下载需要适配媒体选源方法。保存地区预设不会自动开启地区模拟。
 
-官方宿主构建统一按实际代码指纹与成员契约匹配，
-不按版本号或下载渠道选择适配分支；代码不匹配时会报告适配失败。
+模块按宿主 DEX 指纹选择适配规则，再检查所需类与方法。部分功能只为特定指纹启用，匹配失败时请查看功能状态。
 
 </details>
 
 ## 参与贡献
 
-请通过 [GitHub Issues](https://github.com/MeiYongAI/Toki/issues/new/choose)
-提交错误报告和功能建议，也可以加入 [Telegram 群组](https://t.me/toki_lsposed)交流。
+请通过 [GitHub Issues](https://github.com/H811566880/tok/issues)
+提交错误报告和功能建议，也可以加入[上游 Telegram 群组](https://t.me/toki_lsposed)交流。
 
 反馈问题时，请提供：
 
@@ -225,8 +206,8 @@ Toki 按启动时的配置选择要安装的功能。全部主功能关闭时，
 
 ## 支持开发
 
-如果 Toki 对你有帮助，可以通过 [Ko-fi](https://ko-fi.com/meiyongai)
-或[支付宝](https://github.com/MeiYongAI/Toki/blob/main/app/src/main/res/drawable-nodpi/alipay.jpg)支持开发，
+如果希望支持上游作者 MeiYongAI，可以通过 [Ko-fi](https://ko-fi.com/meiyongai)
+或[支付宝](https://github.com/H811566880/tok/blob/main/app/src/main/res/drawable-nodpi/alipay.jpg)支持开发，
 也可在 Toki 首页的「支持开发」中找到赞助入口。赞助完全自愿。
 
 <details>
@@ -247,5 +228,5 @@ Toki 是独立项目，与 TikTok 或字节跳动不存在隶属或背书关系�
 
 ## 许可证
 
-Copyright © 2026 MeiYongAI。本项目采用 [MIT 许可证](https://github.com/MeiYongAI/Toki/blob/main/LICENSE)，
-依赖许可与致谢见[第三方声明](https://github.com/MeiYongAI/Toki/blob/main/THIRD_PARTY_NOTICES.md)。
+Copyright © 2026 MeiYongAI。本项目采用 [MIT 许可证](https://github.com/H811566880/tok/blob/main/LICENSE)，
+依赖许可与致谢见[第三方声明](https://github.com/H811566880/tok/blob/main/THIRD_PARTY_NOTICES.md)。

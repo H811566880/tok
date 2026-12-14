@@ -1,23 +1,20 @@
 # Toki
 
-<img src="https://raw.githubusercontent.com/MeiYongAI/Toki/main/docs/assets/toki.svg" align="right" width="96" height="96" alt="Toki icon">
+<img src="https://raw.githubusercontent.com/H811566880/tok/main/docs/assets/toki.svg" align="right" width="96" height="96" alt="Toki icon">
 
-An LSPosed module that gives you more control over your TikTok experience.
+Toki is an LSPosed module for the official TikTok Android app. Customize your feed, playback controls, page layout and media downloads.
 
-[![Build](https://github.com/MeiYongAI/Toki/actions/workflows/build.yml/badge.svg)](https://github.com/MeiYongAI/Toki/actions/workflows/build.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/MeiYongAI/Toki/blob/main/LICENSE)
+[![Build](https://github.com/H811566880/tok/actions/workflows/build.yml/badge.svg)](https://github.com/H811566880/tok/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/H811566880/tok/blob/main/LICENSE)
 [![Android 9+](https://img.shields.io/badge/Android-9%2B-3DDC84.svg)](#dependencies)
 
 **English** · [简体中文](README.zh-CN.md)
 
-[Download](https://github.com/MeiYongAI/Toki/releases) ·
-[Module repository](https://github.com/Xposed-Modules-Repo/io.github.meiyongai.toki) ·
-[Changelog](https://github.com/MeiYongAI/Toki/blob/main/CHANGELOG.md) ·
-[Report a problem](https://github.com/MeiYongAI/Toki/issues/new/choose) ·
-[Telegram](https://t.me/toki_lsposed)
+[Releases](https://github.com/H811566880/tok/releases) · [Builds](https://github.com/H811566880/tok/actions/workflows/build.yml) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/H811566880/tok/issues)
 
-Toki provides feed filters, playback controls, media tools and region settings
-through a Material 3 interface with 57 language options.
+[H811566880/tok](https://github.com/H811566880/tok) is a fork of [MeiYongAI/Toki](https://github.com/MeiYongAI/Toki). This guide describes the source and settings on `main`. Availability depends on the exact TikTok build and which features Toki can adapt to it.
+
+> **Toki 1.1 (versionCode 62)** continues to use the public AOSP test certificate. Anyone can sign with this key. Download prebuilt APKs only from this repository and compare the file’s SHA-256 checksum with the value in the corresponding release or build log before installing.
 
 > **AI-generated project.** This module is developed with AI-generated code and
 > may contain errors. Review changes and test carefully before relying on it.
@@ -41,63 +38,46 @@ through a Material 3 interface with 57 language options.
 
 ### Dependencies
 
-| Requirement | Supported configuration |
+- Android 9 (API 28) or newer with a working LSPosed installation supporting **libxposed API 102**.
+- Select the official TikTok package `com.zhiliaoapp.musically` or `com.ss.android.ugc.trill` in the module scope. Modified clients such as TikTok Central are unsupported.
+
+| TikTok version | What to expect |
 | --- | --- |
-| Android | Android 9 (API 28) or newer |
-| Framework | A working LSPosed installation supporting **libxposed API 102** |
-| TikTok | Official client; adapted versions: **47.1.4**, **47.0.3**, and **46.8.3** |
-| Module scope | `com.zhiliaoapp.musically` or `com.ss.android.ugc.trill` |
+| **48.2.3** | Matching builds offer a Toki entry in TikTok settings and grid gestures. Enhanced auto scroll tries to start scrolling automatically when enabled. |
+| **48.1.3, 48.0.4, 48.0.2** | Earlier versions listed on Home. Use the Toki app to configure them. The embedded entry and grid gestures are unavailable. After enabling enhanced auto scroll, also long-press a video and enable Auto scroll in TikTok. |
+| Other versions | Outside the Home list. The source includes some 48.2.1 rules, but Home does not list that version. |
 
-Toki supports **official TikTok clients only**. Third-party modified clients,
-including TikTok Central, are not supported or adapted.
-
-Toki requires the framework to apply changes to TikTok. Other TikTok versions
-are outside the documented compatibility scope. Download
-variants can contain different code, so a listed version alone does not
-guarantee that every feature will work.
+Builds with the same version number can have different code fingerprints. The embedded page shows **Supported** only for a confirmed 48.2.3 match. Check **Home → Feature status** for individual features.
 
 ### Enable the module
 
-1. Download and install the Toki APK from
-   [Releases](https://github.com/MeiYongAI/Toki/releases).
-2. Enable Toki in LSPosed and select your installed TikTok in the module scope.
-3. Open Toki, check the activation status on Home and choose the features you
-   want to enable.
-4. Force-stop TikTok and open it again. If a method-discovery dialog appears,
-   let it finish and dismiss the completion message. Then force-stop TikTok
-   and open it again to apply the saved results.
-
-Verified builds use bundled adaptation results without first-run discovery. Other builds
-run native method discovery and require a restart when it completes.
+1. Check [this fork’s releases](https://github.com/H811566880/tok/releases) for an APK or [build and sign one](#development). Export your settings before switching signing keys.
+2. Install Toki, enable it in LSPosed and select your TikTok package in the module scope.
+3. Open Toki, check activation on Home and enable the options you want under Features.
+4. Force-stop and reopen TikTok. Bundled or cached results can skip method discovery. If a discovery dialog appears, wait for success, dismiss it, then force-stop and reopen TikTok again.
 
 ## Usage
 
-Open Toki to configure features, change the interface language, view feature
-status or import/export settings from Home.
-
-For example, to filter ads, enable ad filtering in the feed settings, restart
-TikTok and check the feature status in Toki after opening TikTok.
-
-- **Restart when prompted.** Newly enabled features, region spoofing, playback
-  speed and immersive layout changes can require a new TikTok session. When
-  Toki indicates that a restart is needed, force-stop TikTok and open it again.
-- **Check feature status.** The status page distinguishes your requested
-  settings from those applied in the current session and reports adaptation
-  failures. Installed filtering and clean-mode features receive configuration
-  updates during the session.
-- **Keep configuration backups.** Export settings before reinstalling or
-  making substantial changes, and import them from Home when needed.
+- Restart TikTok when prompted by Feature status. The toolbar restart button requires root access. You can also force-stop TikTok from Android’s app info page and reopen it.
+- Feature status distinguishes your requested settings from those applied in the current session. New features and changes to region, speed or display may require a restart. Some active filters and clean-mode options can update immediately.
+- Export a backup from Home. Confirming an import replaces your current feature settings. If you hide the launcher icon, open Toki from LSPosed.
 
 ## Features
 
 | Area | Options |
 | --- | --- |
-| Feed filters | Filter ads across video feeds, including creator profiles. On For You, filter LIVE, photos, AI-labeled videos/photos, topic/creator cards, keywords, authors, duration, views and likes; block offline video insertion. |
-| Layout cleanup | Separate top navigation, bottom navigation and video-page controls, including rewards, activity cards and the stop auto-scroll button, plus opacity settings. |
-| Playback | Custom speeds, automatic clean mode, centered or fullscreen video, background audio unlock, progress-bar options and enhanced auto scroll across video pages. |
-| Media and tools | Prefer watermark-free downloads, set custom save folders, handle audio restrictions, configure translation and copy original or translated comment text. |
-| Region | Spoof SIM/region, language, time zone and location within TikTok; display creator regions. |
-| Management | Feature status, settings import/export, automatic method discovery and 57 interface language options. |
+| Region and device | Simulate region and SIM information within TikTok. Set language, time zone and GPS coordinates individually or follow the region preset. |
+| Feed | Filter ads across video lists, including creator profiles. On For You, filter LIVE, photos, AI-labeled posts, suggested topics and creators. Filter by keyword, author, views, likes or duration and block offline video insertion on poor connections. |
+| Playback | Remember speed, edit the speed menu, hide controls during playback, enhance auto scroll, enable background audio and set long-video alerts. Center videos or use fullscreen and hide the status and system navigation bars. |
+| Progress | Keep the progress bar visible even on short videos. Show elapsed and total time, adjust text color, size, position and opacity, and set bar opacity separately. |
+| Grid gestures (matching 48.2.3 only) | Save separate long-press and double-tap actions per cell in 2×2 and 3×3 grids. Keep or disable the default action, play/pause, skip forward/back, toggle clear mode, open comments, favorite/unfavorite, share, download media or open Toki settings. |
+| Creators and posts | Show creator flags and country codes, publication time and region. Preview custom colors, rainbow text and opacity. Show full numbers for likes, comments, favorites and shares on the right. |
+| Layout | Hide individual top, bottom and video-page controls and adjust top, bottom, left and right opacity. Options include tabs, interaction buttons, creator and caption text, music, effects, search suggestions, rewards, events, product and ad cards, photo hints, quick messages, surveys, banners and the stop auto-scroll button. |
+| Downloads and audio | Prefer watermark-free video sources when saving from the long-press or share menu. Choose separate video and image folders under `Movies`, `Pictures` or `DCIM`. Try to restore restricted audio. |
+| Captions, comments and messages | Show captions and translation in the long-press menu, translate comments in one tap and copy plain original or translated comment text. Automatically translate a whole chat or only incoming messages. |
+| Management | Material 3 interface with system language or 57 language choices, activation and version details, feature diagnostics, settings import/export, launcher icon visibility and quick restart. |
+
+This branch has removed streak maintenance and its message-sending features. Upgrades ignore the old switch. Direct message translation remains available separately.
 
 ## Troubleshooting
 
@@ -131,10 +111,7 @@ download source in your report.
 
 ## Development
 
-[MeiYongAI/Toki](https://github.com/MeiYongAI/Toki) maintains the source code, issues and releases.
-The [Xposed module repository](https://github.com/Xposed-Modules-Repo/io.github.meiyongai.toki)
-distributes the same signed APK for the module catalog. Maintainers should follow
-the [release synchronization instructions](https://github.com/MeiYongAI/Toki/blob/main/docs/releasing.md) when publishing.
+This fork uses [its own build workflow](.github/workflows/build.yml). The [upstream module catalog](https://github.com/Xposed-Modules-Repo/io.github.meiyongai.toki) and [release synchronization guide](docs/releasing.md) describe the original project’s distribution process.
 
 ### Environment
 
@@ -157,13 +134,13 @@ JDK to JDK 21, and configure the SDK through `ANDROID_HOME` or a local
 Clone the repository and install the SDK packages used by CI:
 
 ```bash
-git clone https://github.com/MeiYongAI/Toki.git
-cd Toki
+git clone https://github.com/H811566880/tok.git
+cd tok
 sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
 ```
 
 Build a debug APK and run the same verification tasks as
-[CI](https://github.com/MeiYongAI/Toki/blob/main/.github/workflows/build.yml):
+[CI](https://github.com/H811566880/tok/blob/main/.github/workflows/build.yml):
 
 ```bash
 ./gradlew :app:assembleDebug
@@ -188,18 +165,13 @@ Release builds enable R8 and resource shrinking.
 
 ### Sign a release
 
-Copy [keystore.properties.example](https://github.com/MeiYongAI/Toki/blob/main/keystore/keystore.properties.example) to
+Copy [keystore.properties.example](https://github.com/H811566880/tok/blob/main/keystore/keystore.properties.example) to
 `keystore/keystore.properties`, then supply your own keystore path, alias and
 credentials. Keystore paths are relative to the repository root. Without this
 file, the release APK is unsigned and must be signed before installation.
 
 Keep your keystore and `keystore/keystore.properties` private and backed up.
-Updates to the same installed app require the same signing key. The project's
-published release certificate fingerprint is:
-
-```text
-SHA-256 34:22:83:7D:EA:4C:40:EC:06:1F:8E:59:94:70:51:2E:87:23:4A:28:4B:C8:51:E1:A6:EA:87:3A:9E:DE:5D:32
-```
+Updates to the same installed app require the same signing key. This fork’s CI uses a public AOSP test key. The certificate cannot authenticate the publisher. Check where the APK came from and use a private signing key for distribution.
 
 ### Source layout and adaptation
 
@@ -214,23 +186,16 @@ SHA-256 34:22:83:7D:EA:4C:40:EC:06:1F:8E:59:94:70:51:2E:87:23:4A:28:4B:C8:51:E1:
 <details>
 <summary>Feature installation and method-discovery behavior</summary>
 
-Toki selects features from the startup configuration. When all main features
-are off, it keeps session diagnostics without business hooks or adaptation
-scanning. SIM, language, time zone, GPS, download-path changes, status bar and duration
-alerts do not require symbol scanning; watermark-free downloads require source-selection
-adaptation. Saved progress-bar sub-options and
-region presets do not enable their parent features.
+Toki selects features at startup and discovers methods as needed. Region, language, time zone, GPS, download paths, status bar and duration alerts do not require symbol scanning. Watermark-free downloads require adaptation of media source selection. Saving a region preset does not enable region simulation.
 
-Official host builds use a common set of code fingerprints and member contracts.
-There are no adaptation branches selected by version number or download source.
-Unmatched code is reported as an adaptation failure.
+Toki selects rules by host DEX fingerprint and checks the required classes and methods. Some features require a specific fingerprint. Check Feature status for adaptation failures.
 
 </details>
 
 ## Contributing
 
-Use [GitHub Issues](https://github.com/MeiYongAI/Toki/issues/new/choose) for bug
-reports and feature requests, or join the [Telegram group](https://t.me/toki_lsposed)
+Use [GitHub Issues](https://github.com/H811566880/tok/issues) for bug
+reports and feature requests, or join the [upstream Telegram group](https://t.me/toki_lsposed)
 for questions and discussion.
 
 For a bug report, include:
@@ -251,9 +216,9 @@ build files, local SDK paths and signing credentials out of commits.
 
 ## Support
 
-If Toki is useful to you, you can support development through
+If Toki is useful to you, you can support upstream author MeiYongAI through
 [Ko-fi](https://ko-fi.com/meiyongai) or
-[Alipay](https://github.com/MeiYongAI/Toki/blob/main/app/src/main/res/drawable-nodpi/alipay.jpg). These options are also
+[Alipay](https://github.com/H811566880/tok/blob/main/app/src/main/res/drawable-nodpi/alipay.jpg). These options are also
 available in Toki under **Support Toki**. Donations are optional.
 
 <details>
@@ -275,6 +240,6 @@ or reuse content only with permission.
 
 ## License
 
-Copyright © 2026 MeiYongAI. Licensed under the [MIT License](https://github.com/MeiYongAI/Toki/blob/main/LICENSE).
+Copyright © 2026 MeiYongAI. Licensed under the [MIT License](https://github.com/H811566880/tok/blob/main/LICENSE).
 Dependency credits and licenses are listed in
-[Third-party notices](https://github.com/MeiYongAI/Toki/blob/main/THIRD_PARTY_NOTICES.md).
+[Third-party notices](https://github.com/H811566880/tok/blob/main/THIRD_PARTY_NOTICES.md).
