@@ -48,6 +48,7 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         ink.setShadowLayer(2f, 0f, 1f, Color.BLACK)
     }
     private val inkBounds = Rect()
+    private var showing = false
     private var elapsed = -1L
     private var total = -1L
     private var label = ""
@@ -65,6 +66,7 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         val host = v.rootView
         root = WeakReference(host)
         host.viewTreeObserver.addOnPreDrawListener(this)
+        host.postInvalidateOnAnimation()
     }
 
     override fun onViewDetachedFromWindow(v: View) {
@@ -73,6 +75,7 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
             host.overlay.remove(this)
         }
         root.clear()
+        showing = false
         elapsed = -1L
     }
 
@@ -91,9 +94,9 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
             return true
         }
         try {
-            if (!update(host, anchor, controller) && elapsed >= 0) {
+            if (!update(host, anchor, controller) && showing) {
                 host.overlay.remove(this)
-                elapsed = -1L
+                showing = false
             }
         } catch (error: Exception) {
             close()
@@ -104,9 +107,10 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
 
     private val occupied = ArrayList<TimeObstacle>()
     private val location = IntArray(2)
-    private val clearance = kotlin.math.ceil(metrics.density).toInt()
+    private val clearance = kotlin.math.ceil(metrics.density).toInt().coerceAtLeast(3)
     private var nextScan = 0L
     private var placement: TimePlacement? = null
+    private var scanTrackBottom = -1
     private var scanTop = -1
     private var scanWidth = -1
     private var scanHostWidth = -1
@@ -133,7 +137,6 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         if (!bar.isShown || bar.alpha <= 0f || !bar.getGlobalVisibleRect(visible)) return false
         val ms = source.duration(controller)
         val now = progressSeconds(ms, bar.progress, bar.max) ?: return false
-        val first = elapsed < 0
         val changed = now != elapsed || total != ms / 1000L
         if (changed) {
             elapsed = now
@@ -151,11 +154,12 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         val top = progressTimeTop(trackBottom, (style.bottom * metrics.density).toInt(), height, host.height)
             ?: return false
         val tick = android.os.SystemClock.uptimeMillis()
-        if (first || changed || tick >= nextScan || scanTop != top || scanWidth != width || scanHostWidth != host.width || scanLeft != preferred) {
+        if (changed || trackBottom != scanTrackBottom || tick >= nextScan || scanTop != top || scanWidth != width || scanHostWidth != host.width || scanLeft != preferred) {
             occupied.clear()
             collectControls(host, bar, trackBottom, top + height)
             placement = fitProgressTime(preferred, width, height, trackBottom, top, occupied, host.width)
             nextScan = tick + 300L
+            scanTrackBottom = trackBottom
             scanTop = top
             scanWidth = width
             scanHostWidth = host.width
@@ -170,7 +174,10 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
             setBounds(fit.left - 2, fit.top - 2, right + 2, bottom + 3)
             invalidateSelf()
         }
-        if (first) host.overlay.add(this) else if (changed) invalidateSelf()
+        if (!showing) {
+            host.overlay.add(this)
+            showing = true
+        } else if (changed) invalidateSelf()
         return true
     }
 

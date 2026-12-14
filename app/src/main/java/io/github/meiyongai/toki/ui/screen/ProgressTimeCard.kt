@@ -90,21 +90,28 @@ internal fun ProgressTimeCard(shape: Shape) {
 @Composable
 private fun TimeSlider(title: String, key: String, value: Int, range: IntRange, unit: String, change: (Int) -> Unit) {
     val context = LocalContext.current
-    var current by remember(key, value) { mutableIntStateOf(value) }
+    // Keep the last drag sample across recompositions until the gesture commits.
+    var pending by remember(key) { mutableStateOf<Int?>(null) }
     fun update(next: Int) {
-        current = next.coerceIn(range)
-        change(current)
+        val bounded = next.coerceIn(range)
+        pending = bounded
+        change(bounded)
     }
-    fun save() { ConfigClient.putString(context, key, current.toString()) }
+    fun save() {
+        val last = pending ?: return
+        pending = null
+        ConfigClient.putString(context, key, last.toString())
+    }
     Text("$title  $value $unit", style = MaterialTheme.typography.bodyMedium)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        FilledTonalIconButton(enabled = value > range.first, onClick = { update(current - 1); save() }) {
+        FilledTonalIconButton(enabled = value > range.first, onClick = { update(value - 1); save() }) {
             Text("−", fontSize = 22.sp)
         }
         Slider(modifier = Modifier.weight(1f), value = value.toFloat(),
+            steps = if (key == "progress_time_size") range.last - range.first - 1 else 0,
             valueRange = range.first.toFloat()..range.last.toFloat(),
             onValueChange = { update(it.roundToInt()) }, onValueChangeFinished = { save() })
-        FilledTonalIconButton(enabled = value < range.last, onClick = { update(current + 1); save() }) {
+        FilledTonalIconButton(enabled = value < range.last, onClick = { update(value + 1); save() }) {
             Text("+", fontSize = 22.sp)
         }
     }

@@ -35,7 +35,7 @@ internal fun clockTime(seconds: Long): String {
 internal data class TimePlacement(val left: Int, val top: Int)
 
 internal fun fitProgressTime(left: Int, width: Int, height: Int, trackBottom: Int, preferredTop: Int,
-                             controls: List<TimeObstacle>, viewportWidth: Int): TimePlacement {
+                             controls: List<TimeObstacle>, viewportWidth: Int): TimePlacement? {
     fun at(x: Int): TimePlacement? {
         if (x < 0 || x + width > viewportWidth) return null
         var top = preferredTop
@@ -59,8 +59,7 @@ internal fun fitProgressTime(left: Int, width: Int, height: Int, trackBottom: In
         consider(control.right)
         consider(control.left - width)
     }
-    // A crowded navigation row can have no free span. Keep the clock visible at the saved offset.
-    return nearest ?: TimePlacement(left, preferredTop)
+    return nearest
 }
 
 internal data class TimeObstacle(val left: Int, val top: Int, val right: Int, val bottom: Int)

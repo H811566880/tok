@@ -38,9 +38,25 @@ class ProgressTimeTest {
         assertEquals(TimePlacement(350, 2435), place(360, 190, 50))
     }
 
-    @Test fun largeClockKeepsItsOffsetWhenNoGapFits() {
+    @Test fun largeClockHidesWhenNoGapFits() {
         val full = listOf(TimeObstacle(0, 2437, 1163, 2560))
-        assertEquals(TimePlacement(35, 2422), fitProgressTime(35, 600, 80, 2419, 2422, full, 1163))
+        assertNull(fitProgressTime(35, 600, 80, 2419, 2422, full, 1163))
+        assertNull(fitProgressTime(0, 1164, 80, 2419, 2422, emptyList(), 1163))
+    }
+
+    @Test fun selectedSizeSurvivesConfigAndBadgeMayBlockTheLastGap() {
+        for (size in 8..32) {
+            val config = ConfigSchema.validate(mapOf("progress_time_size" to size.toString()))
+            assertEquals(size, ProgressTimeStyle.from(ConfigSnapshot(config)).size)
+        }
+        val icons = listOf(TimeObstacle(155, 2437, 235, 2500), TimeObstacle(540, 2437, 620, 2500),
+            TimeObstacle(925, 2437, 1005, 2500))
+        val badge = TimeObstacle(600, 2425, 645, 2470)
+        fun place(width: Int, controls: List<TimeObstacle>) =
+            fitProgressTime(620, width, 30, 2419, 2422, controls, 1163)
+        assertEquals(TimePlacement(645, 2422), place(270, icons + badge))
+        assertNull(place(306, icons + badge))
+        assertEquals(TimePlacement(620, 2422), place(305, icons))
     }
 
     @Test fun timeStaysBelowTrackAndInsideViewport() {
