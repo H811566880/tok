@@ -1,8 +1,8 @@
-# Toki
+# TokX
 
-<img src="https://raw.githubusercontent.com/H811566880/tok/main/docs/assets/toki.svg" align="right" width="96" height="96" alt="Toki icon">
+<img src="https://raw.githubusercontent.com/H811566880/tok/main/docs/assets/tokx.svg" align="right" width="96" height="96" alt="TokX icon">
 
-Toki is an LSPosed module for the official TikTok Android app. Customize your feed, playback controls, page layout and media downloads.
+TokX is an LSPosed module for the official TikTok app on Android. Filter your feed, download media, assign gestures to a 2×2 or 3×3 grid, and customize playback and layout.
 
 [![Build](https://github.com/H811566880/tok/actions/workflows/build.yml/badge.svg)](https://github.com/H811566880/tok/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/H811566880/tok/blob/main/LICENSE)
@@ -12,7 +12,7 @@ Toki is an LSPosed module for the official TikTok Android app. Customize your fe
 
 [Releases](https://github.com/H811566880/tok/releases) · [Builds](https://github.com/H811566880/tok/actions/workflows/build.yml) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/H811566880/tok/issues)
 
-[H811566880/tok](https://github.com/H811566880/tok) is a fork of [MeiYongAI/Toki](https://github.com/MeiYongAI/Toki). This guide describes the source and settings on `main`. Availability depends on the exact TikTok build and which features Toki can adapt to it.
+**Getting started** — Open **Toki** in LSPosed to access module settings. TokX v1.1 still appears as Toki after installation and has no launcher icon.
 
 > **Toki 1.1 (versionCode 62)** continues to use the public AOSP test certificate. Anyone can sign with this key. Download prebuilt APKs only from this repository and compare the file’s SHA-256 checksum with the value in the corresponding release or build log before installing.
 
@@ -56,7 +56,7 @@ Builds from different channels may have different fingerprints. Check **Home →
 
 - Restart TikTok when prompted by Feature status. The toolbar restart button requires root access. You can also force-stop TikTok from Android’s app info page and reopen it.
 - Feature status distinguishes your requested settings from those applied in the current session. New features and changes to region, speed or display may require a restart. Some active filters and clean-mode options can update immediately.
-- Export a backup from Home. Confirming an import replaces your current feature settings. If you hide the launcher icon, open Toki from LSPosed.
+- Export a backup from Home. Confirming an import replaces your current feature settings.
 
 ## Features
 
@@ -71,7 +71,7 @@ Builds from different channels may have different fingerprints. Check **Home →
 | Layout | Hide individual top, bottom and video-page controls and adjust top, bottom, left and right opacity. Options include tabs, interaction buttons, creator and caption text, music, effects, search suggestions, rewards, events, product and ad cards, photo hints, quick messages, surveys, banners and the stop auto-scroll button. |
 | Downloads and audio | Prefer watermark-free video sources when saving from the long-press or share menu. Choose separate video and image folders under `Movies`, `Pictures` or `DCIM`. Try to restore restricted audio. |
 | Captions, comments and messages | Show captions and translation in the long-press menu, translate comments in one tap and copy plain original or translated comment text. Automatically translate a whole chat or only incoming messages. |
-| Management | Material 3 interface with system language or 57 language choices, activation and version details, feature diagnostics, settings import/export, launcher icon visibility and quick restart. |
+| Management | Material 3 interface with system language or 57 language choices, activation and version details, feature diagnostics, settings import/export and quick restart. |
 
 This branch has removed streak maintenance and its message-sending features. Upgrades ignore the old switch. Direct message translation remains available separately.
 
@@ -228,11 +228,15 @@ Use the TRC20 (Tron) network only. Verify the address and network before sending
 
 ## Disclaimer
 
-Toki is an independent project, not affiliated with or endorsed by TikTok or
+TokX is an independent project, not affiliated with or endorsed by TikTok or
 ByteDance. It modifies app behavior and is provided **as is**, without warranties
 of compatibility, reliability or account safety. Use it at your own risk and
 follow applicable laws and platform terms. Respect creators' rights; download
 or reuse content only with permission.
+
+## Credits
+
+TokX builds on [MeiYongAI/Toki](https://github.com/MeiYongAI/Toki). Thanks to the original author and all contributors.
 
 ## License
 

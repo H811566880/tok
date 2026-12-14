@@ -1,8 +1,8 @@
-# Toki
+# TokX
 
-<img src="https://raw.githubusercontent.com/H811566880/tok/main/docs/assets/toki.svg" align="right" width="96" height="96" alt="Toki 图标">
+<img src="https://raw.githubusercontent.com/H811566880/tok/main/docs/assets/tokx.svg" align="right" width="96" height="96" alt="TokX 图标">
 
-Toki 是一个面向 Android 官方版 TikTok 的 LSPosed 模块，可自定义推荐内容、播放操作、页面布局和媒体保存方式。
+TokX 是适用于 Android 官方版 TikTok 的 LSPosed 增强模块，支持内容过滤、媒体下载、四宫格与九宫格手势、播放控制和界面定制。
 
 [![构建](https://github.com/H811566880/tok/actions/workflows/build.yml/badge.svg)](https://github.com/H811566880/tok/actions/workflows/build.yml)
 [![许可证：MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/H811566880/tok/blob/main/LICENSE)
@@ -12,7 +12,7 @@ Toki 是一个面向 Android 官方版 TikTok 的 LSPosed 模块，可自定义�
 
 [本仓库发布页](https://github.com/H811566880/tok/releases) · [构建记录](https://github.com/H811566880/tok/actions/workflows/build.yml) · [更新日志](CHANGELOG.md) · [问题反馈](https://github.com/H811566880/tok/issues)
 
-[H811566880/tok](https://github.com/H811566880/tok) 基于 [MeiYongAI/Toki](https://github.com/MeiYongAI/Toki) 开发。以下说明对应 `main` 分支的源码和界面，功能可用性取决于具体的 TikTok 构建与模块适配结果。
+**首次使用**　在 LSPosed 中找到 **Toki** 并打开模块设置。TokX v1.1 安装后仍显示为 Toki，没有桌面图标。
 
 > **Toki 1.1（versionCode 62）** 沿用公开的 AOSP 测试证书，任何人都可以使用对应密钥签名。请只从本仓库下载预编译 APK，安装前将文件的 SHA-256 校验和与对应发布页或构建日志中的值逐一核对。
 
@@ -56,7 +56,7 @@ Toki 是一个面向 Android 官方版 TikTok 的 LSPosed 模块，可自定义�
 
 - 修改设置后按「功能状态」提示重启 TikTok。顶部的快捷重启需要 Root 授权，无法使用时可在系统应用信息页手动强行停止后重新打开。
 - 功能状态区分已请求的配置与当前会话的实际状态。首次开启功能或更改地区、倍速、视频显示设置后可能需要重启。部分已加载的过滤和清屏设置可以即时更新。
-- 在首页导出配置作为备份。确认导入后会覆盖现有功能配置。隐藏 Toki 桌面图标后，可从 LSPosed 打开模块。
+- 在首页导出配置作为备份。确认导入后会覆盖现有功能配置。
 
 ## 主要功能
 
@@ -71,7 +71,7 @@ Toki 是一个面向 Android 官方版 TikTok 的 LSPosed 模块，可自定义�
 | 页面布局 | 分别隐藏顶栏、底栏和视频页控件，调整顶部、底部、左侧和右侧透明度。可隐藏导航标签、互动按钮、作者和文案、音乐、特效标签、搜索推荐、奖励、活动、商品广告卡、图文提示、快捷消息、调查、底部横幅及停止连播按钮等。 |
 | 下载与音频 | 从长按或分享菜单保存时优先使用无水印视频源。视频和图片可分别指定 `Movies`、`Pictures` 或 `DCIM` 下的目录。可尝试恢复受限音频。 |
 | 字幕、评论与私信 | 在长按菜单显示字幕和翻译入口，一键翻译评论，复制评论原文或译文的纯文本。私信可自动翻译整段对话或仅翻译收到的消息。 |
-| 模块管理 | Material 3 界面，支持跟随系统或选择 57 种界面语言，提供激活与版本信息、功能诊断、配置导入导出、桌面图标管理和快捷重启。 |
+| 模块管理 | Material 3 界面，支持跟随系统或选择 57 种界面语言，提供激活与版本信息、功能诊断、配置导入导出和快捷重启。 |
 
 当前分支已移除续火花和相关发信功能，升级后会忽略旧开关。私信翻译仍可单独设置。
 
@@ -217,10 +217,14 @@ Toki 按启动配置选择功能，按需查找方法。地区、语言、时区
 
 ## 免责声明
 
-Toki 是独立项目，与 TikTok 或字节跳动不存在隶属或背书关系。
+TokX 是独立项目，与 TikTok 或字节跳动不存在隶属或背书关系。
 本模块会修改应用行为，按现状提供，不保证兼容性、稳定性或账号安全。
 使用风险由用户自行承担，请遵守适用法律及平台条款。
 尊重创作者权益，仅在获得许可后下载或再利用内容。
+
+## 致谢
+
+TokX 基于 [MeiYongAI/Toki](https://github.com/MeiYongAI/Toki) 开发。感谢原作者及所有贡献者。
 
 ## 许可证
 

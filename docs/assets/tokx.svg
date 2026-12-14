@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>TokX</title>
+  <rect width="128" height="128" rx="30" fill="#10121c"/>
+  <path d="M36 86V39Q36 25 49 32L95 58" fill="none" stroke="#34efdf" stroke-width="13" stroke-linecap="round"/>
+  <path d="M36 86Q36 102 50 94L95 69Q104 64 95 58" fill="none" stroke="#ff426c" stroke-width="13" stroke-linecap="round"/>
+  <path d="M54 52Q54 48 58 50L79 62Q82 64 79 66L58 78Q54 80 54 76Z" fill="white"/>
+</svg>
