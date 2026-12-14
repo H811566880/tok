@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       baseline:
-        description: '仅使用仓库已有的 48.2.4 样本自检，不检查渠道'
+        description: '仅使用仓库最新支持样本自检，不检查渠道'
         type: boolean
         default: false
       verify:
@@ -45,6 +45,7 @@ jobs:
       sha: ${{ steps.list.outputs.sha }}
       version: ${{ steps.list.outputs.version }}
       asset: ${{ steps.list.outputs.asset }}
+      samples: ${{ steps.list.outputs.samples }}
     steps:
       - id: list
         env:
@@ -52,6 +53,11 @@ jobs:
         run: |
           set -euo pipefail
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > drafts.json
+          for script in samples rolling; do
+            gh api "repos/$GITHUB_REPOSITORY/contents/.github/scripts/$script.py?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > "$script.py"
+          done
+          gh api "repos/$GITHUB_REPOSITORY/contents/.github/toki-window.json?ref=main" -H 'Accept: application/vnd.github.raw+json' > window.json
+          python3 samples.py inventory
           python3 - <<'PY'
           import os,json,re
           candidates=[]
@@ -92,11 +98,12 @@ jobs:
           DRAFT_ASSET: ${{ needs.inventory.outputs.asset }}
           FORCE: ${{ inputs.verify }}
           BASELINE: ${{ inputs.baseline }}
+          SAMPLES: ${{ needs.inventory.outputs.samples }}
         run: |
           set -euo pipefail
           if [[ $BASELINE == true ]]; then
             echo '仅使用仓库基准样本，未检查渠道。' >> "$GITHUB_STEP_SUMMARY"
-            printf 'version=48.2.4\nsha=%s\nrun=yes\n' "$BASE" >> "$GITHUB_OUTPUT"
+            jq -r 'to_entries | max_by(.key|split(".")|map(tonumber)) | "version=\(.key)\nsha=\(.value[1])\nasset=\(.value[0])\nrun=yes"' <<< "$SAMPLES" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           if curl --proto '=https' -fsSL --max-filesize 5000000 --retry 2 --max-time 60 "$PAGE" -o page.html &&
@@ -154,7 +161,7 @@ jobs:
       window: ${{ steps.roll.outputs.window }}
       versions: ${{ steps.roll.outputs.versions }}
       link: ${{ steps.apk.outputs.artifact-url }}
-    needs: detect
+    needs: [inventory, detect]
     if: needs.detect.outputs.run == 'yes'
     env:
       SHA: ${{ needs.detect.outputs.sha }}
@@ -180,10 +187,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ASSET: ${{ needs.detect.outputs.asset }}
+          SAMPLES: ${{ needs.inventory.outputs.samples }}
           SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p validation/feed
+          gh api "repos/$GITHUB_REPOSITORY/contents/.github/toki-window.json?ref=main" -H 'Accept: application/vnd.github.raw+json' > window.json
           cd validation/feed
           fetch() {
             local file="tiktok-global-$1.apk" asset="repos/$GITHUB_REPOSITORY/releases/assets/$2"
@@ -194,27 +203,38 @@ jobs:
             if [[ -n $3 ]]; then test "$(stat -c %s "$file")" = "$3"; fi
             if [ -n "${4:-}" ]; then echo "$4  $file" | sha256sum -c -; fi
           }
-          fetch 48.0.2 801890243 490218939
-          fetch 48.0.4 822736714 489051247 596d8a1841a47017e6f64eed2a091a175a96711cd7c8e261ab316f1115367c09
-          fetch 48.1.3 832425754 491783073 4836d67b9e7debea0fe4e760fbbb17e49059311eec3578ad05cb1984dd064a10
-          curl --retry 3 -fsSL "https://media.githubusercontent.com/media/$GITHUB_REPOSITORY/ebb1b660f87659446f8ef6990f2f9530ca4b9bdf/uploads/TikTok_48.2.1_APKPure.apk" -o tiktok-global-48.2.1.apk
-          echo '63b2eb96101f04ac7b1900b2008efaff2b82f7ce474488ef8cd1c903f4efdc3c  tiktok-global-48.2.1.apk' | sha256sum -c -
-          fetch 48.2.3 863898150 492625404 cd28260148eb0aeba1a6fdc98f5274101932f3e3e934bf138545f4d2556e254d
-          fetch 48.2.4 880719893 492494332 cabf0acb29675ee2d96ddd0a94fcdf259e66cd039f02863f05d8bfe5341b1cfb
+          for v in $(jq -r 'keys[]' ../../window.json); do
+            [[ $v =~ ^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]]
+            if [[ $v == 48.2.1 ]]; then
+              curl --retry 3 -fsSL "https://media.githubusercontent.com/media/$GITHUB_REPOSITORY/ebb1b660f87659446f8ef6990f2f9530ca4b9bdf/uploads/TikTok_48.2.1_APKPure.apk" -o tiktok-global-48.2.1.apk
+              echo '63b2eb96101f04ac7b1900b2008efaff2b82f7ce474488ef8cd1c903f4efdc3c  tiktok-global-48.2.1.apk' | sha256sum -c -
+            else
+              id=$(jq -er --arg v "$v" '.[$v][0]' <<< "$SAMPLES")
+              hash=$(jq -er --arg v "$v" '.[$v][1]' <<< "$SAMPLES")
+              fetch "$v" "$id" '' "$hash"
+            fi
+            case "$v" in
+              48.0.2|48.0.4|48.1.3|48.2.1|48.2.3|48.2.4) echo "TOKI_VERIFY_${v//./}=1" >> "$GITHUB_ENV";;
+            esac
+          done
           if [[ -n $ASSET ]]; then
             [[ $ASSET =~ ^[0-9]+$ ]]
-            fetch candidate "$ASSET" '' "$SHA"
+            if [[ -f tiktok-global-$VERSION.apk && $(sha256sum "tiktok-global-$VERSION.apk" | cut -d' ' -f1) == "$SHA" ]]; then
+              cp "tiktok-global-$VERSION.apk" tiktok-global-candidate.apk
+            else
+              fetch candidate "$ASSET" '' "$SHA"
+            fi
           fi
       - name: 下载并校验新版 APK
         run: |
           set -euo pipefail
           sdk="$ANDROID_HOME/build-tools/37.0.0"
-          base=validation/feed/tiktok-global-48.2.4.apk
+          base=$(ls validation/feed/tiktok-global-[0-9]*.apk | sort -V | tail -1)
           apk=validation/feed/candidate.apk
           if [[ -f validation/feed/tiktok-global-candidate.apk ]]; then
             cp validation/feed/tiktok-global-candidate.apk "$apk"
           elif [[ $SHA == "$BASE" ]]; then
-            cp "$base" "$apk"
+            cp validation/feed/tiktok-global-48.2.4.apk "$apk"
           else
             curl -fsSL --proto '=https' --max-time 480 --retry 2 --max-filesize 850000000 "https://d.apkpure.com/b/APK/$PACKAGE?version=latest" -o "$apk"
           fi
@@ -228,16 +248,21 @@ jobs:
           grep '^package:' info.txt | grep -F "name='$PACKAGE'" | grep -F "versionName='$VERSION'" | tee -a "$GITHUB_STEP_SUMMARY"
           echo '包名、版本、SHA-256、签名校验已通过。' >> "$GITHUB_STEP_SUMMARY"
       - run: python3 .github/scripts/prefetch_robolectric.py
-      - name: Verify all six hosts
-        env:
-          TOKI_VERIFY_4802: '1'
-          TOKI_VERIFY_4804: '1'
-          TOKI_VERIFY_4813: '1'
-          TOKI_VERIFY_4821: '1'
-          TOKI_VERIFY_4823: '1'
-          TOKI_VERIFY_4824: '1'
+      - name: Verify supported baseline hosts
         run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, pathlib, re
+          hosts = json.loads(pathlib.Path('window.json').read_text())
+          assert len(hosts) == 6
+          lines = ['package io.github.meiyongai.toki.hook', 'class ArchivedHostsTest {']
+          for i,(version,digest) in enumerate(hosts.items()):
+              assert re.fullmatch(r'[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}',version) and re.fullmatch('[0-9a-f]{64}',digest)
+              lines.append(f'@org.junit.Test fun host{i}() = org.junit.Assert.assertEquals("{digest}", HostDexIndex.identity(listOf("../validation/feed/tiktok-global-{version}.apk")))')
+          pathlib.Path('app/src/test/java/io/github/meiyongai/toki/hook/ArchivedHostsTest.kt').write_text('\n'.join(lines+['}']))
+          PY
           ./gradlew :app:testDebugUnitTest --continue \
+            --tests '*ArchivedHostsTest' \
             --tests '*ProgressTime4823DexContractTest' \
             --tests '*ProgressTimeTest' \
             --tests '*ProgressTimeSettingsDexContractTest' \
@@ -297,12 +322,11 @@ jobs:
         run: |
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY/contents/.github/scripts/rolling.py?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > rolling.py
-          gh api "repos/$GITHUB_REPOSITORY/contents/.github/toki-window.json?ref=main" -H 'Accept: application/vnd.github.raw+json' > window.json
           python3 rolling.py
       - name: 校验候选包适配范围与新样本
         run: |
           set -euo pipefail
-          export TOKI_VERIFY_4824=1 TOKI_VERIFY_4823=1
+          export TOKI_VERIFY_4824=1
           cp validation/feed/candidate.apk validation/feed/tiktok-global-48.2.4.apk
           ./gradlew :app:testDebugUnitTest --rerun-tasks --continue --console=plain --tests '*RollingWindowTest' --tests '*Host4824CatalogTest' --tests '*ProgressTimeSettingsDexContractTest.clockAndSettings4824' --tests '*QuadrantGestureDexContractTest.gestures4824'
       - name: 候选样本测试报告
@@ -333,14 +357,14 @@ jobs:
           if-no-files-found: error
   notify:
     needs: [detect, regression]
-    if: always() && !cancelled() && (failure() || (needs.regression.result == 'success' && needs.detect.outputs.sha != 'cabf0acb29675ee2d96ddd0a94fcdf259e66cd039f02863f05d8bfe5341b1cfb'))
+    if: always() && !cancelled() && (failure() || (inputs.baseline != true && needs.regression.result == 'success' && needs.detect.outputs.sha != 'cabf0acb29675ee2d96ddd0a94fcdf259e66cd039f02863f05d8bfe5341b1cfb'))
     runs-on: ubuntu-latest
     permissions:
       issues: write
       contents: write
       actions: read
     steps:
-      - name: 将验收通过的原包追加到对应版本的草稿，保留历史附件
+      - name: 先存档已通过验证的新版原包
         id: archive
         if: needs.regression.result == 'success'
         env:
@@ -387,9 +411,17 @@ jobs:
             title="[Toki] 已检查 $VERSION $SHA"
             test -n "$LINK"
             file="repos/$GITHUB_REPOSITORY/contents/.github/toki-window.json"
-            current=$(gh api "$file?ref=main" --jq .sha)
+            current=$(gh api "$file?ref=$GITHUB_SHA" --jq .sha)
+            test "$current" = "$(gh api "$file?ref=main" --jq .sha)"
             data=$(printf '%s' "$WINDOW" | jq -e 'select(length == 6 and all(.[]; test("^[0-9a-f]{64}$")))' | base64 -w0)
-            gh api "$file" -X PUT -f branch=main -f sha="$current" -f message="ci: record validated window for $VERSION" -f content="$data" --jq .commit.sha
+            export WINDOW_BLOB
+            WINDOW_BLOB=$(gh api "$file" -X PUT -f branch=main -f sha="$current" -f message="ci: record validated window for $VERSION" -f content="$data" --jq .content.sha)
+            printf '%s' "$WINDOW" > window.json
+            gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > drafts.json
+            for script in samples rolling; do
+              gh api "repos/$GITHUB_REPOSITORY/contents/.github/scripts/$script.py?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > "$script.py"
+            done
+            python3 samples.py prune
             message="**待确认发布** · [下载 Toki 1.1 候选包]($LINK) · 支持 TikTok $VERSIONS 。请真机验收后再发布。"
           else
             title="[Toki] 检查异常 ${VERSION:-APKPure} $SHA"
