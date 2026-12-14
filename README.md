@@ -45,7 +45,6 @@ Toki is an LSPosed module for the official TikTok Android app. Customize your fe
 | --- | --- |
 | **48.2.3** | Matching builds offer a Toki entry in TikTok settings and grid gestures. Enhanced auto scroll tries to start scrolling automatically when enabled. |
 | **48.1.3, 48.0.4, 48.0.2** | Earlier versions listed on Home. Use the Toki app to configure them. The embedded entry and grid gestures are unavailable. After enabling enhanced auto scroll, also long-press a video and enable Auto scroll in TikTok. |
-| Other versions | Outside the Home list. The source includes some 48.2.1 rules, but Home does not list that version. |
 
 Builds with the same version number can have different code fingerprints. The embedded page shows **Supported** only for a confirmed 48.2.3 match. Check **Home → Feature status** for individual features.
 

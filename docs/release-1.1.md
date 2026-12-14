@@ -7,7 +7,7 @@
 ### 兼容性与升级
 
 - 需要 Android 9 及以上、支持 libxposed API 102 的 LSPosed 和官方 TikTok。在作用域中勾选已安装的 `com.zhiliaoapp.musically` 或 `com.ss.android.ugc.trill`。
-- 首页列出 **48.2.3、48.1.3、48.0.4、48.0.2**，适配以 APKPure 构建为准。同版本不同渠道的代码可能不同。48.2.1 有部分适配规则，未列入首页支持清单。
+- 首页列出 **48.2.3、48.1.3、48.0.4、48.0.2**，适配以 APKPure 构建为准。同版本不同渠道的代码可能不同。
 - **仅当 TikTok Global 48.2.3 的构建指纹匹配时**，才能从 TikTok 设置打开 Toki、使用分区手势，或仅打开模块开关就启动自动滚动。旧版还需在视频长按菜单中开启「自动滚动」。
 - 升级或首次启用功能后，请强行停止并重新打开 TikTok。若出现方法查找提示，等查找成功后再重启一次。可在「功能状态」查看实际生效情况。
 
@@ -30,7 +30,7 @@ This release removes **automatic Streak renewal**. Automatic DM translation and 
 ### Compatibility and upgrade
 
 - Requires Android 9 or later, LSPosed with libxposed API 102, and the official TikTok app. Select the installed package in the module scope, either `com.zhiliaoapp.musically` or `com.ss.android.ugc.trill`.
-- Toki lists **48.2.3, 48.1.3, 48.0.4 and 48.0.2** on its home screen. Compatibility targets APKPure builds. Other channels may ship different code under the same version number. Some rules cover 48.2.1, which is outside the listed versions.
+- Toki lists **48.2.3, 48.1.3, 48.0.4 and 48.0.2** on its home screen. Compatibility targets APKPure builds. Other channels may ship different code under the same version number.
 - **Only a matching TikTok Global 48.2.3 build** supports the Toki shortcut in TikTok settings, grid gestures and starting auto scroll directly from the module switch. On earlier versions, also enable **Auto scroll** in the video’s long-press menu.
 - After upgrading or enabling a feature for the first time, force-stop and reopen TikTok. If a method scan appears, restart TikTok again after it succeeds. Check Feature status to see which settings took effect.
 
