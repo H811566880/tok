@@ -2,6 +2,9 @@ package io.github.meiyongai.toki.hook
 
 /** 48.2.3 自带的 Nudge 贴纸。收藏仓库不可用时仍能从 APK 的默认配置构造。 */
 internal class StreakDefault(val loader: ClassLoader) {
+    // 宿主 DEX 类名可用数字开头，Lint 直接按 Java 类型解析会崩溃。
+    private fun hostClass(name: String): Class<*> = loader.loadClass(name)
+
     fun sticker(): Any? = runCatching {
         val prefix = "com.ss.android.ugc.aweme.im.common."
         val config = loader.loadClass(prefix + "experiment.TTDmNudgeConfigNudgeSticker")
@@ -13,10 +16,10 @@ internal class StreakDefault(val loader: ClassLoader) {
         require(id > 0 && width > 0 && height > 0)
 
         // 与宿主 X.0MdL 的 Nudge 初始化和 X.0Mti 的贴纸包图片转换共用同一套方法。
-        val urlFactory = loader.loadClass("X.0MZO").getDeclaredMethod(
+        val urlFactory = hostClass("X.0MZO").getDeclaredMethod(
             "LIZ", Integer.TYPE, Integer.TYPE, String::class.java
         ).apply { isAccessible = true }
-        val imageFactory = loader.loadClass("X.0Mti").getDeclaredMethod(
+        val imageFactory = hostClass("X.0Mti").getDeclaredMethod(
             "LJ", loader.loadClass("com.ss.android.ugc.aweme.base.model.UrlModel")
         ).apply { isAccessible = true }
         fun image(key: String): Any {
@@ -26,7 +29,7 @@ internal class StreakDefault(val loader: ClassLoader) {
             return checkNotNull(imageFactory.invoke(null, model))
         }
 
-        val kind = loader.loadClass("X.0FcM")
+        val kind = hostClass("X.0FcM")
         val animated = kind.getField("ANIMATED").get(null)
         val type = kind.getMethod("getType").invoke(animated) as Int
         val imageClass = loader.loadClass(prefix + "model.StickerImage")
