@@ -222,9 +222,6 @@ fun DashboardScreen(
     var isCleanModeOnPlayEnabled by remember {
         mutableStateOf(ConfigClient.getBoolean(context, AutoCleanModeHook.KEY_CLEAN_MODE_ON_PLAY))
     }
-    var isCleanShowProgressBarEnabled by remember {
-        mutableStateOf(ConfigClient.getBoolean(context, ProgressBarHook.KEY_CLEAN_SHOW_PROGRESS_BAR))
-    }
 
     // 11. 全屏沉浸播放状态
     var isImmersiveFullScreenEnabled by remember {
@@ -522,11 +519,6 @@ fun DashboardScreen(
                     isCleanModeOnPlayEnabled = state
                     ConfigClient.putBoolean(context, AutoCleanModeHook.KEY_CLEAN_MODE_ON_PLAY, state)
                 },
-                showProgressBar = isCleanShowProgressBarEnabled,
-                onShowProgressBarChange = { state ->
-                    isCleanShowProgressBarEnabled = state
-                    ConfigClient.putBoolean(context, ProgressBarHook.KEY_CLEAN_SHOW_PROGRESS_BAR, state)
-                }
             )
 
             QuadrantGestureCard()
@@ -1492,8 +1484,6 @@ private fun PlaybackSpeedCard(
  *     shape (Shape): 紧凑自适应圆角几何形状。
  *     cleanModeEnabled (Boolean): 播放时自动清屏开关状态。
  *     onCleanModeChange (Function1<Boolean, Unit>): 自动清屏开关变化回调。
- *     showProgressBar (Boolean): 清屏时保留进度条显示开关状态。
- *     onShowProgressBarChange (Function1<Boolean, Unit>): 保留进度条开关变化回调。
  *
  * Returns:
  *     Unit: 无返回值。
@@ -1506,8 +1496,6 @@ private fun CleanModeCard(
     shape: Shape,
     cleanModeEnabled: Boolean,
     onCleanModeChange: (Boolean) -> Unit,
-    showProgressBar: Boolean,
-    onShowProgressBarChange: (Boolean) -> Unit
 ) {
     val strings = LocalContext.current.resources
     Surface(
@@ -1521,20 +1509,6 @@ private fun CleanModeCard(
                 checked = cleanModeEnabled,
                 onCheckedChange = onCleanModeChange
             )
-
-            AnimatedVisibility(visible = cleanModeEnabled) {
-                Column {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    CompactPreferenceSwitch(
-                        title = strings.getString(R.string.clean_keep_progress),
-                        checked = showProgressBar,
-                        onCheckedChange = onShowProgressBarChange
-                    )
-                }
-            }
         }
     }
 }

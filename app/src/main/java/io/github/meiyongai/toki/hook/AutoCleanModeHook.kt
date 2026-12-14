@@ -138,7 +138,7 @@ object AutoCleanModeHook {
             }
         }
         if (event != "frame" && configuration != null) ProgressBarHook.assertPlayingSeekBarMode(
-            checkNotNull(configuration).boolean(ProgressBarHook.KEY_CLEAN_SHOW_PROGRESS_BAR))
+            checkNotNull(configuration).boolean(ProgressBarHook.KEY_ALWAYS_SHOW_PROGRESS_BAR))
     }
 
     /**

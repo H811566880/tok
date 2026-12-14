@@ -16,7 +16,22 @@ import java.lang.ref.WeakReference
 /** The native bar supplies progress/max. A drawable leaves touch dispatch and layout untouched. */
 internal class ProgressTimeOverlay(anchor: View, private val source: Source, private val style: ProgressTimeStyle) :
     Drawable(), View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener {
-    class Source(type: Class<*>, controller: Class<*>, aweme: Class<*>) {
+    class Source(type: Class<*>, controller: Class<*>, aweme: Class<*>, private val panel: java.lang.reflect.Field) {
+        private val player = runCatching {
+            val base = controller.classLoader.loadClass("com.ss.android.ugc.aweme.feed.panel.BaseListFragmentPanel")
+            val field = base.getDeclaredField("LLLLLLZ").apply { isAccessible = true }
+            field to field.type.getMethod("getCurrentPosition")
+        }.getOrNull()
+
+        fun position(owner: Any): Long? {
+            val (field, method) = player ?: return null
+            return runCatching {
+                val page = panel.get(owner) ?: return null
+                if (!field.declaringClass.isInstance(page)) return null
+                val active = field.get(page) ?: return null
+                method.invoke(active) as? Long
+            }.getOrNull()
+        }
         private val seek = type.getMethod("getMutableSeekBar").apply {
             require(AbsSeekBar::class.java.isAssignableFrom(returnType))
         }
@@ -49,6 +64,11 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
     }
     private val inkBounds = Rect()
     private var showing = false
+    private var scheduled = false
+    private val tick = Runnable {
+        scheduled = false
+        if (showing && root.get()?.windowVisibility == View.VISIBLE) onPreDraw()
+    }
     private var elapsed = -1L
     private var total = -1L
     private var label = ""
@@ -71,6 +91,8 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
 
     override fun onViewDetachedFromWindow(v: View) {
         root.get()?.let { host ->
+            host.removeCallbacks(tick)
+            scheduled = false
             if (host.viewTreeObserver.isAlive) host.viewTreeObserver.removeOnPreDrawListener(this)
             host.overlay.remove(this)
         }
@@ -118,7 +140,8 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         // The window overlay does not inherit the current panel's clean-mode visibility.
         if (!ProgressBarHook.allowsClock(anchor)) return false
         val ms = source.duration(controller)
-        val now = progressSeconds(ms, bar.progress, bar.max) ?: return false
+        val position = if (bar.isPressed || anchor.isPressed) null else source.position(controller)
+        val now = playbackSeconds(ms, position, bar.progress, bar.max) ?: return false
         val changed = now != elapsed || total != ms / 1000L
         if (changed) {
             elapsed = now
@@ -147,6 +170,7 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
             host.overlay.add(this)
             showing = true
         } else if (changed) invalidateSelf()
+        if (!scheduled && host.windowVisibility == View.VISIBLE) scheduled = host.postDelayed(tick, 250L)
         return true
     }
 

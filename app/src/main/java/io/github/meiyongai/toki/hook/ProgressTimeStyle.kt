@@ -17,6 +17,10 @@ internal data class ProgressTimeStyle(val color: String, val size: Int, val alph
 
 internal inline fun clockAllowed(clean: Boolean, keep: () -> Boolean) = !clean || keep()
 
+internal fun playbackSeconds(durationMs: Int, position: Long?, progress: Int, max: Int): Long? =
+    if (durationMs > 0 && position != null && position in 0L..durationMs.toLong()) position / 1000L
+    else progressSeconds(durationMs, progress, max)
+
 internal fun progressSeconds(durationMs: Int, progress: Int, max: Int): Long? {
     if (durationMs <= 0 || max <= 0) return null
     return durationMs.toLong() * progress.coerceIn(0, max) / max / 1000

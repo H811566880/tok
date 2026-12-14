@@ -62,7 +62,7 @@ object ProgressBarHook {
     } == true
 
     internal fun allowsClock(view: View): Boolean =
-        clockAllowed(isClean(view)) { ConfigClient.getBoolean(KEY_CLEAN_SHOW_PROGRESS_BAR) }
+        clockAllowed(isClean(view)) { ConfigClient.getBoolean(KEY_ALWAYS_SHOW_PROGRESS_BAR) }
 
     /**
      * 识别由原生进度控制器管理的时间提示容器，保留其显示与收起流程。
@@ -146,7 +146,7 @@ object ProgressBarHook {
         check(listOf(show, drag).all { it.type == Int::class.javaPrimitiveType && !Modifier.isStatic(it.modifiers) })
 
         val source = if (HostSymbols.currentIdentity() == HostSymbols.HOST_4823_IDENTITY) {
-            runCatching { ProgressTimeOverlay.Source(seekBar, controller, aweme) }
+            runCatching { ProgressTimeOverlay.Source(seekBar, controller, aweme, contract.panel) }
                 .onFailure { Log.w(TAG, "进度时间接口不可用", it) }.getOrNull()
         } else null
         var style: ProgressTimeStyle? = null
@@ -210,7 +210,7 @@ object ProgressBarHook {
             val binding = seekBars[view] ?: return@intercept chain.proceed()
             if (binding.playback.applying) return@intercept chain.proceed()
             val clean = isClean(view)
-            val mode = binding.playback.request(requested, clean, clean && ConfigClient.getBoolean(KEY_CLEAN_SHOW_PROGRESS_BAR))
+            val mode = binding.playback.request(requested, clean, clean && ConfigClient.getBoolean(KEY_ALWAYS_SHOW_PROGRESS_BAR))
             if (!clean) return@intercept chain.proceed()
             val result = if (mode == requested) chain.proceed() else chain.proceed(arrayOf(mode))
             if (mode != 4 && mode != 3 && view.alpha != 1f) view.alpha = 1f
@@ -225,7 +225,7 @@ object ProgressBarHook {
             val mode = seekBars[view]?.playback?.mode
             when {
                 viewType == seekBar && isClean(view) &&
-                    (ConfigClient.getBoolean(KEY_CLEAN_SHOW_PROGRESS_BAR) || mode != null && mode !in listOf(0, 3, 4)) ->
+                    (ConfigClient.getBoolean(KEY_ALWAYS_SHOW_PROGRESS_BAR) || mode != null && mode !in listOf(0, 3, 4)) ->
                     chain.proceed(arrayOf(1f))
                 viewType == mask && ConfigClient.getBoolean(AutoCleanModeHook.KEY_CLEAN_MODE_ON_PLAY) ->
                     chain.proceed(arrayOf(0f))

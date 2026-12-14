@@ -6,6 +6,11 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ProgressTimeTest {
+    @Test fun clockTracksPlayerWithFrozenSeekBar() {
+        val samples = listOf(0L, 2100L, 5100L, 5100L, 11000L, 500L)
+        assertEquals(listOf(0L, 2L, 5L, 5L, 11L, 0L), samples.map { playbackSeconds(12000, it, 0, 100) })
+        for (position in listOf(null, -1L, 15000L)) assertEquals(6L, playbackSeconds(12000, position, 50, 100))
+    }
     @Test fun clockUsesNativeScaleAndHandlesLongVideos() {
         assertEquals(32L, progressSeconds(65_000, 5000, 10000))
         assertEquals(0L, progressSeconds(65_000, -1, 100))
