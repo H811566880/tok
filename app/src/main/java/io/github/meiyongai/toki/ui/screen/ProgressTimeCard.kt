@@ -54,25 +54,24 @@ internal fun ProgressTimeCard(shape: Shape) {
     }
     Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            TimeSlider("TikTok DPI", "tiktok_dpi_percent", dpi, 75..125, "%") { dpi = it }
-            TextButton(modifier = Modifier.align(Alignment.End), enabled = dpi != 100, onClick = {
+            verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            TimeSlider("TikTok DPI", "tiktok_dpi_percent", dpi, 75..125, "%", reset = {
                 dpi = 100
                 ConfigClient.putString(context, "tiktok_dpi_percent", "100")
-            }) { Text(stringResource(R.string.language_system)) }
-            HorizontalDivider()
+            }) { dpi = it }
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
             CompactPreferenceSwitch(title = stringResource(R.string.progress_time),
                 summary = stringResource(R.string.progress_time_help), checked = enabled,
                 onCheckedChange = { ConfigClient.putBoolean(context, "progress_time_enabled", it) })
             if (enabled) {
                 PlaybackPreview(style)
                 Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { picking = true }
-                    .padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
+                    .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.size(26.dp).background(Color(android.graphics.Color.parseColor(style.color)), CircleShape)
+                    Text(stringResource(R.string.progress_time_color), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                    Box(Modifier.size(20.dp).background(Color(android.graphics.Color.parseColor(style.color)), CircleShape)
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape))
-                    Text(stringResource(R.string.progress_time_color), Modifier.weight(1f))
-                    Text(style.color, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(style.color, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("▾", color = MaterialTheme.colorScheme.primary)
                 }
                 if (picking) TimePalette(style, dismiss = { picking = false }) { value ->
@@ -129,7 +128,7 @@ private fun TimePalette(style: ProgressTimeStyle, dismiss: () -> Unit, save: (St
     val rainbow = remember { Brush.horizontalGradient((0..6).map { Color.hsv(it * 60f, 1f, 1f) }) }
     AlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(R.string.progress_time_color)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PlaybackPreview(style.copy(color = if (hex.length == 6) "#$hex" else style.color))
                 Box(Modifier.fillMaxWidth().height(150.dp)
                     .background(Brush.horizontalGradient(listOf(Color.White, Color.hsv(hue, 1f, 1f))), MaterialTheme.shapes.small)
@@ -184,7 +183,7 @@ private fun Modifier.paletteMarker(x: Float, y: Float, color: Color) = drawBehin
 }
 
 @Composable
-private fun TimeSlider(title: String, key: String, value: Int, range: IntRange, unit: String, change: (Int) -> Unit) {
+private fun TimeSlider(title: String, key: String, value: Int, range: IntRange, unit: String, reset: (() -> Unit)? = null, change: (Int) -> Unit) {
     val context = LocalContext.current
     // Keep the last drag sample across recompositions until the gesture commits.
     var pending by remember(key) { mutableStateOf<Int?>(null) }
@@ -198,17 +197,24 @@ private fun TimeSlider(title: String, key: String, value: Int, range: IntRange, 
         pending = null
         ConfigClient.putString(context, key, last.toString())
     }
-    Text("$title  $value $unit", style = MaterialTheme.typography.bodyMedium)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        FilledTonalIconButton(enabled = value > range.first, onClick = { update(value - 1); save() }) {
-            Text("−", fontSize = 22.sp)
+        Text("$title · $value$unit", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+        if (reset != null) {
+            TextButton(enabled = value != 100, onClick = reset, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                Text(stringResource(R.string.language_system))
+            }
+        }
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(enabled = value > range.first, onClick = { update(value - 1); save() }) {
+            Text("−", fontSize = 20.sp)
         }
         Slider(modifier = Modifier.weight(1f), value = value.toFloat(),
             steps = if (key == "progress_time_size") range.last - range.first - 1 else 0,
             valueRange = range.first.toFloat()..range.last.toFloat(),
             onValueChange = { update(it.roundToInt()) }, onValueChangeFinished = { save() })
-        FilledTonalIconButton(enabled = value < range.last, onClick = { update(value + 1); save() }) {
-            Text("+", fontSize = 22.sp)
+        IconButton(enabled = value < range.last, onClick = { update(value + 1); save() }) {
+            Text("+", fontSize = 20.sp)
         }
     }
 }
