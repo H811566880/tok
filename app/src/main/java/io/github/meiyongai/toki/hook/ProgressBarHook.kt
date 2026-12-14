@@ -25,7 +25,35 @@ object ProgressBarHook {
     private class SeekBinding(controller: Any) {
         val controller = WeakReference(controller)
         var clock: ProgressTimeOverlay? = null
+        val playback = SeekMode()
+    }
+
+    /** Keep host requests separate from temporary clean-screen writes. */
+    internal class SeekMode {
         var mode = 4
+            private set
+        private var overridden = false
+        var applying = false
+            private set
+
+        fun request(requested: Int, clean: Boolean, keep: Boolean): Int {
+            mode = requested
+            val target = if (clean) cleanMode(mode, keep) else mode
+            overridden = target != mode
+            return target
+        }
+
+        fun sync(clean: Boolean, keep: Boolean, applyMode: (Int) -> Unit) {
+            if (applying || (!clean && !overridden)) return
+            val target = if (clean) cleanMode(mode, keep) else mode
+            applying = true
+            try {
+                applyMode(target)
+                overridden = target != mode
+            } finally {
+                applying = false
+            }
+        }
     }
 
     /** 查询单个控件所属列表的清屏状态。@param view 进度条。@return 是否清屏。Callers: init、assertPlayingSeekBarMode。 */
@@ -50,7 +78,10 @@ object ProgressBarHook {
     fun assertPlayingSeekBarMode(keep: Boolean) {
         val method = seekBarShowTypeMethod ?: return
         for ((view, binding) in seekBars.entries.toList()) {
-            if (isClean(view)) method.invoke(view, cleanMode(binding.mode, keep))
+            binding.playback.sync(isClean(view), keep) { target ->
+                method.invoke(view, target)
+                if (target == 0 && view.alpha != 1f) view.alpha = 1f
+            }
         }
     }
 
@@ -168,9 +199,10 @@ object ProgressBarHook {
             val view = chain.thisObject as View
             val requested = chain.args[0] as Int
             val binding = seekBars[view] ?: return@intercept chain.proceed()
-            binding.mode = requested
-            if (!isClean(view)) return@intercept chain.proceed()
-            val mode = cleanMode(requested, ConfigClient.getBoolean(KEY_CLEAN_SHOW_PROGRESS_BAR))
+            if (binding.playback.applying) return@intercept chain.proceed()
+            val clean = isClean(view)
+            val mode = binding.playback.request(requested, clean, clean && ConfigClient.getBoolean(KEY_CLEAN_SHOW_PROGRESS_BAR))
+            if (!clean) return@intercept chain.proceed()
             val result = if (mode == requested) chain.proceed() else chain.proceed(arrayOf(mode))
             if (mode != 4 && mode != 3 && view.alpha != 1f) view.alpha = 1f
             result
@@ -181,7 +213,7 @@ object ProgressBarHook {
         module.trackHook("ProgressBarHook", alpha).intercept { chain ->
             val viewType = chain.thisObject?.javaClass
             val view = chain.thisObject as View
-            val mode = seekBars[view]?.mode
+            val mode = seekBars[view]?.playback?.mode
             when {
                 viewType == seekBar && isClean(view) &&
                     (ConfigClient.getBoolean(KEY_CLEAN_SHOW_PROGRESS_BAR) || mode != null && mode !in listOf(0, 3, 4)) ->

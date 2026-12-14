@@ -66,6 +66,35 @@ class ProgressBarRegistrationTest {
         }
     }
 
+    @Test fun exitingCleanRestoresTheTrackOncePerToggle() {
+        val state = ProgressBarHook.SeekMode()
+        val writes = mutableListOf<Int>()
+        state.request(0, false, false)
+        repeat(2) {
+            state.sync(true, false) {
+                assertTrue(state.applying)
+                writes.add(it)
+            }
+            assertEquals(0, state.mode)
+            state.sync(false, false) { writes.add(it) }
+            state.sync(false, false) { fail("duplicate restore") }
+        }
+        assertEquals(listOf(4, 0, 4, 0), writes)
+    }
+
+    @Test fun cleanOverridesRespectLatestHostRequest() {
+        val state = ProgressBarHook.SeekMode()
+        assertEquals(0, state.request(4, true, true))
+        state.sync(false, true) { assertEquals(4, it) }
+        assertEquals(4, state.request(0, true, false))
+        state.sync(false, false) { assertEquals(0, it) }
+        for (mode in listOf(1, 2, 3, 4, 100, 101)) {
+            state.request(0, true, false)
+            assertEquals(mode, state.request(mode, true, false))
+            state.sync(false, false) { fail("stale playback mode") }
+        }
+    }
+
     @Test fun missingSeekBarIsRejectedBeforeAccessingAnyHostMethods() {
         val field = HostSymbols::class.java.getDeclaredField("resolved").apply { isAccessible = true }
         val previous = field.get(null)
