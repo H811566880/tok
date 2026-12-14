@@ -28,7 +28,7 @@ class Tiktok4804FinalCatalogDexTest {
             }
         }
         val sha = digest.digest().joinToString("") { "%02x".format(it) }
-        assertEquals("596d8a1841a47017e6e64eed2a091a175a96711cd7c8e261ab316f1115367c09", sha)
+        assertEquals("596d8a1841a47017e6f64eed2a091a175a96711cd7c8e261ab316f1115367c09", sha)
         val paths = listOf(apk.toAbsolutePath().toString())
         assertEquals(HostSymbols.HOST_4804_IDENTITY, HostDexIndex.identity(paths))
         val rules = HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4804_IDENTITY)

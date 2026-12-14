@@ -69,6 +69,8 @@ jobs:
           seen = set()
           for report in reports:
               suite = ET.parse(report).getroot()
+              for line in suite.findtext('system-out','').splitlines():
+                  if line.startswith('PROBE '): print(line)
               for case in suite.findall('testcase'):
                   for failure in case.findall('failure'):
                       print(case.get('name'), failure.text[:1000])

@@ -12,15 +12,23 @@ import java.nio.file.Path
 class TranslationAutoScroll4823DexContractTest {
     @Test fun pinnedDexResolvesChanged4823TranslationAndAutoScrollContracts() {
         if (System.getenv("TOKI_VERIFY_4823") != "1") return
-        val apk = Path.of("../validation/feed/tiktok-global-48.2.3.apk")
-        assertTrue("requires the exact pinned TikTok 48.2.3 APK", Files.isRegularFile(apk))
+        verify("48.2.3", HostSymbols.HOST_4823_IDENTITY, "LX/0mWS;")
+    }
+
+    @Test fun pinned4824TranslationAndAutoScroll() {
+        if (System.getenv("TOKI_VERIFY_4824") == "1") verify("48.2.4", HostSymbols.HOST_4824_IDENTITY, "LX/0m63;")
+    }
+
+    private fun verify(version: String, identity: String, actionOwner: String) {
+        val apk = Path.of("../validation/feed/tiktok-global-$version.apk")
+        assertTrue("requires the exact pinned TikTok $version APK", Files.isRegularFile(apk))
         val paths = listOf(apk.toAbsolutePath().toString())
-        assertEquals(HostSymbols.HOST_4823_IDENTITY, HostDexIndex.identity(paths))
+        assertEquals(identity, HostDexIndex.identity(paths))
         val symbols = setOf(HostSymbol.DM_TRANSLATE, HostSymbol.DM_AUTO_TRANSLATE,
             HostSymbol.DM_TRANSLATE_BIND, HostSymbol.DM_SELF_CHECK, HostSymbol.COMMENT_TRANSLATION,
             HostSymbol.TRANSLATION_REVERSE, HostSymbol.AUTO_SCROLL_CONTEXT,
             HostSymbol.AUTO_SCROLL_REGISTRATION, HostSymbol.AUTO_SCROLL_REGISTER, HostSymbol.RESERVED_AREA)
-        val rules = HostSymbols.selectRules(HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4823_IDENTITY), symbols)
+        val rules = HostSymbols.selectRules(HostSymbols.finalRulesForIdentity(identity), symbols)
         val found = HostDexIndex.scan(paths, rules)
         symbols.forEach {
             assertNull("${it.name}: ${found.getProperty("error.${it.name}")}", found.getProperty("error.${it.name}"))
@@ -49,7 +57,7 @@ class TranslationAutoScroll4823DexContractTest {
         val listPanel = "Lcom/ss/android/ugc/aweme/feed/panel/BaseListFragmentPanel;"
         val videoCell = "Lcom/ss/android/ugc/aweme/feed/adapter/VideoViewCell;"
         val pager = "Lcom/ss/android/ugc/aweme/common/widget/VerticalViewPager;"
-        owners.addAll(listOf(listPanel, videoCell, pager, panel, playback, "LX/02zz;", "LX/06xE;", "LX/039j;", "LX/0AhA;", "LX/0mWS;"))
+        owners.addAll(listOf(listPanel, videoCell, pager, panel, playback, "LX/02zz;", "LX/06xE;", "LX/039j;", "LX/0AhA;", actionOwner))
         HostDexIndex.visit(paths) { if (it.type in owners) classes[it.type] = it }
         fun owner(symbol: HostSymbol) = checkNotNull(classes["L${found.getProperty(symbol.name).replace('.', '/')};"])
         fun method(type: ClassDef, name: String, signature: String): Method = type.methods.single {
@@ -79,7 +87,7 @@ class TranslationAutoScroll4823DexContractTest {
         assertTrue(method(classes.getValue("LX/02zz;"), "LIZ", "(Ljava/lang/Class;)LX/039j;").accessFlags and 8 != 0)
         val mountSignature = "(Landroidx/fragment/app/Fragment;LX/039i;)V"
         assertTrue(method(classes.getValue("LX/06xE;"), "LJIIJJI", mountSignature).accessFlags and 8 != 0)
-        val action = classes.getValue("LX/0mWS;").methods.single { it.name == "LJIJI" }
+        val action = classes.getValue(actionOwner).methods.single { it.name == "LJIJI" }
         val calls = refs(action)
         assertTrue(calls.contains("LX/06xE;->LJIIJJI$mountSignature"))
         assertTrue(calls.any { it.endsWith("/IAutoAScrollAbility;->oP(ZZ)V") })

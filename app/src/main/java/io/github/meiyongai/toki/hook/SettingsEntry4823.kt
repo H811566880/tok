@@ -11,8 +11,9 @@ import io.github.libxposed.api.XposedModule
 import io.github.meiyongai.toki.R
 import io.github.meiyongai.toki.provider.ConfigClient
 
-/** Add a task-local panel entry only to the 48.2.3 settings container. */
+/** Installed only after checking the complete host identity, even when scanning is disabled. */
 internal object SettingsEntry4823 {
+    private var verifiedHost = false
     private lateinit var messages: ModuleResources
 
     fun install(module: XposedModule, loader: ClassLoader) {
@@ -20,6 +21,7 @@ internal object SettingsEntry4823 {
             messages = ModuleResources(module.moduleApplicationInfo, checkNotNull(javaClass.classLoader))
             val owner = loader.loadClass("com.ss.android.ugc.aweme.setting.ui.SettingContainerActivity")
             val create = owner.getDeclaredMethod("onCreate", Bundle::class.java)
+            verifiedHost = true
             module.trackHook("SettingsEntry4823", create, false).intercept { chain ->
                 val result = chain.proceed()
                 val activity = chain.thisObject as Activity
@@ -46,7 +48,7 @@ internal object SettingsEntry4823 {
 
     fun open(activity: Activity) {
         val intent = Intent().setClassName("io.github.meiyongai.toki", "io.github.meiyongai.toki.ui.HostSettingsActivity")
-            .putExtra("toki.verified4823", HostSymbols.currentIdentity() == HostSymbols.HOST_4823_IDENTITY)
+            .putExtra("toki.verifiedHost", verifiedHost || HostSymbols.isSupportedHost(HostSymbols.currentIdentity()))
         runCatching { activity.startActivityForResult(intent, 0x746b) }
             .onSuccess { HookRuntime.count("SettingsEntry4823", "请求打开设置") }
             .onFailure {

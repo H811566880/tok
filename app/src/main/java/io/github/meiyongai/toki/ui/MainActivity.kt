@@ -166,7 +166,7 @@ private enum class SecondaryPage { HOOK_STATUS, LANGUAGE }
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainAppScreen(hostPackage: String? = null, onHostRestarted: () -> Unit = {}, verified4823: Boolean = false) {
+fun MainAppScreen(hostPackage: String? = null, onHostRestarted: () -> Unit = {}, verifiedHost: Boolean = false) {
     val settingsFirst = hostPackage != null
     var restarting by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -257,7 +257,7 @@ fun MainAppScreen(hostPackage: String? = null, onHostRestarted: () -> Unit = {},
                                     .getOrNull()?.takeIf { it.isNotBlank() }
                             }
                             val status = strings.getString(when {
-                                verified4823 && version == "48.2.3" -> R.string.compat_supported
+                                verifiedHost && "v$version" in io.github.meiyongai.toki.util.TikTokVersionHelper.SUPPORTED_VERSIONS -> R.string.compat_supported
                                 version == null || "v$version" in io.github.meiyongai.toki.util.TikTokVersionHelper.SUPPORTED_VERSIONS ->
                                     R.string.compat_unverified
                                 else -> R.string.compat_unsupported
