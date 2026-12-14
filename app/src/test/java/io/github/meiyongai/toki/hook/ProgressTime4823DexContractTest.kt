@@ -14,25 +14,32 @@ class ProgressTime4823DexContractTest {
         val paths = listOf(apk.toAbsolutePath().toString())
         assertEquals(HostSymbols.HOST_4823_IDENTITY, HostDexIndex.identity(paths))
         val panelType = "Lcom/ss/android/ugc/aweme/feed/panel/BaseListFragmentPanel;"
-        val classes = mutableMapOf<String, org.jf.dexlib2.iface.ClassDef>()
-        HostDexIndex.visit(paths) { classes[it.type] = it }
-        val panel = classes[panelType]
-        assertNotNull("expected the panel contract used by ProgressTimeOverlay.Source", panel)
-        val playerField = panel!!.fields.single { it.name == "LLLLLLZ" }
-        val player = classes[playerField.type]
-        assertNotNull("active player field type ${playerField.type} must be in the APK", player)
-
-        // The obfuscated concrete player may inherit its API from an interface or superclass.
-        fun exposes(type: String, methodName: String, visited: MutableSet<String> = mutableSetOf()): Boolean {
-            if (!visited.add(type)) return false
-            val definition = classes[type] ?: return false
-            if (definition.methods.any {
-                    it.name == methodName && it.parameterTypes.isEmpty() && it.returnType == "J"
-                }) return true
-            return (definition.superclass?.let { exposes(it, methodName, visited) } == true) ||
-                definition.interfaces.any { exposes(it, methodName, visited) }
+        // ClassDef retains its entire DEX buffer. Keep only names between passes.
+        var fieldType: String? = null
+        HostDexIndex.visit(paths) { cls ->
+            if (cls.type == panelType) fieldType = cls.fields.single { it.name == "LLLLLLZ" }.type
         }
-        assertTrue("active player must expose getCurrentPosition(): long", exposes(playerField.type, "getCurrentPosition"))
-        assertTrue("active player must expose getDuration(): long", exposes(playerField.type, "getDuration"))
+        val player = checkNotNull(fieldType) { "Missing active player field on $panelType" }
+        val pending = mutableSetOf(player)
+        val visited = mutableSetOf<String>()
+        val missing = mutableSetOf("getCurrentPosition", "getDuration")
+        while (pending.isNotEmpty() && missing.isNotEmpty()) {
+            val level = pending.toSet()
+            pending.clear()
+            visited.addAll(level)
+            HostDexIndex.visit(paths) { cls ->
+                if (cls.type in level) {
+                    cls.methods.forEach { method ->
+                        if (method.name in missing && method.parameterTypes.isEmpty() && method.returnType == "J") {
+                            missing.remove(method.name)
+                        }
+                    }
+                    cls.superclass?.let { pending.add(it) }
+                    pending.addAll(cls.interfaces)
+                }
+            }
+            pending.removeAll(visited)
+        }
+        assertTrue("$player missing no-argument long methods $missing", missing.isEmpty())
     }
 }
