@@ -2,7 +2,17 @@ package io.github.meiyongai.toki.ui.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
@@ -38,14 +48,7 @@ internal fun ProgressTimeCard(shape: Shape) {
     val enabled = snapshot.boolean("progress_time_enabled")
     val saved = remember(snapshot) { ProgressTimeStyle.from(snapshot) }
     var style by remember(saved) { mutableStateOf(saved) }
-    var hex by remember(saved.color) { mutableStateOf(saved.color.removePrefix("#")) }
-    fun choose(value: String) {
-        hex = value.removePrefix("#")
-        if (hex.length == 6) {
-            style = style.copy(color = "#$hex")
-            ConfigClient.putString(context, "progress_time_color", style.color)
-        }
-    }
+    var picking by remember { mutableStateOf(false) }
     var dpi by remember(snapshot.string("tiktok_dpi_percent")) {
         mutableIntStateOf(snapshot.string("tiktok_dpi_percent")?.toIntOrNull() ?: 100)
     }
@@ -63,22 +66,20 @@ internal fun ProgressTimeCard(shape: Shape) {
                 onCheckedChange = { ConfigClient.putBoolean(context, "progress_time_enabled", it) })
             if (enabled) {
                 PlaybackPreview(style)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    for (color in listOf("FFFFFF", "000000", "FFDD55", "FF6688", "60E9BC", "68BDFF", "CC99FF")) {
-                        val selected = style.color.equals("#$color", ignoreCase = true)
-                        val ring = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
-                        Box(Modifier.weight(1f).height(44.dp).selectable(selected, role = Role.RadioButton,
-                            onClick = { choose(color) }), contentAlignment = Alignment.Center) {
-                            Box(Modifier.size(32.dp).border(2.dp, ring, CircleShape).padding(4.dp)
-                                .background(Color(android.graphics.Color.parseColor("#$color")), CircleShape))
-                        }
-                    }
+                Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { picking = true }
+                    .padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.size(26.dp).background(Color(android.graphics.Color.parseColor(style.color)), CircleShape)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape))
+                    Text(stringResource(R.string.progress_time_color), Modifier.weight(1f))
+                    Text(style.color, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("▾", color = MaterialTheme.colorScheme.primary)
                 }
-                OutlinedTextField(value = hex, onValueChange = { input ->
-                    val value = input.removePrefix("#").uppercase()
-                    if (value.length <= 6 && value.all { it in "0123456789ABCDEF" }) choose(value)
-                }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.progress_time_color)) },
-                    prefix = { Text("#") }, singleLine = true, isError = hex.length != 6)
+                if (picking) TimePalette(style, dismiss = { picking = false }) { value ->
+                    picking = false
+                    style = style.copy(color = value)
+                    ConfigClient.putString(context, "progress_time_color", value)
+                }
                 TimeSlider(stringResource(R.string.progress_time_size), "progress_time_size", style.size, 8..32, "sp") { style = style.copy(size = it) }
                 TimeSlider(stringResource(R.string.progress_time_alpha), "progress_time_alpha", style.alpha, 0..100, "%") { style = style.copy(alpha = it) }
                 TimeSlider(stringResource(R.string.progress_time_left), "progress_time_left", style.left, -200..200, "dp") { style = style.copy(left = it) }
@@ -112,6 +113,74 @@ private fun PlaybackPreview(style: ProgressTimeStyle) {
                     .absoluteOffset(x = (style.left * 0.05f).dp, y = (style.bottom * 0.03f).dp))
         }
     }
+}
+
+@Composable
+private fun TimePalette(style: ProgressTimeStyle, dismiss: () -> Unit, save: (String) -> Unit) {
+    val initial = remember { FloatArray(3).also { android.graphics.Color.colorToHSV(android.graphics.Color.parseColor(style.color), it) } }
+    var hue by remember { mutableFloatStateOf(initial[0]) }
+    var saturation by remember { mutableFloatStateOf(initial[1]) }
+    var brightness by remember { mutableFloatStateOf(initial[2]) }
+    var hex by remember { mutableStateOf(style.color.removePrefix("#")) }
+    val current = Color.hsv(hue, saturation, brightness)
+    fun syncHex() {
+        hex = (Color.hsv(hue, saturation, brightness).toArgb() and 0xffffff).toString(16).padStart(6, '0').uppercase()
+    }
+    val rainbow = remember { Brush.horizontalGradient((0..6).map { Color.hsv(it * 60f, 1f, 1f) }) }
+    AlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(R.string.progress_time_color)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                PlaybackPreview(style.copy(color = if (hex.length == 6) "#$hex" else style.color))
+                Box(Modifier.fillMaxWidth().height(150.dp)
+                    .background(Brush.horizontalGradient(listOf(Color.White, Color.hsv(hue, 1f, 1f))), MaterialTheme.shapes.small)
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)), MaterialTheme.shapes.small)
+                    .pickAt { x, y -> saturation = x; brightness = 1f - y; syncHex() }
+                    .paletteMarker(saturation, 1f - brightness, current))
+                Box(Modifier.fillMaxWidth().height(40.dp).pickAt { x, _ -> hue = x * 360f; syncHex() }
+                    .padding(vertical = 11.dp).background(rainbow, CircleShape)
+                    .paletteMarker(hue / 360f, 0.5f, Color.hsv(hue, 1f, 1f)))
+                OutlinedTextField(value = hex, onValueChange = { input ->
+                    val next = input.removePrefix("#").uppercase()
+                    if (next.length <= 6 && next.all { it in "0123456789ABCDEF" }) {
+                        hex = next
+                        if (next.length == 6) {
+                            val hsv = FloatArray(3)
+                            android.graphics.Color.colorToHSV(android.graphics.Color.parseColor("#$next"), hsv)
+                            if (hsv[1] > 0f) hue = hsv[0]
+                            saturation = hsv[1]
+                            brightness = hsv[2]
+                        }
+                    }
+                }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("HEX") },
+                    prefix = { Text("#") }, leadingIcon = { Box(Modifier.size(24.dp).background(current, CircleShape)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)) }, isError = hex.length != 6)
+            }
+        }, confirmButton = {
+            TextButton(enabled = hex.length == 6, onClick = { save("#$hex") }) { Text(stringResource(android.R.string.ok)) }
+        }, dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(android.R.string.cancel)) } })
+}
+
+private fun Modifier.pickAt(update: (Float, Float) -> Unit) = pointerInput(Unit) {
+    fun select(point: Offset, bounds: IntSize) {
+        update((point.x / bounds.width.coerceAtLeast(1)).coerceIn(0f, 1f),
+            (point.y / bounds.height.coerceAtLeast(1)).coerceIn(0f, 1f))
+    }
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        down.consume()
+        select(down.position, size)
+        drag(down.id) { change ->
+            change.consume()
+            select(change.position, size)
+        }
+    }
+}
+
+private fun Modifier.paletteMarker(x: Float, y: Float, color: Color) = drawBehind {
+    val point = Offset(size.width * x, size.height * y)
+    drawCircle(Color.Black.copy(alpha = 0.45f), 11.dp.toPx(), point)
+    drawCircle(color, 9.dp.toPx(), point)
+    drawCircle(Color.White, 9.dp.toPx(), point, style = Stroke(2.dp.toPx()))
 }
 
 @Composable
