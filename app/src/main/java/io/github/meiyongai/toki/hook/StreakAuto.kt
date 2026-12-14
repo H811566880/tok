@@ -2,14 +2,12 @@ package io.github.meiyongai.toki.hook
 
 import android.app.AlertDialog
 import android.app.Application
-import android.app.TimePickerDialog
 import android.content.Context
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import io.github.meiyongai.toki.provider.ConfigClient
 import io.github.meiyongai.toki.provider.ConfigSchema
-import java.time.LocalTime
 import java.util.concurrent.Executors
 import org.json.JSONArray
 import org.json.JSONObject
@@ -46,7 +44,6 @@ internal object StreakAuto {
         private val prefs by lazy { app.getSharedPreferences("toki_auto_streak_v1", Context.MODE_PRIVATE) }
         private fun enabled() = active === this && ConfigClient.isReady && ConfigClient.getBoolean(ConfigSchema.STREAK_STICKER)
         private fun selected(uid: String) = prefs.getStringSet("peers:$uid", emptySet()).orEmpty().toSet()
-        private fun time(uid: String) = LocalTime.ofSecondOfDay(prefs.getInt("minute:$uid", 540) * 60L)
 
         fun sendNow() {
             if (!enabled()) return
@@ -68,13 +65,14 @@ internal object StreakAuto {
             } else emptySet()
             val selectedPeers = if (moduleConfigured) moduleSelected else selected(uid)
             val pending = selectedPeers
+            val chosenSticker = state?.getString("sticker").orEmpty()
             if (pending.isEmpty()) return
-            val friends = host.friends(uid)
             val pool by lazy { host.favorites(uid).values.toList() }
             for (peer in pending) {
                 if (peer !in friends || peer == uid) continue
                 if (!enabled() || host.account() != uid) return
-                val sticker = streakChoice({ pool }, { host.defaultSticker(uid) }) ?: continue
+                val sticker = (if (chosenSticker.isNotBlank()) pool.firstOrNull { it.first == chosenSticker }?.second else null)
+                    ?: streakChoice({ pool }, { host.defaultSticker(uid) }) ?: continue
                 val stillSelected = if (moduleConfigured) peer in (runCatching {
                     val current = bridge("read_state")
                     val arr = JSONArray(current?.getString("selected") ?: "[]")
@@ -102,7 +100,6 @@ internal object StreakAuto {
                 val friends = runCatching { host.friends(uid) }.getOrDefault(emptyMap())
                 val ids = friends.keys.sortedBy { friends[it] }
                 val chosen = selected(uid).intersect(ids.toSet()).toMutableSet()
-                val current = time(uid)
                 view.post {
                     if (!view.isAttachedToWindow || !view.hasWindowFocus() || active !== this) return@post
                     fun save(peers: Set<String>, minute: Int) {
@@ -118,22 +115,14 @@ internal object StreakAuto {
                             }) }
                         }
                     }
-                    val builder = AlertDialog.Builder(context).setTitle("每日续火 · $current")
-                        .setNeutralButton("关闭自动续火") { _, _ -> save(emptySet(), current.toSecondOfDay() / 60) }
+                    val builder = AlertDialog.Builder(context).setTitle("选择续火好友")
+                        .setNeutralButton("关闭自动续火") { _, _ -> save(emptySet(), 0) }
                         .setNegativeButton("取消", null)
                     if (ids.isEmpty()) builder.setMessage("暂无可选好友，请打开私信列表后重试。")
                     else builder.setMultiChoiceItems(ids.map { "${friends[it]} · $it" }.toTypedArray(),
                         BooleanArray(ids.size) { ids[it] in chosen }) { _, i, checked ->
                             if (checked) chosen.add(ids[i]) else chosen.remove(ids[i])
-                        }.setPositiveButton("设置时间") { _, _ ->
-                            if (chosen.isEmpty()) toast("请先选择好友")
-                            else TimePickerDialog(context, { _, hour, minute ->
-                                val at = LocalTime.of(hour, minute)
-                                AlertDialog.Builder(context).setTitle("每天 $at 自动续火")
-                                    .setMessage("给选中的 ${chosen.size} 位好友各随机发送一张收藏贴纸，读取失败或为空时使用默认贴纸。当天已过设定时间会尝试补发，需 TikTok 正在运行。")
-                                    .setNegativeButton("取消", null)
-                                    .setPositiveButton("开启") { _, _ -> save(chosen.toSet(), hour * 60 + minute) }.show()
-                            }, current.hour, current.minute, true).show()
+                        }.setPositiveButton("保存选择") { _, _ -> save(chosen.toSet(), 0) }
                         }
                     builder.show()
                 }

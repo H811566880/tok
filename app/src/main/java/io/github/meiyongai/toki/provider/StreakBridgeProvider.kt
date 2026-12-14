@@ -53,6 +53,23 @@ class StreakBridgeProvider : ContentProvider() {
                 val ok = editor.commit()
                 Bundle().apply { putBoolean("ok", ok) }
             }
+            "publish_stickers" -> {
+                if (!host) return Bundle().apply { putBoolean("ok", false) }
+                val account = extras?.getString("account")?.takeIf(::validId)
+                    ?: return Bundle().apply { putBoolean("ok", false) }
+                val stickers = extras.getString("stickers")?.let { runCatching { JSONArray(it) }.getOrNull() }
+                    ?: return Bundle().apply { putBoolean("ok", false) }
+                if (stickers.length() > 500) return Bundle().apply { putBoolean("ok", false) }
+                val clean = JSONArray()
+                for (i in 0 until stickers.length()) {
+                    val id = stickers.optString(i)
+                    if (id.length in 1..40) clean.put(id)
+                }
+                val old = prefs.getString("stickers_account", null)
+                val editor = prefs.edit().putString("stickers_account", account).putString("stickers", clean.toString())
+                if (old != account) editor.remove("sticker")
+                Bundle().apply { putBoolean("ok", editor.commit()) }
+            }
             "read_state" -> Bundle().apply {
                 putBoolean("ok", true)
                 putString("account", prefs.getString("account", null))
@@ -61,6 +78,8 @@ class StreakBridgeProvider : ContentProvider() {
                 putInt("minute", prefs.getInt("minute", 540))
                 putLong("updated", prefs.getLong("updated", 0L))
                 putBoolean("sync_requested", prefs.getBoolean("sync_requested", false))
+                putString("stickers", prefs.getString("stickers", "[]"))
+                putString("sticker", prefs.getString("sticker", ""))
             }
             "request_sync" -> {
                 val ok = prefs.edit().putBoolean("sync_requested", true).commit()
@@ -89,6 +108,15 @@ class StreakBridgeProvider : ContentProvider() {
                 }
                 val ok = prefs.edit().putString("selected", clean.toString()).putInt("minute", minute).commit()
                 Bundle().apply { putBoolean("ok", ok); putInt("count", clean.length()) }
+            }
+            "save_sticker" -> {
+                val account = extras?.getString("account")
+                val id = extras?.getString("sticker") ?: ""
+                val known = JSONArray(prefs.getString("stickers", "[]") ?: "[]")
+                val allowed = (0 until known.length()).map { known.optString(it) }.toSet()
+                if (account.isNullOrBlank() || account != prefs.getString("account", null) || (id.isNotEmpty() && id !in allowed))
+                    return Bundle().apply { putBoolean("ok", false) }
+                Bundle().apply { putBoolean("ok", prefs.edit().putString("sticker", id).commit()) }
             }
             else -> Bundle().apply { putBoolean("ok", false) }
         }

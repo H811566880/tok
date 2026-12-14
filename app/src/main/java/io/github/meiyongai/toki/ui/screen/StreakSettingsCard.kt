@@ -1,6 +1,5 @@
 package io.github.meiyongai.toki.ui.screen
 
-import android.app.TimePickerDialog
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -47,6 +46,8 @@ fun StreakSettingsCard(shape: Shape, enabled: Boolean) {
     var friends by remember { mutableStateOf<List<StreakFriend>>(emptyList()) }
     var selected by remember { mutableStateOf(setOf<String>()) }
     var minute by remember { mutableStateOf(540) }
+    var stickers by remember { mutableStateOf<List<String>>(emptyList()) }
+    var sticker by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var friendQuery by remember { mutableStateOf("") }
 
@@ -58,6 +59,11 @@ fun StreakSettingsCard(shape: Shape, enabled: Boolean) {
             }
             account = state?.getString("account")
             minute = state?.getInt("minute", 540) ?: 540
+            sticker = state?.getString("sticker").orEmpty()
+            stickers = runCatching {
+                val array = JSONArray(state?.getString("stickers") ?: "[]")
+                (0 until array.length()).map { array.optString(it) }.filter { it.isNotBlank() }
+            }.getOrDefault(emptyList())
             friends = runCatching {
                 val array = JSONArray(state?.getString("friends") ?: "[]")
                 (0 until array.length()).mapNotNull { i ->
@@ -88,7 +94,7 @@ fun StreakSettingsCard(shape: Shape, enabled: Boolean) {
                     Text(when {
                         loading -> "正在读取设置…"
                         account == null -> "尚未同步好友。点击下方按钮打开 TikTok；保持 TikTok 运行片刻后返回并点刷新。"
-                        else -> "账号 $account · ${selected.size} 位好友 · 每天 %02d:%02d".format(minute / 60, minute % 60)
+                        else -> "账号 $account · ${selected.size} 位好友 · 点击信息页火花按钮立即发送"
                     }, style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(enabled = !loading, onClick = {
@@ -105,9 +111,15 @@ fun StreakSettingsCard(shape: Shape, enabled: Boolean) {
                         TextButton(enabled = !loading, onClick = { refresh() }) { Text("刷新") }
                     }
                     if (account != null) {
-                        TextButton(onClick = {
-                            TimePickerDialog(context, { _, hour, m -> minute = hour * 60 + m }, minute / 60, minute % 60, true).show()
-                        }) { Text("选择时间") }
+                        if (stickers.isNotEmpty()) {
+                            Text("收藏贴纸")
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                TextButton(onClick = { sticker = "" }) { Text("随机") }
+                                stickers.take(8).forEach { id ->
+                                    TextButton(onClick = { sticker = id }) { Text(if (id == sticker) "✓ $id" else id) }
+                                }
+                            }
+                        }
                         if (friends.isEmpty()) Text("好友列表为空；请确认 TikTok 登录并稍后刷新。")
                         else OutlinedTextField(
                             value = friendQuery,
@@ -136,10 +148,14 @@ fun StreakSettingsCard(shape: Shape, enabled: Boolean) {
                         val result = withContext(Dispatchers.IO) {
                             runCatching {
                                 context.contentResolver.call(StreakBridgeProvider.AUTHORITY, "save_schedule", null, android.os.Bundle().apply {
-                                    putString("account", account)
-                                    putInt("minute", minute)
-                                    putString("selected", JSONArray(selected.toList()).toString())
-                                })?.getBoolean("ok") == true
+                                     putString("account", account)
+                                     putInt("minute", minute)
+                                     putString("selected", JSONArray(selected.toList()).toString())
+                                })?.getBoolean("ok") == true && runCatching {
+                                    context.contentResolver.call(StreakBridgeProvider.AUTHORITY, "save_sticker", null, android.os.Bundle().apply {
+                                        putString("account", account); putString("sticker", sticker)
+                                    })?.getBoolean("ok") == true
+                                }.getOrDefault(false)
                             }.getOrDefault(false)
                         }
                         Toast.makeText(context, if (result) "续火设置已保存" else "保存失败，请先同步好友", Toast.LENGTH_SHORT).show()
