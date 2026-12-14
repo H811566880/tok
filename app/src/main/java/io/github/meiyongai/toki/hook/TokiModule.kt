@@ -77,7 +77,10 @@ class TokiModule : XposedModule() {
                     val info = app.applicationInfo
                     HostDexIndex.identity(listOf(info.sourceDir) + info.splitSourceDirs.orEmpty())
                 }.getOrNull()
-                if (identity == HostSymbols.HOST_4823_IDENTITY) SettingsEntry4823.install(this, app.classLoader)
+                if (identity == HostSymbols.HOST_4823_IDENTITY) {
+                    SettingsEntry4823.install(this, app.classLoader)
+                    if ("StreakStickerHook" in installed) StreakAuto.attach(app)
+                }
             }
             if (plan.requiresScan && processName == app.packageName) {
                 HostScanController.attach(app, ModuleResources(moduleApplicationInfo,

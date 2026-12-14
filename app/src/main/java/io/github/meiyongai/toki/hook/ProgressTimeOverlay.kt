@@ -23,7 +23,11 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
             field to field.type.getMethod("getCurrentPosition")
         }.getOrNull()
 
-        fun position(owner: Any): Long? {
+        val samples = PlaybackSamples()
+        private val aid = aweme.getMethod("getAid")
+        fun position(owner: Any, durationMs: Int): Long? {
+            val post = current.get(owner) ?: return null
+            samples.position(aid.invoke(post) as? String, durationMs)?.let { return it }
             val (field, method) = player ?: return null
             return runCatching {
                 val page = panel.get(owner) ?: return null
@@ -140,7 +144,7 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         // The window overlay does not inherit the current panel's clean-mode visibility.
         if (!ProgressBarHook.allowsClock(anchor)) return false
         val ms = source.duration(controller)
-        val position = if (bar.isPressed || anchor.isPressed) null else source.position(controller)
+        val position = if (bar.isPressed || anchor.isPressed) null else source.position(controller, ms)
         val now = playbackSeconds(ms, position, bar.progress, bar.max) ?: return false
         val changed = now != elapsed || total != ms / 1000L
         if (changed) {

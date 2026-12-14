@@ -11,7 +11,7 @@ import io.github.meiyongai.toki.provider.ConfigClient
 import io.github.meiyongai.toki.provider.ConfigSchema
 import java.util.WeakHashMap
 
-/** 只打开当前聊天的原生面板。贴纸选择与发送均由用户在宿主内完成。 */
+/** 点按打开原生面板，长按在支持的版本中配置每日续火。 */
 internal object StreakStickerHook {
     private const val OWNER = "com.ss.android.ugc.aweme.im.chatroom.input.components.stickerbtn.InputEmojiButtonUIAssem"
     private val bound = WeakHashMap<View, Boolean>()
@@ -47,6 +47,7 @@ internal object StreakStickerHook {
             setOnClickListener {
                 if (available() && anchor.hasWindowFocus()) anchor.performClick()
             }
+            setOnLongClickListener { available() && anchor.hasWindowFocus() && StreakAuto.settings(anchor) }
         }
 
         private fun available() = anchor.isAttachedToWindow && anchor.isShown && anchor.isEnabled &&
