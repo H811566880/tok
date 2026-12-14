@@ -680,7 +680,7 @@ fun DashboardScreen(
                 }
             )
             SwitchPreferenceItem(
-                shape = getGroupedShape(9, 11),
+                shape = getGroupedShape(9, 12),
                 title = strings.getString(R.string.feature_streak_sticker),
                 summary = strings.getString(R.string.feature_streak_sticker_summary),
                 checked = isStreakStickerEnabled,
@@ -689,8 +689,9 @@ fun DashboardScreen(
                     ConfigClient.putBoolean(context, ConfigSchema.STREAK_STICKER, state)
                 }
             )
+            StreakSettingsCard(shape = getGroupedShape(10, 12), enabled = isStreakStickerEnabled)
             SwitchPreferenceItem(
-                shape = getGroupedShape(10, 11),
+                shape = getGroupedShape(11, 12),
                 title = strings.getString(R.string.feature_background_audio),
                 checked = isBackgroundAudioEnabled,
                 onCheckedChange = { state ->

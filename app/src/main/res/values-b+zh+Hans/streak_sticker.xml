@@ -1,4 +1,4 @@
 <resources>
     <string name="feature_streak_sticker">"续火花"</string>
-    <string name="feature_streak_sticker_summary">"在私信页点火花打开贴纸面板。48.2.3 可长按火花选择好友和时间，开启每日自动续火。"</string>
+    <string name="feature_streak_sticker_summary">"在下方续火花设置中同步好友、选择对象和每日发送时间。"</string>
 </resources>

@@ -4,6 +4,7 @@ import android.app.AlertDialog
 import android.app.Application
 import android.app.TimePickerDialog
 import android.content.Context
+import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import io.github.meiyongai.toki.provider.ConfigClient
@@ -11,6 +12,9 @@ import io.github.meiyongai.toki.provider.ConfigSchema
 import java.time.LocalTime
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import org.json.JSONArray
+import org.json.JSONObject
+import io.github.meiyongai.toki.provider.StreakBridgeProvider
 
 internal object StreakAuto {
     @Volatile private var active: Session? = null
@@ -40,12 +44,33 @@ internal object StreakAuto {
         private fun time(uid: String) = LocalTime.ofSecondOfDay(prefs.getInt("minute:$uid", 540) * 60L)
 
         fun tick() {
-            if (!enabled() || !prefs.contains("configured")) return
+            if (!enabled()) return
             val uid = host.account()?.takeIf { it.isNotBlank() } ?: return
-            val at = time(uid)
+            val request = bridge("consume_sync_request")
+            if (request?.getBoolean("requested") == true) {
+                val friends = host.friends(uid)
+                val rows = JSONArray()
+                friends.forEach { (id, name) -> rows.put(JSONObject().put("id", id).put("name", name)) }
+                bridge("publish_friends", Bundle().apply { putString("account", uid); putString("friends", rows.toString()) })
+            }
+            val state = bridge("read_state")
+            val moduleConfigured = state?.getString("account") == uid
+            val at = if (moduleConfigured) {
+                val minute = state?.getInt("minute", 540) ?: 540
+                if (minute !in 0..1439) return
+                LocalTime.ofSecondOfDay(minute * 60L)
+            } else {
+                if (!prefs.contains("configured")) return
+                time(uid)
+            }
             if (LocalTime.now().isBefore(at)) return
             val gate = StreakDailyGate(app, at)
-            val pending = selected(uid).filterNot { gate.hasClaim(uid, it) }
+            val moduleSelected = if (moduleConfigured) {
+                runCatching { JSONArray(state?.getString("selected") ?: "[]") }.getOrNull()
+                    ?.let { array -> (0 until array.length()).map { array.optString(it) } }?.toSet().orEmpty()
+            } else emptySet()
+            val selectedPeers = if (moduleConfigured) moduleSelected else selected(uid)
+            val pending = selectedPeers.filterNot { gate.hasClaim(uid, it) }
             if (pending.isEmpty()) return
             val friends = host.friends(uid)
             val pool by lazy { host.favorites(uid).values.toList() }
@@ -53,10 +78,19 @@ internal object StreakAuto {
                 if (peer !in friends || peer == uid) continue
                 if (!enabled() || host.account() != uid) return
                 val sticker = streakChoice({ pool }, { host.defaultSticker(uid) }) ?: continue
-                if (!enabled() || uid != host.account() || peer !in selected(uid) || time(uid) != at) return
+                val stillSelected = if (moduleConfigured) peer in (runCatching {
+                    val current = bridge("read_state")
+                    val arr = JSONArray(current?.getString("selected") ?: "[]")
+                    (0 until arr.length()).map { arr.optString(it) }.toSet()
+                }.getOrDefault(emptySet())) else peer in selected(uid)
+                if (!enabled() || uid != host.account() || !stillSelected) return
                 runCatching { host.send(uid, peer, sticker) { enabled() && gate.tryAcquire(uid, peer) } }
             }
         }
+
+        private fun bridge(method: String, extras: Bundle? = null): Bundle? = runCatching {
+            app.contentResolver.call(StreakBridgeProvider.AUTHORITY, method, null, extras)?.takeIf { it.getBoolean("ok") }
+        }.getOrNull()
 
         fun configure(view: View) {
             val context = view.context

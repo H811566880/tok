@@ -1,4 +1,4 @@
 <resources>
     <string name="feature_streak_sticker">"Keep your streak going"</string>
-    <string name="feature_streak_sticker_summary">"Tap the flame in a chat to open the sticker panel, then choose a favorite sticker to send."</string>
+    <string name="feature_streak_sticker_summary">"Open Streak settings below to sync friends, select recipients, and choose a daily send time."</string>
 </resources>

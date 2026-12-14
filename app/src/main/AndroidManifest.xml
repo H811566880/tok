@@ -9,6 +9,7 @@
     <queries>
         <package android:name="com.zhiliaoapp.musically" />
         <package android:name="com.ss.android.ugc.trill" />
+        <provider android:authorities="io.github.meiyongai.toki.streak" />
     </queries>
 
     <application
@@ -45,6 +46,12 @@
         <activity android:name=".ui.HostSettingsActivity"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:taskAffinity="" android:exported="true" />
+
+        <provider
+            android:name=".provider.StreakBridgeProvider"
+            android:authorities="io.github.meiyongai.toki.streak"
+            android:exported="true"
+            android:grantUriPermissions="false" />
 
         <!-- 桌面启动别名：隐藏图标只禁用该组件，不影响主活动的模块设置入口。 -->
         <activity-alias
