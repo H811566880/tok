@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.ui.BiasAbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.Modifier
@@ -57,15 +57,15 @@ internal fun ProgressTimeCard(shape: Shape) {
                 summary = stringResource(R.string.progress_time_help), checked = enabled,
                 onCheckedChange = { ConfigClient.putBoolean(context, "progress_time_enabled", it) })
             if (enabled) {
-                BoxWithConstraints(Modifier.fillMaxWidth().height(126.dp).background(Color(0xFF25262B), MaterialTheme.shapes.small)) {
-                    val available = maxWidth
-                    Box(Modifier.align(Alignment.TopCenter).padding(top = 8.dp).fillMaxWidth().height(2.dp).background(Color.Gray))
-                    Text("00:12 / 01:35", style = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr),
-                        fontSize = style.size.sp, maxLines = 1,
-                        color = Color(android.graphics.Color.parseColor(style.color)).copy(alpha = style.alpha / 100f),
-                        modifier = Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(
-                            x = minOf(200.dp, (available - (style.size * 6.5f).dp).coerceAtLeast(0.dp)) * (style.left / 200f),
-                            y = (10f + style.bottom * 0.325f).dp))
+                Box(Modifier.fillMaxWidth().background(Color(0xFF25262B), MaterialTheme.shapes.small)
+                    .padding(top = 6.dp, bottom = 4.dp)) {
+                    Box(Modifier.fillMaxWidth().height(2.dp).background(Color.Gray))
+                    Box(Modifier.fillMaxWidth().padding(top = 2.dp).heightIn(min = 52.dp)) {
+                        Text("00:12 / 01:35", style = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr),
+                            fontSize = style.size.sp, maxLines = 1,
+                            color = Color(android.graphics.Color.parseColor(style.color)).copy(alpha = style.alpha / 100f),
+                            modifier = Modifier.align(BiasAbsoluteAlignment(style.left / 100f - 1f, style.bottom / 100f - 1f)))
+                    }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     for (color in listOf("FFFFFF", "000000", "FFDD55", "FF6688", "60E9BC", "68BDFF", "CC99FF")) {
