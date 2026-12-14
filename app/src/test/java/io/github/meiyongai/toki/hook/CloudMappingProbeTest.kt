@@ -17,6 +17,13 @@ class CloudMappingProbeTest {
                     if (refs.any { it.contains("isSelf") } || m.name == "LJII") println("PROBE CONTACT ${c.type} ${m.name} ${refs.take(7)}")
                 }
                 val bind = c.type.endsWith("/TextTranslateAssem;")
+                if (v in listOf("3", "4") && (bind || c.type.endsWith("/I18nPlayerController;") || c.type.endsWith("/BaseListFragmentPanel;"))) {
+                    for (m in c.methods) {
+                        val refs = m.implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }.orEmpty()
+                        if (bind && (m.name in listOf("lt","pt","Ft") || refs.any { it.contains(";->pt(") || it.contains(";->Ft(") })) println("PROBE BIND $v $m ${refs.filter { it.contains("TextTranslateAssem;->") }}")
+                        if (!bind && (m.name.contains("duration",true) || m.name == "getCurrentPosition" || refs.any { it.contains("->getDuration(") } || (m.returnType == "J" && m.parameterTypes.isEmpty()))) println("PROBE CLOCK $v $m ${refs.filter { it.contains("->") }.take(12)}")
+                    }
+                }
                 val decl = "Lkotlin/jvm/functions/Function1;" in c.interfaces
                 val gate = c.type in setOf("LX/0786;", "LX/04hV;", "LX/04Qj;") || (v == "1" && c.type.startsWith("LX/0") && c.methods.any { it.name == "LIZ" && it.returnType == "Z" && it.parameterTypes.isEmpty() } && HostDexIndex.shape(c).startsWith("0a2d2d1047c9"))
                 if (bind || decl || gate) for (m in c.methods) {
