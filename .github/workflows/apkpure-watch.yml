@@ -162,6 +162,7 @@ jobs:
       - name: Retrieve pinned samples on runner
         env:
           GH_TOKEN: ${{ github.token }}
+          ASSET: ${{ needs.detect.outputs.asset }}
           SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
         run: |
           set -euo pipefail
@@ -173,7 +174,7 @@ jobs:
               test -n "$SAMPLE_TOKEN"
               GH_TOKEN="$SAMPLE_TOKEN" gh api "$asset" -H 'Accept: application/octet-stream' > "$file"
             fi
-            test "$(stat -c %s "$file")" = "$3"
+            if [[ -n $3 ]]; then test "$(stat -c %s "$file")" = "$3"; fi
             if [ -n "${4:-}" ]; then echo "$4  $file" | sha256sum -c -; fi
           }
           fetch 48.0.2 801890243 490218939
@@ -183,17 +184,18 @@ jobs:
           echo '63b2eb96101f04ac7b1900b2008efaff2b82f7ce474488ef8cd1c903f4efdc3c  tiktok-global-48.2.1.apk' | sha256sum -c -
           fetch 48.2.3 863898150 492625404 cd28260148eb0aeba1a6fdc98f5274101932f3e3e934bf138545f4d2556e254d
           fetch 48.2.4 880719893 492494332 cabf0acb29675ee2d96ddd0a94fcdf259e66cd039f02863f05d8bfe5341b1cfb
+          if [[ -n $ASSET ]]; then
+            [[ $ASSET =~ ^[0-9]+$ ]]
+            fetch candidate "$ASSET" '' "$SHA"
+          fi
       - name: 下载并校验新版 APK
-        env:
-          ASSET: ${{ needs.detect.outputs.asset }}
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           sdk="$ANDROID_HOME/build-tools/37.0.0"
           base=validation/feed/tiktok-global-48.2.4.apk
           apk=validation/feed/candidate.apk
-          if [[ -n $ASSET ]]; then
-            curl -fsSL --proto '=https' --max-time 480 --max-filesize 850000000 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/octet-stream' "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/$ASSET" -o "$apk"
+          if [[ -f validation/feed/tiktok-global-candidate.apk ]]; then
+            cp validation/feed/tiktok-global-candidate.apk "$apk"
           elif [[ $SHA == "$BASE" ]]; then
             cp "$base" "$apk"
           else
