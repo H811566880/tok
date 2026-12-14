@@ -85,6 +85,7 @@ jobs:
       window: ${{ steps.roll.outputs.window }}
       versions: ${{ steps.roll.outputs.versions }}
       link: ${{ steps.apk.outputs.artifact-url }}
+      preview: ${{ steps.prepare.outputs.preview }}
     needs: [inventory, detect]
     if: needs.detect.outputs.run == 'yes'
     env:
@@ -257,6 +258,13 @@ jobs:
         with:
           name: candidate-results
           path: app/build/test-results/testDebugUnitTest/*.xml
+      - name: Prepare release version and notes
+        id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/.github/scripts/publish.py?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > publish.py
+          python3 publish.py prepare
       - name: Build and sign test APK
         run: |
           set -euo pipefail
@@ -265,17 +273,18 @@ jobs:
           curl -fsSL "$SOURCE/testkey.pk8" -o "$RUNNER_TEMP/testkey.pk8"
           curl -fsSL "$SOURCE/testkey.x509.pem" -o "$RUNNER_TEMP/testkey.x509.pem"
           SDK="$ANDROID_HOME/build-tools/37.0.0"
-          "$SDK/apksigner" sign --key "$RUNNER_TEMP/testkey.pk8" --cert "$RUNNER_TEMP/testkey.x509.pem" --out Toki-1.1-test.apk app/build/outputs/apk/release/app-release-unsigned.apk
-          "$SDK/apksigner" verify --print-certs Toki-1.1-test.apk | grep -iF 'certificate SHA-256 digest: a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc'
-          "$SDK/aapt" dump badging Toki-1.1-test.apk | grep '^package:'
-          sha256sum Toki-1.1-test.apk | tee -a "$GITHUB_STEP_SUMMARY"
+          "$SDK/apksigner" sign --key "$RUNNER_TEMP/testkey.pk8" --cert "$RUNNER_TEMP/testkey.x509.pem" --out Toki.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$SDK/apksigner" verify --print-certs Toki.apk | grep -iF 'certificate SHA-256 digest: a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc'
+          "$SDK/aapt" dump badging Toki.apk | grep '^package:'
+          sha256sum Toki.apk | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         id: apk
         with:
-          name: Toki-1.1-RC-TikTok-${{ env.VERSION }}-run-${{ github.run_number }}
+          name: Toki-${{ steps.prepare.outputs.version }}-RC-TikTok-${{ env.VERSION }}-run-${{ github.run_number }}
           path: |
-            Toki-1.1-test.apk
+            Toki.apk
             supported.json
+            release.json
           if-no-files-found: error
   accept:
     needs: [detect, regression]
@@ -351,18 +360,19 @@ jobs:
           STATUS: ${{ needs.accept.result }}
           VERSIONS: ${{ needs.regression.outputs.versions }}
           LINK: ${{ needs.regression.outputs.link }}
+          PREVIEW: ${{ needs.regression.outputs.preview }}
         run: |
           set -euo pipefail
           if [[ $STATUS == success ]]; then
-            title="[Toki] 已检查 $VERSION $SHA"
-            message="**待确认发布** · [下载 Toki 候选包]($LINK) · 支持 TikTok $VERSIONS 。请真机验收后再发布。"
+            title="[Toki] 待验收 TikTok $VERSION · $GITHUB_RUN_ID"
+            message="$(printf '[下载 Toki 候选包](%s)\n\n真机验收通过后，仓库所有者单独评论 `app` 即公开发布。\n\n%s' "$LINK" "$PREVIEW")"
           else
             title="[Toki] 检查异常 ${VERSION:-草稿清单} $SHA"
             title=${title% }
             failed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '.jobs[].steps[]|select(.conclusion=="failure")|.name')
             message="失败步骤 $failed 。请查看日志与测试报告。"
           fi
-          body="$message [查看运行](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · [APKPure]($PAGE)"
+          body="$message"$'\n\n'"[查看运行](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · [APKPure]($PAGE)"
           gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq '.[]|select(.user.login=="github-actions[bot]")|.title' > issues.txt
           if ! grep -Fxq "$title" issues.txt; then
             gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" --jq .html_url

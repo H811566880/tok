@@ -1,0 +1,28 @@
+name: Publish approved Toki
+on:
+  issue_comment:
+    types: [created]
+permissions: {}
+jobs:
+  publish:
+    if: >-
+      github.repository == 'H811566880/tok' && github.event.comment.user.id == 130330596 &&
+      github.event.comment.body == 'app' && !github.event.issue.pull_request &&
+      github.event.issue.state == 'open' && github.event.issue.user.login == 'github-actions[bot]' &&
+      startsWith(github.event.issue.title, '[Toki] 待验收 TikTok ')
+    concurrency: toki-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Verify and publish the approved artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/publish.py approve
