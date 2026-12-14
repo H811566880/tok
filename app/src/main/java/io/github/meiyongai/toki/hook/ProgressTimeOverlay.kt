@@ -25,9 +25,13 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
 
         val samples = PlaybackSamples()
         private val aid = aweme.getMethod("getAid")
-        fun position(owner: Any, durationMs: Int): Long? {
+        fun position(owner: Any, durationMs: Int, cursor: PlaybackCursor, bar: AbsSeekBar, dragging: Boolean): Long? {
             val post = current.get(owner) ?: return null
-            samples.position(aid.invoke(post) as? String, durationMs)?.let { return it }
+            val id = aid.invoke(post) as? String
+            return cursor.read(id ?: post, durationMs, samples.position(id, durationMs),
+                poll(owner), bar.progress, bar.max, dragging)
+        }
+        private fun poll(owner: Any): Long? {
             val (field, method) = player ?: return null
             return runCatching {
                 val page = panel.get(owner) ?: return null
@@ -54,6 +58,7 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
     }
 
     private val track = TrackOpacity()
+    private val cursor = PlaybackCursor()
     private val view = WeakReference(anchor)
     private var root = WeakReference<View>(null)
     private val xy = IntArray(2)
@@ -144,7 +149,7 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         // The window overlay does not inherit the current panel's clean-mode visibility.
         if (!ProgressBarHook.allowsClock(anchor)) return false
         val ms = source.duration(controller)
-        val position = if (bar.isPressed || anchor.isPressed) null else source.position(controller, ms)
+        val position = source.position(controller, ms, cursor, bar, bar.isPressed || anchor.isPressed)
         val now = playbackSeconds(ms, position, bar.progress, bar.max) ?: return false
         val changed = now != elapsed || total != ms / 1000L
         if (changed) {

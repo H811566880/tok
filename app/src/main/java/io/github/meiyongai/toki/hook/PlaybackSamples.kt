@@ -17,3 +17,34 @@ internal class PlaybackSamples {
         return sample.position.coerceAtMost(durationMs.toLong())
     }
 }
+
+/** Per overlay. Follow a moving source and hold its last value during a pause. */
+internal class PlaybackCursor {
+    private var video: Any? = null
+    private var duration = 0
+    private var callback: Long? = null
+    private var player: Long? = null
+    private var bar: Long? = null
+    private var last: Long? = null
+
+    fun read(id: Any, ms: Int, event: Long?, polled: Long?, progress: Int, max: Int, dragging: Boolean): Long? {
+        if (ms <= 0) return null
+        val position = polled?.takeIf { it in 0L..ms.toLong() }
+        val track = if (max > 0) ms.toLong() * progress.coerceIn(0, max) / max else null
+        val next = when {
+            dragging && track != null -> track
+            video != id || duration != ms -> event ?: position ?: track
+            event != null && callback != event -> event
+            position != null && player != position -> position
+            track != null && bar != track -> track
+            else -> last
+        }
+        video = id
+        duration = ms
+        callback = event
+        player = position
+        bar = track
+        last = next
+        return next
+    }
+}

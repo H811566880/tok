@@ -4,6 +4,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PlaybackSamplesTest {
+    @Test fun movingSourceTakesOverWhenOtherSourcesFreeze() {
+        val cursor = PlaybackCursor()
+        fun seconds(event: Long?, player: Long?, bar: Int, drag: Boolean = false, id: String = "a") =
+            cursor.read(id, 20000, event, player, bar, 20000, drag)!! / 1000
+        val timeline = (0..40).map { tick ->
+            val ms = tick * 250
+            seconds(ms.coerceAtMost(3000).toLong(), ms.coerceIn(3000, 6000).toLong(), ms)
+        }
+        assertEquals((0..40).map { it / 4L }, timeline)
+        repeat(12) { assertEquals(10L, seconds(3000, 6000, 10000)) }
+        assertEquals(16L, seconds(3000, 6000, 16000, true))
+        assertEquals(17L, seconds(17000, 6000, 16000))
+        assertEquals(0L, seconds(null, 0, 0, id = "b"))
+        assertEquals(1L, seconds(null, 0, 1000, id = "b"))
+    }
+
     @Test fun playbackPauseSeekLoopAndSwitch() {
         val samples = PlaybackSamples()
         for (ms in listOf(0L, 1100L, 2400L, 2400L, 9000L, 1000L, 0L)) {
