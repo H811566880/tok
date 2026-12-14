@@ -101,6 +101,7 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
     }
     private val inkBounds = Rect()
     private var showing = false
+    internal fun visibleIn(window: View) = showing && root.get() === window
     private var scheduled = false
     private val tick = Runnable {
         scheduled = false
