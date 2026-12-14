@@ -16,6 +16,13 @@ internal class PlaybackSamples {
         if (id != sample.id || durationMs <= 0 || kotlin.math.abs(sample.duration - durationMs) > 1000L) return null
         return sample.position.coerceAtMost(durationMs.toLong())
     }
+
+    /** Return the duration reported by the active player when Aweme has no video duration. */
+    fun duration(id: String?): Int? {
+        val sample = latest ?: return null
+        if (id == null || id != sample.id || sample.duration !in 1..Int.MAX_VALUE.toLong()) return null
+        return sample.duration.toInt()
+    }
 }
 
 /** Per overlay. Follow a moving source and hold its last value during a pause. */

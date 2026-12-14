@@ -34,4 +34,14 @@ class PlaybackSamplesTest {
         samples.record("two", -1L, 12000L)
         assertNull(samples.position("two", 12000))
     }
+
+    @Test fun reportsDurationOnlyForTheMatchingActivePlayerSample() {
+        val samples = PlaybackSamples()
+        assertNull(samples.duration("gallery"))
+        samples.record("gallery", 2400L, 12000L)
+        assertEquals(12000, samples.duration("gallery"))
+        assertNull(samples.duration("another-post"))
+        samples.record("gallery", 0L, 0L)
+        assertNull(samples.duration("gallery"))
+    }
 }

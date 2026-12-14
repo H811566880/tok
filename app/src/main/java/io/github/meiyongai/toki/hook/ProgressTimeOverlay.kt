@@ -52,8 +52,11 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         fun bar(view: View) = seek.invoke(view) as? AbsSeekBar
         fun duration(owner: Any): Int {
             val post = current.get(owner) ?: return 0
-            val media = video.invoke(post) ?: return 0
-            return duration.invoke(media) as Int
+            val mediaDuration = (video.invoke(post)?.let { duration.invoke(it) } as? Int) ?: 0
+            if (mediaDuration > 0) return mediaDuration
+            // Photo-mode posts can have no video duration. Use only the duration reported
+            // by the matching active-player progress callback; never guess from seekbar max.
+            return samples.duration(aid.invoke(post) as? String) ?: 0
         }
     }
 
