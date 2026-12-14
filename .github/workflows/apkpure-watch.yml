@@ -137,6 +137,10 @@ jobs:
           fi
           echo run=yes >> "$GITHUB_OUTPUT"
   regression:
+    outputs:
+      window: ${{ steps.roll.outputs.window }}
+      versions: ${{ steps.roll.outputs.versions }}
+      link: ${{ steps.apk.outputs.artifact-url }}
     needs: detect
     if: needs.detect.outputs.run == 'yes'
     env:
@@ -273,13 +277,21 @@ jobs:
           id=$(cat candidate.id)
           [[ $id =~ ^[0-9a-f]{64}$ ]]
           echo "候选 DEX 指纹 $id" >> "$GITHUB_STEP_SUMMARY"
-          old=a29e4008be41b58d19b59614ba2f645cbc3fe4c4c8d398db918f2f3088802afb
-          if [[ $id != "$old" ]]; then
-            sed -i "s/$old/$id/g" app/src/main/java/io/github/meiyongai/toki/hook/HostSymbols.kt
-          fi
+      - name: 生成最新六个版本的候选名单
+        id: roll
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/contents/.github/scripts/rolling.py?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > rolling.py
+          gh api "repos/$GITHUB_REPOSITORY/contents/.github/toki-window.json?ref=main" -H 'Accept: application/vnd.github.raw+json' > window.json
+          python3 rolling.py
+      - name: 校验候选包适配范围与新样本
+        run: |
+          set -euo pipefail
+          export TOKI_VERIFY_4824=1 TOKI_VERIFY_4823=1
           cp validation/feed/candidate.apk validation/feed/tiktok-global-48.2.4.apk
-          ./gradlew :app:testDebugUnitTest --rerun-tasks --continue --console=plain --tests '*Host4824CatalogTest' --tests '*ProgressTimeSettingsDexContractTest.clockAndSettings4824' --tests '*QuadrantGestureDexContractTest.gestures4824'
-          echo '新版通过 48.2.4 配置验证。候选包临时复用该配置槽位，请勿作为六版本通用包发布。' >> "$GITHUB_STEP_SUMMARY"
+          ./gradlew :app:testDebugUnitTest --rerun-tasks --continue --console=plain --tests '*RollingWindowTest' --tests '*Host4824CatalogTest' --tests '*ProgressTimeSettingsDexContractTest.clockAndSettings4824' --tests '*QuadrantGestureDexContractTest.gestures4824'
       - name: 候选样本测试报告
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -299,9 +311,12 @@ jobs:
           "$SDK/aapt" dump badging Toki-1.1-test.apk | grep '^package:'
           sha256sum Toki-1.1-test.apk | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: apk
         with:
-          name: Toki-1.1-test
-          path: Toki-1.1-test.apk
+          name: Toki-1.1-RC-TikTok-${{ env.VERSION }}-run-${{ github.run_number }}
+          path: |
+            Toki-1.1-test.apk
+            supported.json
           if-no-files-found: error
   notify:
     needs: [detect, regression]
@@ -309,6 +324,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       issues: write
+      contents: write
       actions: read
     steps:
       - env:
@@ -316,11 +332,19 @@ jobs:
           SHA: ${{ needs.detect.outputs.sha }}
           VERSION: ${{ needs.detect.outputs.version }}
           STATUS: ${{ needs.regression.result }}
+          WINDOW: ${{ needs.regression.outputs.window }}
+          VERSIONS: ${{ needs.regression.outputs.versions }}
+          LINK: ${{ needs.regression.outputs.link }}
         run: |
           set -euo pipefail
           if [[ $STATUS == success ]]; then
             title="[Toki] 已检查 $VERSION $SHA"
-            message='旧版回归及新版静态检查通过，候选安装包见本次运行。若指纹变化，测试包会替换 48.2.4 配置槽位，合并前需要保留旧版并真机验收。'
+            test -n "$LINK"
+            file="repos/$GITHUB_REPOSITORY/contents/.github/toki-window.json"
+            current=$(gh api "$file?ref=main" --jq .sha)
+            data=$(printf '%s' "$WINDOW" | jq -e 'select(length == 6 and all(.[]; test("^[0-9a-f]{64}$")))' | base64 -w0)
+            gh api "$file" -X PUT -f branch=main -f sha="$current" -f message="ci: record validated window for $VERSION" -f content="$data" --jq .commit.sha
+            message="**待确认发布** · [下载 Toki 1.1 候选包]($LINK) · 支持 TikTok $VERSIONS 。请真机验收后再发布。"
           else
             title="[Toki] 检查异常 ${VERSION:-APKPure} $SHA"
             title=${title% }
