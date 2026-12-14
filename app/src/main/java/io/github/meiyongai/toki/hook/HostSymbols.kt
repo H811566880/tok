@@ -90,6 +90,9 @@ internal object HostSymbols {
 
     internal fun isSupportedHost(identity: String?) = identity in supportedIdentities
 
+    /** Shared layout ABI. 48.2.1 has separate resource IDs. */
+    internal fun is482x(identity: String?) = identity == HOST_4823_IDENTITY || identity == HOST_4824_IDENTITY
+
     /** Select a ruleset by complete code identity, never by version text or package name. */
     internal fun rulesForIdentity(identity: String): String =
         if (identity != HOST_4802_IDENTITY && identity in supportedIdentities) extendedRules else legacyRules

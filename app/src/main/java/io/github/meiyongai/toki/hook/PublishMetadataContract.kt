@@ -47,7 +47,7 @@ internal object PublishMetadataContract {
 
     internal fun resolve(loader: ClassLoader, desc: Class<*>, authorAssem: Class<*>, identity: String? = null): Members {
         // No HostSymbols identity accessor is required: every member of one ABI must match.
-        if (identity == HostSymbols.HOST_4823_IDENTITY)
+        if (HostSymbols.is482x(identity))
             return exactModern(loader, desc, authorAssem, exact4823Abi).also(::validate)
         val legacyAttempt = runCatching { legacy(loader, desc, authorAssem).also(::validate) }
         if (legacyAttempt.isSuccess) return legacyAttempt.getOrThrow()

@@ -56,7 +56,8 @@ internal object InteractionCountContract {
         HostSymbols.HOST_4804_IDENTITY -> specs4804
         HostSymbols.HOST_4813_IDENTITY -> specs4813
         HostSymbols.HOST_4821_IDENTITY -> specs4821
-        else -> if (HostSymbols.is482x(identity)) specs4823 else emptyList()
+        HostSymbols.HOST_4823_IDENTITY, HostSymbols.HOST_4824_IDENTITY -> specs4823
+        else -> emptyList()
     }
 
     data class Resolved(val bind: Method, val root: Method, val text: Method, val field: Field?, val viewCreated: Method) {

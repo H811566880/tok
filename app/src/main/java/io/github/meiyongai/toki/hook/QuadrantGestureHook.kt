@@ -46,7 +46,8 @@ internal object QuadrantGestureHook {
         HostSymbols.HOST_4804_IDENTITY -> "ls"
         HostSymbols.HOST_4813_IDENTITY -> "mt"
         HostSymbols.HOST_4821_IDENTITY -> "gu"
-        else -> if (HostSymbols.is482x(identity)) "Yt" else null
+        HostSymbols.HOST_4823_IDENTITY, HostSymbols.HOST_4824_IDENTITY -> "Yt"
+        else -> null
     }
 
     fun init(module: XposedModule, loader: ClassLoader) {
