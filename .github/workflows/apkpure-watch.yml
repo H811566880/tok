@@ -1,7 +1,7 @@
 name: TikTok APKPure watch
 on:
   schedule:
-    - cron: '0 0,12 * * *'
+    - cron: '0 0 * * *' # 08:00 Asia/Shanghai. Gate on elapsed days across month boundaries.
   workflow_dispatch:
     inputs:
       baseline:
@@ -22,7 +22,20 @@ env:
   PACKAGE: com.zhiliaoapp.musically
   PAGE: https://apkpure.com/cn/tiktok-app/com.zhiliaoapp.musically/download
 jobs:
+  cadence:
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      due: ${{ steps.day.outputs.due }}
+    steps:
+      - id: day
+        run: |
+          if [[ $GITHUB_EVENT_NAME == workflow_dispatch ]] || (( ($(date -u +%s) - $(date -ud 2026-12-15 +%s)) / 86400 % 2 == 0 )); then
+            echo due=yes >> "$GITHUB_OUTPUT"
+          fi
   inventory:
+    needs: cadence
+    if: needs.cadence.outputs.due == 'yes'
     # GitHub requires push access to enumerate draft releases. No checkout or third-party steps.
     runs-on: ubuntu-latest
     timeout-minutes: 3
@@ -327,7 +340,39 @@ jobs:
       contents: write
       actions: read
     steps:
+      - name: 将验收通过的原包追加到对应版本的草稿，保留历史附件
+        id: archive
+        if: needs.regression.result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.detect.outputs.sha }}
+          VERSION: ${{ needs.detect.outputs.version }}
+        run: |
+          set -euo pipefail
+          [[ $SHA =~ ^[a-f0-9]{64}$ && $VERSION =~ ^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]]
+          repo="repos/$GITHUB_REPOSITORY/releases"
+          tag="tiktok-$VERSION"
+          gh api --paginate "$repo?per_page=100" | jq -s --arg tag "$tag" '[.[][] | select(.tag_name == $tag)]' > matches.json
+          jq -e 'length == 0 or (length == 1 and .[0].draft == true)' matches.json >/dev/null
+          if jq -e --arg digest "sha256:$SHA" 'any(.[].assets[]; .state == "uploaded" and .digest == $digest and (.name | ascii_downcase | endswith(".apk")))' matches.json >/dev/null; then
+            echo "已存档 $VERSION，跳过重复上传。" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # Avoid exposing the host APK as a public Actions artifact. Require the exact tested bytes.
+          curl -fsSL --proto '=https' --max-time 480 --retry 2 --max-filesize 850000000 "https://d.apkpure.com/b/APK/$PACKAGE?version=latest" -o host.apk
+          echo "$SHA  host.apk" | sha256sum -c -
+          rid=$(jq -r '.[0].id // empty' matches.json)
+          if [[ -z $rid ]]; then
+            rid=$(gh api "$repo" -f tag_name="$tag" -f name="TikTok $VERSION (CI sample)" -F draft=true --jq 'select(.draft) | .id')
+          fi
+          [[ $rid =~ ^[0-9]+$ ]]
+          gh api "$repo/$rid" | jq -e --arg tag "$tag" '.draft and .tag_name == $tag' >/dev/null
+          name="$tag-$SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.apk"
+          gh api "https://uploads.github.com/$repo/$rid/assets?name=$name" -X POST -H 'Content-Type: application/vnd.android.package-archive' --input host.apk |
+            jq -e --arg digest "sha256:$SHA" '.state == "uploaded" and .digest == $digest'
+          echo "已追加存档 $VERSION · $SHA" >> "$GITHUB_STEP_SUMMARY"
       - env:
+          ARCHIVE: ${{ steps.archive.outcome }}
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ needs.detect.outputs.sha }}
           VERSION: ${{ needs.detect.outputs.version }}
@@ -335,9 +380,10 @@ jobs:
           WINDOW: ${{ needs.regression.outputs.window }}
           VERSIONS: ${{ needs.regression.outputs.versions }}
           LINK: ${{ needs.regression.outputs.link }}
+        if: always() && !cancelled()
         run: |
           set -euo pipefail
-          if [[ $STATUS == success ]]; then
+          if [[ $STATUS == success && $ARCHIVE == success ]]; then
             title="[Toki] 已检查 $VERSION $SHA"
             test -n "$LINK"
             file="repos/$GITHUB_REPOSITORY/contents/.github/toki-window.json"
