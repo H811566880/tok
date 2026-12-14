@@ -1,12 +1,17 @@
 package io.github.meiyongai.toki.ui.screen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.Modifier
@@ -57,29 +62,16 @@ internal fun ProgressTimeCard(shape: Shape) {
                 summary = stringResource(R.string.progress_time_help), checked = enabled,
                 onCheckedChange = { ConfigClient.putBoolean(context, "progress_time_enabled", it) })
             if (enabled) {
-                Box(Modifier.fillMaxWidth().height(152.dp)
-                    .background(Color(0xFF25262B), MaterialTheme.shapes.small)) {
-                    val scale = 0.30f
-                    val start = 12.dp
-                    Box(Modifier.fillMaxWidth().padding(horizontal = start).offset(y = 72.dp)
-                        .height(2.dp).background(Color.Gray))
-                    Text("00:12 / 01:35", style = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr,
-                        lineHeight = (style.size + 4).sp), fontSize = style.size.sp, maxLines = 1,
-                        color = Color(android.graphics.Color.parseColor(style.color)).copy(alpha = style.alpha / 100f),
-                        modifier = Modifier.layout { measurable, constraints ->
-                            val child = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                            val x = (start + (style.left * scale).dp).roundToPx()
-                            val y = (74.dp + (style.bottom * scale).dp).roundToPx()
-                            layout(constraints.maxWidth, constraints.maxHeight) {
-                                child.place(x.coerceIn(0, constraints.maxWidth - child.width),
-                                    y.coerceIn(0, constraints.maxHeight - child.height))
-                            }
-                        })
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                PlaybackPreview(style)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     for (color in listOf("FFFFFF", "000000", "FFDD55", "FF6688", "60E9BC", "68BDFF", "CC99FF")) {
-                        Box(Modifier.size(36.dp).clickable { choose(color) }.padding(5.dp)
-                            .background(Color(android.graphics.Color.parseColor("#$color")), CircleShape))
+                        val selected = style.color.equals("#$color", ignoreCase = true)
+                        val ring = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
+                        Box(Modifier.weight(1f).height(44.dp).selectable(selected, role = Role.RadioButton,
+                            onClick = { choose(color) }), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(32.dp).border(2.dp, ring, CircleShape).padding(4.dp)
+                                .background(Color(android.graphics.Color.parseColor("#$color")), CircleShape))
+                        }
                     }
                 }
                 OutlinedTextField(value = hex, onValueChange = { input ->
@@ -92,6 +84,32 @@ internal fun ProgressTimeCard(shape: Shape) {
                 TimeSlider(stringResource(R.string.progress_time_left), "progress_time_left", style.left, -200..200, "dp") { style = style.copy(left = it) }
                 TimeSlider(stringResource(R.string.progress_time_bottom), "progress_time_bottom", style.bottom, -200..200, "dp") { style = style.copy(bottom = it) }
             }
+        }
+    }
+}
+
+@Composable
+private fun PlaybackPreview(style: ProgressTimeStyle) {
+    val ink = Color(android.graphics.Color.parseColor(style.color))
+    val dark = ink.luminance() > 0.18f
+    val background = if (dark) Color(0xFF25262B) else Color(0xFFF1F1F5)
+    val track = if (dark) Color.White else Color(0xFF262733)
+    Box(Modifier.fillMaxWidth().background(background, MaterialTheme.shapes.medium)
+        .padding(horizontal = 14.dp, vertical = 12.dp)) {
+        // Compress offsets into the available space without reserving a full video viewport.
+        Box(Modifier.fillMaxWidth().drawBehind {
+            val start = Offset(0f, 2.dp.toPx())
+            val played = Offset(size.width * 12f / 95f, start.y)
+            drawLine(track.copy(alpha = 0.26f), start, Offset(size.width, start.y), 2.dp.toPx(), StrokeCap.Round)
+            drawLine(track, start, played, 2.dp.toPx(), StrokeCap.Round)
+            drawCircle(track, 3.dp.toPx(), played)
+        }.padding(top = 8.dp)) {
+            Text("00:12 / 01:35", maxLines = 1, softWrap = false,
+                style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr,
+                    fontFeatureSettings = "tnum", lineHeight = (style.size + 4).sp),
+                fontSize = style.size.sp, color = ink.copy(alpha = style.alpha / 100f),
+                modifier = Modifier.align(androidx.compose.ui.AbsoluteAlignment.TopLeft)
+                    .absoluteOffset(x = (style.left * 0.05f).dp, y = (style.bottom * 0.03f).dp))
         }
     }
 }
