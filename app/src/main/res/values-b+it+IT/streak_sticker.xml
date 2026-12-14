@@ -1,0 +1,4 @@
+<resources>
+    <string name="feature_streak_sticker">"Continua la serie"</string>
+    <string name="feature_streak_sticker_summary">"Tocca la fiamma nella chat per aprire il pannello degli sticker, poi scegline uno dai preferiti per inviarlo."</string>
+</resources>

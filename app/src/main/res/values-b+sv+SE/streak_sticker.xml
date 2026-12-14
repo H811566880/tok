@@ -1,0 +1,4 @@
+<resources>
+    <string name="feature_streak_sticker">"Håll igång din streak"</string>
+    <string name="feature_streak_sticker_summary">"Tryck på lågan i chatten för att öppna dekalpanelen och välj en dekal från dina favoriter att skicka."</string>
+</resources>

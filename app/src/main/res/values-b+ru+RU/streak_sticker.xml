@@ -1,0 +1,4 @@
+<resources>
+    <string name="feature_streak_sticker">"Продлить серию"</string>
+    <string name="feature_streak_sticker_summary">"Нажмите на огонёк в чате, чтобы открыть панель стикеров, и выберите стикер из избранного для отправки."</string>
+</resources>

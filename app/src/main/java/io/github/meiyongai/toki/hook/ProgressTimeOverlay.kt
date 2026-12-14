@@ -115,6 +115,8 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         }
         val nativeAlpha = track.apply(bar, style.barAlpha, bar.isPressed || anchor.isPressed)
         if (style.alpha == 0 || nativeAlpha <= 0f || (anchor !== bar && anchor.alpha <= 0f)) return false
+        // The window overlay does not inherit the current panel's clean-mode visibility.
+        if (!ProgressBarHook.allowsClock(anchor)) return false
         val ms = source.duration(controller)
         val now = progressSeconds(ms, bar.progress, bar.max) ?: return false
         val changed = now != elapsed || total != ms / 1000L

@@ -1,0 +1,4 @@
+<resources>
+    <string name="feature_streak_sticker">"Sorozat folytatása"</string>
+    <string name="feature_streak_sticker_summary">"A csevegésben koppints a lángra a matricapanel megnyitásához, majd válassz egy elküldendő matricát a kedvenceid közül."</string>
+</resources>

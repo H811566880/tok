@@ -1,0 +1,4 @@
+<resources>
+    <string name="feature_streak_sticker">"Lanjutkan streak"</string>
+    <string name="feature_streak_sticker_summary">"Ketuk ikon api di obrolan untuk membuka panel stiker, lalu pilih stiker dari favorit untuk dikirim."</string>
+</resources>

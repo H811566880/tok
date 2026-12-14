@@ -61,6 +61,9 @@ object ProgressBarHook {
         AutoCleanModeHook.isCleanActive(panelField?.get(it))
     } == true
 
+    internal fun allowsClock(view: View): Boolean =
+        clockAllowed(isClean(view)) { ConfigClient.getBoolean(KEY_CLEAN_SHOW_PROGRESS_BAR) }
+
     /**
      * 识别由原生进度控制器管理的时间提示容器，保留其显示与收起流程。
      * @param view 页面布局中的候选视图。

@@ -11,6 +11,7 @@ internal class HostFeaturePlan(private val startup: ConfigSnapshot?, identity: S
         when (it) {
             "SpeedOptions" -> false
             "QuadrantGestureHook" -> gestures
+            "StreakStickerHook" -> SupportedHosts.contains(identity) && startup != null && enabled(it, startup)
             "ProgressBarHook", "AutoCleanModeHook" -> gestures || startup != null && enabled(it, startup)
             else -> startup != null && enabled(it, startup)
         }
@@ -71,7 +72,7 @@ internal class HostFeaturePlan(private val startup: ConfigSnapshot?, identity: S
 
     companion object {
         val platform = setOf("SimHook", "LocaleHook", "TimeZoneHook", "GpsHook")
-        val directHost = setOf("StatusBarHook", "VideoDurationAlertHook", "InteractionCountHook")
+        val directHost = setOf("StatusBarHook", "VideoDurationAlertHook", "InteractionCountHook", "StreakStickerHook")
 
         fun enabled(feature: String, snapshot: ConfigSnapshot): Boolean = when (feature) {
             "ProgressBarHook" -> snapshot.barOpacity() < 100 || snapshot.boolean("progress_time_enabled") || snapshot.boolean("always_show_progress_bar") || snapshot.boolean("clean_mode_on_play")

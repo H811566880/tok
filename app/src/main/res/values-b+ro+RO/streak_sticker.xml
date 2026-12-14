@@ -1,0 +1,4 @@
+<resources>
+    <string name="feature_streak_sticker">"Continuă seria"</string>
+    <string name="feature_streak_sticker_summary">"Atinge flacăra din chat pentru a deschide panoul de stickere, apoi alege un sticker din favorite pentru a-l trimite."</string>
+</resources>

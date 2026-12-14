@@ -9,6 +9,19 @@ import org.junit.Test
 
 /** 配置文件的完整往返、默认值、类型边界和失败不修改输入测试。 */
 class ConfigArchiveTest {
+    @Test fun streakStickerDefaultsOffAndRoundTripsIndependently() {
+        val key = "streak_sticker"
+        assertEquals(listOf(key), ConfigSchema.featureSwitches.getValue("StreakStickerHook"))
+        assertFalse(ConfigSnapshot(mapOf("dm_translate_enabled" to true)).boolean(key))
+        assertThrows(IllegalArgumentException::class.java) { ConfigSchema.validate(mapOf(key to "true")) }
+        for (enabled in listOf(false, true)) {
+            val values = mapOf(key to enabled)
+            val restored = ConfigArchive.read(ByteArrayInputStream(ConfigArchive.encode(values)))
+            assertEquals(values, restored)
+            assertEquals(enabled, ConfigSnapshot(restored).boolean(key))
+        }
+    }
+
     /**
      * 两种推荐卡过滤默认关闭，独立参与状态监控、配置快照及文件导入导出。
      * @return Unit；无入参。

@@ -1,0 +1,4 @@
+<resources>
+    <string name="feature_streak_sticker">"Hold streaken i gang"</string>
+    <string name="feature_streak_sticker_summary">"Trykk på flammen i chatten for å åpne klistremerkepanelet, og velg et klistremerke fra favorittene dine for å sende det."</string>
+</resources>

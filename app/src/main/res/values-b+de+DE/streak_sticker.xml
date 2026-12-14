@@ -1,0 +1,4 @@
+<resources>
+    <string name="feature_streak_sticker">"Serie fortsetzen"</string>
+    <string name="feature_streak_sticker_summary">"Tippe im Chat auf die Flamme, um das Stickerfeld zu öffnen. Wähle dann einen Sticker aus deinen Favoriten zum Senden aus."</string>
+</resources>

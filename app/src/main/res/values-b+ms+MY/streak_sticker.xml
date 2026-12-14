@@ -1,0 +1,4 @@
+<resources>
+    <string name="feature_streak_sticker">"Teruskan rentetan"</string>
+    <string name="feature_streak_sticker_summary">"Ketik ikon api dalam sembang untuk membuka panel pelekat, kemudian pilih pelekat daripada kegemaran untuk dihantar."</string>
+</resources>

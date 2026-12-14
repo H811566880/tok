@@ -2,6 +2,7 @@ package io.github.meiyongai.toki.provider
 
 /** 功能开关、默认值与配置文件校验的共同定义，不包含诊断或宿主缓存。 */
 object ConfigSchema {
+    const val STREAK_STICKER = "streak_sticker"
     const val QUADRANT_ENABLED = "quadrant_gestures_enabled"
     const val QUADRANT_SLOTS = "quadrant_gesture_slots"
     const val QUADRANT_NINE = "quadrant_nine_grid"
@@ -21,6 +22,7 @@ object ConfigSchema {
         "CommentTranslateHook" to listOf("comment_translate_enabled"),
         "VideoTranslateHook" to listOf("video_translate_enabled"),
         "DmTranslateHook" to listOf("dm_translate_enabled", "dm_translate_received_only"),
+        "StreakStickerHook" to listOf(STREAK_STICKER),
         "BackgroundAudioHook" to listOf("background_audio_unlock"),
         "CommentCopyHook" to listOf("copy_comment_text_only"),
         "AuthorLocationHook" to listOf("show_author_location"),

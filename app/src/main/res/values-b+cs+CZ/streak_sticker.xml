@@ -1,0 +1,4 @@
+<resources>
+    <string name="feature_streak_sticker">"Pokračovat v sérii"</string>
+    <string name="feature_streak_sticker_summary">"Klepnutím na plamínek v chatu otevřete panel nálepek a z oblíbených vyberte nálepku k odeslání."</string>
+</resources>
