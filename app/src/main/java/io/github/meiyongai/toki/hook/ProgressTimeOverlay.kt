@@ -13,6 +13,25 @@ import android.view.ViewTreeObserver
 import android.widget.AbsSeekBar
 import java.lang.ref.WeakReference
 
+internal fun clockPaint(style: ProgressTimeStyle, metrics: android.util.DisplayMetrics) =
+    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor(style.color)
+        alpha = style.alpha * 255 / 100
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, style.size.toFloat(), metrics)
+        setShadowLayer(2f, 0f, 1f, Color.BLACK)
+    }
+
+// Keep only unadjusted coordinates. Applying the current style twice would shift photos.
+internal object VideoTrack {
+    private val tracks = java.util.WeakHashMap<View, TrackAnchor>()
+    fun record(window: View, left: Int, bottom: Int) {
+        val old = tracks[window]
+        if (old != null && old.matches(window.width, window.height) && old.left == left && old.bottom == bottom) return
+        tracks[window] = TrackAnchor(window.width, window.height, left, bottom)
+    }
+    fun get(window: View) = tracks[window]?.takeIf { it.matches(window.width, window.height) }
+}
+
 /** The native bar supplies progress/max. A drawable leaves touch dispatch and layout untouched. */
 internal class ProgressTimeOverlay(anchor: View, private val source: Source, private val style: ProgressTimeStyle) :
     Drawable(), View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener {
@@ -95,12 +114,7 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
     private val origin = IntArray(2)
     private val visible = Rect()
     private val metrics = anchor.resources.displayMetrics
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).also { ink ->
-        ink.color = Color.parseColor(style.color)
-        ink.alpha = style.alpha * 255 / 100
-        ink.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, style.size.toFloat(), metrics)
-        ink.setShadowLayer(2f, 0f, 1f, Color.BLACK)
-    }
+    private val paint = clockPaint(style, metrics)
     private val inkBounds = Rect()
     private var showing = false
     internal fun visibleIn(window: View) = showing && root.get() === window
@@ -199,6 +213,9 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         val height = inkBounds.height().coerceAtLeast(1)
         val fit = placeClock(trackLeft, trackBottom, (style.left * metrics.density).toInt(),
             (style.bottom * metrics.density).toInt(), width, height, host.width, host.height) ?: return false
+        if (trackLeft in 0 until host.width && trackBottom in 1..host.height) {
+            VideoTrack.record(host, trackLeft, trackBottom)
+        }
         val right = fit.left + width
         val bottom = fit.top + height
         if (bounds.left != fit.left - 2 || bounds.top != fit.top - 2 || bounds.right != right + 2 ||

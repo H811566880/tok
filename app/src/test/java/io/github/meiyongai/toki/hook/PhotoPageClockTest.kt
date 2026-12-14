@@ -18,12 +18,19 @@ class PhotoPageClockTest {
         assertFalse(filter.matches(Post(story = Any(), isStoryToNormal = true)))
         assertFalse(filter.matches(Post()))
     }
-    @Test fun clockStaysAboveTabsEvenWithPositiveOffset() {
-        val bottom = photoContentBottom(2560, 2418, 2560, 0, 2.75f)
-        assertEquals(2418, bottom)
-        val fit = checkNotNull(placeClock(24, 2490, 0, 80, 164, 36, 1163, bottom))
-        assertTrue(fit.top + 36 <= 2418)
-        assertEquals(2300, photoContentBottom(2300, 2418, 2560, 0, 2.75f))
+    @Test fun photoFollowsVideoEvenWhenTextExtendsBelowDivider() {
+        val video = TrackAnchor(1272, 2800, 38, 2649)
+        val photo = photoTrack(video, 1272, 2800, 2645, 0, 3.2f)
+        for (dy in listOf(-15, 0, 25)) {
+            assertEquals(TimePlacement(44, 2649 + dy),
+                placeClock(photo.left, photo.bottom, 6, dy, 178, 23, photo.width, photo.height))
+        }
+    }
+    @Test fun firstPhotoAndResizedWindowUseDivider() {
+        val stale = TrackAnchor(2800, 1272, 66, 1100)
+        for (video in listOf(null, stale)) {
+            assertEquals(TrackAnchor(1272, 2800, 38, 2649), photoTrack(video, 1272, 2800, 2645, 0, 3.2f))
+        }
     }
     @Test fun handlesDetailPagesWithoutTabsAndAlreadyInsetPages() {
         assertEquals(2417, photoContentBottom(2560, null, 2560, 0, 2.75f))

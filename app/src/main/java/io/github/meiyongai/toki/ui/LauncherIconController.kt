@@ -46,6 +46,16 @@ object LauncherIconController {
         return context.packageManager.queryIntentActivities(intent, 0).isNotEmpty()
     }
 
+    // Android 10+ may expose a synthetic app-details entry only through LauncherApps.
+    private fun hasDetailsEntry(context: Context): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < 29) return false
+        return runCatching {
+            context.getSystemService(android.content.pm.LauncherApps::class.java)
+                ?.getActivityList(context.packageName, android.os.Process.myUserHandle())
+                ?.any { it.componentName.className == "android.app.AppDetailsActivity" } == true
+        }.getOrDefault(false)
+    }
+
     /**
      * 设置桌面图标隐藏状态。
      *
@@ -71,12 +81,16 @@ object LauncherIconController {
                 aliasComponent(), state, PackageManager.DONT_KILL_APP
             )
             if (context.packageManager.getComponentEnabledSetting(aliasComponent()) == state &&
-                hasLauncherEntry(context) == !hidden) return true
+                hasLauncherEntry(context) == !hidden) {
+                if (!hidden || !hasDetailsEntry(context)) return true
+                context.packageManager.setComponentEnabledSetting(aliasComponent(),
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
+            }
         } catch (error: RuntimeException) {
             android.util.Log.w("TokiLauncherIcon", "无法更改桌面入口", error)
         }
         val localized = LocaleHelper.wrapContext(context, LocaleHelper.getAppLanguage(context), context.resources.configuration)
-        android.widget.Toast.makeText(context, localized.getString(R.string.launcher_change_failed), android.widget.Toast.LENGTH_SHORT).show()
+        android.widget.Toast.makeText(context, localized.getString(R.string.launcher_change_failed), android.widget.Toast.LENGTH_LONG).show()
         return false
     }
 

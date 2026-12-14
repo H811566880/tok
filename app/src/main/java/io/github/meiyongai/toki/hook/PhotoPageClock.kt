@@ -1,10 +1,14 @@
 package io.github.meiyongai.toki.hook
 
-import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
 import android.view.ViewGroup
-import android.widget.TextView
+import android.view.View
 import io.github.meiyongai.toki.provider.ConfigClient
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap
@@ -24,8 +28,8 @@ internal class PhotoPageClock(player: Class<*>, fragment: Class<*>, aweme: Class
     private val aid = aweme.getMethod("getAid")
     private val pages = WeakHashMap<Any, WeakReference<Any>>()
     private val handler = Handler(Looper.getMainLooper())
-    private var host = WeakReference<ViewGroup>(null)
-    private var label = WeakReference<TextView>(null)
+    private var host = WeakReference<View>(null)
+    private var label: PhotoLabel? = null
     private var applied: ProgressTimeStyle? = null
 
     fun attach(owner: Any, screen: Any) {
@@ -42,8 +46,8 @@ internal class PhotoPageClock(player: Class<*>, fragment: Class<*>, aweme: Class
         hide()
     }
     private fun hide() {
-        label.get()?.let { host.get()?.overlay?.remove(it) }
-        label.clear()
+        label?.let { host.get()?.overlay?.remove(it) }
+        label = null
         host.clear()
     }
     override fun run() {
@@ -72,34 +76,57 @@ internal class PhotoPageClock(player: Class<*>, fragment: Class<*>, aweme: Class
         val now = runCatching { position.invoke(owner) as? Long }.getOrNull()?.takeIf { it >= 0 }
             ?: total?.let { samples.position(id, it) }
         val text = photoClockLabel(now, total) ?: return false
-        if (host.get() !== root || config != applied) hide()
-        val view = label.get() ?: TextView(root.context).apply {
-            setTextColor(Color.parseColor(config.color))
-            includeFontPadding = false
-            textSize = config.size.toFloat()
-            alpha = config.alpha / 100f
-            setShadowLayer(2f, 0f, 1f, Color.BLACK)
-            root.overlay.add(this)
-            host = WeakReference(root)
-            label = WeakReference(this)
+        val window = root.rootView
+        if (host.get() !== window || config != applied) hide()
+        val view = label ?: PhotoLabel(config, window.resources.displayMetrics).also {
+            window.overlay.add(it)
+            host = WeakReference(window)
+            label = it
             applied = config
         }
-        if (view.text != text) view.text = text
-        view.measure(0, 0)
         val dp = root.resources.displayMetrics.density
-        val tabs = ImmersiveFullScreenHook.tabTop(root)
-        val window = root.rootView
-        val xy = IntArray(2)
-        root.getLocationInWindow(xy)
+        val tabs = (window as? ViewGroup)?.let { ImmersiveFullScreenHook.tabTop(it) }
         @Suppress("DEPRECATION")
         val inset = window.rootWindowInsets?.systemWindowInsetBottom ?: 0
-        val bottom = photoContentBottom(root.height, tabs, window.height - xy[1], inset, dp)
-        val fit = placeClock((8 * dp).toInt(), bottom - view.measuredHeight - (2 * dp).toInt(),
-            (config.left * dp).toInt(), (config.bottom * dp).toInt(), view.measuredWidth, view.measuredHeight,
-            root.width, bottom) ?: return false
-        view.layout(fit.left, fit.top, fit.left + view.measuredWidth, fit.top + view.measuredHeight)
+        val track = photoTrack(VideoTrack.get(window), window.width, window.height, tabs, inset, dp)
+        return view.update(text, track)
+    }
+}
+
+private class PhotoLabel(private val style: ProgressTimeStyle, metrics: android.util.DisplayMetrics) : Drawable() {
+    private val paint = clockPaint(style, metrics)
+    private val dp = metrics.density
+    private val ink = Rect()
+    private var text = ""
+    fun update(value: String, track: TrackAnchor): Boolean {
+        val changed = text != value
+        text = value
+        if (changed) paint.getTextBounds(value, 0, value.length, ink)
+        val fit = placeClock(track.left, track.bottom, (style.left * dp).toInt(), (style.bottom * dp).toInt(),
+            ink.width(), ink.height(), track.width, track.height) ?: return false
+        if (changed || bounds.left != fit.left - 2 || bounds.top != fit.top - 2) {
+            setBounds(fit.left - 2, fit.top - 2, fit.left + ink.width() + 2, fit.top + ink.height() + 3)
+            invalidateSelf()
+        }
         return true
     }
+    override fun draw(canvas: Canvas) {
+        canvas.drawText(text, bounds.left + 2f - ink.left, bounds.top + 2f - ink.top, paint)
+    }
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+    override fun setColorFilter(colorFilter: ColorFilter?) { paint.colorFilter = colorFilter }
+    @Deprecated("Deprecated in Android")
+    override fun getOpacity() = PixelFormat.TRANSLUCENT
+}
+
+internal data class TrackAnchor(val width: Int, val height: Int, val left: Int, val bottom: Int) {
+    fun matches(w: Int, h: Int) = width == w && height == h
+}
+
+internal fun photoTrack(video: TrackAnchor?, width: Int, height: Int, tabs: Int?, inset: Int, dp: Float): TrackAnchor {
+    if (video != null && video.matches(width, height)) return video
+    val line = photoContentBottom(height, tabs, height, inset, dp)
+    return TrackAnchor(width, height, (12 * dp).toInt(), line + kotlin.math.ceil(dp).toInt())
 }
 
 // All feed entry points can extend behind the bottom controls. Subtract the fallback
