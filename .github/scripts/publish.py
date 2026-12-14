@@ -39,21 +39,29 @@ def plan(latest, window, run_number):
         match = re.fullmatch(r'v1\.1\.(\d+)', tag)
         check(match, '正式版基线已改变，请复核版本配置')
         patch = int(match[1])
-        previous = re.search(r'^支持 TikTok 版本：(.+)$', latest['body'], re.M)[1].split('、')
+        previous = re.search(r'^支持 TikTok 版本：(.+)$', latest['body'], re.M)[1].strip().split('、')
     old, new = ordered(previous), ordered(window)
     added = [v for v in new if v not in old]
     removed = [v for v in old if v not in new]
     version = f'1.1.{patch+1}'
     lines = [f'## Toki {version} 更新说明', '']
+    english = [f'## Toki {version} Release Notes', '']
     if added:
         lines.append('- 新增 TikTok ' + '、'.join(added) + ' 适配。')
+        english.append('- Added support for TikTok ' + ', '.join(added) + '.')
     if removed:
         lines.append('- 停止支持 TikTok ' + '、'.join(removed) + '。')
+        english.append('- Dropped support for TikTok ' + ', '.join(removed) + '.')
     if new == old:
         lines.append(f'- 更新 TikTok {new[0]} 的适配样本，支持版本不变。')
+        english.append(f'- Updated the TikTok {new[0]} build used for compatibility testing. Supported versions are unchanged.')
     lines += ['', '支持 TikTok 版本：' + '、'.join(new), '', '安装后请强行停止并重新打开 TikTok。',
               '本包沿用公开的 AOSP 测试证书，请从本仓库下载并核对 SHA-256。']
-    return dict(base=tag, version=version, code=62+int(run_number), notes='\n'.join(lines))
+    english += ['', 'Supported TikTok versions: ' + ', '.join(new), '',
+                'After installation, force stop TikTok and reopen it.', '',
+                'This APK uses the public AOSP test key. Download it from this repository and verify its SHA-256 checksum.']
+    notes = '\n'.join(lines + ['', '---', ''] + english)
+    return dict(base=tag, version=version, code=62+int(run_number), notes=notes)
 
 
 def prepare():
@@ -114,9 +122,9 @@ def approve(event):
     digest = hashlib.sha256(apk).hexdigest()
     Path(name).write_bytes(apk)
     Path('SHA256SUMS.txt').write_text(f'{digest}  {name}\n')
-    notes = info['notes'] + f'\n\n[构建记录]({URL}/actions/runs/{run}) · [真机验收]({URL}/issues/{number})\n\nSHA-256 `{digest}`'
+    notes = info['notes'] + f'\n\n[构建记录 / Build]({URL}/actions/runs/{run}) · [真机验收 / Device testing]({URL}/issues/{number})\n\nSHA-256 `{digest}`'
     subprocess.run(['gh','release','create','v'+version,name,'SHA256SUMS.txt','--repo',REPO,
-                    '--target',job['head_sha'],'--title',f'Toki {version} · TikTok {host} 适配','--notes',notes], check=True)
+                    '--target',job['head_sha'],'--title',f'Toki {version} · TikTok {host} 适配 / Support','--notes',notes], check=True)
     subprocess.run(['gh','issue','close',number,'--repo',REPO,'--comment',f'已发布 {URL}/releases/tag/v{version}'],check=True)
 
 

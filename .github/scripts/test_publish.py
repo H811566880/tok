@@ -43,6 +43,20 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(Path('Toki-1.1.1.apk').read_bytes(), b'approved')
         self.assertEqual(self.run_cmd.call_count,2)
         self.assertIn('停止支持 TikTok 48.0.2', self.plan['notes'])
+        self.assertIn('Dropped support for TikTok 48.0.2', self.plan['notes'])
+        self.assertIn('Added support for TikTok 48.2.5', self.plan['notes'])
+        args = self.run_cmd.call_args_list[0].args[0]
+        self.assertTrue(args[args.index('--notes')+1].startswith(self.plan['notes']+'\n\n'))
+
+    def test_bilingual_followup(self):
+        versions = pub.BASE[1:] + ['48.2.5']
+        for body in (self.plan['notes'], self.plan['notes'].split('---')[0]):
+            latest = dict(tag_name='v1.1.1',body=body.replace('\n','\r\n'))
+            notes = pub.plan(latest,versions,11)['notes']
+            self.assertIn('支持版本不变',notes)
+            self.assertIn('Supported versions are unchanged',notes)
+            self.assertIn('支持 TikTok 版本：'+'、'.join(reversed(versions)),notes)
+            self.assertIn('Supported TikTok versions: '+', '.join(reversed(versions)),notes)
 
     def test_prepare(self):
         Path('app').mkdir()
@@ -52,6 +66,7 @@ class PublishTests(unittest.TestCase):
             pub.prepare()
         self.assertIn('versionCode = 72',Path('app/build.gradle.kts').read_text())
         self.assertIn('version=1.1.1',Path('out').read_text())
+        self.assertIn('Toki 1.1.1 Release Notes', Path('out').read_text())
 
     def test_unauthorized(self):
         for user,text in [(1,'app'),(130330596,'APP'),(130330596,'app now')]:
