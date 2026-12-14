@@ -7,6 +7,6 @@
     <string name="progress_time_color">Text color</string>
     <string name="progress_time_size">Text size</string>
     <string name="progress_time_alpha">Opacity</string>
-    <string name="progress_time_left">Left margin</string>
-    <string name="progress_time_bottom">Bottom margin</string>
+    <string name="progress_time_left">Horizontal (− left / + right)</string>
+    <string name="progress_time_bottom">Vertical (− up / + down)</string>
 </resources>

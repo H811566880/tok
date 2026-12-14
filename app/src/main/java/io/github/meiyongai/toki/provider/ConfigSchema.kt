@@ -99,7 +99,7 @@ object ConfigSchema {
                 "tiktok_dpi_percent" -> require(value.toIntOrNull() in 75..125)
                 "progress_time_size" -> require(value.toIntOrNull() in 8..32)
                 "progress_time_alpha" -> require(value.toIntOrNull() in 0..100)
-                "progress_time_left", "progress_time_bottom" -> require(value.toIntOrNull() in 0..200)
+                "progress_time_left", "progress_time_bottom" -> require(value.toIntOrNull() in -200..200)
                 "progress_time_color", "publish_time_color", "publish_location_color" -> require(value.matches(Regex("#[0-9a-fA-F]{6}"))) { "颜色必须为 #RRGGBB" }
                 "publish_metadata_opacity" -> require(value.toIntOrNull() in 0..100) { "透明度必须为 0 至 100" }
                 "publish_metadata_locale" -> require(value == "system" || value.matches(Regex("[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*"))) { "界面语言标识无效" }

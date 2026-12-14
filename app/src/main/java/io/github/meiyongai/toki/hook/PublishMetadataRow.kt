@@ -152,27 +152,6 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         fitLines()
         spacer.contentDescription = listOfNotNull(text, region).joinToString("  ·  "); position()
     }
-    private var clockOwner: Any? = null
-    private var clockBudget = Int.MAX_VALUE
-    internal val clockAnchor: TextView get() = time
-    internal fun reserveClock(owner: Any, budget: Int) {
-        if (closed) return
-        clockOwner = owner
-        if (clockBudget == budget) return
-        clockBudget = budget
-        row.requestLayout()
-    }
-    internal fun releaseClock(owner: Any) {
-        if (clockOwner !== owner) return
-        clockOwner = null
-        clockBudget = Int.MAX_VALUE
-        if (!closed) row.requestLayout()
-    }
-    internal fun clockReady(): Boolean = !closed && regionText.visibility == View.GONE &&
-        !row.isLayoutRequested && time.lineCount == 1 && time.layout?.let {
-            it.getLineRight(0) <= clockBudget && it.getLineLeft(0) >= 0f
-        } == true
-
     private fun fitLines(rowWidth: Int = row.width) {
         val timeText = format(seconds) ?: return
         val region = creatorRegion?.let { formatRegion(it, config?.string("publish_metadata_locale", "system")) }
@@ -183,18 +162,6 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         val decorated = region?.let { RegionIconSpan.decorate(container.context, it) }
         val joined = android.text.SpannableStringBuilder(timeText).apply {
             if (decorated != null) append("  ·  ").append(decorated)
-        }
-        if (region != null && clockOwner != null) {
-            val limit = minOf(available, clockBudget)
-            if (android.text.Layout.getDesiredWidth(joined, time.paint) > limit) {
-                // formatRegion has already validated the two-letter code and localized brackets.
-                val short = RegionIconSpan.decorate(container.context, region.take(4))
-                val compact = android.text.SpannableStringBuilder(timeText).append("  ·  ").append(short)
-                if (android.text.Layout.getDesiredWidth(compact, time.paint) <= limit) {
-                    joined.clear()
-                    joined.append(compact)
-                }
-            }
         }
         val combined = decorated != null && available > 0 && android.text.Layout.getDesiredWidth(joined, time.paint) <= available
         val single = available > 0 && time.paint.measureText(timeText) <= available

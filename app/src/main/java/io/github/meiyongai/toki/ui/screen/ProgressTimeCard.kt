@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.BiasAbsoluteAlignment
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.Modifier
@@ -57,15 +57,24 @@ internal fun ProgressTimeCard(shape: Shape) {
                 summary = stringResource(R.string.progress_time_help), checked = enabled,
                 onCheckedChange = { ConfigClient.putBoolean(context, "progress_time_enabled", it) })
             if (enabled) {
-                Box(Modifier.fillMaxWidth().background(Color(0xFF25262B), MaterialTheme.shapes.small)
-                    .padding(top = 6.dp, bottom = 4.dp)) {
-                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).background(Color.Gray))
-                    Box(Modifier.fillMaxWidth().padding(top = 2.dp).heightIn(min = 20.dp)) {
-                        Text("00:12 / 01:35", style = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr, lineHeight = (style.size + 4).sp),
-                            fontSize = style.size.sp, maxLines = 1,
-                            color = Color(android.graphics.Color.parseColor(style.color)).copy(alpha = style.alpha / 100f),
-                            modifier = Modifier.align(BiasAbsoluteAlignment(0.60f - style.left / 140f, 1f - style.bottom / 100f)))
-                    }
+                Box(Modifier.fillMaxWidth().height(152.dp)
+                    .background(Color(0xFF25262B), MaterialTheme.shapes.small)) {
+                    val scale = 0.30f
+                    val start = 12.dp
+                    Box(Modifier.fillMaxWidth().padding(horizontal = start).offset(y = 72.dp)
+                        .height(2.dp).background(Color.Gray))
+                    Text("00:12 / 01:35", style = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr,
+                        lineHeight = (style.size + 4).sp), fontSize = style.size.sp, maxLines = 1,
+                        color = Color(android.graphics.Color.parseColor(style.color)).copy(alpha = style.alpha / 100f),
+                        modifier = Modifier.layout { measurable, constraints ->
+                            val child = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                            val x = (start + (style.left * scale).dp).roundToPx()
+                            val y = (74.dp + (style.bottom * scale).dp).roundToPx()
+                            layout(constraints.maxWidth, constraints.maxHeight) {
+                                child.place(x.coerceIn(0, constraints.maxWidth - child.width),
+                                    y.coerceIn(0, constraints.maxHeight - child.height))
+                            }
+                        })
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     for (color in listOf("FFFFFF", "000000", "FFDD55", "FF6688", "60E9BC", "68BDFF", "CC99FF")) {
@@ -80,8 +89,8 @@ internal fun ProgressTimeCard(shape: Shape) {
                     prefix = { Text("#") }, singleLine = true, isError = hex.length != 6)
                 TimeSlider(stringResource(R.string.progress_time_size), "progress_time_size", style.size, 8..32, "sp") { style = style.copy(size = it) }
                 TimeSlider(stringResource(R.string.progress_time_alpha), "progress_time_alpha", style.alpha, 0..100, "%") { style = style.copy(alpha = it) }
-                TimeSlider(stringResource(R.string.progress_time_left), "progress_time_left", style.left, 0..200, "dp") { style = style.copy(left = it) }
-                TimeSlider(stringResource(R.string.progress_time_bottom), "progress_time_bottom", style.bottom, 0..200, "dp") { style = style.copy(bottom = it) }
+                TimeSlider(stringResource(R.string.progress_time_left), "progress_time_left", style.left, -200..200, "dp") { style = style.copy(left = it) }
+                TimeSlider(stringResource(R.string.progress_time_bottom), "progress_time_bottom", style.bottom, -200..200, "dp") { style = style.copy(bottom = it) }
             }
         }
     }

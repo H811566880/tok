@@ -8,7 +8,7 @@ internal data class ProgressTimeStyle(val color: String, val size: Int, val alph
             config.string("progress_time_color") ?: "#FFFFFF",
             config.string("progress_time_size")?.toIntOrNull() ?: 13,
             config.string("progress_time_alpha")?.toIntOrNull() ?: 100,
-            config.string("progress_time_left")?.toIntOrNull() ?: 12,
+            config.string("progress_time_left")?.toIntOrNull() ?: 0,
             config.string("progress_time_bottom")?.toIntOrNull() ?: 1
         )
     }
@@ -26,19 +26,10 @@ internal fun clockTime(seconds: Long): String {
 }
 
 internal data class TimePlacement(val left: Int, val top: Int)
-internal data class TimeObstacle(val left: Int, val top: Int, val right: Int, val bottom: Int)
 
-/** Keep the right edge stable as digits change. Reserve the share column even if its view is custom. */
-internal fun clockRight(viewport: Int, top: Int, height: Int, controls: List<TimeObstacle>): Int {
-    var end = viewport * 82 / 100
-    for (item in controls) {
-        if (item.bottom <= top || item.top >= top + height || item.left >= end) continue
-        if (item.left >= viewport / 2) end = item.left
-    }
-    return end
+internal fun placeClock(trackLeft: Int, trackBottom: Int, dx: Int, dy: Int, width: Int, height: Int,
+                        viewportWidth: Int, viewportHeight: Int): TimePlacement? {
+    if (width > viewportWidth || height > viewportHeight) return null
+    return TimePlacement((trackLeft + dx).coerceIn(0, viewportWidth - width),
+        (trackBottom + dy).coerceIn(0, viewportHeight - height))
 }
-
-internal fun clockFits(x: Int, y: Int, width: Int, height: Int, track: Int, controls: List<TimeObstacle>) =
-    x >= 0 && y >= 0 && y + height <= track && controls.none {
-        it.right > x && it.left < x + width && it.bottom > y && it.top < y + height
-    }

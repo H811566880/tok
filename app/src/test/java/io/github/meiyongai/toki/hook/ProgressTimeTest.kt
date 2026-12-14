@@ -27,17 +27,20 @@ class ProgressTimeTest {
         assertFalse(ConfigSnapshot(emptyMap()).boolean("progress_time_enabled"))
     }
 
-    @Test fun clockUsesMarkedSpaceAboveTrackAndAvoidsShare() {
-        val share = listOf(TimeObstacle(1120, 2560, 1250, 2630))
-        val edge = clockRight(1272, 2577, 25, share)
-        assertEquals(1043, edge)
-        assertTrue(clockFits(edge - 185, 2577, 185, 25, 2638, share))
-        assertFalse(clockFits(980, 2577, 185, 25, 2638, share))
-        assertFalse(clockFits(265, 2650, 185, 25, 2638, share))
-        assertFalse(clockFits(-10, 2577, 1200, 25, 2638, share))
-        val wideShare = listOf(TimeObstacle(990, 2560, 1250, 2630))
-        assertEquals(990, clockRight(1272, 2577, 25, wideShare))
-        assertFalse(clockFits(858, 2577, 185, 25, 2638, listOf(TimeObstacle(0, 2510, 1250, 2600))))
+    @Test fun clockFollowsTrackAndManualOffsetsWithoutMovingToNextIcon() {
+        fun place(dx: Int, dy: Int) = placeClock(38, 2645, dx, dy, 188, 26, 1272, 2800)
+        assertEquals(TimePlacement(38, 2648), place(0, 3))
+        assertEquals(TimePlacement(8, 2605), place(-30, -40))
+        assertEquals(TimePlacement(78, 2665), place(40, 20))
+        assertEquals(TimePlacement(0, 0), place(-100, -3000))
+        assertEquals(TimePlacement(1084, 2774), place(1300, 300))
+        assertNull(placeClock(0, 0, 0, 0, 2000, 20, 1272, 2800))
+        for (offset in listOf(-200, -1, 0, 1, 200)) {
+            val style = ProgressTimeStyle.from(ConfigSnapshot(ConfigSchema.validate(mapOf(
+                "progress_time_left" to offset.toString(), "progress_time_bottom" to offset.toString()))))
+            assertEquals(offset, style.left)
+            assertEquals(offset, style.bottom)
+        }
     }
 
     @Test fun selectedSizeSurvivesConfig() {
@@ -60,7 +63,7 @@ class ProgressTimeTest {
     }
 
     @Test fun rejectsInvalidStyles() {
-        for ((key, value) in mapOf("color" to "#abc", "size" to "7", "alpha" to "101", "left" to "-1", "bottom" to "201")) {
+        for ((key, value) in mapOf("color" to "#abc", "size" to "7", "alpha" to "101", "left" to "-201", "bottom" to "201")) {
             assertTrue(runCatching { ConfigSchema.validate(mapOf("progress_time_$key" to value)) }.exceptionOrNull() is IllegalArgumentException)
         }
     }

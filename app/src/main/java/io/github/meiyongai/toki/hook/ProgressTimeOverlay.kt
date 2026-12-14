@@ -9,7 +9,6 @@ import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.util.TypedValue
 import android.view.View
-import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.AbsSeekBar
 import java.lang.ref.WeakReference
@@ -74,9 +73,6 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
             if (host.viewTreeObserver.isAlive) host.viewTreeObserver.removeOnPreDrawListener(this)
             host.overlay.remove(this)
         }
-        releaseRow()
-        candidate = null
-        nextScan = 0L
         root.clear()
         showing = false
         elapsed = -1L
@@ -97,9 +93,7 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
             return true
         }
         try {
-            if (!update(host, anchor, controller)) {
-                if (!reserved && boundRow != null) releaseRow()
-                if (!showing) return true
+            if (!update(host, anchor, controller) && showing) {
                 host.overlay.remove(this)
                 showing = false
             }
@@ -110,44 +104,8 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         return true
     }
 
-    private val occupied = ArrayList<TimeObstacle>()
-    private val location = IntArray(2)
-    private val clearance = kotlin.math.ceil(metrics.density).toInt().coerceAtLeast(3)
-    private var nextScan = 0L
-    private val token = Any()
-    private var boundRow: PublishMetadataRow? = null
-    private var candidate: PublishMetadataRow? = null
-    private var reserved = false
-    private var lastTrack = -1
-    private var lastWidth = -1
-    private fun releaseRow() {
-        boundRow?.releaseClock(token)
-        boundRow = null
-    }
-
-    private fun collectControls(v: View, bar: View, top: Int, bottom: Int) {
-        if (v === bar || v.visibility != View.VISIBLE || v.alpha <= 0f || v.width == 0 || v.height == 0) return
-        v.getLocationInWindow(location)
-        val y = location[1] - origin[1]
-        if (y >= bottom + clearance || y + v.height <= top - clearance) return
-        val metadata = v.tag as? PublishMetadataRow
-        if (metadata != null && y + v.height <= bottom + clearance && v.getGlobalVisibleRect(visible)) {
-            candidate = metadata
-            return
-        }
-        if (v is ViewGroup && v.childCount > 0) {
-            for (i in 0 until v.childCount) collectControls(v.getChildAt(i), bar, top, bottom)
-        } else if (v.height <= 96 * metrics.density &&
-            (v is android.widget.ImageView || v is android.widget.TextView || v.isClickable ||
-                v.contentDescription != null || v.background != null && v.width <= 64 * metrics.density)) {
-            val x = location[0] - origin[0]
-            occupied.add(TimeObstacle(x - clearance, y - clearance, x + v.width + clearance, y + v.height + clearance))
-        }
-    }
-
     private fun update(host: View, anchor: View, controller: Any): Boolean {
-        reserved = false
-        if (style.alpha == 0 || !anchor.isShown || anchor.alpha <= 0f || !anchor.getGlobalVisibleRect(visible)) return false
+        if (!anchor.isShown || anchor.alpha <= 0f || !anchor.getGlobalVisibleRect(visible)) return false
         val bar = source.bar(anchor) ?: return false
         if (!bar.isShown || bar.alpha <= 0f || !bar.getGlobalVisibleRect(visible)) return false
         val ms = source.duration(controller)
@@ -162,41 +120,12 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         }
         host.getLocationInWindow(origin)
         bar.getLocationInWindow(xy)
-        val track = xy[1] - origin[1] + bar.paddingTop +
-            (bar.height - bar.paddingTop - bar.paddingBottom) / 2 - clearance
+        val trackLeft = xy[0] - origin[0] + bar.paddingLeft
+        val trackBottom = xy[1] - origin[1] + bar.paddingTop +
+            (bar.height - bar.paddingTop - bar.paddingBottom + 1) / 2 + kotlin.math.ceil(metrics.density).toInt()
         val height = inkBounds.height().coerceAtLeast(1)
-        val tick = android.os.SystemClock.uptimeMillis()
-        if (changed || track != lastTrack || tick >= nextScan || lastWidth != host.width ||
-            candidate?.clockAnchor?.isShown == false) {
-            occupied.clear()
-            candidate = null
-            collectControls(host, bar, track - (120 * metrics.density).toInt() - height, track)
-            nextScan = tick + 250L
-            lastTrack = track
-            lastWidth = host.width
-        }
-        val row = candidate
-        if (boundRow !== row) {
-            boundRow?.releaseClock(token)
-            boundRow = row
-        }
-        val gap = kotlin.math.ceil(8 * metrics.density).toInt()
-        val offset = (style.bottom * metrics.density).toInt()
-        val text = row?.clockAnchor
-        text?.getLocationInWindow(location)
-        val top = if (text != null) location[1] - origin[1] + (text.baseline + inkBounds.top - offset).coerceAtLeast(0)
-            else track - height - gap - offset
-        val edge = clockRight(host.width, top, height, occupied)
-        val left = edge - width - (style.left * metrics.density).toInt()
-        if (!clockFits(left, top, width, height, track, occupied)) return false
-        if (row != null && text != null) {
-            val start = location[0] - origin[0] + text.compoundPaddingLeft
-            if (left <= start + gap) return false
-            reserved = true
-            row.reserveClock(token, left - gap - start)
-            if (!row.clockReady()) return false
-        }
-        val fit = TimePlacement(left, top)
+        val fit = placeClock(trackLeft, trackBottom, (style.left * metrics.density).toInt(),
+            (style.bottom * metrics.density).toInt(), width, height, host.width, host.height) ?: return false
         val right = fit.left + width
         val bottom = fit.top + height
         if (bounds.left != fit.left - 2 || bounds.top != fit.top - 2 || bounds.right != right + 2 ||
