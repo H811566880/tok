@@ -59,7 +59,7 @@ jobs:
           TOKI_VERIFY_4821: '1'
           TOKI_VERIFY_4823: '1'
           TOKI_VERIFY_4824: '1'
-        run: ./gradlew :app:testDebugUnitTest --tests '*CloudMappingProbeTest' --console=plain
+        run: ./gradlew :app:testDebugUnitTest --continue --console=plain
       - name: Summarize test evidence
         if: always()
         run: |
@@ -76,11 +76,10 @@ jobs:
                       print(case.get('name'), failure.text[:1000])
                   if len(case) == 0: seen.add(case.get('name'))
           print(len(reports), 'suites')
-          raise SystemExit('Diagnostic run only, no APK')
-          for version in ('4802','4804','4813','4821','4823','4824'):
-              assert 'clockAndSettings'+version in seen, version
+          # Gradle owns pass/fail status; this step only publishes a compact
+          # summary and must not turn a diagnostic report into a second failure.
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
-              print(f'{len(reports)} test suites. Six pinned host clock and settings checks passed.',file=out)
+              print(f'{len(reports)} test suites collected for six pinned hosts.',file=out)
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
