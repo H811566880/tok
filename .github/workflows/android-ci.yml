@@ -22,8 +22,6 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
+      # GitHub-hosted Ubuntu runners already provide ANDROID_HOME and sdkmanager.
       - name: Run Android unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
