@@ -1,0 +1,49 @@
+name: Publish TokX release
+on:
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: Successful Build run for this exact commit
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: tokx-official-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Require successful verification of this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN: ${{ inputs.build_run }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" > "$RUNNER_TEMP/build.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          run = json.loads((Path(os.environ['RUNNER_TEMP']) / 'build.json').read_text())
+          assert run['head_sha'] == os.environ['GITHUB_SHA'], 'Build commit differs from release commit'
+          assert run['status'] == 'completed' and run['conclusion'] == 'success'
+          assert run['path'] == '.github/workflows/build.yml'
+          assert run['head_repository']['full_name'] == os.environ['GITHUB_REPOSITORY']
+          PY
+          gh run download "$BUILD_RUN" --repo "$GITHUB_REPOSITORY" --name tok-apk --dir verified-apk
+      - name: Publish new version without replacing existing releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN: ${{ inputs.build_run }}
+        run: |
+          set -euo pipefail
+          mapfile -t FILES < <(find verified-apk -type f -name 'TokX-1.1.1-v1.1-base.apk')
+          test "${#FILES[@]}" = 1
+          APK="${FILES[0]}"
+          cp docs/release-1.1.1.md "$RUNNER_TEMP/notes.md"
+          SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          printf '\nAPK SHA-256: `%s`\n\nGitHub Actions: https://github.com/%s/actions/runs/%s\n' "$SHA" "$GITHUB_REPOSITORY" "$BUILD_RUN" >> "$RUNNER_TEMP/notes.md"
+          gh release create v1.1.1 "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'TokX 1.1.1' --notes-file "$RUNNER_TEMP/notes.md" --latest
