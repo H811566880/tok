@@ -102,7 +102,7 @@ fun HomeScreen(
     }
     val currentLanguage = LocalAppLanguage.current.language
 
-    val githubUrl = "https://github.com/MeiYongAI/Toki"
+    val githubUrl = "https://github.com/H811566880/tok"
     val telegramUrl = "https://t.me/toki_lsposed"
 
     Column(

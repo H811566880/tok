@@ -420,17 +420,23 @@ jobs:
           ACTUAL=$(openssl x509 -in "$RUNNER_TEMP/testkey.x509.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')
           test "$ACTUAL" = "A40DA80A59D170CAA950CF15C18C454D47A39B26989D8B640ECD745BA71BF5DC"
           SDK="$ANDROID_HOME/build-tools/37.0.0"
-          "$SDK/apksigner" sign --key "$RUNNER_TEMP/testkey.pk8" --cert "$RUNNER_TEMP/testkey.x509.pem" --out app/build/outputs/apk/release/Toki-1.1.apk app/build/outputs/apk/release/app-release-unsigned.apk
-          "$SDK/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/Toki-1.1.apk
-          sha256sum app/build/outputs/apk/release/Toki-1.1.apk
-          BADGING=$("$SDK/aapt" dump badging app/build/outputs/apk/release/Toki-1.1.apk | head -n 1)
+          APK=app/build/outputs/apk/release/TokX-1.1.1-v1.1-base.apk
+          "$SDK/apksigner" sign --key "$RUNNER_TEMP/testkey.pk8" --cert "$RUNNER_TEMP/testkey.x509.pem" --out "$APK" app/build/outputs/apk/release/app-release-unsigned.apk
+          "$SDK/apksigner" verify --verbose --print-certs "$APK"
+          sha256sum "$APK"
+          "$SDK/aapt" dump badging "$APK" > "$RUNNER_TEMP/tokx-badging.txt"
+          BADGING=$(head -n 1 "$RUNNER_TEMP/tokx-badging.txt")
           printf '%s\n' "$BADGING"
           case "$BADGING" in
-            "package: name='io.github.meiyongai.toki' versionCode='62' versionName='1.1'"*) ;;
+            "package: name='io.github.meiyongai.toki' versionCode='63' versionName='1.1.1'"*) ;;
             *) echo "Unexpected APK package metadata" >&2; exit 1 ;;
           esac
+          grep -Fx "application-label:'TokX'" "$RUNNER_TEMP/tokx-badging.txt"
+          if grep -q '^launchable-activity:' "$RUNNER_TEMP/tokx-badging.txt"; then
+            echo 'Unexpected desktop launcher entry' >&2; exit 1
+          fi
       - name: Publish verified Toki 1.1 release
-        if: github.event_name == 'workflow_dispatch' && inputs.verify_tiktok_4802 == true && inputs.verify_tiktok_4804 == true && inputs.verify_tiktok_4813 == true && inputs.verify_tiktok_4823 == true
+        if: false # Validation package only; never replace the v1.1 baseline release.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
