@@ -3,14 +3,16 @@
     android:viewportWidth="384" android:viewportHeight="384">
     <group android:translateX="56" android:translateY="58">
         <path android:fillColor="#18f5ed"
-            android:pathData="M85 76Q85 42 116 59L193 104Q230 126 193 149L150 174V142L177 126L114 90V167A36 32 -17 1 1 85 136Z" />
+            android:pathData="M120 48H151Q157 81 201 85V113Q170 111 151 96V161A48 48 0 1 1 120 116Z" />
     </group>
     <group android:translateX="72" android:translateY="70">
         <path android:fillColor="#ff2458"
-            android:pathData="M85 76Q85 42 116 59L193 104Q230 126 193 149L150 174V142L177 126L114 90V167A36 32 -17 1 1 85 136Z" />
+            android:pathData="M120 48H151Q157 81 201 85V113Q170 111 151 96V161A48 48 0 1 1 120 116Z" />
     </group>
     <group android:translateX="64" android:translateY="64">
         <path android:fillColor="#FFFFFF"
-            android:pathData="M85 76Q85 42 116 59L193 104Q230 126 193 149L150 174V142L177 126L114 90V167A36 32 -17 1 1 85 136Z" />
+            android:pathData="M120 48H151Q157 81 201 85V113Q170 111 151 96V161A48 48 0 1 1 120 116Z" />
+        <path android:fillColor="#101117"
+            android:pathData="M88 140Q88 134 94 137L127 156Q133 160 127 164L94 183Q88 186 88 180Z" />
     </group>
 </vector>

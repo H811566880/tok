@@ -4,14 +4,16 @@
     <path android:fillColor="#101117" android:pathData="M59 0H197Q256 0 256 59V197Q256 256 197 256H59Q0 256 0 197V59Q0 0 59 0Z" />
     <group android:translateX="-8" android:translateY="-6">
         <path android:fillColor="#18f5ed"
-            android:pathData="M85 76Q85 42 116 59L193 104Q230 126 193 149L150 174V142L177 126L114 90V167A36 32 -17 1 1 85 136Z" />
+            android:pathData="M120 48H151Q157 81 201 85V113Q170 111 151 96V161A48 48 0 1 1 120 116Z" />
     </group>
     <group android:translateX="8" android:translateY="6">
         <path android:fillColor="#ff2458"
-            android:pathData="M85 76Q85 42 116 59L193 104Q230 126 193 149L150 174V142L177 126L114 90V167A36 32 -17 1 1 85 136Z" />
+            android:pathData="M120 48H151Q157 81 201 85V113Q170 111 151 96V161A48 48 0 1 1 120 116Z" />
     </group>
     <group android:translateX="0" android:translateY="0">
         <path android:fillColor="#FFFFFF"
-            android:pathData="M85 76Q85 42 116 59L193 104Q230 126 193 149L150 174V142L177 126L114 90V167A36 32 -17 1 1 85 136Z" />
+            android:pathData="M120 48H151Q157 81 201 85V113Q170 111 151 96V161A48 48 0 1 1 120 116Z" />
+        <path android:fillColor="#101117"
+            android:pathData="M88 140Q88 134 94 137L127 156Q133 160 127 164L94 183Q88 186 88 180Z" />
     </group>
 </vector>
