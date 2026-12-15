@@ -396,6 +396,31 @@ class LayoutOpacityRuntimeTest {
         assertSame("disposing leaves the emoji drawable unchanged", emojiBackground, emoji.background)
     }
 
+    @Test fun quickMessageDiagnosticContainsOnlyBoundedViewAndDrawableMetadata() {
+        val root = FrameLayout(activity).also(stage::addView)
+        root.id = 0x7f0a1234
+        root.setBackgroundColor(android.graphics.Color.BLACK)
+        val secret = "PRIVATE_MESSAGE_SENTINEL"
+        val child = TextView(activity).apply {
+            text = secret
+            contentDescription = secret
+            setBackgroundColor(android.graphics.Color.YELLOW)
+        }.also(root::addView)
+        val summary = LayoutCleanupHook.quickMessageViewSummary(root)
+        assertTrue(summary.contains("android.widget.FrameLayout#id=0x7f0a1234"))
+        assertTrue(summary.contains("#bg=ColorDrawable"))
+        assertTrue(summary.contains("#fg=none"))
+        assertTrue(summary.contains("android.widget.TextView"))
+        assertFalse(summary.contains(secret))
+        assertFalse(summary.contains(child.text.toString()))
+
+        val wide = FrameLayout(activity)
+        repeat(100) { wide.addView(View(activity)) }
+        val bounded = LayoutCleanupHook.quickMessageViewSummary(wide)
+        assertTrue(bounded.length <= 6000)
+        assertTrue(bounded.contains("truncated=true"))
+    }
+
     @Test fun registeredCallbacksUseOwnerContentAcrossSharedMultiVideoRootAndComposeAllFiveValuesOnce() {
         val one = Video(activity).also(stage::addView)
         val two = Video(activity).also(stage::addView)

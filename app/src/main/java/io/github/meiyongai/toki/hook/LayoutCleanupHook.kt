@@ -32,6 +32,33 @@ object LayoutCleanupHook {
         val effectTagHideOwner = CleanViewGate.Owner(hiddenVisibility = View.GONE)
         var photoIndicator = false
     }
+    /** Explicit user-authorized, privacy-bounded QuickDM hierarchy snapshot. */
+    private val quickMessageDiagnostics = java.util.concurrent.atomic.AtomicReference<String?>(null)
+    internal fun quickMessageDiagnosticSnapshot(): String? = quickMessageDiagnostics.get()
+    internal fun quickMessageViewSummary(root: View): String {
+        val out = StringBuilder()
+        val pending = java.util.ArrayDeque<Pair<View, Int>>()
+        pending.add(root to 0)
+        var visited = 0
+        while (pending.isNotEmpty() && visited < 48) {
+            val (view, depth) = pending.removeFirst()
+            if (view !== root && opacityTreeBoundary(view)) continue
+            if (out.length > 5000) { out.append(";truncated=true"); break }
+            if (out.isNotEmpty()) out.append(';')
+            val background = view.background?.javaClass?.simpleName ?: "none"
+            val foreground = (view as? android.view.ViewGroup)?.foreground?.javaClass?.simpleName ?: "none"
+            out.append(depth).append(':').append(view.javaClass.name)
+                .append("#id=").append(if (view.id == View.NO_ID) "none" else "0x${view.id.toString(16)}")
+                .append("#bg=").append(background).append("#fg=").append(foreground)
+                .append("#children=").append((view as? ViewGroup)?.childCount ?: 0)
+            visited++
+            val group = view as? ViewGroup
+            if (group != null && depth < 4)
+                for (index in 0 until minOf(group.childCount, 16)) pending.add(group.getChildAt(index) to depth + 1)
+        }
+        if (pending.isNotEmpty()) out.append(";truncated=true")
+        return out.toString().take(6000)
+    }
     private class CellEffectTagState {
         var root: java.lang.ref.WeakReference<View>? = null
         var binding: EffectTagCellBinding? = null
@@ -425,10 +452,13 @@ object LayoutCleanupHook {
             if (releaseEffectTags) gate.detach(state.effectTagHideOwner)
             gate.detach(state.photoHideOwner)
         }
-        fun makeQuickMessageBackgroundTransparent(root: View, state: ComponentOpacity) {
+        fun makeQuickMessageBackgroundTransparent(root: View, state: ComponentOpacity, owner: Any, source: String) {
             // A few feed variants put the pill background on a nested structural container.
             // Stay inside the owner-supplied QuickDM subtree and never modify leaf controls.
             if (opacityBoundary(root)) return
+            val treeSummary = quickMessageViewSummary(root).take(3500)
+            if (quickMessageDiagnostics.getAndSet(treeSummary) != treeSummary)
+                HookRuntime.detail(FEATURE, "QuickDMViewTree=$treeSummary")
             val pending = java.util.ArrayDeque<Pair<View, Int>>()
             pending.add(root to 0)
             var visited = 0
@@ -494,7 +524,7 @@ object LayoutCleanupHook {
                     state.quickMessageViews.clear()
                 }
                 root?.let {
-                    makeQuickMessageBackgroundTransparent(it, state)
+                    makeQuickMessageBackgroundTransparent(it, state, owner, source)
                 }
             }
             val targets = if (element == LayoutElement.EFFECT_TAGS || root == null || opacityBoundary(root)) emptyList() else {
