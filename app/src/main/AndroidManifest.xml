@@ -13,9 +13,7 @@
 
     <application
         android:name=".TokiApplication"
-        android:label="Toki"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="TokX"
         android:allowBackup="false"
         android:supportsRtl="true"
         android:theme="@style/Theme.Toki">
@@ -45,17 +43,6 @@
         <activity android:name=".ui.HostSettingsActivity"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:taskAffinity="" android:exported="true" />
-
-        <!-- 桌面启动别名：隐藏图标只禁用该组件，不影响主活动的模块设置入口。 -->
-        <activity-alias
-            android:name="io.github.meiyongai.toki.LauncherAlias"
-            android:targetActivity=".ui.MainActivity"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
 
     </application>
 

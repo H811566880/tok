@@ -12,14 +12,14 @@ TokX 是适用于 Android 官方版 TikTok 的 LSPosed 增强模块，支持内�
 
 [本仓库发布页](https://github.com/H811566880/tok/releases) · [构建记录](https://github.com/H811566880/tok/actions/workflows/build.yml) · [更新日志](CHANGELOG.md) · [问题反馈](https://github.com/H811566880/tok/issues)
 
-**首次使用**　在 LSPosed 中找到 **Toki** 并打开模块设置。TokX v1.1 安装后仍显示为 Toki，没有桌面图标。
+**首次使用**　在 LSPosed 中找到 **TokX** 并打开模块设置。从 v1.1.1 起，已安装模块显示名称为 TokX，包名及已有配置保持不变，不提供桌面图标。当前仅测试 APKPure 渠道版本。
 
-> **Toki 1.1（versionCode 62）** 沿用公开的 AOSP 测试证书，任何人都可以使用对应密钥签名。请只从本仓库下载预编译 APK，安装前将文件的 SHA-256 校验和与对应发布页或构建日志中的值逐一核对。
+> **TokX 1.1.1（versionCode 63）** 沿用公开的 AOSP 测试证书，任何人都可以使用对应密钥签名。请只从本仓库下载预编译 APK，安装前将文件的 SHA-256 校验和与对应发布页或构建日志中的值逐一核对。
 
 > **AI 生成声明：** 本模块使用 AI 生成的代码进行开发，可能存在错误。
 > 请在使用前了解变更并充分测试，不要将其视为可靠性保证。
 >
-> **隐藏应用列表（HMA）：** 请勿向 TikTok 隐藏 Toki。Toki 不提供 HMA 兼容性支持，
+> **隐藏应用列表（HMA）：** 请勿向 TikTok 隐藏 TokX。TokX 不提供 HMA 兼容性支持，
 > 详情见[常见问题](#常见问题)。
 
 ## 目录
@@ -48,8 +48,8 @@ TokX 是适用于 Android 官方版 TikTok 的 LSPosed 增强模块，支持内�
 ### 启用模块
 
 1. 查看[本仓库发布页](https://github.com/H811566880/tok/releases)是否有可用 APK，或按[开发说明](#开发)自行构建并签名。切换签名之前先导出配置。
-2. 安装 Toki，在 LSPosed 中启用模块并勾选已安装的 TikTok。
-3. 打开 Toki，检查首页激活状态，再到「功能」打开所需开关。
+2. 安装 TokX，在 LSPosed 中启用模块并勾选已安装的 TikTok。
+3. 从 LSPosed 打开 TokX，检查首页激活状态，再到「功能」打开所需开关。
 4. 强行停止并重新打开 TikTok。若能使用内置或缓存的适配结果，可能无需查找。若出现方法查找窗口，等待成功后关闭提示，再次强行停止并重新打开 TikTok。
 
 ## 使用
