@@ -12,7 +12,7 @@ TokX is an LSPosed module for the official TikTok app on Android. Filter your fe
 
 [Releases](https://github.com/H811566880/tok/releases) · [Builds](https://github.com/H811566880/tok/actions/workflows/build.yml) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/H811566880/tok/issues)
 
-**Getting started** — Open **TokX** in LSPosed to access module settings. The launcher icon can be hidden from Module preferences; when hidden, open TokX through LSPosed.
+**Getting started** — Open **Toki** in LSPosed to access module settings. TokX v1.1 still appears as Toki after installation and has no launcher icon.
 
 > **Toki 1.1 (versionCode 62)** continues to use the public AOSP test certificate. Anyone can sign with this key. Download prebuilt APKs only from this repository and compare the file’s SHA-256 checksum with the value in the corresponding release or build log before installing.
 
