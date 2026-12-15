@@ -26,11 +26,14 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -251,7 +254,21 @@ fun MainAppScreen(hostPackage: String? = null, onHostRestarted: () -> Unit = {},
                             3 -> strings.getString(R.string.language_title)
                             else -> strings.getString(R.string.page_features)
                         }
-                        if (hostPackage != null && pageIndex == 1) {
+                        if (pageIndex == 0) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Image(
+                                    painter = painterResource(R.mipmap.ic_launcher),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                                Text(
+                                    text = title,
+                                    modifier = Modifier.padding(start = 10.dp),
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleLarge
+                                )
+                            }
+                        } else if (hostPackage != null && pageIndex == 1) {
                             val version = remember(hostPackage) {
                                 runCatching { context.packageManager.getPackageInfo(hostPackage, 0).versionName }
                                     .getOrNull()?.takeIf { it.isNotBlank() }
