@@ -435,6 +435,12 @@ jobs:
           if grep -q '^launchable-activity:' "$RUNNER_TEMP/tokx-badging.txt"; then
             echo 'Unexpected desktop launcher entry' >&2; exit 1
           fi
+          "$SDK/aapt" dump xmltree "$APK" AndroidManifest.xml > "$RUNNER_TEMP/tokx-manifest.txt"
+          if grep -Eq 'android.intent.category.(LAUNCHER|LEANBACK_LAUNCHER)' "$RUNNER_TEMP/tokx-manifest.txt"; then
+            echo 'Unexpected launcher category in signed manifest' >&2; exit 1
+          fi
+          grep -F 'de.robv.android.xposed.category.MODULE_SETTINGS' "$RUNNER_TEMP/tokx-manifest.txt"
+          grep -F 'io.github.meiyongai.toki.ui.MainActivity' "$RUNNER_TEMP/tokx-manifest.txt"
       - name: Publish verified Toki 1.1 release
         if: false # Validation package only; never replace the v1.1 baseline release.
         env:

@@ -3,6 +3,7 @@ package io.github.meiyongai.toki.ui
 import android.app.Application
 import android.content.Intent
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +32,12 @@ class ModuleEntryContractTest {
             .addCategory(Intent.CATEGORY_LAUNCHER)
             .setPackage(context.packageName)
         assertTrue(context.packageManager.queryIntentActivities(launcher, 0).isEmpty())
+        assertNull(context.packageManager.getLaunchIntentForPackage(context.packageName))
+        val televisionLauncher = Intent(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
+            .setPackage(context.packageName)
+        assertTrue(context.packageManager.queryIntentActivities(televisionLauncher, 0).isEmpty())
+        assertTrue(context.applicationInfo.icon != 0)
         assertEquals("TokX", context.applicationInfo.loadLabel(context.packageManager).toString())
     }
 }
