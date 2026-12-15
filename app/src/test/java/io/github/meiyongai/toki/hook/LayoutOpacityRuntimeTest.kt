@@ -376,18 +376,24 @@ class LayoutOpacityRuntimeTest {
     }
 
     @Test fun quickMessageBackgroundIsTransparentOnlyWhenItsCleanupSettingIsEnabledAndRestoresOnDispose() {
-        val composer = FrameLayout(activity).apply { setBackgroundColor(android.graphics.Color.BLACK) }.also(stage::addView)
+        val root = FrameLayout(activity).also(stage::addView)
+        val composer = FrameLayout(activity).apply { setBackgroundColor(android.graphics.Color.BLACK) }.also(root::addView)
         val originalBackground = composer.background
-        val owner = C7().apply { content = composer; container = stage }
-        callback(owner, "onViewCreated", composer)
-        assertNull("enabled cleanup removes only the QuickDM root background", composer.background)
+        repeat(3) { index -> TextView(activity).apply { text = "control$index" }.also(composer::addView) }
+        val emoji = TextView(activity).apply { setBackgroundColor(android.graphics.Color.YELLOW) }.also(composer::addView)
+        val emojiBackground = emoji.background
+        val owner = C7().apply { content = root; container = stage }
+        callback(owner, "onViewCreated", root)
+        assertNull("nested structural QuickDM surface background is removed", composer.background)
+        assertSame("leaf emoji/control background is untouched", emojiBackground, emoji.background)
         assertEquals(View.VISIBLE, composer.visibility)
-        assertSame("children and click behavior stay untouched", composer, owner.content)
+        assertSame("children and click behavior stay untouched", root, owner.content)
         configure(LayoutElement.QUICK_MESSAGE.key to false)
         assertNull("the background correction is independent of hide visibility", composer.background)
         resetRuntime()
         shadowOf(Looper.getMainLooper()).idle()
         assertSame("disposing the hook restores the native drawable", originalBackground, composer.background)
+        assertSame("disposing leaves the emoji drawable unchanged", emojiBackground, emoji.background)
     }
 
     @Test fun registeredCallbacksUseOwnerContentAcrossSharedMultiVideoRootAndComposeAllFiveValuesOnce() {

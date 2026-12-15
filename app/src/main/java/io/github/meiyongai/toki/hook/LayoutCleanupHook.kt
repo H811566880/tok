@@ -425,9 +425,30 @@ object LayoutCleanupHook {
             if (releaseEffectTags) gate.detach(state.effectTagHideOwner)
             gate.detach(state.photoHideOwner)
         }
-        fun makeQuickMessageBackgroundTransparent(view: View) {
-            if (!quickMessageBackgrounds.containsKey(view)) quickMessageBackgrounds[view] = view.background
-            view.background = null
+        fun makeQuickMessageBackgroundTransparent(root: View, state: ComponentOpacity) {
+            // A few feed variants put the pill background on a nested structural container.
+            // Stay inside the owner-supplied QuickDM subtree and never modify leaf controls.
+            if (opacityBoundary(root)) return
+            val pending = java.util.ArrayDeque<Pair<View, Int>>()
+            pending.add(root to 0)
+            var visited = 0
+            while (pending.isNotEmpty() && visited < 64) {
+                val (view, depth) = pending.removeFirst()
+                visited++
+                if (view !== root && opacityTreeBoundary(view)) continue
+                val group = view as? ViewGroup
+                val structural = view === root || group != null && group.childCount >= 3
+                if (structural && view.background != null) {
+                    if (!quickMessageBackgrounds.containsKey(view))
+                        quickMessageBackgrounds[view] = view.background
+                    view.background = null
+                    if (state.quickMessageViews.none { it.get() === view })
+                        state.quickMessageViews += java.lang.ref.WeakReference(view)
+                }
+                if (group != null && depth < 4) {
+                    for (index in 0 until group.childCount) pending.add(group.getChildAt(index) to depth + 1)
+                }
+            }
         }
         fun clearComponent(state: ComponentOpacity) {
             state.listener?.let { listener -> state.watched.mapNotNull { it.get() }
@@ -465,14 +486,15 @@ object LayoutCleanupHook {
                 else -> supplied?.second ?: lifecycle
             }
             if (element == LayoutElement.QUICK_MESSAGE) {
-                state.quickMessageViews.mapNotNull { it.get() }.filter { it !== root }.forEach { stale ->
-                    quickMessageBackgrounds.remove(stale)?.let { stale.background = it }
+                val previousRoot = state.quickMessageViews.firstNotNullOfOrNull { it.get() }
+                if (previousRoot !== root) {
+                    state.quickMessageViews.mapNotNull { it.get() }.forEach { stale ->
+                        quickMessageBackgrounds.remove(stale)?.let { stale.background = it }
+                    }
+                    state.quickMessageViews.clear()
                 }
-                state.quickMessageViews.removeAll { it.get() == null || it.get() !== root }
                 root?.let {
-                    makeQuickMessageBackgroundTransparent(it)
-                    if (state.quickMessageViews.none { ref -> ref.get() === it })
-                        state.quickMessageViews += java.lang.ref.WeakReference(it)
+                    makeQuickMessageBackgroundTransparent(it, state)
                 }
             }
             val targets = if (element == LayoutElement.EFFECT_TAGS || root == null || opacityBoundary(root)) emptyList() else {
@@ -731,4 +753,5 @@ object LayoutCleanupHook {
             result
         }
     }
+
 }
