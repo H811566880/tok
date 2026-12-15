@@ -12,14 +12,14 @@ TokX is an LSPosed module for the official TikTok app on Android. Filter your fe
 
 [Releases](https://github.com/H811566880/tok/releases) · [Builds](https://github.com/H811566880/tok/actions/workflows/build.yml) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/H811566880/tok/issues)
 
-**Getting started** — Open **Toki** in LSPosed to access module settings. TokX v1.1 still appears as Toki after installation and has no launcher icon.
+**Getting started** — Open **TokX** in LSPosed to access module settings. Starting with v1.1.1, the installed module is named TokX; the package ID and existing settings remain unchanged. No launcher icon is provided. Currently, only APKPure channel builds are tested.
 
-> **Toki 1.1 (versionCode 62)** continues to use the public AOSP test certificate. Anyone can sign with this key. Download prebuilt APKs only from this repository and compare the file’s SHA-256 checksum with the value in the corresponding release or build log before installing.
+> **TokX 1.1.1 (versionCode 63)** continues to use the public AOSP test certificate. Anyone can sign with this key. Download prebuilt APKs only from this repository and compare the file’s SHA-256 checksum with the value in the corresponding release or build log before installing.
 
 > **AI-generated project.** This module is developed with AI-generated code and
 > may contain errors. Review changes and test carefully before relying on it.
 >
-> **Hide My Applist (HMA):** Do not hide Toki from TikTok. Toki does not provide
+> **Hide My Applist (HMA):** Do not hide TokX from TikTok. TokX does not provide
 > HMA compatibility support. See [Troubleshooting](#troubleshooting).
 
 ## Table of contents
@@ -48,8 +48,8 @@ Builds from different channels may have different fingerprints. Check **Home →
 ### Enable the module
 
 1. Check [this fork’s releases](https://github.com/H811566880/tok/releases) for an APK or [build and sign one](#development). Export your settings before switching signing keys.
-2. Install Toki, enable it in LSPosed and select your TikTok package in the module scope.
-3. Open Toki, check activation on Home and enable the options you want under Features.
+2. Install TokX, enable it in LSPosed and select your TikTok package in the module scope.
+3. Open TokX from LSPosed, check activation on Home and enable the options you want under Features.
 4. Force-stop and reopen TikTok. Bundled or cached results can skip method discovery. If a discovery dialog appears, wait for success, dismiss it, then force-stop and reopen TikTok again.
 
 ## Usage

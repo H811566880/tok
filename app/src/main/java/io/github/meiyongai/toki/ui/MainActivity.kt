@@ -246,7 +246,7 @@ fun MainAppScreen(hostPackage: String? = null, onHostRestarted: () -> Unit = {},
                         label = "SettingsPageTransition"
                     ) { pageIndex ->
                         val title = when (pageIndex) {
-                            0 -> "Toki"
+                            0 -> "TokX"
                             2 -> strings.getString(R.string.page_hook_status)
                             3 -> strings.getString(R.string.language_title)
                             else -> strings.getString(R.string.page_features)

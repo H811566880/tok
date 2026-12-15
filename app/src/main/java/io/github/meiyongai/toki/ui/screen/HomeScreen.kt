@@ -3,7 +3,6 @@ package io.github.meiyongai.toki.ui.screen
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +29,6 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
@@ -51,13 +49,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import io.github.meiyongai.toki.ui.LauncherIconController
 import io.github.meiyongai.toki.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import io.github.meiyongai.toki.ui.component.PreferenceItem
 import io.github.meiyongai.toki.ui.component.PreferenceSection
-import io.github.meiyongai.toki.ui.component.SwitchPreferenceItem
 import io.github.meiyongai.toki.ui.component.getGroupedShape
 import io.github.meiyongai.toki.util.AppLanguage
 import io.github.meiyongai.toki.util.LSPosedStatus
@@ -105,9 +101,8 @@ fun HomeScreen(
         }
     }
     val currentLanguage = LocalAppLanguage.current.language
-    var isIconHidden by remember { mutableStateOf(LauncherIconController.isIconHidden(context)) }
 
-    val githubUrl = "https://github.com/MeiYongAI/Toki"
+    val githubUrl = "https://github.com/H811566880/tok"
     val telegramUrl = "https://t.me/toki_lsposed"
 
     Column(
@@ -141,14 +136,7 @@ fun HomeScreen(
         // === 4. 偏好设置 Section ===
         PreferencesSection(
             currentLanguage = currentLanguage,
-            isIconHidden = isIconHidden,
             onLanguageClick = onLanguageClick,
-            onIconHiddenChange = { state ->
-                val confirmed = LauncherIconController.setIconHidden(context, state)
-                isIconHidden = LauncherIconController.isIconHidden(context)
-                val tip = if (state) strings.getString(R.string.home_icon_hidden) else strings.getString(R.string.home_icon_restored)
-                if (confirmed && isIconHidden == state) Toast.makeText(context, tip, Toast.LENGTH_SHORT).show()
-            },
         )
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -402,9 +390,7 @@ private fun OpenSourceSection(
  *
  * Args:
  *     currentLanguage (AppLanguage): 当前界面语言枚举。
- *     isIconHidden (Boolean): 桌面图标当前隐藏状态。
  *     onLanguageClick (() -> Unit): 界面语言设置项点击回调。
- *     onIconHiddenChange ((Boolean) -> Unit): 隐藏桌面图标开关切换回调。
  *
  * Returns:
  *     Unit: 无返回值。
@@ -415,9 +401,7 @@ private fun OpenSourceSection(
 @Composable
 private fun PreferencesSection(
     currentLanguage: AppLanguage,
-    isIconHidden: Boolean,
     onLanguageClick: () -> Unit,
-    onIconHiddenChange: (Boolean) -> Unit,
 ) {
     val strings = LocalContext.current.resources
     PreferenceSection(title = strings.getString(R.string.home_preferences)) {
@@ -425,19 +409,9 @@ private fun PreferencesSection(
         PreferenceItem(
             title = strings.getString(R.string.language_title),
             summary = if (currentLanguage == AppLanguage.SYSTEM) strings.getString(R.string.language_system) else currentLanguage.displayName,
-            shape = getGroupedShape(0, 2),
+            shape = getGroupedShape(0, 1),
             icon = Icons.Outlined.Language,
             onClick = onLanguageClick
-        )
-
-        // 隐藏桌面图标开关
-        SwitchPreferenceItem(
-            title = strings.getString(R.string.home_hide_icon),
-            summary = strings.getString(R.string.home_hide_icon_summary),
-            checked = isIconHidden,
-            onCheckedChange = onIconHiddenChange,
-            shape = getGroupedShape(1, 2),
-            icon = Icons.Outlined.VisibilityOff
         )
     }
 }
