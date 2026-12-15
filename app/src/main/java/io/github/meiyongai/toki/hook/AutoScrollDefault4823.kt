@@ -39,8 +39,27 @@ internal class AutoScrollDefaults {
     }
 }
 
-/** Exact 48.2.3 only. Follow the native For You action (0mWS.LJIJI), including lazy assembly. */
-internal class AutoScrollDefault4823(
+/** Native lazy assembly, IAutoAScrollAbility and BaseListFragmentPanel names for each pinned APK. */
+internal data class AutoScrollAbi(
+    val keyFactory: String, val assembler: String, val keyType: String,
+    val status: String, val start: String, val stop: String,
+    val pager: String, val current: String,
+) {
+    companion object {
+        fun forIdentity(identity: String?): AutoScrollAbi? = when (identity) {
+            HostSymbols.HOST_4802_IDENTITY -> AutoScrollAbi("X.02qV", "X.06BT", "X.02qa", "Om2", "JP", "DS1", "LLILIL", "LJI")
+            HostSymbols.HOST_4804_IDENTITY -> AutoScrollAbi("X.02qc", "X.06Bu", "X.02qh", "bn2", "MP", "US1", "LLILIL", "LJI")
+            HostSymbols.HOST_4813_IDENTITY -> AutoScrollAbi("X.030m", "X.059U", "X.0DWS", "Mn2", "WP", "iT1", "LLIIZ", "LIZLLL")
+            HostSymbols.HOST_4821_IDENTITY -> AutoScrollAbi("X.02zn", "X.04FJ", "X.039n", "Em2", "iP", "fS1", "LLIILZL", "LIZLLL")
+            HostSymbols.HOST_4823_IDENTITY, HostSymbols.HOST_4824_IDENTITY ->
+                AutoScrollAbi("X.02zz", "X.06xE", "X.039i", "Tm2", "oP", "wS1", "LLIILZL", "LIZLLL")
+            else -> null
+        }
+    }
+}
+
+internal class AutoScrollDefault(
+    abi: AutoScrollAbi,
     loader: ClassLoader,
     root: Class<*>,
     fragment: Class<*>,
@@ -49,20 +68,17 @@ internal class AutoScrollDefault4823(
     private val pageOf: (Any) -> Any?,
     private val foreground: (Any) -> Boolean,
 ) {
-    // DEX allows a leading digit in the simple name. Keep these host types out of Java source-name parsing.
-    private fun ClassLoader.hostType(binaryName: String): Class<*> = loadClass(binaryName)
-
-    private val key = loader.hostType("X.02zz").getDeclaredMethod("LIZ", Class::class.java)
-    private val mountComponent = loader.hostType("X.06xE").getDeclaredMethod(
-        "LJIIJJI", fragment, loader.hostType("X.039i"))
-    private val status = controller.getDeclaredMethod("Tm2")
-    private val start = controller.getDeclaredMethod("oP", Boolean::class.javaPrimitiveType, Boolean::class.javaPrimitiveType)
-    private val stop = controller.getDeclaredMethod("wS1", String::class.java, Boolean::class.javaPrimitiveType)
+    private val key = loader.loadClass(abi.keyFactory).getDeclaredMethod("LIZ", Class::class.java)
+    private val mountComponent = loader.loadClass(abi.assembler).getDeclaredMethod(
+        "LJIIJJI", fragment, loader.loadClass(abi.keyType))
+    private val status = controller.getDeclaredMethod(abi.status)
+    private val start = controller.getDeclaredMethod(abi.start, Boolean::class.javaPrimitiveType, Boolean::class.javaPrimitiveType)
+    private val stop = controller.getDeclaredMethod(abi.stop, String::class.java, Boolean::class.javaPrimitiveType)
     private val resume = listOf(root.getDeclaredMethod("onResume"), root.getDeclaredMethod("onPageResume", Int::class.javaPrimitiveType))
     private val destroy = root.getDeclaredMethod("onDestroy")
     private val main = Handler(Looper.getMainLooper())
     private val defaults = AutoScrollDefaults()
-    private val social = SocialScroll4823(loader) { owner ->
+    private val social = SocialScroll(loader, abi) { owner ->
         val target = pages.current { pageOf(it) === owner }
         foreground(owner) && (target == null || defaults.allowFallback(target, (status.invoke(target) as Enum<*>).name))
     }

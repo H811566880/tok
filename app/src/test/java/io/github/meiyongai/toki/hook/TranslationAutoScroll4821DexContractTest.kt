@@ -22,8 +22,20 @@ class TranslationAutoScroll4821DexContractTest {
             HostSymbol.SETTINGS, HostSymbol.SEARCH_AUTO_SCROLL, HostSymbol.AUTO_SCROLL_MENU,
             HostSymbol.AUTO_SCROLL_PLAYBACK, HostSymbol.AUTO_SCROLL_CONTEXT,
             HostSymbol.AUTO_SCROLL_REGISTRATION, HostSymbol.AUTO_SCROLL_REGISTER)
-        val rules = HostSymbols.selectRules(HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4821_IDENTITY), symbols)
+        val rules = HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4821_IDENTITY)
         val found = HostDexIndex.scan(paths, rules)
+        val missing = HostSymbol.entries.filter { found.getProperty(it.name) == null }
+        if (missing.isNotEmpty()) {
+            println("PROBE missing=$missing")
+            val shapes = rules.lines().map { it.split('\t') }.filter { row -> row.size == 5 && missing.any { it.name == row[0] } && row[1].length == 64 }.associate { it[1] to it[0] }
+            HostDexIndex.visit(paths) { cls ->
+                val shape = HostDexIndex.shape(cls)
+                if (shape in shapes) println("PROBE ${shapes[shape]} ${cls.type} $shape ${HostDexIndex.literals(cls)}")
+                if (cls.type.endsWith("/TextTranslateAssem;")) cls.methods.filter { it.name in listOf("It","Pt") }.forEach { m ->
+                    println("PROBE ${m.name} " + m.implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }?.filter { it.endsWith(")Z") })
+                }
+            }
+        }
         symbols.forEach {
             assertNull("${it.name}: ${found.getProperty("error.${it.name}")}", found.getProperty("error.${it.name}"))
             assertNotNull(it.name, found.getProperty(it.name))

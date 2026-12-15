@@ -64,6 +64,8 @@ object ProgressBarHook {
     internal fun allowsClock(view: View): Boolean =
         clockAllowed(isClean(view)) { ConfigClient.getBoolean(KEY_ALWAYS_SHOW_PROGRESS_BAR) }
 
+    internal fun hasVisibleClock(window: View) = seekBars.values.any { it.clock?.visibleIn(window) == true }
+
     /**
      * 识别由原生进度控制器管理的时间提示容器，保留其显示与收起流程。
      * @param view 页面布局中的候选视图。
@@ -145,11 +147,30 @@ object ProgressBarHook {
         check(getter.returnType == control && !Modifier.isStatic(getter.modifiers))
         check(listOf(show, drag).all { it.type == Int::class.javaPrimitiveType && !Modifier.isStatic(it.modifiers) })
 
-        val source = if (HostSymbols.currentIdentity() == HostSymbols.HOST_4823_IDENTITY) {
-            runCatching { ProgressTimeOverlay.Source(seekBar, controller, aweme, contract.panel) }
+        val identity = HostSymbols.currentIdentity()
+        val source = if (HostSymbols.isSupportedHost(identity)) {
+            runCatching { ProgressTimeOverlay.Source(seekBar, controller, aweme, contract.panel,
+                checkNotNull(ProgressClockAbi.forIdentity(identity))) }
                 .onFailure { Log.w(TAG, "进度时间接口不可用", it) }.getOrNull()
         } else null
         var style: ProgressTimeStyle? = null
+        var photos: PhotoPageClock? = null
+        if (source != null) {
+            runCatching {
+                val player = classLoader.loadClass("com.ss.android.ugc.aweme.feed.controller.PlayerController")
+                val fragment = classLoader.loadClass("androidx.fragment.app.Fragment")
+                val attach = player.getDeclaredMethod("onAttach", android.app.Activity::class.java, fragment)
+                val clock = PhotoPageClock(player, fragment, aweme, source.samples, source.abi) { style }
+                module.trackHook("ProgressBarHook", attach, requiresConfiguration = false).intercept { chain ->
+                    val result = chain.proceed()
+                    val owner = chain.thisObject
+                    val screen = chain.args[1]
+                    if (owner != null && screen != null) clock.attach(owner, screen)
+                    result
+                }
+                photos = clock
+            }.onFailure { Log.w(TAG, "图集页面计时初始化失败", it) }
+        }
         fun refresh(view: View, binding: SeekBinding) {
             binding.clock?.close()
             binding.clock = null
@@ -167,10 +188,12 @@ object ProgressBarHook {
             }
             if (style != next) {
                 style = next
+                photos?.refresh()
                 seekBars.forEach { (view, binding) -> refresh(view, binding) }
             }
         }
         HookRuntime.onDispose("ProgressBarHook") {
+            photos?.close()
             seekBars.values.forEach { it.clock?.close() }
             seekBars.clear()
             panelField = null
@@ -180,15 +203,20 @@ object ProgressBarHook {
         seekBarShowTypeMethod = contract.apply
         panelField = contract.panel
         if (source != null) {
-            val progress = classLoader.loadClass("com.ss.android.ugc.aweme.feed.controller.PlayerController")
-                .getDeclaredMethod("onPlayProgressChange", String::class.java, Long::class.javaPrimitiveType,
-                    Long::class.javaPrimitiveType)
-            module.trackHook("ProgressBarHook", progress).intercept { chain ->
-                val result = chain.proceed()
-                val id = chain.args[0] as? String
-                if (!id.isNullOrBlank()) source.samples.record(id, chain.args[1] as Long, chain.args[2] as Long)
-                result
-            }
+            // Some builds route photo-mode progress through the active player without
+            // exposing this callback class. Its absence must not roll back the whole hook.
+            runCatching {
+                classLoader.loadClass("com.ss.android.ugc.aweme.feed.controller.PlayerController")
+                    .getDeclaredMethod("onPlayProgressChange", String::class.java, Long::class.javaPrimitiveType,
+                        Long::class.javaPrimitiveType)
+            }.onSuccess { progress ->
+                module.trackHook("ProgressBarHook", progress).intercept { chain ->
+                    val result = chain.proceed()
+                    val id = chain.args[0] as? String
+                    if (!id.isNullOrBlank()) source.samples.record(id, chain.args[1] as Long, chain.args[2] as Long)
+                    result
+                }
+            }.onFailure { Log.i(TAG, "播放进度回调不可用，改用播放器状态读取", it) }
         }
         for (constructor in contract.constructors) {
             module.trackHook("ProgressBarHook", constructor, requiresConfiguration = false).intercept { chain ->

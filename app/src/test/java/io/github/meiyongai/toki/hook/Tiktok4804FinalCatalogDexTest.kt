@@ -34,7 +34,6 @@ class Tiktok4804FinalCatalogDexTest {
         val rules = HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4804_IDENTITY)
         assertEquals(HostSymbols.rulesForIdentity(HostSymbols.HOST_4804_IDENTITY) +
             javaClass.getResourceAsStream("/toki-host-rules-4804-translation.tsv")!!.bufferedReader().use { it.readText() }, rules)
-        // Verify every production symbol, including dependencies not enabled in the device log.
         val required = HostSymbol.entries.toSet()
         val found = HostDexIndex.scan(paths, HostSymbols.selectRules(rules, required))
         println("TOKI_4804_FULL_CATALOG_BEGIN")

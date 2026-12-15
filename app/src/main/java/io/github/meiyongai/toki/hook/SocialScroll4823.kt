@@ -40,18 +40,24 @@ internal class LiveDwell {
     }
 }
 
-/** 48.2.3 Following and Friends can run without an assembled AutoScrollComponent. */
-internal class SocialScroll4823(loader: ClassLoader, private val allowed: (Any) -> Boolean) {
+/** Following and Friends can run without an assembled AutoScrollComponent. */
+internal class SocialScroll(loader: ClassLoader, abi: AutoScrollAbi, private val allowed: (Any) -> Boolean) {
     private val panel = loader.loadClass("com.ss.android.ugc.aweme.feed.panel.BaseListFragmentPanel")
     private val cell = loader.loadClass("com.ss.android.ugc.aweme.feed.adapter.VideoViewCell")
     private val fragment = panel.getMethod("getFragment")
     private val cellFragment = cell.getMethod("getFragment")
     private val event = panel.getMethod("getEventType")
-    private val pager = panel.getDeclaredMethod("LLIILZL").apply { isAccessible = true }
+    private val pager = panel.getDeclaredMethod(abi.pager).apply {
+        check(returnType.name == "com.ss.android.ugc.aweme.common.widget.VerticalViewPager")
+        isAccessible = true
+    }
     private val position = pager.returnType.getMethod("getCurrentItem")
     private val scrolling = pager.returnType.getMethod("getScrollState")
     private val select = pager.returnType.getMethod("setCurrentItemWithDefaultVelocity", Int::class.javaPrimitiveType)
-    private val current = panel.getDeclaredMethod("LIZLLL").apply { isAccessible = true }
+    private val current = panel.getDeclaredMethod(abi.current).apply {
+        check(returnType.name == "com.ss.android.ugc.aweme.feed.model.Aweme")
+        isAccessible = true
+    }
     private val aid = current.returnType.getMethod("getAid")
     private val type = current.returnType.getMethod("getAwemeType")
     private val replay = current.returnType.getMethod("isLiveReplay")

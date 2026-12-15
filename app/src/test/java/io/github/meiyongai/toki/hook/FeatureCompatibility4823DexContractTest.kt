@@ -65,10 +65,18 @@ class FeatureCompatibility4823DexContractTest {
             assertEquals("be98063665c74fa25769e553997061806778ea31a712c91d5906c83b83eefad1", HostSymbols.HOST_4823_IDENTITY)
             return
         }
-        val apk = Path.of("../validation/feed/tiktok-global-48.2.3.apk")
-        assertTrue("requires exact pinned 48.2.3 APK", Files.isRegularFile(apk))
+        verifyOwners("48.2.3", HostSymbols.HOST_4823_IDENTITY)
+    }
+
+    @Test fun pinned4824Owners() {
+        if (System.getenv("TOKI_VERIFY_4824") == "1") verifyOwners("48.2.4", HostSymbols.HOST_4824_IDENTITY)
+    }
+
+    private fun verifyOwners(version: String, identity: String) {
+        val apk = Path.of("../validation/feed/tiktok-global-$version.apk")
+        assertTrue("requires exact pinned $version APK", Files.isRegularFile(apk))
         val paths = listOf(apk.toAbsolutePath().toString())
-        assertEquals(HostSymbols.HOST_4823_IDENTITY, HostDexIndex.identity(paths))
+        assertEquals(identity, HostDexIndex.identity(paths))
         fun literals(method: Method): Set<Long> = method.implementation!!.instructions.mapNotNull {
             (it as? org.jf.dexlib2.iface.instruction.NarrowLiteralInstruction)?.narrowLiteral?.toLong()
         }.toSet()

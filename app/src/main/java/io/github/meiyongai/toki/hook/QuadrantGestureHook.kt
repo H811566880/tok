@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import android.widget.AbsSeekBar
 import io.github.libxposed.api.XposedModule
 import java.lang.ref.WeakReference
+import java.lang.reflect.Modifier
 import java.util.WeakHashMap
 
 /** Only installed on the verified feed pager. No overlay or Activity-wide interception. */
@@ -40,25 +41,53 @@ internal object QuadrantGestureHook {
     internal fun text(context: Context, id: Int, vararg args: Any): String =
         messages.getString(context, id, ConfigClient.getString("publish_metadata_locale", "system"), *args)
 
+    internal fun panelMethod(identity: String?): String? = when (identity) {
+        HostSymbols.HOST_4802_IDENTITY -> "hs"
+        HostSymbols.HOST_4804_IDENTITY -> "ls"
+        HostSymbols.HOST_4813_IDENTITY -> "mt"
+        HostSymbols.HOST_4821_IDENTITY -> "gu"
+        HostSymbols.HOST_4823_IDENTITY, HostSymbols.HOST_4824_IDENTITY -> "Yt"
+        else -> null
+    }
+
     fun init(module: XposedModule, loader: ClassLoader) {
-        check(HostSymbols.currentIdentity() == HostSymbols.HOST_4823_IDENTITY)
+        val identity = HostSymbols.currentIdentity()
+        check(HostSymbols.isSupportedHost(identity))
         messages = ModuleResources(module.moduleApplicationInfo, checkNotNull(javaClass.classLoader))
         val pager = loader.loadClass("com.ss.android.ugc.aweme.common.widget.VerticalViewPager")
         current = pager.getMethod("getCurrentItem")
         select = pager.getMethod("setCurrentItem", Int::class.javaPrimitiveType)
         idle = pager.getMethod("getScrollState")
-        val comment = InteractionCountContract.resolve4823(loader,
-            loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams"),
-            InteractionCountContract.specs4823.single { it.name == "comment" })
-        val model = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams").getMethod("getAweme")
-        // Both 48.2.3 components install their click listener directly on getContentView().
-        for ((action, name) in mapOf('F' to "favorite", 'H' to "share")) {
-            val bindings = buttons.getValue(action)
-            val type = loader.loadClass(InteractionCountContract.specs4823.single { it.name == name }.className)
-            val content = generateSequence<Class<*>>(type) { it.superclass }
-                .mapNotNull { runCatching { it.getDeclaredMethod("getContentView") }.getOrNull() }
-                .first { View::class.java.isAssignableFrom(it.returnType) }.apply { isAccessible = true }
-            module.trackHook(FEATURE, type.getDeclaredMethod("d2", Any::class.java), false).intercept { chain ->
+        openPanel = null
+        val controls = InteractionCountContract.specsForHost(identity).filter { it.name != "like" }
+        InteractionCountContract.independently(controls, { spec ->
+            val model = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams").getMethod("getAweme")
+            val type = loader.loadClass(spec.className)
+            val bind = type.getDeclaredMethod(spec.bindName, Any::class.java).apply {
+                check(returnType == Void.TYPE && !Modifier.isStatic(modifiers) && !Modifier.isAbstract(modifiers))
+            }
+            val bindings = when (spec.name) {
+                "comment" -> comments
+                "favorite" -> buttons.getValue('F')
+                "share" -> buttons.getValue('H')
+                else -> error("Unknown gesture control")
+            }
+            val content = InteractionCountContract.method(type,
+                if (spec.name == "comment") "getContainerView" else "getContentView")
+            check(View::class.java.isAssignableFrom(content.returnType))
+            if (spec.name == "comment") {
+                openPanel = runCatching {
+                    type.getDeclaredMethod(checkNotNull(panelMethod(identity)), View::class.java, String::class.java).apply {
+                        check(returnType == Void.TYPE && !Modifier.isStatic(modifiers))
+                        isAccessible = true
+                    }
+                }.getOrNull()
+                module.trackHook(FEATURE, type.getDeclaredMethod("unBind"), false).intercept { chain ->
+                    comments.entries.removeAll { it.value.owner.get() === chain.thisObject }
+                    chain.proceed()
+                }
+            }
+            module.trackHook(FEATURE, bind, false).intercept { chain ->
                 val owner = checkNotNull(chain.thisObject)
                 bindings.entries.removeAll { it.value.owner.get() === owner }
                 val result = chain.proceed()
@@ -67,33 +96,10 @@ internal object QuadrantGestureHook {
                     bindings.remove(button)
                     val post = model.invoke(chain.args.firstOrNull()) ?: return@runCatching
                     bindings[button] = CommentBinding(owner, post, aid(post))
-                }.onFailure { HookRuntime.count(FEATURE, "$name 入口绑定失败") }
+                }.onFailure { HookRuntime.count(FEATURE, "${spec.name} 入口绑定失败") }
                 result
             }
-        }
-        val ownerType = comment.bind.declaringClass
-        // 48.2.3 VideoCommentAssem.mT2 uses Yt(getContainerView(), null) for the regular panel.
-        openPanel = runCatching {
-            ownerType.getDeclaredMethod("Yt", View::class.java, String::class.java).apply {
-                check(returnType == Void.TYPE && !java.lang.reflect.Modifier.isStatic(modifiers))
-                isAccessible = true
-            }
-        }.getOrNull()
-        module.trackHook(FEATURE, ownerType.getDeclaredMethod("unBind"), false).intercept { chain ->
-            comments.entries.removeAll { it.value.owner.get() === chain.thisObject }
-            chain.proceed()
-        }
-        module.trackHook(FEATURE, comment.bind, false).intercept { chain ->
-            val result = chain.proceed()
-            runCatching {
-                val root = comment.root.invoke(chain.thisObject) as? View ?: return@runCatching
-                comments.remove(root)
-                val item = model.invoke(chain.args.firstOrNull()) ?: return@runCatching
-                comments.entries.removeAll { it.value.owner.get() === chain.thisObject }
-                comments[root] = CommentBinding(checkNotNull(chain.thisObject), item, aid(item))
-            }.onFailure { HookRuntime.count(FEATURE, "评论入口绑定失败") }
-            result
-        }
+        }, { spec, error -> HookRuntime.count(FEATURE, "${spec.name} 入口不可用:${error.javaClass.simpleName}") })
         module.trackHook(FEATURE, pager.getDeclaredMethod("dispatchTouchEvent", MotionEvent::class.java), false).intercept { chain ->
             val view = chain.thisObject as ViewGroup
             val e = chain.args[0] as MotionEvent

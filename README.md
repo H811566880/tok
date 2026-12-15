@@ -1,8 +1,8 @@
 # TokX
 
-<img src="https://raw.githubusercontent.com/H811566880/tok/main/docs/assets/tokx.svg" align="right" width="96" height="96" alt="TokX icon">
+<img src="https://raw.githubusercontent.com/H811566880/tok/main/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" align="right" width="96" height="96" alt="TokX icon">
 
-TokX is an LSPosed module for the official TikTok app on Android. Filter your feed, download media, assign gestures to a 2×2 or 3×3 grid, and customize playback and layout.
+TokX is an LSPosed module for the official TikTok Android app. Customize your feed, playback controls, page layout and media downloads.
 
 [![Build](https://github.com/H811566880/tok/actions/workflows/build.yml/badge.svg)](https://github.com/H811566880/tok/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/H811566880/tok/blob/main/LICENSE)
@@ -12,14 +12,14 @@ TokX is an LSPosed module for the official TikTok app on Android. Filter your fe
 
 [Releases](https://github.com/H811566880/tok/releases) · [Builds](https://github.com/H811566880/tok/actions/workflows/build.yml) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/H811566880/tok/issues)
 
-**Getting started** — Open **Toki** in LSPosed to access module settings. TokX v1.1 still appears as Toki after installation and has no launcher icon.
+[H811566880/tok](https://github.com/H811566880/tok) is a fork of [MeiYongAI/Toki](https://github.com/MeiYongAI/Toki). This guide describes the source and settings on `main`. Availability depends on the exact TikTok build and which features TokX can adapt to it.
 
-> **Toki 1.1 (versionCode 62)** continues to use the public AOSP test certificate. Anyone can sign with this key. Download prebuilt APKs only from this repository and compare the file’s SHA-256 checksum with the value in the corresponding release or build log before installing.
+> **TokX 1.1.1 (versionCode 63)** continues to use the public AOSP test certificate. Anyone can sign with this key. Download prebuilt APKs only from this repository and compare the file’s SHA-256 checksum with the value in the corresponding release or build log before installing.
 
 > **AI-generated project.** This module is developed with AI-generated code and
 > may contain errors. Review changes and test carefully before relying on it.
 >
-> **Hide My Applist (HMA):** Do not hide Toki from TikTok. Toki does not provide
+> **Hide My Applist (HMA):** Do not hide TokX from TikTok. TokX does not provide
 > HMA compatibility support. See [Troubleshooting](#troubleshooting).
 
 ## Table of contents
@@ -41,22 +41,29 @@ TokX is an LSPosed module for the official TikTok app on Android. Filter your fe
 - Android 9 (API 28) or newer with a working LSPosed installation supporting **libxposed API 102**.
 - Select the official TikTok package `com.zhiliaoapp.musically` or `com.ss.android.ugc.trill` in the module scope. Modified clients such as TikTok Central are unsupported.
 
-**Grid gestures** passed [static checks](https://github.com/H811566880/tok/actions/runs/49399021939) on all six tested TikTok builds (48.2.4, 48.2.3, 48.2.1, 48.1.3, 48.0.4 and 48.0.2).
+### TikTok Android APK
 
-Builds from different channels may have different fingerprints. Check **Home → Feature status** in Toki for available features. If auto scroll does not start, long-press a video and enable **Auto scroll** in TikTok.
+- [Download the latest TikTok 48.2.4 Android APK from APKPure](https://apkpure.com/cn/tiktok-app/com.zhiliaoapp.musically/download) — third-party source. Check the package, version and build fingerprint; this project does not operate or endorse the download service. TokX compatibility with 48.2.4 has not been verified.
+
+| TikTok version | What to expect |
+| --- | --- |
+| **48.2.3** | Matching builds offer a TokX entry in TikTok settings and grid gestures. Enhanced auto scroll tries to start scrolling automatically when enabled. |
+| **48.1.3, 48.0.4, 48.0.2** | Earlier versions listed on Home. Open TokX from LSPosed to configure them. The embedded entry and grid gestures are unavailable. After enabling enhanced auto scroll, also long-press a video and enable Auto scroll in TikTok. |
+
+Builds with the same version number can have different code fingerprints. The embedded page shows **Supported** only for a confirmed 48.2.3 match. Check **Home → Feature status** for individual features.
 
 ### Enable the module
 
 1. Check [this fork’s releases](https://github.com/H811566880/tok/releases) for an APK or [build and sign one](#development). Export your settings before switching signing keys.
-2. Install Toki, enable it in LSPosed and select your TikTok package in the module scope.
-3. Open Toki, check activation on Home and enable the options you want under Features.
+2. Install TokX, enable it in LSPosed and select your TikTok package in the module scope.
+3. Open TokX from LSPosed, check activation on Home and enable the options you want under Features.
 4. Force-stop and reopen TikTok. Bundled or cached results can skip method discovery. If a discovery dialog appears, wait for success, dismiss it, then force-stop and reopen TikTok again.
 
 ## Usage
 
 - Restart TikTok when prompted by Feature status. The toolbar restart button requires root access. You can also force-stop TikTok from Android’s app info page and reopen it.
 - Feature status distinguishes your requested settings from those applied in the current session. New features and changes to region, speed or display may require a restart. Some active filters and clean-mode options can update immediately.
-- Export a backup from Home. Confirming an import replaces your current feature settings.
+- Export a backup from Home. Confirming an import replaces your current feature settings. This edition has no desktop launcher entry or icon-visibility switch. Open module settings from LSPosed, or from TikTok settings when the embedded entry is available.
 
 ## Features
 
@@ -66,7 +73,7 @@ Builds from different channels may have different fingerprints. Check **Home →
 | Feed | Filter ads across video lists, including creator profiles. On For You, filter LIVE, photos, AI-labeled posts, suggested topics and creators. Filter by keyword, author, views, likes or duration and block offline video insertion on poor connections. |
 | Playback | Remember speed, edit the speed menu, hide controls during playback, enhance auto scroll, enable background audio and set long-video alerts. Center videos or use fullscreen and hide the status and system navigation bars. |
 | Progress | Keep the progress bar visible even on short videos. Show elapsed and total time, adjust text color, size, position and opacity, and set bar opacity separately. |
-| Grid gestures | Save separate long-press and double-tap actions per cell in 2×2 and 3×3 grids. Keep or disable the default action, play/pause, skip forward/back, toggle clear mode, open comments, favorite/unfavorite, share, download media or open Toki settings. |
+| Grid gestures (matching 48.2.3 only) | Save separate long-press and double-tap actions per cell in 2×2 and 3×3 grids. Keep or disable the default action, play/pause, skip forward/back, toggle clear mode, open comments, favorite/unfavorite, share, download media or open TokX settings. |
 | Creators and posts | Show creator flags and country codes, publication time and region. Preview custom colors, rainbow text and opacity. Show full numbers for likes, comments, favorites and shares on the right. |
 | Layout | Hide individual top, bottom and video-page controls and adjust top, bottom, left and right opacity. Options include tabs, interaction buttons, creator and caption text, music, effects, search suggestions, rewards, events, product and ad cards, photo hints, quick messages, surveys, banners and the stop auto-scroll button. |
 | Downloads and audio | Prefer watermark-free video sources when saving from the long-press or share menu. Choose separate video and image folders under `Movies`, `Pictures` or `DCIM`. Try to restore restricted audio. |
@@ -80,28 +87,28 @@ This branch has removed streak maintenance and its message-sending features. Upg
 ### How to apply method-discovery results
 
 After discovery succeeds, dismiss the completion message, force-stop TikTok
-and open it again to apply the saved results. If discovery fails, check Toki's
+and open it again to apply the saved results. If discovery fails, check TokX's
 feature diagnostics and [report the problem](#contributing).
 
 ### TikTok crashes before the discovery dialog appears
 
-If you use Hide My Applist (HMA), check whether it hides Toki
+If you use Hide My Applist (HMA), check whether it hides TokX
 (`io.github.meiyongai.toki`) from TikTok. Logs from the previous implementation
 confirmed a startup crash when the discovery dialog could not find the hidden
 module package. The current source changes the resource-loading path, but the
 affected devices and HMA configuration have not been verified with that change.
 
-Remove Toki from the apps hidden from TikTok, or disable HMA's hiding rules for
-TikTok, then force-stop TikTok and reopen it. **Toki does not provide HMA
-compatibility support. Do not hide Toki from TikTok while using the module.**
+Remove TokX from the apps hidden from TikTok, or disable HMA's hiding rules for
+TikTok, then force-stop TikTok and reopen it. **TokX does not provide HMA
+compatibility support. Do not hide TokX from TikTok while using the module.**
 
 If the crash persists, include your HMA version and the LSPosed and crash logs
 from the same launch with your [bug report](#contributing).
 
 ### A setting has no effect
 
-Check that Toki is enabled, the correct TikTok package is selected in LSPosed
-and the relevant feature is enabled in Toki. Follow any restart instruction on
+Check that TokX is enabled, the correct TikTok package is selected in LSPosed
+and the relevant feature is enabled in TokX. Follow any restart instruction on
 the feature status page. If adaptation fails, include the TikTok version and
 download source in your report.
 
@@ -182,9 +189,9 @@ Updates to the same installed app require the same signing key. This fork’s CI
 <details>
 <summary>Feature installation and method-discovery behavior</summary>
 
-Toki selects features at startup and discovers methods as needed. Region, language, time zone, GPS, download paths, status bar and duration alerts do not require symbol scanning. Watermark-free downloads require adaptation of media source selection. Saving a region preset does not enable region simulation.
+TokX selects features at startup and discovers methods as needed. Region, language, time zone, GPS, download paths, status bar and duration alerts do not require symbol scanning. Watermark-free downloads require adaptation of media source selection. Saving a region preset does not enable region simulation.
 
-Toki selects rules by host DEX fingerprint and checks the required classes and methods. Some features require a specific fingerprint. Check Feature status for adaptation failures.
+TokX selects rules by host DEX fingerprint and checks the required classes and methods. Some features require a specific fingerprint. Check Feature status for adaptation failures.
 
 </details>
 
@@ -196,7 +203,7 @@ for questions and discussion.
 
 For a bug report, include:
 
-- Toki and TikTok versions, plus the TikTok download source.
+- TokX and TikTok versions, plus the TikTok download source.
 - Android version, device model and LSPosed version.
 - Reproduction steps, relevant settings, and expected/actual behavior.
 - Whether method discovery completed, feature status and relevant LSPosed logs.
@@ -212,10 +219,9 @@ build files, local SDK paths and signing credentials out of commits.
 
 ## Support
 
-If Toki is useful to you, you can support upstream author MeiYongAI through
+If TokX is useful to you, you can support upstream author MeiYongAI through
 [Ko-fi](https://ko-fi.com/meiyongai) or
-[Alipay](https://github.com/H811566880/tok/blob/main/app/src/main/res/drawable-nodpi/alipay.jpg). These options are also
-available in Toki under **Support Toki**. Donations are optional.
+[Alipay](https://github.com/H811566880/tok/blob/main/app/src/main/res/drawable-nodpi/alipay.jpg). These options support the upstream author. Donations are optional.
 
 <details>
 <summary>USDT · TRC20 / Tron</summary>
@@ -233,10 +239,6 @@ ByteDance. It modifies app behavior and is provided **as is**, without warrantie
 of compatibility, reliability or account safety. Use it at your own risk and
 follow applicable laws and platform terms. Respect creators' rights; download
 or reuse content only with permission.
-
-## Credits
-
-TokX builds on [MeiYongAI/Toki](https://github.com/MeiYongAI/Toki). Thanks to the original author and all contributors.
 
 ## License
 

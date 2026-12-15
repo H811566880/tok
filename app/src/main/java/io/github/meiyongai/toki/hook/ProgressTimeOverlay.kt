@@ -13,18 +13,43 @@ import android.view.ViewTreeObserver
 import android.widget.AbsSeekBar
 import java.lang.ref.WeakReference
 
+internal fun clockPaint(style: ProgressTimeStyle, metrics: android.util.DisplayMetrics) =
+    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor(style.color)
+        alpha = style.alpha * 255 / 100
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, style.size.toFloat(), metrics)
+        setShadowLayer(2f, 0f, 1f, Color.BLACK)
+    }
+
+// Keep only unadjusted coordinates. Applying the current style twice would shift photos.
+internal object VideoTrack {
+    private val tracks = java.util.WeakHashMap<View, TrackAnchor>()
+    fun record(window: View, left: Int, bottom: Int) {
+        val old = tracks[window]
+        if (old != null && old.matches(window.width, window.height) && old.left == left && old.bottom == bottom) return
+        tracks[window] = TrackAnchor(window.width, window.height, left, bottom)
+    }
+    fun get(window: View) = tracks[window]?.takeIf { it.matches(window.width, window.height) }
+}
+
 /** The native bar supplies progress/max. A drawable leaves touch dispatch and layout untouched. */
 internal class ProgressTimeOverlay(anchor: View, private val source: Source, private val style: ProgressTimeStyle) :
     Drawable(), View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener {
-    class Source(type: Class<*>, controller: Class<*>, aweme: Class<*>, private val panel: java.lang.reflect.Field) {
+    class Source(type: Class<*>, controller: Class<*>, aweme: Class<*>, private val panel: java.lang.reflect.Field,
+        val abi: ProgressClockAbi) {
+        private data class PlayerAccess(val field: java.lang.reflect.Field, val position: java.lang.reflect.Method,
+            val duration: java.lang.reflect.Method?)
         private val player = runCatching {
             val base = controller.classLoader.loadClass("com.ss.android.ugc.aweme.feed.panel.BaseListFragmentPanel")
             val field = base.getDeclaredField("LLLLLLZ").apply { isAccessible = true }
-            field to field.type.getMethod("getCurrentPosition")
+            PlayerAccess(field, field.type.getMethod("getCurrentPosition"),
+                runCatching { field.type.getMethod(abi.duration).apply { require(returnType == java.lang.Long.TYPE) } }.getOrNull())
         }.getOrNull()
 
         val samples = PlaybackSamples()
         private val aid = aweme.getMethod("getAid")
+        private val stories = runCatching { StoryClockFilter(aweme) }.getOrNull()
+        fun isStory(owner: Any) = current.get(owner)?.let { stories?.matches(it) } == true
         fun position(owner: Any, durationMs: Int, cursor: PlaybackCursor, bar: AbsSeekBar, dragging: Boolean): Long? {
             val post = current.get(owner) ?: return null
             val id = aid.invoke(post) as? String
@@ -32,13 +57,14 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
                 poll(owner), bar.progress, bar.max, dragging)
         }
         private fun poll(owner: Any): Long? {
-            val (field, method) = player ?: return null
-            return runCatching {
-                val page = panel.get(owner) ?: return null
-                if (!field.declaringClass.isInstance(page)) return null
-                val active = field.get(page) ?: return null
-                method.invoke(active) as? Long
-            }.getOrNull()
+            val access = player ?: return null
+            return runCatching { access.position.invoke(activePlayer(owner)) as? Long }.getOrNull()
+        }
+        private fun activePlayer(owner: Any): Any {
+            val access = checkNotNull(player)
+            val page = checkNotNull(panel.get(owner))
+            check(access.field.declaringClass.isInstance(page))
+            return checkNotNull(access.field.get(page))
         }
         private val seek = type.getMethod("getMutableSeekBar").apply {
             require(AbsSeekBar::class.java.isAssignableFrom(returnType))
@@ -52,8 +78,15 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         fun bar(view: View) = seek.invoke(view) as? AbsSeekBar
         fun duration(owner: Any): Int {
             val post = current.get(owner) ?: return 0
-            val media = video.invoke(post) ?: return 0
-            return duration.invoke(media) as Int
+            val mediaDuration = (video.invoke(post)?.let { duration.invoke(it) } as? Int) ?: 0
+            if (mediaDuration > 0) return mediaDuration
+            // Photo-mode Aweme may have no video duration. The active player exposes its own
+            // duration even when PlayerController progress callbacks are not emitted for photos.
+            val activeDuration = player?.duration?.let { method -> runCatching {
+                validDurationMs(method.invoke(activePlayer(owner)))
+            }.getOrNull() } ?: 0
+            if (activeDuration > 0) return activeDuration
+            return samples.duration(aid.invoke(post) as? String) ?: 0
         }
     }
 
@@ -65,14 +98,10 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
     private val origin = IntArray(2)
     private val visible = Rect()
     private val metrics = anchor.resources.displayMetrics
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).also { ink ->
-        ink.color = Color.parseColor(style.color)
-        ink.alpha = style.alpha * 255 / 100
-        ink.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, style.size.toFloat(), metrics)
-        ink.setShadowLayer(2f, 0f, 1f, Color.BLACK)
-    }
+    private val paint = clockPaint(style, metrics)
     private val inkBounds = Rect()
     private var showing = false
+    internal fun visibleIn(window: View) = showing && root.get() === window
     private var scheduled = false
     private val tick = Runnable {
         scheduled = false
@@ -148,6 +177,7 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         if (style.alpha == 0 || nativeAlpha <= 0f || (anchor !== bar && anchor.alpha <= 0f)) return false
         // The window overlay does not inherit the current panel's clean-mode visibility.
         if (!ProgressBarHook.allowsClock(anchor)) return false
+        if (source.isStory(controller)) return false
         val ms = source.duration(controller)
         val position = source.position(controller, ms, cursor, bar, bar.isPressed || anchor.isPressed)
         val now = playbackSeconds(ms, position, bar.progress, bar.max) ?: return false
@@ -167,6 +197,9 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         val height = inkBounds.height().coerceAtLeast(1)
         val fit = placeClock(trackLeft, trackBottom, (style.left * metrics.density).toInt(),
             (style.bottom * metrics.density).toInt(), width, height, host.width, host.height) ?: return false
+        if (trackLeft in 0 until host.width && trackBottom in 1..host.height) {
+            VideoTrack.record(host, trackLeft, trackBottom)
+        }
         val right = fit.left + width
         val bottom = fit.top + height
         if (bounds.left != fit.left - 2 || bounds.top != fit.top - 2 || bounds.right != right + 2 ||

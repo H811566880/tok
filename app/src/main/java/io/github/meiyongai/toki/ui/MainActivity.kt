@@ -26,11 +26,14 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -166,7 +169,7 @@ private enum class SecondaryPage { HOOK_STATUS, LANGUAGE }
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainAppScreen(hostPackage: String? = null, onHostRestarted: () -> Unit = {}, verified4823: Boolean = false) {
+fun MainAppScreen(hostPackage: String? = null, onHostRestarted: () -> Unit = {}, verifiedHost: Boolean = false) {
     val settingsFirst = hostPackage != null
     var restarting by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -246,18 +249,32 @@ fun MainAppScreen(hostPackage: String? = null, onHostRestarted: () -> Unit = {},
                         label = "SettingsPageTransition"
                     ) { pageIndex ->
                         val title = when (pageIndex) {
-                            0 -> "Toki"
+                            0 -> "TokX"
                             2 -> strings.getString(R.string.page_hook_status)
                             3 -> strings.getString(R.string.language_title)
                             else -> strings.getString(R.string.page_features)
                         }
-                        if (hostPackage != null && pageIndex == 1) {
+                        if (pageIndex == 0) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Image(
+                                    painter = painterResource(R.mipmap.ic_launcher),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                                Text(
+                                    text = title,
+                                    modifier = Modifier.padding(start = 10.dp),
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleLarge
+                                )
+                            }
+                        } else if (hostPackage != null && pageIndex == 1) {
                             val version = remember(hostPackage) {
                                 runCatching { context.packageManager.getPackageInfo(hostPackage, 0).versionName }
                                     .getOrNull()?.takeIf { it.isNotBlank() }
                             }
                             val status = strings.getString(when {
-                                verified4823 && version == "48.2.3" -> R.string.compat_supported
+                                verifiedHost && "v$version" in io.github.meiyongai.toki.util.TikTokVersionHelper.SUPPORTED_VERSIONS -> R.string.compat_supported
                                 version == null || "v$version" in io.github.meiyongai.toki.util.TikTokVersionHelper.SUPPORTED_VERSIONS ->
                                     R.string.compat_unverified
                                 else -> R.string.compat_unsupported

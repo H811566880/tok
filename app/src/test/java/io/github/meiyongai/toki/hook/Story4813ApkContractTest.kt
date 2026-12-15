@@ -171,20 +171,51 @@ class Story4813ApkContractTest {
                 assertTrue(nodes.none { it.attrs["id"] == legacy })
         }
     }
+    @Test fun exact4821StoryTopAreaMatchesItsOwnFfbTree() {
+        if (System.getenv("TOKI_VERIFY_4821") != "1") return
+        val sample = Path.of("../validation/feed/tiktok-global-48.2.1.apk")
+        assertEquals(HostSymbols.HOST_4821_IDENTITY, HostDexIndex.identity(listOf(sample.toAbsolutePath().toString())))
+        ZipFile(sample.toFile()).use { z ->
+            val arsc = entry(z, "resources.arsc", "8f217d95c9ea9330f17f34a13c9fb8310f86a02f8a827279ba73dda71b57aefb")
+            val panel = xml(entry(z, "res/b/fe8.xml", "6b76ac3b17c05f28f7cc8a615af9d1078c968c211e5198d0ca19a1dd39576ed1"))
+            val tree = xml(entry(z, "res/b/ffb.xml", "082dccd06faa8c3c9ebc6c9092ee1e0bb3e35ae1ab016c688cc450d7cd5209af"))
+            val spec = Story4813Contract.anchors4821
+            val include = panel.single { it.name == "include" && it.attrs["id"] == spec.first().id }
+            assertEquals("res/b/ffb.xml", resource(arsc, checkNotNull(include.attrs["layout"])).single().value)
+            assertEquals(spec.size, tree.size)
+            spec.forEachIndexed { index, node ->
+                assertEquals(setOf(Resource("com.zhiliaoapp.musically:id/${node.entry}", null)), resource(arsc, node.id))
+                if (index != 0) assertEquals(node.id, tree[index].attrs["id"])
+                assertEquals(node.parent, tree[index].parent)
+                node.orientation?.let { assertEquals(it, tree[index].attrs["orientation"]) }
+            }
+        }
+    }
+
     @Test fun exact4823StoryTopAreaMatchesPinnedFfbXmlAndDexNames() {
-        val expected = Story4813Contract.anchors4823
         if (System.getenv("TOKI_VERIFY_4823") != "1") {
+            val expected = Story4813Contract.anchors4823
             assertEquals("mxt", expected.first().entry)
             assertEquals(0x7f0a3cf1, expected.first().id)
             return
         }
-        val apk4823 = Path.of("../validation/feed/tiktok-global-48.2.3.apk")
-        assertTrue("requires exact pinned 48.2.3 APK", Files.isRegularFile(apk4823))
-        val paths = listOf(apk4823.toAbsolutePath().toString())
-        assertEquals(HostSymbols.HOST_4823_IDENTITY, HostDexIndex.identity(paths))
-        ZipFile(apk4823.toFile()).use { z ->
+        verifySharedFfbLayout("48.2.3", HostSymbols.HOST_4823_IDENTITY)
+    }
+
+    @Test fun exact4824StoryTopAreaMatchesPinnedFfbXmlAndDexNames() {
+        if (System.getenv("TOKI_VERIFY_4824") != "1") return
+        verifySharedFfbLayout("48.2.4", HostSymbols.HOST_4824_IDENTITY)
+    }
+
+    private fun verifySharedFfbLayout(version: String, identity: String) {
+        val expected = Story4813Contract.anchors4823
+        val sample = Path.of("../validation/feed/tiktok-global-$version.apk")
+        assertTrue("requires exact pinned $version APK", Files.isRegularFile(sample))
+        val paths = listOf(sample.toAbsolutePath().toString())
+        assertEquals(identity, HostDexIndex.identity(paths))
+        ZipFile(sample.toFile()).use { z ->
             val arsc = entry(z, "resources.arsc", "b8d6b2eb072c385fb1bb13c2ca140fd5a2ec7de377cc0f7fc08efcc6c10f9830")
-            for (node in expected) assertEquals("48.2.3 Story id ${node.id.toString(16)}",
+            for (node in expected) assertEquals("$version Story id ${node.id.toString(16)}",
                 setOf(Resource("com.zhiliaoapp.musically:id/${node.entry}", null)), resource(arsc, node.id))
             assertEquals(setOf(Resource("com.zhiliaoapp.musically:layout/fvv", "res/b/ffb.xml")),
                 resource(arsc, 0x7f0d1f77))

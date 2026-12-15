@@ -82,9 +82,20 @@ internal object HostSymbols {
     internal const val HOST_4823_IDENTITY =
         "be98063665c74fa25769e553997061806778ea31a712c91d5906c83b83eefad1"
 
+    internal const val HOST_4824_IDENTITY =
+        "a29e4008be41b58d19b59614ba2f645cbc3fe4c4c8d398db918f2f3088802afb"
+
+    internal val supportedIdentities = setOf(HOST_4802_IDENTITY, HOST_4804_IDENTITY,
+        HOST_4813_IDENTITY, HOST_4821_IDENTITY, HOST_4823_IDENTITY, HOST_4824_IDENTITY)
+
+    internal fun isSupportedHost(identity: String?) = identity in supportedIdentities
+
+    /** Shared layout ABI. 48.2.1 has separate resource IDs. */
+    internal fun is482x(identity: String?) = identity == HOST_4823_IDENTITY || identity == HOST_4824_IDENTITY
+
     /** Select a ruleset by complete code identity, never by version text or package name. */
     internal fun rulesForIdentity(identity: String): String =
-        if (identity == HOST_4804_IDENTITY || identity == HOST_4813_IDENTITY || identity == HOST_4821_IDENTITY || identity == HOST_4823_IDENTITY) extendedRules else legacyRules
+        if (identity != HOST_4802_IDENTITY && identity in supportedIdentities) extendedRules else legacyRules
 
     /** Additional verified translation catalog is isolated from the immutable auto-scroll catalog. */
     private val translation4804Rules: String by lazy {
@@ -114,12 +125,20 @@ internal object HostSymbols {
         }.bufferedReader().use { it.readText() }
     }
 
+    /** Exact contracts recovered from the pinned 48.2.4 host DEX probe. */
+    private val exact4824Rules: String by lazy {
+        checkNotNull(HostSymbols::class.java.getResourceAsStream("/toki-host-rules-4824.tsv")) {
+            "模块缺少 48.2.4 DEX 特征规则"
+        }.bufferedReader().use { it.readText() }
+    }
+
     /** Final scanner input; legacy and unknown identities keep byte-identical original rules. */
     internal fun finalRulesForIdentity(identity: String): String = when (identity) {
         HOST_4804_IDENTITY -> rulesForIdentity(identity) + translation4804Rules
         HOST_4813_IDENTITY -> rulesForIdentity(identity) + exact4813Rules
         HOST_4821_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4821Rules)
         HOST_4823_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4823Rules)
+        HOST_4824_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4824Rules)
         else -> rulesForIdentity(identity)
     }
 

@@ -23,6 +23,17 @@ object ImmersiveFullScreenHook {
     private const val PADDING = "com.ss.android.ugc.aweme.videoadaption.adaptionparams.AdaptionPaddingValues"
     private const val BOTTOM = "com.ss.android.ugc.aweme.main.assems.mainfragment.BottomTabAssemBase"
     private const val MAIN_ACTIVITY = "com.ss.android.ugc.aweme.main.MainActivity"
+    private var bottomTabs = java.lang.ref.WeakReference<ViewGroup>(null)
+
+    internal fun tabTop(page: ViewGroup): Int? {
+        val tabs = bottomTabs.get() ?: return null
+        if (tabs.rootView !== page.rootView || !tabs.isShown || tabs.alpha <= 0f || tabs.height == 0) return null
+        val xy = IntArray(2)
+        tabs.getLocationInWindow(xy)
+        val top = xy[1]
+        page.getLocationInWindow(xy)
+        return top - xy[1]
+    }
 
     /**
      * 在注册前核对屏幕预留和视频区域解析器的完整类型契约。
@@ -97,22 +108,27 @@ object ImmersiveFullScreenHook {
      */
     fun init(module: XposedModule, classLoader: ClassLoader) {
         val identity = HostSymbols.currentIdentity()
+        val uses4823Layout = HostSymbols.is482x(identity)
         val layout = LayoutContract(classLoader.loadClass(SCREEN),
             HostSymbols.resolve(classLoader, HostSymbol.RESERVED_AREA),
             HostSymbols.member(HostSymbol.RESERVED_AREA, "resolve"),
-            allowMissingReserve = identity == HostSymbols.HOST_4823_IDENTITY)
+            allowMissingReserve = uses4823Layout)
         val feed = HostSymbols.resolve(classLoader, HostSymbol.FEED_ADAPTION)
         check(feed.name == FEED) { "卡片布局输入所属类不符合契约" }
         val views = ViewContract(feed, classLoader.loadClass(PADDING), classLoader.loadClass(BOTTOM),
             listOf(HostSymbols.member(HostSymbol.FEED_ADAPTION, "paddingContent"),
                 HostSymbols.member(HostSymbol.FEED_ADAPTION, "paddingViewport")),
-            bottomViewName = if (identity == HostSymbols.HOST_4823_IDENTITY) "Ts" else null)
+            bottomViewName = when {
+                uses4823Layout -> "Ts"
+                identity == HostSymbols.HOST_4821_IDENTITY -> "Vs"
+                else -> null
+            })
         val mainActivity = classLoader.loadClass(MAIN_ACTIVITY)
         check(Activity::class.java.isAssignableFrom(mainActivity)) { "首页窗口所属类型不符合契约" }
         val photos = ImmersivePhotoLayout(HostSymbols.resolve(classLoader, HostSymbol.PHOTO_LAYOUT),
             HostSymbols.member(HostSymbol.PHOTO_LAYOUT, "plan"))
         val immersiveMode = ConfigClient.getString(KEY_VIDEO_FIT_MODE, "center") == "smart"
-        val video = if (immersiveMode || identity == HostSymbols.HOST_4823_IDENTITY) SmartVideoLayout(feed,
+        val video = if (immersiveMode || uses4823Layout) SmartVideoLayout(feed,
             classLoader.loadClass("com.ss.android.ugc.aweme.videoadaption.adaptionparams.VideoAdaptionResult"),
             classLoader.loadClass("com.ss.android.ugc.aweme.videoadaption.adaptionparams.resultoperator.MultiContainerThresholdResultOperator")) else null
 
@@ -141,7 +157,7 @@ object ImmersiveFullScreenHook {
         }
         layout.reserve?.let { reserve -> module.trackHook("ImmersiveFullScreenHook", reserve).intercept { chain ->
             if (enabled()) 0.0f else chain.proceed()
-        } } ?: HookRuntime.event("ImmersiveFullScreenHook", "48.2.3 reserved-area resolver unavailable; constructor and feed padding hooks remain active")
+        } } ?: HookRuntime.event("ImmersiveFullScreenHook", "reserved-area resolver unavailable; constructor and feed padding hooks remain active")
         for (input in views.paddingInputs) {
             module.trackHook("ImmersiveFullScreenHook", input).intercept { chain ->
                 if (enabled()) views.paddingConstructor.newInstance(0, 0, 0, 0) else chain.proceed()
@@ -155,6 +171,7 @@ object ImmersiveFullScreenHook {
         }
         module.trackHook("ImmersiveFullScreenHook", views.bottomView).intercept { chain ->
             val view = chain.proceed() as? ViewGroup
+            if (view != null && bottomTabs.get() !== view) bottomTabs = java.lang.ref.WeakReference(view)
             if (view != null && enabled()) view.background = null
             view
         }
@@ -171,8 +188,12 @@ object ImmersiveFullScreenHook {
         val created = runCatching { type.getDeclaredMethod("onViewCreated", View::class.java) }.getOrNull() ?: return
         val cleanup = runCatching { listOf("unBind", "onHostDestroy").map { type.getDeclaredMethod(it) } }.getOrNull() ?: return
         if ((cleanup + created).any { Modifier.isStatic(it.modifiers) || it.returnType != Void.TYPE }) return
-        val allow4823 = HostSymbols.currentIdentity() == HostSymbols.HOST_4823_IDENTITY
-        val safeArea = runCatching { StoryTopSafeArea(type, allow4823) { ConfigClient.isReady && enabled() } }.getOrNull() ?: return
+        val identity = HostSymbols.currentIdentity()
+        val safeArea = runCatching {
+            StoryTopSafeArea(type, HostSymbols.is482x(identity), identity == HostSymbols.HOST_4821_IDENTITY) {
+                ConfigClient.isReady && enabled()
+            }
+        }.getOrNull() ?: return
         HookRuntime.onDispose("ImmersiveFullScreenHook") { safeArea.close() }
         HookRuntime.subscribe("ImmersiveFullScreenHook") { safeArea.refresh() }
         module.trackHook("ImmersiveFullScreenHook", created, requiresConfiguration = false).intercept { chain ->
