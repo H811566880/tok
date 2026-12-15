@@ -103,7 +103,6 @@ fun HomeScreen(
     val currentLanguage = LocalAppLanguage.current.language
 
     val githubUrl = "https://github.com/H811566880/tok"
-    val telegramUrl = "https://t.me/toki_lsposed"
 
     Column(
         modifier = Modifier
@@ -129,7 +128,6 @@ fun HomeScreen(
         ConfigTransferSection()
         OpenSourceSection(
             githubUrl = githubUrl,
-            telegramUrl = telegramUrl,
             onOpenUrl = { url -> openBrowserUrl(context, url) }
         )
 
@@ -334,7 +332,6 @@ internal fun HostStatusSection(tikTokStatus: TikTokInstallStatus) {
  *
  * Args:
  *     githubUrl (String): 官方 GitHub 项目地址。
- *     telegramUrl (String): 官方 Telegram 交流群地址。
  *     onOpenUrl ((String) -> Unit): 外部链接跳转处理回调。
  *
  * Returns:
@@ -346,7 +343,6 @@ internal fun HostStatusSection(tikTokStatus: TikTokInstallStatus) {
 @Composable
 private fun OpenSourceSection(
     githubUrl: String,
-    telegramUrl: String,
     onOpenUrl: (String) -> Unit
 ) {
     val strings = LocalContext.current.resources
@@ -354,7 +350,7 @@ private fun OpenSourceSection(
         PreferenceItem(
             title = strings.getString(R.string.home_github),
             summary = githubUrl,
-            shape = getGroupedShape(0, 2),
+            shape = getGroupedShape(0, 1),
             icon = ImageVector.vectorResource(R.drawable.ic_brand_github),
             onClick = { onOpenUrl(githubUrl) },
             trailingContent = {
@@ -367,21 +363,6 @@ private fun OpenSourceSection(
             }
         )
 
-        PreferenceItem(
-            title = strings.getString(R.string.home_telegram),
-            summary = telegramUrl,
-            shape = getGroupedShape(1, 2),
-            icon = ImageVector.vectorResource(R.drawable.ic_brand_telegram),
-            onClick = { onOpenUrl(telegramUrl) },
-            trailingContent = {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        )
     }
 }
 
@@ -427,7 +408,7 @@ private fun PreferencesSection(
  *     Unit: 无返回值。
  *
  * Callers:
- *     - `io.github.meiyongai.toki.ui.screen.OpenSourceSection`: 打开 GitHub 与 Telegram 社区链接。
+ *     - `io.github.meiyongai.toki.ui.screen.OpenSourceSection`: 打开 GitHub 仓库链接。
  */
 private fun openBrowserUrl(context: Context, url: String) {
     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
