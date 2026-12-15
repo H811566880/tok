@@ -34,8 +34,12 @@ object TikTokVersionHelper {
         "com.ss.android.ugc.trill"
     )
 
+    /** 保留最近通过适配验证的最多版本数。 */
+    const val MAX_SUPPORTED_VERSIONS = 6
+
     /**
      * 当前模块适配验证支持的稳定 TikTok 版本清单。
+     * 按版本由新到旧排列；加入新版本时保持在首位，take(6) 会自动淘汰末位旧版本。
      */
     val SUPPORTED_VERSIONS: List<String> = listOf(
         "v48.2.4",
@@ -44,7 +48,7 @@ object TikTokVersionHelper {
         "v48.1.3",
         "v48.0.4",
         "v48.0.2"
-    )
+    ).take(MAX_SUPPORTED_VERSIONS)
 
     /**
      * 查询本地设备中已安装的 TikTok 目标应用版本信息。
