@@ -124,6 +124,12 @@ internal fun HookStatusContent(sessions: List<HookProcessReport>?, @StringRes co
             itemsIndexed(current.features, key = { _, feature -> feature.definition.id }) { index, feature ->
                 FeatureStatusRow(feature, index, current.features.size)
             }
+            current.reports["LayoutCleanupHook"]?.detail?.takeIf { it.startsWith("QuickDMViewTree=") }?.let { raw ->
+                item(key = "quickdm-view-diagnostic") {
+                    Text(raw.removePrefix("QuickDMViewTree="), Modifier.fillMaxWidth().padding(8.dp),
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
             item(key = "report-note") {
                 val time = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, strings.configuration.locales[0]).format(Date(current.updated))
                 Text(
