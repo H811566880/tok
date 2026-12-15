@@ -375,6 +375,25 @@ class LayoutOpacityRuntimeTest {
         }
     }
 
+    @Test fun quickMessageBackgroundIsTransparentOnlyWhenItsCleanupSettingIsEnabledAndRestoresOnDispose() {
+        val composer = FrameLayout(activity).apply { setBackgroundColor(android.graphics.Color.BLACK) }.also(stage::addView)
+        val originalBackground = composer.background
+        val owner = C7().apply { content = composer; container = stage }
+        callback(owner, "onViewCreated", composer)
+        assertSame("disabled setting preserves the host drawable", originalBackground, composer.background)
+        configure(LayoutElement.QUICK_MESSAGE.key to true)
+        assertNull("enabled cleanup removes only the QuickDM root background", composer.background)
+        assertEquals(View.VISIBLE, composer.visibility)
+        assertSame("children and click behavior stay untouched", composer, owner.content)
+        configure(LayoutElement.QUICK_MESSAGE.key to false)
+        assertSame("disabling restores the exact host drawable", originalBackground, composer.background)
+        configure(LayoutElement.QUICK_MESSAGE.key to true)
+        assertNull(composer.background)
+        resetRuntime()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertSame("disposing the hook restores the native drawable", originalBackground, composer.background)
+    }
+
     @Test fun registeredCallbacksUseOwnerContentAcrossSharedMultiVideoRootAndComposeAllFiveValuesOnce() {
         val one = Video(activity).also(stage::addView)
         val two = Video(activity).also(stage::addView)
