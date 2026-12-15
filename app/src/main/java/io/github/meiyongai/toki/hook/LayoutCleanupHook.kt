@@ -425,17 +425,9 @@ object LayoutCleanupHook {
             if (releaseEffectTags) gate.detach(state.effectTagHideOwner)
             gate.detach(state.photoHideOwner)
         }
-        fun setQuickMessageBackground(view: View, enabled: Boolean) {
-            if (enabled) {
-                if (!quickMessageBackgrounds.containsKey(view)) quickMessageBackgrounds[view] = view.background
-                view.background = null
-            } else {
-                quickMessageBackgrounds.remove(view)?.let { view.background = it }
-            }
-        }
-        fun restoreQuickMessageBackgrounds() {
-            quickMessageBackgrounds.entries.toList().forEach { (view, background) -> view.background = background }
-            quickMessageBackgrounds.clear()
+        fun makeQuickMessageBackgroundTransparent(view: View) {
+            if (!quickMessageBackgrounds.containsKey(view)) quickMessageBackgrounds[view] = view.background
+            view.background = null
         }
         fun clearComponent(state: ComponentOpacity) {
             state.listener?.let { listener -> state.watched.mapNotNull { it.get() }
@@ -478,7 +470,7 @@ object LayoutCleanupHook {
                 }
                 state.quickMessageViews.removeAll { it.get() == null || it.get() !== root }
                 root?.let {
-                    setQuickMessageBackground(it, owners.getValue(element).clean)
+                    makeQuickMessageBackgroundTransparent(it)
                     if (state.quickMessageViews.none { ref -> ref.get() === it })
                         state.quickMessageViews += java.lang.ref.WeakReference(it)
                 }
@@ -575,7 +567,6 @@ object LayoutCleanupHook {
             opacity = null
             onMain {
                 componentOpacity.values.toList().forEach(::clearComponent); componentOpacity.clear()
-                restoreQuickMessageBackgrounds()
                 cellEffectTags.values.toList().forEach(::releaseCellEffectTags); cellEffectTags.clear()
                 effectVideoTagBindings.values.toList().forEach { it.binding.close() }; effectVideoTagBindings.clear()
                 metadataOpacity.close(); opacityGate.close()
@@ -603,13 +594,8 @@ object LayoutCleanupHook {
                 }
                 cellEffectTags.keys.toList().forEach { cell -> updateCellEffectTags(cell, "effect-tag-config") }
                 componentOpacity.keys.toList().forEach { owner ->
-                    if (LayoutComponentSelector.select(owner, componentTypes) == LayoutElement.QUICK_MESSAGE) {
-                        componentOpacity[owner]?.quickMessageViews?.mapNotNull { it.get() }?.forEach { view ->
-                            setQuickMessageBackground(view, snapshot?.boolean(LayoutElement.QUICK_MESSAGE.key) == true)
-                        }
-                    }
                     if (LayoutComponentSelector.select(owner, componentTypes) in setOf(
-                        LayoutElement.TAGS, LayoutElement.EFFECT_TAGS, LayoutElement.QUICK_MESSAGE
+                        LayoutElement.TAGS, LayoutElement.EFFECT_TAGS
                         )) updateComponent(owner, source = "effect-tag-config")
                 }
             }

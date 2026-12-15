@@ -380,15 +380,11 @@ class LayoutOpacityRuntimeTest {
         val originalBackground = composer.background
         val owner = C7().apply { content = composer; container = stage }
         callback(owner, "onViewCreated", composer)
-        assertSame("disabled setting preserves the host drawable", originalBackground, composer.background)
-        configure(LayoutElement.QUICK_MESSAGE.key to true)
         assertNull("enabled cleanup removes only the QuickDM root background", composer.background)
         assertEquals(View.VISIBLE, composer.visibility)
         assertSame("children and click behavior stay untouched", composer, owner.content)
         configure(LayoutElement.QUICK_MESSAGE.key to false)
-        assertSame("disabling restores the exact host drawable", originalBackground, composer.background)
-        configure(LayoutElement.QUICK_MESSAGE.key to true)
-        assertNull(composer.background)
+        assertNull("the background correction is independent of hide visibility", composer.background)
         resetRuntime()
         shadowOf(Looper.getMainLooper()).idle()
         assertSame("disposing the hook restores the native drawable", originalBackground, composer.background)
