@@ -40,6 +40,7 @@ object LayoutCleanupHook {
         val pending = java.util.ArrayDeque<Pair<View, Int>>()
         pending.add(root to 0)
         var visited = 0
+        var truncated = false
         while (pending.isNotEmpty() && visited < 48) {
             val (view, depth) = pending.removeFirst()
             if (view !== root && opacityTreeBoundary(view)) continue
@@ -53,10 +54,14 @@ object LayoutCleanupHook {
                 .append("#children=").append((view as? ViewGroup)?.childCount ?: 0)
             visited++
             val group = view as? ViewGroup
-            if (group != null && depth < 4)
-                for (index in 0 until minOf(group.childCount, 16)) pending.add(group.getChildAt(index) to depth + 1)
+            if (group != null) {
+                if (group.childCount > 16 || depth >= 4 && group.childCount > 0) truncated = true
+                if (depth < 4)
+                    for (index in 0 until minOf(group.childCount, 16)) pending.add(group.getChildAt(index) to depth + 1)
+            }
         }
-        if (pending.isNotEmpty()) out.append(";truncated=true")
+        if (pending.isNotEmpty() || visited >= 48) truncated = true
+        if (truncated) out.append(";truncated=true")
         return out.toString().take(6000)
     }
     private class CellEffectTagState {
