@@ -62,7 +62,7 @@ internal class ImmersiveWindowController(
     }
     fun composeUi(view: View, value: Int): Int = if (closed) value else root(view)?.composeUi(value) ?: value
     fun windowWritten(window: Window, name: String, value: Any, mask: Int = -1) {
-        bound(window)?.let { binding -> if (binding.externalWindow(name, value, mask)) binding.sync(true) }
+        bound(window)?.let { binding -> if (binding.externalWindow(name, value, mask)) binding.reassertWindow(name) }
     }
     fun decorFitsWritten(window: Window) { bound(window)?.externalFits() }
     fun behaviorWritten(controller: Any, value: Int) { controlled(controller)?.externalBehavior(value) }
@@ -191,6 +191,19 @@ internal class ImmersiveWindowController(
                 name == "setNavigationBarDividerColor" || name == "setFlags" || name == "setAttributes"
         }
         fun externalFits() { if (writing == 0) window.get()?.let(::readFits)?.let(fitting::external) }
+        fun reassertWindow(name: String) {
+            val w = window.get() ?: return
+            val p = policy()
+            if (!active || closed || detached || !p.ready || !p.immersive) return
+            when (name) {
+                "setNavigationBarColor" -> write { navColor.apply(w.navigationBarColor) { w.navigationBarColor = it } }
+                "setNavigationBarDividerColor" -> write { divider.apply(w.navigationBarDividerColor) { w.navigationBarDividerColor = it } }
+                "setNavigationBarContrastEnforced" -> if (Build.VERSION.SDK_INT >= 29) write {
+                    navContrast.apply(w.isNavigationBarContrastEnforced) { w.isNavigationBarContrastEnforced = it }
+                }
+                else -> sync(true)
+            }
+        }
         fun externalBehavior(value: Int) { if (writing == 0) behavior.external(value) }
         fun externalRequest(types: Int, visible: Boolean): Boolean {
             if (writing != 0) return false
