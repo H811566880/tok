@@ -345,7 +345,7 @@ internal class ImmersiveWindowController(
                 ime, w.navigationBarColor, d.systemUiVisibility, Build.VERSION.SDK_INT).joinToString("|")
             if (signature == lastImmersiveDiagnostic) return
             lastImmersiveDiagnostic = signature
-            HookRuntime.event("ImmersiveFullScreenHook", "immersive-window-state activity=${a.javaClass.name} " +
+            HookRuntime.diagnosticEvent("ImmersiveFullScreenHook", "immersive-window-state activity=${a.javaClass.name} " +
                 "decor=${d.width}x${d.height}@${location.contentToString()} nav=$navBottom/$navMaxBottom " +
                 "gestures=$gestureBottom mandatory=$mandatoryBottom tappable=$tappableBottom " +
                 "navVisible=$navVisible imeVisible=$imeVisible ime=$ime " +
