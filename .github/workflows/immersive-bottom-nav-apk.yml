@@ -34,10 +34,12 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
       - name: Install Android SDK packages
-        run: sdkmanager 'platforms;android-37' 'build-tools;37.0.0'
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
+          command -v sdkmanager
+          sdkmanager --licenses
+          sdkmanager 'platforms;android-37' 'build-tools;37.0.0'
       - name: Run unit tests
         run: ./gradlew --no-daemon :app:testDebugUnitTest --console=plain
       - name: Build debug APK
