@@ -5,6 +5,7 @@ on:
     branches:
       - fix/immersive-bottom-nav
       - fix/mutual-follow-window-diagnostics
+      - fix/mutual-follow-story-bottom
   pull_request:
     branches:
       - main
