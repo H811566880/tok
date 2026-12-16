@@ -61,7 +61,9 @@ internal class ImmersiveWindowController(
         if (!closed && animation.typeMask and WindowInsets.Type.ime() != 0) root(view)?.animation(animation, start)
     }
     fun composeUi(view: View, value: Int): Int = if (closed) value else root(view)?.composeUi(value) ?: value
-    fun windowWritten(window: Window, name: String, value: Any, mask: Int = -1) { bound(window)?.externalWindow(name, value, mask) }
+    fun windowWritten(window: Window, name: String, value: Any, mask: Int = -1) {
+        bound(window)?.let { binding -> if (binding.externalWindow(name, value, mask)) binding.sync(true) }
+    }
     fun decorFitsWritten(window: Window) { bound(window)?.externalFits() }
     fun behaviorWritten(controller: Any, value: Int) { controlled(controller)?.externalBehavior(value) }
     fun requested(controller: Any, types: Int, visible: Boolean) {
@@ -174,8 +176,8 @@ internal class ImmersiveWindowController(
             return if (Build.VERSION.SDK_INT < 30 && hide?.applied == true && !ime &&
                 value and View.SYSTEM_UI_FLAG_HIDE_NAVIGATION != 0) value or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY else value
         }
-        fun externalWindow(name: String, value: Any, mask: Int) {
-            if (writing != 0) return
+        fun externalWindow(name: String, value: Any, mask: Int): Boolean {
+            if (writing != 0) return false
             when (name) {
                 "setNavigationBarColor" -> navColor.external(value as Int)
                 "setNavigationBarDividerColor" -> divider.external(value as Int)
@@ -185,6 +187,8 @@ internal class ImmersiveWindowController(
                 "setFlags" -> { windowFlags.external(value as Int, mask); hostFlags = restoreBits(hostFlags, value, mask) }
                 "setAttributes" -> { val a = value as WindowManager.LayoutParams; windowFlags.external(a.flags); hostFlags = a.flags; cutout.external(a.layoutInDisplayCutoutMode) }
             }
+            return name == "setNavigationBarColor" || name == "setNavigationBarContrastEnforced" ||
+                name == "setNavigationBarDividerColor" || name == "setFlags" || name == "setAttributes"
         }
         fun externalFits() { if (writing == 0) window.get()?.let(::readFits)?.let(fitting::external) }
         fun externalBehavior(value: Int) { if (writing == 0) behavior.external(value) }
