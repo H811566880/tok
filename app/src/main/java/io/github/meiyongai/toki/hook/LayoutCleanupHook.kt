@@ -472,7 +472,14 @@ object LayoutCleanupHook {
                 visited++
                 if (view !== root && opacityTreeBoundary(view)) continue
                 val group = view as? ViewGroup
-                val structural = view === root || group != null && group.childCount >= 3
+                // The observed feed composer is the two-child RelativeLayout with this
+                // host resource ID. Keep the exception tied to that owner-tree shape;
+                // leaf controls (including drawable-backed icons) remain untouched.
+                val structural = view === root || group != null && (
+                    group.childCount >= 3 ||
+                        group is android.widget.RelativeLayout && group.id == 0x7f0a6939 &&
+                            group.childCount == 2
+                    )
                 if (structural && view.background != null) {
                     if (!quickMessageBackgrounds.containsKey(view))
                         quickMessageBackgrounds[view] = view.background
