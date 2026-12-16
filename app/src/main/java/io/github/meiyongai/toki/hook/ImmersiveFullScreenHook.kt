@@ -321,6 +321,7 @@ object ImmersiveFullScreenHook {
                 return true
             } catch (error: Throwable) {
                 for (handle in pending.asReversed()) try { handle.unhook() } catch (cleanup: Exception) { error.addSuppressed(cleanup) }
+                HookRuntime.diagnosticEvent(feature, "immersive-root-hooks-rejected activity=${activity.javaClass.name} error=${error.javaClass.simpleName}")
                 rejected[activity] = true
                 controller.destroy(activity)
                 diagnostic(error)
@@ -341,7 +342,18 @@ object ImmersiveFullScreenHook {
                 else {
                     val result = chain.proceed()
                     if (point.name != "onWindowFocusChanged" || chain.args[0] == true) {
-                        if (rootHooks(activity)) controller.lifecycle(activity)
+                        val hooksReady = rootHooks(activity)
+                        if (hooksReady) {
+                            controller.lifecycle(activity)
+                            val decor = activity.window.decorView
+                            val location = IntArray(2)
+                            decor.getLocationOnScreen(location)
+                            HookRuntime.diagnosticEvent(feature, "immersive-activity-bound activity=${activity.javaClass.name} " +
+                                "lifecycle=${point.name} decor=${decor.width}x${decor.height}@${location.contentToString()} " +
+                                "navColor=${activity.window.navigationBarColor} ui=0x${decor.systemUiVisibility.toString(16)}")
+                        } else {
+                            HookRuntime.diagnosticEvent(feature, "immersive-activity-unbound activity=${activity.javaClass.name} lifecycle=${point.name}")
+                        }
                     }
                     result
                 }
