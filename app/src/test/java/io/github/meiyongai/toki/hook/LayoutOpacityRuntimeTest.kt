@@ -375,6 +375,77 @@ class LayoutOpacityRuntimeTest {
         }
     }
 
+    @Test fun quickMessageBackgroundIsTransparentOnlyWhenItsCleanupSettingIsEnabledAndRestoresOnDispose() {
+        val root = FrameLayout(activity).also(stage::addView)
+        val composer = FrameLayout(activity).apply { setBackgroundColor(android.graphics.Color.BLACK) }.also(root::addView)
+        val originalBackground = composer.background
+        repeat(3) { index -> TextView(activity).apply { text = "control$index" }.also(composer::addView) }
+        val emoji = TextView(activity).apply { setBackgroundColor(android.graphics.Color.YELLOW) }.also(composer::addView)
+        val emojiBackground = emoji.background
+        val owner = C7().apply { content = root; container = stage }
+        callback(owner, "onViewCreated", root)
+        assertNull("nested structural QuickDM surface background is removed", composer.background)
+        assertSame("leaf emoji/control background is untouched", emojiBackground, emoji.background)
+        assertEquals(View.VISIBLE, composer.visibility)
+        assertSame("children and click behavior stay untouched", root, owner.content)
+        configure(LayoutElement.QUICK_MESSAGE.key to false)
+        assertNull("the background correction is independent of hide visibility", composer.background)
+        resetRuntime()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertSame("disposing the hook restores the native drawable", originalBackground, composer.background)
+        assertSame("disposing leaves the emoji drawable unchanged", emojiBackground, emoji.background)
+    }
+
+    @Test fun quickMessageTwoChildRelativeLayoutSurfaceIsClearedButIconDrawableIsPreserved() {
+        val root = FrameLayout(activity).also(stage::addView)
+        val composer = android.widget.RelativeLayout(activity).also(root::addView)
+        composer.id = 0x7f0a6939
+        composer.setBackgroundColor(android.graphics.Color.BLACK)
+        val originalBackground = composer.background
+        val input = TextView(activity).also(composer::addView)
+        val controls = LinearLayout(activity).also(composer::addView)
+        val icon = android.widget.ImageView(activity).apply {
+            setBackgroundColor(android.graphics.Color.YELLOW)
+        }.also(controls::addView)
+        val iconBackground = icon.background
+        val owner = C7().apply { content = root; container = stage }
+
+        callback(owner, "onViewCreated", root)
+
+        assertNull("two-child structural composer background is removed", composer.background)
+        assertSame("input remains intact", composer, input.parent)
+        assertSame("icon background is not cleared", iconBackground, icon.background)
+        resetRuntime()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertSame("disposing restores only the composer background", originalBackground, composer.background)
+        assertSame(iconBackground, icon.background)
+    }
+
+    @Test fun quickMessageDiagnosticContainsOnlyBoundedViewAndDrawableMetadata() {
+        val root = FrameLayout(activity).also(stage::addView)
+        root.id = 0x7f0a1234
+        root.setBackgroundColor(android.graphics.Color.BLACK)
+        val secret = "PRIVATE_MESSAGE_SENTINEL"
+        val child = TextView(activity).apply {
+            text = secret
+            contentDescription = secret
+            setBackgroundColor(android.graphics.Color.YELLOW)
+        }.also(root::addView)
+        val summary = LayoutCleanupHook.quickMessageViewSummary(root)
+        assertTrue(summary.contains("android.widget.FrameLayout#id=0x7f0a1234"))
+        assertTrue(summary.contains("#bg=ColorDrawable"))
+        assertTrue(summary.contains("#fg=none"))
+        assertTrue(summary.contains("android.widget.TextView"))
+        assertFalse(summary.contains(secret))
+        assertFalse(summary.contains(child.text.toString()))
+
+        val wide = FrameLayout(activity)
+        repeat(100) { wide.addView(View(activity)) }
+        val bounded = LayoutCleanupHook.quickMessageViewSummary(wide)
+        assertTrue(bounded.length <= 6000)
+        assertTrue(bounded.contains("truncated=true"))
+    }
+
     @Test fun registeredCallbacksUseOwnerContentAcrossSharedMultiVideoRootAndComposeAllFiveValuesOnce() {
         val one = Video(activity).also(stage::addView)
         val two = Video(activity).also(stage::addView)

@@ -2,9 +2,14 @@ name: Immersive navigation test APK
 
 on:
   push:
-    branches: [fix/immersive-bottom-nav]
+    branches:
+      - fix/immersive-bottom-nav
+      - fix/mutual-follow-window-diagnostics
+      - fix/mutual-follow-story-bottom
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - fix/mutual-follow-navigation-bar
     paths:
       - '.github/workflows/immersive-bottom-nav-apk.yml'
       - 'app/**'
