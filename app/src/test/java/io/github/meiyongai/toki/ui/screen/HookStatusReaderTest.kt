@@ -58,7 +58,7 @@ class HookStatusReaderTest {
         }
         val process = readHookSessions(snapshot(features)).single()
         assertEquals(1000L, process.updated)
-        assertEquals(HookFeatureReport(false, "已注册", 4, "java.lang.IllegalStateException", "模块回调异常"),
+        assertEquals(HookFeatureReport(false, "已注册", 4, "java.lang.IllegalStateException", "模块回调异常", detail = "测试诊断"),
             process.reports["FeedFilterHook"])
         assertNull(process.reports.getValue("HostSymbols").enabled)
     }

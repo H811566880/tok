@@ -141,6 +141,7 @@ internal class ImmersiveWindowController(
         private var hostFlags = owner.window.attributes.flags
         private var ime = false
         private var rawIme = false
+        private var lastImmersiveDiagnostic = ""
         private val animations = Collections.newSetFromMap(IdentityHashMap<WindowInsetsAnimation, Boolean>())
         init { decor.get()?.addOnAttachStateChangeListener(this) }
         private inline fun <T> write(block: () -> T): T {
@@ -317,9 +318,38 @@ internal class ImmersiveWindowController(
             try {
                 rawIme = imeActive(input); ime = rawIme || animations.isNotEmpty()
                 sync(false)
+                diagnoseImmersiveInsets(input)
                 val output = if (active && !ime) navigationBottom(input) else input
                 return Dispatch(output) { depth-- }
             } catch (error: Throwable) { depth--; throw error }
+        }
+        /** Record only changed geometry/window state; never inspect feed text or user content. */
+        private fun diagnoseImmersiveInsets(input: WindowInsets) {
+            if (!active || !policy().immersive) return
+            val a = activity.get() ?: return
+            val w = window.get() ?: return
+            val d = decor.get() ?: return
+            val location = IntArray(2)
+            d.getLocationOnScreen(location)
+            val navBottom = if (Build.VERSION.SDK_INT >= 30)
+                input.getInsets(WindowInsets.Type.navigationBars()).bottom else input.systemWindowInsetBottom
+            val navMaxBottom = if (Build.VERSION.SDK_INT >= 30)
+                input.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom else input.stableInsetBottom
+            val gestureBottom = if (Build.VERSION.SDK_INT >= 29) input.systemGestureInsets.bottom else -1
+            val mandatoryBottom = if (Build.VERSION.SDK_INT >= 29) input.mandatorySystemGestureInsets.bottom else -1
+            val tappableBottom = if (Build.VERSION.SDK_INT >= 29) input.tappableElementInsets.bottom else -1
+            val navVisible = if (Build.VERSION.SDK_INT >= 30) input.isVisible(WindowInsets.Type.navigationBars()) else null
+            val imeVisible = Build.VERSION.SDK_INT >= 30 && input.isVisible(WindowInsets.Type.ime())
+            val signature = listOf(a.javaClass.name, location.contentToString(), "${d.width}x${d.height}",
+                navBottom, navMaxBottom, gestureBottom, mandatoryBottom, tappableBottom, navVisible, imeVisible,
+                ime, w.navigationBarColor, d.systemUiVisibility, Build.VERSION.SDK_INT).joinToString("|")
+            if (signature == lastImmersiveDiagnostic) return
+            lastImmersiveDiagnostic = signature
+            HookRuntime.diagnosticEvent("ImmersiveFullScreenHook", "immersive-window-state activity=${a.javaClass.name} " +
+                "decor=${d.width}x${d.height}@${location.contentToString()} nav=$navBottom/$navMaxBottom " +
+                "gestures=$gestureBottom mandatory=$mandatoryBottom tappable=$tappableBottom " +
+                "navVisible=$navVisible imeVisible=$imeVisible ime=$ime " +
+                "navColor=${w.navigationBarColor} ui=0x${d.systemUiVisibility.toString(16)} api=${Build.VERSION.SDK_INT}")
         }
         fun restore() {
             if (!active) return

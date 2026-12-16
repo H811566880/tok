@@ -59,6 +59,7 @@ internal data class HookFeatureReport(
     val appliedEnabled: Boolean? = null,
     val appliedRevision: Long? = null,
     val restartRequired: Boolean = false,
+    val detail: String? = null,
 ) {
     val hasError = !error.isNullOrBlank() || !errorStatus.isNullOrBlank() || state == "注册失败，已撤销"
 }

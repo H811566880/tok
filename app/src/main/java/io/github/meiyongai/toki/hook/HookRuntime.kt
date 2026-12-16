@@ -41,6 +41,12 @@ internal object HookRuntime {
     /** 记录不包含用户内容的关键生命周期事件。@param tag 组件名称。@param message 元数据摘要。@return Unit。Callers: HostSymbols、HostScanController、install。 */
     fun event(tag: String, message: String) { reportEvent(tag, message) }
 
+    /** Best-effort runtime telemetry must never break a host window callback. */
+    fun diagnosticEvent(tag: String, message: String) {
+        if (!::reportEvent.isInitialized) return
+        try { reportEvent(tag, message) } catch (_: RuntimeException) { }
+    }
+
     /**
      * 注册仅响应管理端查询的诊断接收器，不创建定时发布任务。
      * @param value 已附加的宿主上下文。
