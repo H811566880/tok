@@ -260,6 +260,15 @@ class ImmersiveWindowRuntimeTest {
         assertEquals(before + 2, activity.events); assertEquals(Color.TRANSPARENT, activity.window.navigationBarColor)
         change(false); assertEquals(Color.GREEN, activity.window.navigationBarColor)
     }
+    @Test fun hostNavigationColorChangeDuringImmersiveModeIsReassertedImmediately() {
+        change(true, true); lifecycle("onPostResume")
+        hostWrite(activity.window, "setNavigationBarColor", Color.BLACK)
+        assertEquals("host color change must not reveal a black navigation strip while immersive",
+            Color.TRANSPARENT, activity.window.navigationBarColor)
+        change(false, false)
+        assertEquals("disabling immersive restores the host's latest requested color",
+            Color.BLACK, activity.window.navigationBarColor)
+    }
     @Test fun imeAndLateInsetsArePassedWithoutConsumption() {
         change(true, true); lifecycle("onPostResume")
         val keyboard = raw(300); assertSame(keyboard, dispatch(keyboard))
@@ -414,6 +423,8 @@ class ImmersiveWindowRuntimeTest {
             assertFalse(requested(WindowInsets.Type.statusBars()))
             assertFalse(requested(WindowInsets.Type.captionBar()))
             change(true, true); lifecycle("onPostResume")
+            assertFalse(requested(WindowInsets.Type.navigationBars()))
+            hostWrite(native, "show", WindowInsets.Type.navigationBars())
             assertFalse(requested(WindowInsets.Type.navigationBars()))
             assertFalse(requested(WindowInsets.Type.statusBars()))
             change(true, false)
