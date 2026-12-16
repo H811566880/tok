@@ -64,7 +64,13 @@ internal class ImmersiveWindowController(
     fun windowWritten(window: Window, name: String, value: Any, mask: Int = -1) { bound(window)?.externalWindow(name, value, mask) }
     fun decorFitsWritten(window: Window) { bound(window)?.externalFits() }
     fun behaviorWritten(controller: Any, value: Int) { controlled(controller)?.externalBehavior(value) }
-    fun requested(controller: Any, types: Int, visible: Boolean) { controlled(controller)?.externalRequest(types, visible) }
+    fun requested(controller: Any, types: Int, visible: Boolean) {
+        val binding = controlled(controller) ?: return
+        // Hosts often request the navigation bar again while rebuilding the feed UI.
+        // Remember that request as the value to restore later, then keep the user's
+        // immersive hide setting in force for the current window.
+        if (binding.externalRequest(types, visible)) binding.sync(true)
+    }
     /** Same-value host setters explicitly relinquish our lease too. */
     private class Value<T : Any>(private val wanted: T) {
         private var base: T? = null
@@ -182,13 +188,14 @@ internal class ImmersiveWindowController(
         }
         fun externalFits() { if (writing == 0) window.get()?.let(::readFits)?.let(fitting::external) }
         fun externalBehavior(value: Int) { if (writing == 0) behavior.external(value) }
-        fun externalRequest(types: Int, visible: Boolean) {
-            if (writing != 0) return
+        fun externalRequest(types: Int, visible: Boolean): Boolean {
+            if (writing != 0) return false
             if (types and WindowInsets.Type.navigationBars() != 0) {
                 hostRequest = visible
                 hide?.let { it.nativeVisible = visible; it.navigationOwned = false }
             }
             if (types and WindowInsets.Type.statusBars() != 0) statusRequest = visible
+            return types and WindowInsets.Type.navigationBars() != 0
         }
         fun animation(animation: WindowInsetsAnimation, start: Boolean) {
             val changed = if (start) animations.add(animation) else animations.remove(animation)

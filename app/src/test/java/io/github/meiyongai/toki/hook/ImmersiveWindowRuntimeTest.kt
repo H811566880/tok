@@ -415,6 +415,8 @@ class ImmersiveWindowRuntimeTest {
             assertFalse(requested(WindowInsets.Type.captionBar()))
             change(true, true); lifecycle("onPostResume")
             assertFalse(requested(WindowInsets.Type.navigationBars()))
+            hostWrite(native, "show", WindowInsets.Type.navigationBars())
+            assertFalse(requested(WindowInsets.Type.navigationBars()))
             assertFalse(requested(WindowInsets.Type.statusBars()))
             change(true, false)
             assertTrue(requested(WindowInsets.Type.navigationBars()))
