@@ -195,8 +195,16 @@ class TokiModule : XposedModule() {
             val startup = checkNotNull(initial)
             val needsHostIdentity = HostFeaturePlan(startup).features.any { it !in HostFeaturePlan.platform }
             if (needsHostIdentity) {
-                val info = param.applicationInfo
-                val identity = runCatching { HostDexIndex.identity(listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()) }.getOrNull()
+                // Test doubles and unusual framework callbacks may not expose a real APK path;
+                // keep the pre-ready plan in that case instead of treating an empty path as an
+                // explicit unknown host identity. A real package always has sourceDir available.
+                val identity = runCatching {
+                    val info = param.applicationInfo
+                    val sourcePaths = listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()
+                    val hasApkSource = sourcePaths.firstOrNull()?.isNotBlank() == true &&
+                        sourcePaths.all { java.io.File(it).isFile }
+                    if (hasApkSource) HostDexIndex.identity(sourcePaths) else null
+                }.getOrNull()
                 if (identity != null) {
                     plan = HostFeaturePlan(startup, identity)
                     ConfigClient.refreshHostSession()
