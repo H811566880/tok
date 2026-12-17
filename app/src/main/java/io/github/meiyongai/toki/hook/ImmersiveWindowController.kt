@@ -334,6 +334,7 @@ internal class ImmersiveWindowController(
             val d = decor.get() ?: return
             val location = IntArray(2)
             d.getLocationOnScreen(location)
+            val contractBottom = ImmersiveFullScreenHook.diagnosticBottomIdentity()
             val navBottom = if (Build.VERSION.SDK_INT >= 30)
                 input.getInsets(WindowInsets.Type.navigationBars()).bottom else input.systemWindowInsetBottom
             val navMaxBottom = if (Build.VERSION.SDK_INT >= 30)
@@ -345,21 +346,25 @@ internal class ImmersiveWindowController(
             val imeVisible = Build.VERSION.SDK_INT >= 30 && input.isVisible(WindowInsets.Type.ime())
             val signature = listOf(a.javaClass.name, location.contentToString(), "${d.width}x${d.height}",
                 navBottom, navMaxBottom, gestureBottom, mandatoryBottom, tappableBottom, navVisible, imeVisible,
-                ime, w.navigationBarColor, d.systemUiVisibility, Build.VERSION.SDK_INT).joinToString("|")
+                ime, w.navigationBarColor, d.systemUiVisibility, Build.VERSION.SDK_INT, contractBottom).joinToString("|")
             if (signature == lastImmersiveDiagnostic) return
             lastImmersiveDiagnostic = signature
             HookRuntime.diagnosticEvent("ImmersiveFullScreenHook", "immersive-window-state activity=${a.javaClass.name} " +
                 "decor=${d.width}x${d.height}@${location.contentToString()} nav=$navBottom/$navMaxBottom " +
                 "gestures=$gestureBottom mandatory=$mandatoryBottom tappable=$tappableBottom " +
                 "navVisible=$navVisible imeVisible=$imeVisible ime=$ime " +
-                "navColor=${w.navigationBarColor} ui=0x${d.systemUiVisibility.toString(16)} api=${Build.VERSION.SDK_INT}")
+                "navColor=${w.navigationBarColor} ui=0x${d.systemUiVisibility.toString(16)} api=${Build.VERSION.SDK_INT} " +
+                "bottomContract=$contractBottom")
             val nodes = ArrayList<String>(48)
             val screenBottom = location[1] + d.height
             collectBottomViews(d, location[1] + d.height * 2 / 3, screenBottom, nodes)
             val tree = nodes.joinToString(";")
-            if (tree.isNotEmpty() && tree != lastBottomTreeDiagnostic) {
-                lastBottomTreeDiagnostic = tree
-                HookRuntime.diagnosticEvent("ImmersiveFullScreenHook", "immersive-bottom-views activity=${a.javaClass.name} count=${nodes.size} nodes=$tree")
+            val correlatedTree = if (tree.isNotEmpty()) {
+                tree.replace("@${contractBottom},", "@${contractBottom}[bottom-contract],")
+            } else tree
+            if (correlatedTree.isNotEmpty() && correlatedTree != lastBottomTreeDiagnostic) {
+                lastBottomTreeDiagnostic = correlatedTree
+                HookRuntime.diagnosticEvent("ImmersiveFullScreenHook", "immersive-bottom-views activity=${a.javaClass.name} count=${nodes.size} nodes=$correlatedTree")
             }
         }
         /** Read only class, geometry and background metadata for the lower third; cap work and output. */
@@ -371,7 +376,7 @@ internal class ImmersiveWindowController(
             if (bottom <= threshold) return
             val background = view.background
             val color = (background as? ColorDrawable)?.color?.let { "#%08X".format(it) } ?: "-"
-            val record = "${view.javaClass.name}@${position[0]},${position[1]},${view.width},${view.height},a=${"%.2f".format(view.alpha)},bg=${background?.javaClass?.simpleName ?: "none"}:$color"
+            val record = "${view.javaClass.name}@${System.identityHashCode(view)},${position[0]},${position[1]},${view.width},${view.height},vis=${view.visibility},shown=${view.isShown},alpha=${"%.2f".format(view.alpha)},ta=${"%.2f".format(transitionAlpha(view))},attached=${view.isAttachedToWindow},bg=${background?.javaClass?.simpleName ?: "none"}:$color"
             output.add(record)
             if (view is ViewGroup) {
                 // Visit in-window lower children first; host child order can put offscreen feed cells ahead of the composer.
@@ -389,6 +394,9 @@ internal class ImmersiveWindowController(
                 }
             }
         }
+        private fun transitionAlpha(view: View): Float = runCatching {
+            (View::class.java.getMethod("getTransitionAlpha").invoke(view) as Number).toFloat()
+        }.getOrDefault(view.alpha)
         fun restore() {
             if (!active) return
             val w = window.get(); val d = decor.get()

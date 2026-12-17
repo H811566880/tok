@@ -9,14 +9,17 @@ import org.junit.Test
 class HookStatusModelTest {
     @Test fun playbackDiagnosticReportContainsOnlyWindowMetadataAndLimitsEvents() {
         val events = (1..35).map { "immersive-window-state seq=$it" } +
-            listOf("immersive-bottom-views nodes=android.view.View@0,1200,100,200,a=1.00,bg=ColorDrawable:#FF000000")
+            listOf("immersive-bottom-contract view=android.view.View@7 id=-1 visibility=0 shown=true bounds=0,1200,100,200 bg=ColorDrawable:#FF000000 ancestors=android.view.View@7",
+                "immersive-bottom-views nodes=android.view.View@7,0,1200,100,200,vis=0,shown=true,alpha=1.00,ta=1.00,attached=true,bg=ColorDrawable:#FF000000")
         val report = HookProcessReport("com.zhiliaoapp.musically", 1234,
             mapOf("ImmersiveFullScreenHook" to HookFeatureReport(state = "已注册")), immersiveEvents = events)
         val text = buildPlaybackDiagnostics(report)
         assertTrue(text.contains("Window/insets snapshots:"))
         assertTrue(text.contains("immersive-window-state seq=35"))
         assertFalse(text.contains("immersive-window-state seq=5"))
-        assertTrue(text.contains("Bottom-third view metadata"))
+        assertTrue(text.contains("Bottom-view contract metadata"))
+        assertTrue(text.contains("Bottom-third view metadata (identity"))
+        assertTrue(text.contains("@7"))
         assertTrue(text.contains("No page text, usernames, or message content"))
     }
 

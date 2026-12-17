@@ -214,9 +214,15 @@ internal fun buildPlaybackDiagnostics(report: HookProcessReport?): String = buil
                     states.forEach(::appendLine)
                 }
             }
+            events.filter { it.contains("immersive-bottom-contract") }.takeLast(2).let { contract ->
+                if (contract.isNotEmpty()) {
+                    appendLine("Bottom-view contract metadata (identity, bounds, parent chain, background):")
+                    contract.forEach(::appendLine)
+                }
+            }
             events.filter { it.contains("immersive-bottom-views") }.takeLast(3).let { views ->
                 if (views.isNotEmpty()) {
-                    appendLine("Bottom-third view metadata (class, bounds, alpha, background):")
+                    appendLine("Bottom-third view metadata (identity, bounds, visibility, alpha, background):")
                     views.forEach(::appendLine)
                 }
             }

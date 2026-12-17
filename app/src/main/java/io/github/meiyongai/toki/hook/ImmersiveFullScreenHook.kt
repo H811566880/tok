@@ -24,6 +24,10 @@ object ImmersiveFullScreenHook {
     private const val BOTTOM = "com.ss.android.ugc.aweme.main.assems.mainfragment.BottomTabAssemBase"
     private const val MAIN_ACTIVITY = "com.ss.android.ugc.aweme.main.MainActivity"
     private var bottomTabs = java.lang.ref.WeakReference<ViewGroup>(null)
+    @Volatile private var lastBottomViewDiagnostic: String? = null
+    @Volatile private var lastBottomViewId: Int? = null
+
+    internal fun diagnosticBottomIdentity(): String = lastBottomViewId?.toString() ?: "unresolved"
 
     internal fun tabTop(page: ViewGroup): Int? {
         val tabs = bottomTabs.get() ?: return null
@@ -172,6 +176,24 @@ object ImmersiveFullScreenHook {
         module.trackHook("ImmersiveFullScreenHook", views.bottomView).intercept { chain ->
             val view = chain.proceed() as? ViewGroup
             if (view != null && bottomTabs.get() !== view) bottomTabs = java.lang.ref.WeakReference(view)
+            if (view != null) {
+                lastBottomViewId = System.identityHashCode(view)
+                val location = IntArray(2)
+                view.getLocationOnScreen(location)
+                val ancestors = generateSequence(view as View?) { it.parent as? View }
+                    .take(6).joinToString(">") { "${it.javaClass.name}@${System.identityHashCode(it)}" }
+                val background = view.background
+                val color = (background as? android.graphics.drawable.ColorDrawable)?.color
+                    ?.let { "#%08X".format(it) } ?: "-"
+                val diagnostic = "view=${view.javaClass.name}@${System.identityHashCode(view)} " +
+                    "id=${view.id} visibility=${view.visibility} shown=${view.isShown} " +
+                    "bounds=${location[0]},${location[1]},${view.width},${view.height} " +
+                    "bg=${background?.javaClass?.simpleName ?: "none"}:$color ancestors=$ancestors"
+                if (diagnostic != lastBottomViewDiagnostic) {
+                    lastBottomViewDiagnostic = diagnostic
+                    HookRuntime.diagnosticEvent(TAG, "immersive-bottom-contract $diagnostic")
+                }
+            }
             // Do not clear the host-provided background here.  On DetailActivity the
             // same bottom-view contract can own the relationship-specific QuickDM
             // composer; clearing its background exposes the decor's black surface
