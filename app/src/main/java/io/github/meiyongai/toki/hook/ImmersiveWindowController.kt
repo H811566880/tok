@@ -354,7 +354,8 @@ internal class ImmersiveWindowController(
                 "navVisible=$navVisible imeVisible=$imeVisible ime=$ime " +
                 "navColor=${w.navigationBarColor} ui=0x${d.systemUiVisibility.toString(16)} api=${Build.VERSION.SDK_INT}")
             val nodes = ArrayList<String>(48)
-            collectBottomViews(d, d.height * 2 / 3, nodes)
+            val screenBottom = location[1] + d.height
+            collectBottomViews(d, location[1] + d.height * 2 / 3, screenBottom, nodes)
             val tree = nodes.joinToString(";")
             if (tree.isNotEmpty() && tree != lastBottomTreeDiagnostic) {
                 lastBottomTreeDiagnostic = tree
@@ -362,7 +363,7 @@ internal class ImmersiveWindowController(
             }
         }
         /** Read only class, geometry and background metadata for the lower third; cap work and output. */
-        private fun collectBottomViews(view: View, threshold: Int, output: MutableList<String>) {
+        private fun collectBottomViews(view: View, threshold: Int, screenBottom: Int, output: MutableList<String>) {
             if (output.size >= 48 || !view.isShown || view.height <= 0 || view.width <= 0) return
             val position = IntArray(2)
             view.getLocationOnScreen(position)
@@ -373,9 +374,17 @@ internal class ImmersiveWindowController(
             val record = "${view.javaClass.name}@${position[0]},${position[1]},${view.width},${view.height},a=${"%.2f".format(view.alpha)},bg=${background?.javaClass?.simpleName ?: "none"}:$color"
             output.add(record)
             if (view is ViewGroup) {
-                // Bottom-most children are the most relevant for the reported band; walk in reverse z/order.
-                for (index in view.childCount - 1 downTo 0) {
-                    collectBottomViews(view.getChildAt(index), threshold, output)
+                // Visit in-window lower children first; host child order can put offscreen feed cells ahead of the composer.
+                val firstChild = (view.childCount - 128).coerceAtLeast(0)
+                val children = (firstChild until view.childCount).map { index ->
+                    val child = view.getChildAt(index)
+                    val childPosition = IntArray(2)
+                    child.getLocationOnScreen(childPosition)
+                    Triple(child, childPosition[1], childPosition[1] + child.height)
+                }.filter { (_, top, bottom) -> top < screenBottom && bottom > threshold }
+                    .sortedByDescending { (_, top, _) -> top }
+                for ((child, _, _) in children) {
+                    collectBottomViews(child, threshold, screenBottom, output)
                     if (output.size >= 48) break
                 }
             }
