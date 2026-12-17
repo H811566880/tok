@@ -347,14 +347,15 @@ internal class ImmersiveWindowController(
             val signature = listOf(a.javaClass.name, location.contentToString(), "${d.width}x${d.height}",
                 navBottom, navMaxBottom, gestureBottom, mandatoryBottom, tappableBottom, navVisible, imeVisible,
                 ime, w.navigationBarColor, d.systemUiVisibility, Build.VERSION.SDK_INT, contractBottom).joinToString("|")
-            if (signature == lastImmersiveDiagnostic) return
-            lastImmersiveDiagnostic = signature
-            HookRuntime.diagnosticEvent("ImmersiveFullScreenHook", "immersive-window-state activity=${a.javaClass.name} " +
-                "decor=${d.width}x${d.height}@${location.contentToString()} nav=$navBottom/$navMaxBottom " +
-                "gestures=$gestureBottom mandatory=$mandatoryBottom tappable=$tappableBottom " +
-                "navVisible=$navVisible imeVisible=$imeVisible ime=$ime " +
-                "navColor=${w.navigationBarColor} ui=0x${d.systemUiVisibility.toString(16)} api=${Build.VERSION.SDK_INT} " +
-                "bottomContract=$contractBottom")
+            if (signature != lastImmersiveDiagnostic) {
+                lastImmersiveDiagnostic = signature
+                HookRuntime.diagnosticEvent("ImmersiveFullScreenHook", "immersive-window-state activity=${a.javaClass.name} " +
+                    "decor=${d.width}x${d.height}@${location.contentToString()} nav=$navBottom/$navMaxBottom " +
+                    "gestures=$gestureBottom mandatory=$mandatoryBottom tappable=$tappableBottom " +
+                    "navVisible=$navVisible imeVisible=$imeVisible ime=$ime " +
+                    "navColor=${w.navigationBarColor} ui=0x${d.systemUiVisibility.toString(16)} api=${Build.VERSION.SDK_INT} " +
+                    "bottomContract=$contractBottom")
+            }
             val nodes = ArrayList<String>(48)
             val screenBottom = location[1] + d.height
             collectBottomViews(d, location[1] + d.height * 2 / 3, screenBottom, nodes)
@@ -376,7 +377,9 @@ internal class ImmersiveWindowController(
             if (bottom <= threshold) return
             val background = view.background
             val color = (background as? ColorDrawable)?.color?.let { "#%08X".format(it) } ?: "-"
-            val record = "${view.javaClass.name}@${System.identityHashCode(view)},${position[0]},${position[1]},${view.width},${view.height},vis=${view.visibility},shown=${view.isShown},alpha=${"%.2f".format(view.alpha)},ta=${"%.2f".format(transitionAlpha(view))},attached=${view.isAttachedToWindow},bg=${background?.javaClass?.simpleName ?: "none"}:$color"
+            val drawableAlpha = background?.alpha ?: -1
+            val drawableFilter = background?.colorFilter?.javaClass?.simpleName ?: "none"
+            val record = "${view.javaClass.name}@${System.identityHashCode(view)},${position[0]},${position[1]},${view.width},${view.height},vis=${view.visibility},shown=${view.isShown},alpha=${"%.2f".format(view.alpha)},ta=${"%.2f".format(transitionAlpha(view))},z=${"%.1f".format(view.z)},attached=${view.isAttachedToWindow},bg=${background?.javaClass?.simpleName ?: "none"}:$color:bgAlpha=$drawableAlpha:bgFilter=$drawableFilter"
             output.add(record)
             if (view is ViewGroup) {
                 // Visit in-window lower children first; host child order can put offscreen feed cells ahead of the composer.
