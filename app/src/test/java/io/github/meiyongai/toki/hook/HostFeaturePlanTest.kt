@@ -65,7 +65,7 @@ class HostFeaturePlanTest {
     }
 
     @Test fun interactionCountsRequireAnExplicitlySupportedHostIdentity() {
-        val requested = config("interaction_count_enabled" to true)
+        val requested = config("interaction_counts_enabled" to true)
         val unknown = HostFeaturePlan(requested, "09b9f60e2f49303676f97605a03c987a77bf525ae943023ba74841df12994cca")
         assertFalse("InteractionCountHook" in unknown.features)
         assertFalse("InteractionCountHook" in unknown.directHostFeatures)
