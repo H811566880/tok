@@ -1,0 +1,47 @@
+name: Inspect uploaded TikTok package
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Download inputs from draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p input report
+          gh api repos/$GITHUB_REPOSITORY/releases/assets/897600520 -H 'Accept: application/octet-stream' > input/tiktok.zip
+          gh api repos/$GITHUB_REPOSITORY/releases/assets/897796317 -H 'Accept: application/octet-stream' > input/lsposed.zip
+          test "$(wc -c < input/tiktok.zip)" -eq 433423982
+          test "$(wc -c < input/lsposed.zip)" -eq 2420324
+          sha256sum input/*.zip | tee report/input-sha256.txt
+      - name: Inspect package and collect crash evidence
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y unzip p7zip-full aapt apksigner
+          mkdir -p unpack/tiktok unpack/lsposed
+          unzip -q input/tiktok.zip -d unpack/tiktok
+          unzip -q input/lsposed.zip -d unpack/lsposed
+          find unpack/tiktok -type f -maxdepth 4 -printf '%p %s\n' | sort > report/tiktok-files.txt
+          find unpack/lsposed -type f -maxdepth 5 -printf '%p %s\n' | sort > report/lsposed-files.txt
+          APK=$(find unpack/tiktok -type f -name '*.apk' | head -n1)
+          test -n "$APK"
+          aapt dump badging "$APK" > report/badging.txt
+          apksigner verify --print-certs "$APK" > report/signature.txt 2>&1 || true
+          printf '\n=== TikTok package metadata ===\n' >> report/summary.txt
+          cat report/badging.txt >> report/summary.txt
+          printf '\n=== LSPosed log keyword excerpts ===\n' >> report/summary.txt
+          rg -n -i -m 100 'com\.ss\.android\.ugc\.trill|tiktok|toki|fatal exception|crash|error|exception|hook|NoSuchMethod|ClassNotFound' unpack/lsposed >> report/summary.txt || true
+          printf '\n=== DEX inventory ===\n' >> report/summary.txt
+          find unpack/tiktok -type f -name '*.dex' -printf '%p %s\n' >> report/summary.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: tiktok-upload-inspection
+          path: report/
+          if-no-files-found: error
