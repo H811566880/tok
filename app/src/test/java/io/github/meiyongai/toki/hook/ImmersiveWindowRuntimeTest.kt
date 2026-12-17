@@ -428,7 +428,9 @@ class ImmersiveWindowRuntimeTest {
             assertFalse(requested(WindowInsets.Type.navigationBars()))
             assertFalse(requested(WindowInsets.Type.statusBars()))
             change(true, false)
-            assertTrue(requested(WindowInsets.Type.navigationBars()))
+            // Releasing an active hide lease restores the visibility request captured
+            // when the lease began, not a request that predated activation.
+            assertFalse(requested(WindowInsets.Type.navigationBars()))
             assertFalse(requested(WindowInsets.Type.statusBars()))
             assertFalse(requested(WindowInsets.Type.captionBar()))
         } else {
