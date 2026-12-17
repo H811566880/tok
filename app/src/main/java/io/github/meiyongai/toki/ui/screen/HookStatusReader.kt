@@ -15,6 +15,7 @@ internal fun readHookSessions(source: Bundle): List<HookProcessReport> = source.
         process = process,
         started = session.diagnosticValue<Long>("started"),
         updated = requireNotNull(session.diagnosticValue<Long>("updated")) { "诊断会话缺少报告时间：$process" },
+        immersiveEvents = session.diagnosticValue<ArrayList<String>>("immersiveEvents")?.takeLast(80).orEmpty(),
         reports = features.keySet().associateWith { id ->
             val feature = requireNotNull(features.diagnosticValue<Bundle>(id)) { "功能诊断不是 Bundle：$id" }
             HookFeatureReport(

@@ -18,6 +18,7 @@ import java.util.UUID
 internal object HookRuntime {
     private val session = UUID.randomUUID().toString()
     private val started = SystemClock.elapsedRealtime()
+    private val immersiveEvents = ArrayDeque<String>()
     private val features = Bundle()
     private val handles = mutableMapOf<String, MutableList<XposedInterface.HookHandle>>()
     private val resources = mutableMapOf<String, MutableList<AutoCloseable>>()
@@ -44,6 +45,10 @@ internal object HookRuntime {
     /** Best-effort runtime telemetry must never break a host window callback. */
     fun diagnosticEvent(tag: String, message: String) {
         if (!::reportEvent.isInitialized) return
+        if (tag == "ImmersiveFullScreenHook") synchronized(this) {
+            immersiveEvents.addLast("${System.currentTimeMillis()} $message")
+            while (immersiveEvents.size > 30) immersiveEvents.removeFirst()
+        }
         try { reportEvent(tag, message) } catch (_: RuntimeException) { }
     }
 
@@ -242,6 +247,7 @@ internal object HookRuntime {
         putLong("started", started)
         putLong("updated", System.currentTimeMillis())
         putString("adaptation", adaptation)
+        putStringArrayList("immersiveEvents", ArrayList(immersiveEvents))
         if (config != null) putLong("configRevision", config.revision)
         putBundle("features", features.deepCopy().apply {
             for (feature in ConfigSchema.featureSwitches.keys) {

@@ -196,6 +196,11 @@
     <string name="status_feature_progress" formatted="false">"Progress bar"</string>
     <string name="status_feature_clean" formatted="false">"Auto-hide controls"</string>
     <string name="status_feature_immersive" formatted="false">"Video display"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"Capture playback window metadata after reproducing the issue in TikTok. No page text, usernames, or messages are collected."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Capture diagnostics"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Copy report"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Copied"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Recent playback window events"</string>
     <string name="status_feature_scroll" formatted="false">"Auto scroll"</string>
     <string name="status_feature_duration" formatted="false">"Duration alert"</string>
     <string name="status_feature_comment_translate" formatted="false">"Comment translation"</string>

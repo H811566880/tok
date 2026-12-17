@@ -119,6 +119,7 @@ internal data class HookProcessReport(
     val updated: Long,
     val reports: Map<String, HookFeatureReport>,
     val started: Long? = null,
+    val immersiveEvents: List<String> = emptyList(),
     val restartState: HookVisualState = HookVisualState.PENDING,
 ) {
     val isMain = ':' !in process

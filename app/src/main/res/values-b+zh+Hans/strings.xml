@@ -196,6 +196,11 @@
     <string name="status_feature_progress" formatted="false">"进度条"</string>
     <string name="status_feature_clean" formatted="false">"自动清屏"</string>
     <string name="status_feature_immersive" formatted="false">"视频显示"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"请先在 TikTok 重现问题，再采集播放页窗口元数据。不采集页面文字、用户名或消息内容。"</string>
+    <string name="playback_diagnostics_capture" formatted="false">"采集诊断"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"复制报告"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"已复制"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"近期播放窗口事件"</string>
     <string name="status_feature_scroll" formatted="false">"自动滚动"</string>
     <string name="status_feature_duration" formatted="false">"时长提示"</string>
     <string name="status_feature_comment_translate" formatted="false">"评论翻译"</string>

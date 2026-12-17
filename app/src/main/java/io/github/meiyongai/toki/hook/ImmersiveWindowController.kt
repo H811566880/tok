@@ -3,8 +3,10 @@ package io.github.meiyongai.toki.hook
 import android.app.Activity
 import android.graphics.Color
 import android.graphics.Insets
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.view.View
+import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowInsets
 import android.view.WindowInsetsAnimation
@@ -142,6 +144,7 @@ internal class ImmersiveWindowController(
         private var ime = false
         private var rawIme = false
         private var lastImmersiveDiagnostic = ""
+        private var lastBottomTreeDiagnostic = ""
         private val animations = Collections.newSetFromMap(IdentityHashMap<WindowInsetsAnimation, Boolean>())
         init { decor.get()?.addOnAttachStateChangeListener(this) }
         private inline fun <T> write(block: () -> T): T {
@@ -350,6 +353,29 @@ internal class ImmersiveWindowController(
                 "gestures=$gestureBottom mandatory=$mandatoryBottom tappable=$tappableBottom " +
                 "navVisible=$navVisible imeVisible=$imeVisible ime=$ime " +
                 "navColor=${w.navigationBarColor} ui=0x${d.systemUiVisibility.toString(16)} api=${Build.VERSION.SDK_INT}")
+            val nodes = ArrayList<String>(24)
+            collectBottomViews(d, d.height * 3 / 4, nodes)
+            val tree = nodes.joinToString(";")
+            if (tree.isNotEmpty() && tree != lastBottomTreeDiagnostic) {
+                lastBottomTreeDiagnostic = tree
+                HookRuntime.diagnosticEvent("ImmersiveFullScreenHook", "immersive-bottom-views activity=${a.javaClass.name} count=${nodes.size} nodes=$tree")
+            }
+        }
+        /** Read only class, geometry and background metadata for the bottom screen quarter. */
+        private fun collectBottomViews(view: View, threshold: Int, output: MutableList<String>) {
+            if (output.size >= 24 || !view.isShown || view.height <= 0 || view.width <= 0) return
+            val position = IntArray(2)
+            view.getLocationOnScreen(position)
+            val bottom = position[1] + view.height
+            if (bottom <= threshold) return
+            val background = view.background
+            val color = (background as? ColorDrawable)?.color?.let { "#%08X".format(it) } ?: "-"
+            val record = "${view.javaClass.name}@${position[0]},${position[1]},${view.width},${view.height},a=${"%.2f".format(view.alpha)},bg=${background?.javaClass?.simpleName ?: "none"}:$color"
+            output.add(record)
+            if (view is ViewGroup) for (index in 0 until view.childCount) {
+                collectBottomViews(view.getChildAt(index), threshold, output)
+                if (output.size >= 24) break
+            }
         }
         fun restore() {
             if (!active) return

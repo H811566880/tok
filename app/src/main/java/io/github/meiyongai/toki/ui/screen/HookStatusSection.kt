@@ -1,5 +1,7 @@
 package io.github.meiyongai.toki.ui.screen
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +51,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
 /**
  * 页面可见时读取功能报告，进入后台暂停，不修改宿主和配置。
@@ -60,13 +66,18 @@ internal fun HookStatusSection() {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var sessions by remember { mutableStateOf<List<HookProcessReport>?>(null) }
     var communicationError by remember { mutableStateOf<Int?>(null) }
+    var refreshToken by remember { mutableStateOf(0) }
+    var captureText by remember { mutableStateOf<String?>(null) }
+    var captureReady by remember { mutableStateOf(false) }
+    var copied by remember { mutableStateOf(false) }
     LaunchedEffect(context, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (isActive) {
                 try {
-                    sessions = readHookSessions(HookDiagnostics.request(context)).map { session ->
+                    val latest = readHookSessions(HookDiagnostics.request(context)).map { session ->
                         session.copy(restartState = RestartMonitor.read(context, session))
                     }
+                    sessions = latest
                     communicationError = if (ConfigClient.syncError == null) null else R.string.status_update_failed
                 } catch (error: SecurityException) {
                     Log.e("TokiHookStatus", "诊断快照读取失败", error)
@@ -80,7 +91,33 @@ internal fun HookStatusSection() {
             }
         }
     }
-    HookStatusContent(sessions, communicationError)
+    LaunchedEffect(refreshToken) {
+        if (refreshToken > 0) {
+            try {
+                val result = withTimeout(3000L) { withContext(Dispatchers.IO) {
+                    readHookSessions(HookDiagnostics.request(context)).map { session ->
+                        session.copy(restartState = RestartMonitor.read(context, session))
+                    }
+                } }
+                sessions = result
+                communicationError = null
+                captureText = buildPlaybackDiagnostics(currentHookSession(result))
+                captureReady = true
+            } catch (error: Exception) {
+                Log.e("TokiHookStatus", "诊断采集失败", error)
+                communicationError = R.string.status_read_failed
+                captureText = null
+                captureReady = false
+            }
+        }
+    }
+    HookStatusContent(sessions, communicationError,
+        onCapture = { refreshToken++; captureText = null; captureReady = false; copied = false },
+        onCopy = { text ->
+            context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("TokX playback diagnostics", text))
+            captureText = text
+            copied = true
+        }, captureText = captureText, captureReady = captureReady, copied = copied)
 }
 
 /**
@@ -91,14 +128,31 @@ internal fun HookStatusSection() {
  * Callers: HookStatusSection。
  */
 @Composable
-internal fun HookStatusContent(sessions: List<HookProcessReport>?, @StringRes communicationError: Int?) {
+internal fun HookStatusContent(sessions: List<HookProcessReport>?, @StringRes communicationError: Int?,
+    onCapture: () -> Unit = {}, onCopy: (String) -> Unit = {}, captureText: String? = null,
+    captureReady: Boolean = false, copied: Boolean = false) {
     val strings = LocalContext.current.resources
     val current = currentHookSession(sessions.orEmpty())
+    val reportText = if (captureReady) captureText else null
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
+        item(key = "playback-diagnostics") {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)) {
+                Text(strings.getString(R.string.playback_diagnostics_summary), style = MaterialTheme.typography.bodyMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onCapture) { Text(strings.getString(R.string.playback_diagnostics_capture)) }
+                    reportText?.let { text ->
+                        TextButton(onClick = { onCopy(text) }) {
+                            Text(strings.getString(if (copied) R.string.playback_diagnostics_copied else R.string.playback_diagnostics_copy))
+                        }
+                    }
+                }
+                reportText?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) }
+            }
+        }
         if (communicationError != null) item(key = "communication-error") {
             StatusNotice(strings.getString(communicationError), error = true)
         }
@@ -133,8 +187,42 @@ internal fun HookStatusContent(sessions: List<HookProcessReport>?, @StringRes co
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            if (!captureReady && current.immersiveEvents.isNotEmpty()) item(key = "recent-immersive-events") {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp)) {
+                    Text(strings.getString(R.string.playback_diagnostics_recent), style = MaterialTheme.typography.titleSmall)
+                    current.immersiveEvents.takeLast(20).forEach { event ->
+                        Text(event, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
         }
     }
+}
+
+internal fun buildPlaybackDiagnostics(report: HookProcessReport?): String = buildString {
+    appendLine("TokX playback diagnostics (metadata only)")
+    if (report == null) appendLine("No active TikTok host report; open TikTok and reproduce the page first.")
+    else {
+        appendLine("process=${report.process} capturedAt=${Date(report.updated)}")
+        appendLine("immersive_feature=${report.reports["ImmersiveFullScreenHook"]?.state ?: "unknown"}")
+        val events = report.immersiveEvents.filter { it.contains("immersive-") }.takeLast(30)
+        if (events.isEmpty()) appendLine("No immersive window events yet; enable video display in TokX and keep TikTok open.")
+        else {
+            events.filter { it.contains("immersive-window-state") }.takeLast(3).let { states ->
+                if (states.isNotEmpty()) {
+                    appendLine("Window/insets snapshots:")
+                    states.forEach(::appendLine)
+                }
+            }
+            events.filter { it.contains("immersive-bottom-views") }.takeLast(3).let { views ->
+                if (views.isNotEmpty()) {
+                    appendLine("Bottom-quarter view metadata (class, bounds, alpha, background):")
+                    views.forEach(::appendLine)
+                }
+            }
+        }
+    }
+    appendLine("No page text, usernames, or message content is included.")
 }
 
 /**

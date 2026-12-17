@@ -7,6 +7,19 @@ import org.junit.Test
 
 /** 验证简明功能列表的状态语义与自动会话选择，不依赖宿主和设备。 */
 class HookStatusModelTest {
+    @Test fun playbackDiagnosticReportContainsOnlyWindowMetadataAndLimitsEvents() {
+        val events = (1..35).map { "immersive-window-state seq=$it" } +
+            listOf("immersive-bottom-views nodes=android.view.View@0,1200,100,200,a=1.00,bg=ColorDrawable:#FF000000")
+        val report = HookProcessReport("com.zhiliaoapp.musically", 1234,
+            mapOf("ImmersiveFullScreenHook" to HookFeatureReport(state = "已注册")), immersiveEvents = events)
+        val text = buildPlaybackDiagnostics(report)
+        assertTrue(text.contains("Window/insets snapshots:"))
+        assertTrue(text.contains("immersive-window-state seq=35"))
+        assertFalse(text.contains("immersive-window-state seq=5"))
+        assertTrue(text.contains("Bottom-quarter view metadata"))
+        assertTrue(text.contains("No page text, usernames, or message content"))
+    }
+
     @Test fun settingsAndRestartAppearOnlyForReportingHosts() {
         val session = process(mapOf("SettingsEntry4823" to HookFeatureReport(state = "已注册", registered = 1)))
         assertEquals(HookVisualState.NORMAL, session.features.single { it.definition.id == "SettingsEntry4823" }.state)
