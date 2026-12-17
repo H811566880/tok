@@ -32,6 +32,10 @@ on:
         description: Verify exact 48.2.3 translation and auto-scroll DEX contracts, then build the APK
         type: boolean
         default: false
+      verify_tiktok_4833_guard:
+        description: Verify that an unknown TikTok 48.3.3 identity safely skips version-specific hooks
+        type: boolean
+        default: false
       probe_live_dex:
         description: Inventory LIVE entry candidates from all pinned TikTok APKs
         type: boolean
@@ -224,6 +228,9 @@ jobs:
         env:
           TOKI_VERIFY_4823: "1"
         run: ./gradlew :app:testDebugUnitTest --tests '*4823*' --console=plain
+      - name: Verify unknown TikTok 48.3.3 safety guard
+        if: inputs.verify_tiktok_4833_guard == true
+        run: ./gradlew :app:testDebugUnitTest --tests '*HostFeaturePlanTest' --console=plain
       - name: Verify all previously supported exact host contracts
         if: inputs.verify_tiktok_4821 == true
         env:

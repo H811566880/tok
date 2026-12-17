@@ -26,7 +26,7 @@ class HostFeaturePlanTest {
         assertTrue(plan.apply(disabled).boolean("background_audio_unlock"))
     }
     @Test fun effectTagCleanupIncludesTheVerifiedFeedCellRoot() {
-        val plan = HostFeaturePlan(config("layout_hide_effect_tags" to true))
+        val plan = HostFeaturePlan(config("layout_hide_effect_tags" to true), HostSymbols.HOST_4823_IDENTITY)
         assertTrue("LayoutCleanupHook" in plan.features)
         assertTrue("effect tags may live outside the genre-tag Assem; scan is still cell-local",
             HostSymbol.VIDEO_CELL in plan.symbols)
@@ -57,10 +57,30 @@ class HostFeaturePlanTest {
     @Test fun platformAndDirectFeaturesNeverRequireDexAdaptation() {
         for (feature in HostFeaturePlan.platform + HostFeaturePlan.directHost) {
             val key = ConfigSchema.featureSwitches.getValue(feature).first()
-            val plan = HostFeaturePlan(config(key to true))
+            val identity = if (feature in HostFeaturePlan.directHost) HostSymbols.HOST_4823_IDENTITY else null
+            val plan = HostFeaturePlan(config(key to true), identity)
             assertEquals(feature, setOf(feature), plan.features)
             assertFalse(feature, plan.requiresScan)
         }
+    }
+
+    @Test fun interactionCountsRequireAnExplicitlySupportedHostIdentity() {
+        val requested = config("interaction_count_enabled" to true)
+        val unknown = HostFeaturePlan(requested, "09b9f60e2f49303676f97605a03c987a77bf525ae943023ba74841df12994cca")
+        assertFalse("InteractionCountHook" in unknown.features)
+        assertFalse("InteractionCountHook" in unknown.directHostFeatures)
+        val supported = HostFeaturePlan(requested, HostSymbols.HOST_4823_IDENTITY)
+        assertTrue("InteractionCountHook" in supported.directHostFeatures)
+    }
+
+    @Test fun unknownHostRejectsHooksWithVersionSpecificContracts() {
+        val unknown = HostFeaturePlan(config(
+            "publish_metadata_enabled" to true,
+            "layout_hide_effect_tags" to true,
+            "auto_scroll_unlock" to true,
+        ), "09b9f60e2f49303676f97605a03c987a77bf525ae943023ba74841df12994cca")
+        assertTrue(unknown.features.isEmpty())
+        assertTrue(unknown.symbols.isEmpty())
     }
 
     @Test fun cleanOwnsProgressEvenWhenProgressPreservationIsOff() {
