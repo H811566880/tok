@@ -16,7 +16,7 @@ class HookStatusModelTest {
         assertTrue(text.contains("Window/insets snapshots:"))
         assertTrue(text.contains("immersive-window-state seq=35"))
         assertFalse(text.contains("immersive-window-state seq=5"))
-        assertTrue(text.contains("Bottom-quarter view metadata"))
+        assertTrue(text.contains("Bottom-third view metadata"))
         assertTrue(text.contains("No page text, usernames, or message content"))
     }
 

@@ -216,7 +216,7 @@ internal fun buildPlaybackDiagnostics(report: HookProcessReport?): String = buil
             }
             events.filter { it.contains("immersive-bottom-views") }.takeLast(3).let { views ->
                 if (views.isNotEmpty()) {
-                    appendLine("Bottom-quarter view metadata (class, bounds, alpha, background):")
+                    appendLine("Bottom-third view metadata (class, bounds, alpha, background):")
                     views.forEach(::appendLine)
                 }
             }
