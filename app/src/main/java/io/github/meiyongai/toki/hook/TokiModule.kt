@@ -192,11 +192,12 @@ class TokiModule : XposedModule() {
             plan.platformFeatures.forEach { install(it) }
         }
         if (processName == param.packageName && initial != null) {
+            val startup = checkNotNull(initial)
             val info = param.applicationInfo
             val identity = runCatching { HostDexIndex.identity(listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()) }.getOrNull()
-            plan = HostFeaturePlan(initial, identity)
+            plan = HostFeaturePlan(startup, identity)
             ConfigClient.refreshHostSession()
-            if (initial.quadrantSettings().enabled && "QuadrantGestureHook" !in plan.features) {
+            if (startup.quadrantSettings().enabled && "QuadrantGestureHook" !in plan.features) {
                 HookRuntime.state("QuadrantGestureHook", "当前宿主代码指纹未通过手势适配验证")
             }
         }
