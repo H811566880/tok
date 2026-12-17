@@ -9,21 +9,14 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Download inputs from draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SAMPLE_TOKEN: ${{ secrets.TOKX_CLOUD_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p input report
-          ASSETS='897600520:input/tiktok.zip:433423982 897796317:input/lsposed.zip:2420324'
-          for entry in $ASSETS; do
-            IFS=: read -r id file size <<< "$entry"
-            if ! gh api "repos/$GITHUB_REPOSITORY/releases/assets/$id" -H 'Accept: application/octet-stream' > "$file"; then
-              test -n "$SAMPLE_TOKEN"
-              GH_TOKEN="$SAMPLE_TOKEN" gh api "repos/$GITHUB_REPOSITORY/releases/assets/$id" -H 'Accept: application/octet-stream' > "$file"
-            fi
-            test "$(wc -c < "$file")" -eq "$size"
-          done
+          BASE='https://github.com/H811566880/tok/releases/download/untagged-836170b8b1b623352a6b'
+          curl --retry 4 --retry-all-errors -fLsS "$BASE/com.ss.android.ugc.trill-bZVyqe7I09YfPl1r-Hs_4w.zip" -o input/tiktok.zip
+          curl --retry 4 --retry-all-errors -fLsS "$BASE/LSPosed_20261218_041524.zip" -o input/lsposed.zip
+          test "$(wc -c < input/tiktok.zip)" -eq 433423982
+          test "$(wc -c < input/lsposed.zip)" -eq 2420324
           sha256sum input/*.zip | tee report/input-sha256.txt
       - name: Inspect package and collect crash evidence
         run: |
