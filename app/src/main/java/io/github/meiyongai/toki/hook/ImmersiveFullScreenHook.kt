@@ -172,7 +172,11 @@ object ImmersiveFullScreenHook {
         module.trackHook("ImmersiveFullScreenHook", views.bottomView).intercept { chain ->
             val view = chain.proceed() as? ViewGroup
             if (view != null && bottomTabs.get() !== view) bottomTabs = java.lang.ref.WeakReference(view)
-            if (view != null && enabled()) view.background = null
+            // Do not clear the host-provided background here.  On DetailActivity the
+            // same bottom-view contract can own the relationship-specific QuickDM
+            // composer; clearing its background exposes the decor's black surface
+            // beneath the composer.  Immersive window colors are handled by
+            // ImmersiveWindowController instead.
             view
         }
         val detail = runCatching { classLoader.loadClass("com.ss.android.ugc.aweme.detail.ui.DetailActivity")
