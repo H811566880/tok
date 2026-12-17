@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Activat: només es tradueixen els missatges rebuts. Desactivat: es tradueixen tots els missatges, inclosos els teus."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"Recopila metadades de la finestra de reproducció després de reproduir el problema a TikTok. No es recopilen textos de pàgina, noms d’usuari ni missatges."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Captura el diagnòstic"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Copia l’informe"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Copiat"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Esdeveniments recents de la finestra de reproducció"</string>
 </resources>

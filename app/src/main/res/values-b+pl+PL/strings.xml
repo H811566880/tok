@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Włączone: tłumaczone są tylko odebrane wiadomości. Wyłączone: tłumaczone są wszystkie wiadomości, także Twoje."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"Zarejestruj metadane okna odtwarzania po odtworzeniu problemu w TikToku. Tekst strony, nazwy użytkowników ani wiadomości nie są zbierane."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Zarejestruj dane diagnostyczne"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Kopiuj raport"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Skopiowano"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Ostatnie zdarzenia okna odtwarzania"</string>
 </resources>

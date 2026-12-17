@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Ενεργό: μεταφράζονται μόνο τα εισερχόμενα μηνύματα. Ανενεργό: μεταφράζονται όλα τα μηνύματα, και τα δικά σας."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"Καταγράψτε μεταδεδομένα του παραθύρου αναπαραγωγής αφού αναπαραγάγετε το πρόβλημα στο TikTok. Δεν συλλέγονται κείμενα σελίδων, ονόματα χρηστών ή μηνύματα."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Καταγραφή διαγνωστικών"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Αντιγραφή αναφοράς"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Αντιγράφηκε"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Πρόσφατα συμβάντα παραθύρου αναπαραγωγής"</string>
 </resources>

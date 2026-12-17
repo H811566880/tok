@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Ar siúl: ní aistrítear ach teachtaireachtaí faighte. As: aistrítear gach teachtaireacht, cinn féin san áireamh."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"Bailigh meiteashonraí na fuinneoige athsheinnte tar éis duit an fhadhb a atáirgeadh ar TikTok. Ní bhailítear téacs leathanaigh, ainmneacha úsáideora ná teachtaireachtaí."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Bailigh diagnóisic"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Cóipeáil an tuarascáil"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Cóipeáilte"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Imeachtaí le déanaí i bhfuinneog athsheinnte"</string>
 </resources>

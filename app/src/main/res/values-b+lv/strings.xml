@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Ieslēgts: tulko tikai saņemtās ziņas. Izslēgts: tulko visas ziņas, arī jūsu."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"Pēc problēmas atkārtošanas TikTok fiksējiet atskaņošanas loga metadatus. Lapas teksts, lietotājvārdi un ziņojumi netiek apkopoti."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Iegūt diagnostikas datus"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Kopēt pārskatu"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Nokopēts"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Nesenie atskaņošanas loga notikumi"</string>
 </resources>

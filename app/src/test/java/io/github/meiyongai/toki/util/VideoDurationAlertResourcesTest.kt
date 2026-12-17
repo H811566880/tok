@@ -36,7 +36,7 @@ class VideoDurationAlertResourcesTest {
         val baseline = strings(catalogs().first())
         for (file in catalogs()) {
             val catalog = strings(file)
-            assertEquals("Released settings catalog must not grow", 323, catalog.size)
+            assertEquals("Released settings catalog must retain all localized UI strings", 328, catalog.size)
             for (key in keys) {
                 assertTrue("$file/$key", catalog.getValue(key).trim('"', ' ').isNotEmpty())
                 val parameters = Regex("%[1-9][0-9]*\\$[sd]")

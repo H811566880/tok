@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Bật: chỉ dịch tin nhắn nhận được. Tắt: dịch mọi tin nhắn, kể cả tin nhắn của bạn."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"Ghi lại siêu dữ liệu cửa sổ phát sau khi tái hiện sự cố trong TikTok. Không thu thập văn bản trang, tên người dùng hoặc tin nhắn."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Thu thập dữ liệu chẩn đoán"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Sao chép báo cáo"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Đã sao chép"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Sự kiện gần đây của cửa sổ phát"</string>
 </resources>

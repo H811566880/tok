@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Aktif: hanya pesan masuk yang diterjemahkan. Nonaktif: semua pesan diterjemahkan, termasuk pesanmu."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"Rekam metadata jendela pemutaran setelah mereproduksi masalah di TikTok. Teks halaman, nama pengguna, dan pesan tidak dikumpulkan."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Rekam diagnostik"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Salin laporan"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Disalin"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Peristiwa jendela pemutaran terbaru"</string>
 </resources>

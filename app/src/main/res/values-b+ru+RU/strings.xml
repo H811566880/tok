@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Включено: переводятся только входящие сообщения. Выключено: переводятся все сообщения, включая ваши."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"Соберите метаданные окна воспроизведения после повторения проблемы в TikTok. Текст страницы, имена пользователей и сообщения не собираются."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Собрать данные диагностики"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Копировать отчёт"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Скопировано"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Последние события окна воспроизведения"</string>
 </resources>

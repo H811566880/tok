@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"ဖွင့် − လက်ခံရရှိသော မက်ဆေ့ချ်များကိုသာ ဘာသာပြန်သည်။ ပိတ် − သင့်မက်ဆေ့ချ်များအပါအဝင် အားလုံး ဘာသာပြန်သည်။"</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"TikTok တွင် ပြဿနာကို ပြန်လည်ဖြစ်ပေါ်စေပြီးနောက် ဖွင့်ပြသည့်ဝင်းဒိုး၏ မက်တာဒေတာကို မှတ်တမ်းယူပါ။ စာမျက်နှာစာသား၊ အသုံးပြုသူအမည်များနှင့် မက်ဆေ့ချ်များကို မစုဆောင်းပါ။"</string>
+    <string name="playback_diagnostics_capture" formatted="false">"ရောဂါရှာဖွေရေးဒေတာ မှတ်တမ်းယူရန်"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"အစီရင်ခံစာ ကူးယူရန်"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"ကူးယူပြီးပါပြီ"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"မကြာသေးမီက ဖွင့်ပြသမှုဝင်းဒိုး ဖြစ်ရပ်များ"</string>
 </resources>

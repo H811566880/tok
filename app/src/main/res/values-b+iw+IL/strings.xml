@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"פעיל: רק הודעות נכנסות יתורגמו. כבוי: כל ההודעות יתורגמו, כולל שלך."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"תעדו מטא-נתונים של חלון ההפעלה לאחר שחזור הבעיה ב-TikTok. טקסט מדף, שמות משתמש והודעות אינם נאספים."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"תיעוד נתוני אבחון"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"העתקת הדוח"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"הועתק"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"אירועים אחרונים בחלון ההפעלה"</string>
 </resources>

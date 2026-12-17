@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"चालू: केवल प्राप्त संदेशों का अनुवाद। बंद: आपके संदेशों सहित सभी संदेशों का अनुवाद।"</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"TikTok में समस्या दोहराने के बाद प्लेबैक विंडो का मेटाडेटा कैप्चर करें। पेज का टेक्स्ट, उपयोगकर्ता नाम या संदेश एकत्र नहीं किए जाते।"</string>
+    <string name="playback_diagnostics_capture" formatted="false">"नैदानिक जानकारी कैप्चर करें"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"रिपोर्ट कॉपी करें"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"कॉपी किया गया"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"हाल की प्लेबैक विंडो घटनाएँ"</string>
 </resources>

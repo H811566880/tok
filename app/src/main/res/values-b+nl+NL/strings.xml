@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Aan: alleen ontvangen berichten worden vertaald. Uit: alle berichten worden vertaald, ook die van jou."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"Leg de metadata van het afspeelvenster vast nadat je het probleem in TikTok opnieuw hebt veroorzaakt. Paginatekst, gebruikersnamen en berichten worden niet verzameld."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Diagnostische gegevens vastleggen"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Rapport kopiëren"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Gekopieerd"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Recente gebeurtenissen in het afspeelvenster"</string>
 </resources>

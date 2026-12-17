@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"روشن: فقط پیام‌های دریافتی ترجمه می‌شوند. خاموش: همه پیام‌ها، از جمله پیام‌های شما، ترجمه می‌شوند."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"پس از بازتولید مشکل در TikTok، فرادادهٔ پنجرهٔ پخش را ثبت کنید. متن صفحه، نام‌های کاربری و پیام‌ها جمع‌آوری نمی‌شوند."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"ثبت اطلاعات عیب‌یابی"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"کپی گزارش"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"کپی شد"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"رویدادهای اخیر پنجرهٔ پخش"</string>
 </resources>

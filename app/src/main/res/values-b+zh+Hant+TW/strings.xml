@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"勾選後只自動翻譯對方傳來的訊息；不勾選則翻譯對話內全部私訊，包含自己傳送的訊息。"</string>
     <string name="layout_left">"左側"</string>
     <string name="layout_right">"右側"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"在 TikTok 重現問題後，擷取播放視窗的中繼資料。不會收集頁面文字、使用者名稱或訊息。"</string>
+    <string name="playback_diagnostics_capture" formatted="false">"擷取診斷資料"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"複製報告"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"已複製"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"最近的播放視窗事件"</string>
 </resources>

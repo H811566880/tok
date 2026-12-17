@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Vklopljeno: prevajajo se samo prejeta sporočila. Izklopljeno: prevajajo se vsa sporočila, tudi vaša."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"Ko ponovite težavo v TikToku, zajemite metapodatke okna predvajanja. Besedilo strani, uporabniška imena in sporočila se ne zbirajo."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Zajemi diagnostiko"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Kopiraj poročilo"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Kopirano"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Nedavni dogodki okna predvajanja"</string>
 </resources>

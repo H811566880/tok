@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Washa: hutafsiriwa ujumbe uliopokelewa pekee. Zima: hutafsiriwa ujumbe wote, pamoja na wako."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"Rekodi metadata ya dirisha la uchezaji baada ya kurudia tatizo kwenye TikTok. Maandishi ya ukurasa, majina ya watumiaji na ujumbe havikusanywi."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Rekodi uchunguzi"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Nakili ripoti"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Imenakiliwa"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Matukio ya hivi karibuni ya dirisha la uchezaji"</string>
 </resources>

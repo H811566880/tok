@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Aktiv: përkthehen vetëm mesazhet e marra. Joaktiv: përkthehen të gjitha mesazhet, përfshirë tuajat."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"Regjistroni metadata e dritares së riprodhimit pasi ta riprodhoni problemin në TikTok. Teksti i faqes, emrat e përdoruesve dhe mesazhet nuk mblidhen."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Regjistro diagnostikimin"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Kopjo raportin"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"U kopjua"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Ngjarjet e fundit të dritares së riprodhimit"</string>
 </resources>

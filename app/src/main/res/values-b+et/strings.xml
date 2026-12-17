@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Sees: tõlgitakse ainult saadud sõnumid. Väljas: tõlgitakse kõik sõnumid, ka sinu omad."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"Koguge taasesitusakna metaandmed pärast probleemi kordamist TikTokis. Lehe teksti, kasutajanimesid ega sõnumeid ei koguta."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Kogu diagnostika"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Kopeeri aruanne"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Kopeeritud"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Hiljutised taasesitusakna sündmused"</string>
 </resources>

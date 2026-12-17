@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Activat: se traduc doar mesajele primite. Dezactivat: se traduc toate mesajele, inclusiv ale tale."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"Colectați metadatele ferestrei de redare după ce reproduceți problema în TikTok. Nu se colectează textul paginii, numele de utilizator sau mesajele."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Colectează diagnostice"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Copiază raportul"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Copiat"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Evenimente recente ale ferestrei de redare"</string>
 </resources>

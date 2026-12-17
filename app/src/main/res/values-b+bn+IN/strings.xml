@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"চালু: শুধু প্রাপ্ত বার্তা অনূদিত হবে। বন্ধ: আপনার নিজের বার্তাসহ সব বার্তা অনূদিত হবে।"</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"TikTok-এ সমস্যাটি আবার ঘটানোর পর প্লেব্যাক উইন্ডোর মেটাডেটা সংগ্রহ করুন। পৃষ্ঠার লেখা, ব্যবহারকারীর নাম বা বার্তা সংগ্রহ করা হয় না।"</string>
+    <string name="playback_diagnostics_capture" formatted="false">"ডায়াগনস্টিক সংগ্রহ করুন"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"রিপোর্ট কপি করুন"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"কপি হয়েছে"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"সাম্প্রতিক প্লেব্যাক উইন্ডোর ঘটনা"</string>
 </resources>

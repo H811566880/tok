@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Naka-on: nadawat nga mga mensahe lang ang gihubad. Naka-off: tanang mensahe, apil ang imoha."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"Kuhaa ang metadata sa playback window human nimo masubli ang problema sa TikTok. Dili kolektahon ang teksto sa panid, mga username, o mga mensahe."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Kuhaa ang diagnostics"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Kopyaha ang report"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Nakopya"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Bag-ong mga hitabo sa playback window"</string>
 </resources>

@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"オン：受信メッセージのみ翻訳します。オフ：自分が送ったメッセージも含め、すべて翻訳します。"</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"TikTokで問題を再現した後、再生ウィンドウのメタデータを記録します。ページのテキスト、ユーザー名、メッセージは収集されません。"</string>
+    <string name="playback_diagnostics_capture" formatted="false">"診断情報を記録"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"レポートをコピー"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"コピーしました"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"最近の再生ウィンドウイベント"</string>
 </resources>

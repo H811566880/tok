@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"آن: صرف موصول ہونے والے پیغامات ترجمہ ہوں گے۔ آف: آپ کے پیغامات سمیت تمام پیغامات ترجمہ ہوں گے۔"</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"TikTok میں مسئلہ دوبارہ پیدا کرنے کے بعد پلے بیک ونڈو کا میٹا ڈیٹا محفوظ کریں۔ صفحے کا متن، صارف نام یا پیغامات جمع نہیں کیے جاتے۔"</string>
+    <string name="playback_diagnostics_capture" formatted="false">"تشخیصی معلومات محفوظ کریں"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"رپورٹ کاپی کریں"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"کاپی ہو گیا"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"پلے بیک ونڈو کے حالیہ واقعات"</string>
 </resources>

@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"An: nur empfangene Nachrichten übersetzen. Aus: alle Nachrichten übersetzen, auch deine eigenen."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"Erfasse Metadaten des Wiedergabefensters, nachdem du das Problem in TikTok reproduziert hast. Seitentexte, Nutzernamen und Nachrichten werden nicht erfasst."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Diagnosedaten erfassen"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Bericht kopieren"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Kopiert"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Letzte Ereignisse im Wiedergabefenster"</string>
 </resources>

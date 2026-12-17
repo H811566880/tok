@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Zapnuté: prekladajú sa iba prijaté správy. Vypnuté: prekladajú sa všetky správy vrátane vašich."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"Po zopakovaní problému v TikToku zaznamenajte metadáta okna prehrávania. Text stránky, používateľské mená ani správy sa nezhromažďujú."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Zaznamenať diagnostiku"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Kopírovať hlásenie"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Skopírované"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Nedávne udalosti okna prehrávania"</string>
 </resources>

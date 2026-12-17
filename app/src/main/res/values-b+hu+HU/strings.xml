@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Be: csak a fogadott üzenetek fordítása. Ki: minden üzenet fordítása, a sajátjaidat is beleértve."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"A TikTokban a hiba újbóli előidézése után rögzítse a lejátszási ablak metaadatait. Oldalszöveget, felhasználóneveket és üzeneteket nem gyűjtünk."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Diagnosztika rögzítése"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Jelentés másolása"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Másolva"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"A lejátszási ablak legutóbbi eseményei"</string>
 </resources>

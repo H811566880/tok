@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Yoqilgan: faqat qabul qilingan xabarlar tarjima qilinadi. Oʻchirilgan: siznikini ham qoʻshib, barcha xabarlar tarjima qilinadi."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"TikTok’da muammoni qayta yuzaga keltirgach, ijro oynasi metama’lumotlarini yozib oling. Sahifa matni, foydalanuvchi nomlari yoki xabarlar yig‘ilmaydi."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Diagnostika ma’lumotlarini yozib olish"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Hisobotdan nusxa olish"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Nusxa olindi"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Ijro oynasidagi so‘nggi hodisalar"</string>
 </resources>

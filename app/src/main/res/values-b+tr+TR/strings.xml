@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Açık: yalnızca alınan iletiler çevrilir. Kapalı: sizin gönderdikleriniz dahil tüm iletiler çevrilir."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"Sorunu TikTok'ta yeniden oluşturduktan sonra oynatma penceresinin meta verilerini kaydedin. Sayfa metni, kullanıcı adları veya mesajlar toplanmaz."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Tanılama verilerini kaydet"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Raporu kopyala"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Kopyalandı"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Son oynatma penceresi etkinlikleri"</string>
 </resources>

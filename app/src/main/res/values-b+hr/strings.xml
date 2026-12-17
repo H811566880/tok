@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Uključeno: prevode se samo primljene poruke. Isključeno: prevode se sve poruke, uključujući vaše."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"Zabilježite metapodatke o prozoru reprodukcije nakon što ponovite problem u TikToku. Ne prikupljaju se tekst stranice, korisnička imena ni poruke."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Zabilježi dijagnostiku"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Kopiraj izvješće"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Kopirano"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Nedavni događaji prozora reprodukcije"</string>
 </resources>

@@ -323,4 +323,9 @@
     <string name="feature_dm_translation_received_only_summary" formatted="false">"Įjungta: verčiami tik gauti pranešimai. Išjungta: verčiami visi pranešimai, įskaitant jūsų."</string>
     <string name="layout_left">"Left side"</string>
     <string name="layout_right">"Right side"</string>
+    <string name="playback_diagnostics_summary" formatted="false">"Atkūrę problemą „TikTok“, užfiksuokite atkūrimo lango metaduomenis. Puslapio tekstas, naudotojų vardai ir pranešimai nerenkami."</string>
+    <string name="playback_diagnostics_capture" formatted="false">"Užfiksuoti diagnostikos duomenis"</string>
+    <string name="playback_diagnostics_copy" formatted="false">"Kopijuoti ataskaitą"</string>
+    <string name="playback_diagnostics_copied" formatted="false">"Nukopijuota"</string>
+    <string name="playback_diagnostics_recent" formatted="false">"Naujausi atkūrimo lango įvykiai"</string>
 </resources>
