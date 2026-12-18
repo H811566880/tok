@@ -118,6 +118,22 @@ class Host4823ProbeTest {
                             interactionEvidence += "  INTERACTION_REF ${type.type}->${method.name}[$index] ${instruction.opcode} $reference"
                         }
                     }
+                    // Preserve a small data-flow window around each lookup so the next
+                    // ABI review can associate ID constants, view casts, and helper writes.
+                    instructions.forEachIndexed { index, instruction ->
+                        val reference = (instruction as? ReferenceInstruction)?.reference as? org.jf.dexlib2.iface.reference.MethodReference
+                        if (reference?.name == "findViewById") {
+                            val from = (index - 3).coerceAtLeast(0)
+                            val to = (index + 4).coerceAtMost(instructions.lastIndex)
+                            val window = (from..to).joinToString(";") { at ->
+                                val op = instructions[at]
+                                val literal = (op as? NarrowLiteralInstruction)?.narrowLiteral?.let { " lit=$it" }.orEmpty()
+                                val ref = (op as? ReferenceInstruction)?.reference?.toString()?.let { " ref=$it" }.orEmpty()
+                                "$at:${op.opcode}$literal$ref"
+                            }
+                            interactionEvidence += "  INTERACTION_FIND_WINDOW ${type.type}->${method.name}[$index] $window"
+                        }
+                    }
                 }
             }
         }
