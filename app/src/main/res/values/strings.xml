@@ -7,7 +7,6 @@
     <string name="nav_back" formatted="false">"Back"</string>
     <string name="restart_tiktok" formatted="false">"Restart TikTok"</string>
     <string name="restart_root_required" formatted="false">"Please grant Toki root access."</string>
-    <string name="restart_target_unknown" formatted="false">"Open the TikTok app enabled in LSPosed first; no unique active Toki host was found."</string>
     <string name="language_title" formatted="false">"App language"</string>
     <string name="language_system" formatted="false">"System default"</string>
     <string name="language_search" formatted="false">"Search languages"</string>

@@ -7,7 +7,6 @@
     <string name="nav_back" formatted="false">"返回"</string>
     <string name="restart_tiktok" formatted="false">"重启 TikTok"</string>
     <string name="restart_root_required" formatted="false">"请确认已授予 Toki root权限"</string>
-    <string name="restart_target_unknown" formatted="false">"未能唯一确认当前已启用 Toki 的 TikTok，请先打开 LSPosed 中勾选的应用。"</string>
     <string name="language_title" formatted="false">"界面语言"</string>
     <string name="language_system" formatted="false">"跟随系统"</string>
     <string name="language_search" formatted="false">"搜索语言"</string>

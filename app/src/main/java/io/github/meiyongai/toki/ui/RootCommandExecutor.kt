@@ -47,7 +47,7 @@ object RootCommandExecutor {
         val targetPackage = HostRestartPolicy.uniqueActiveHost(activePackages)
         if (targetPackage == null) {
             Log.w(TAG, "当前没有唯一的活动 TikTok 宿主；拒绝按安装顺序重启其他包")
-            return HostRestartResult(false, context.getString(R.string.restart_target_unknown))
+            return HostRestartResult(false, context.getString(R.string.restart_unconfirmed))
         }
         return restartPackage(context, targetPackage)
     }
