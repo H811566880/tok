@@ -37,8 +37,7 @@ class Host4833RulesTest {
         assertTrue(exact.contains("AUTO_SCROLL_PLAYBACK\tmethod-v1\t(Z)Z\towner:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;|name:Au|"))
         assertTrue(exact.contains("call:Lcom/ss/android/ugc/aweme/feed/model/AwemeExtKt;->isAdTraffic(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)Z"))
         assertTrue(exact.contains("call:Lcom/ss/android/ugc/aweme/feed/model/AwemeRawAd;->getShowMaskTimes()I"))
-        // No registration owner/method was supplied by the probe; keep this catalog fail-closed.
+        // Registration participation is proven in DEX, but its policy is not a runtime hook contract.
         assertFalse(exact.lineSequence().any { it.startsWith("AUTO_SCROLL_REGISTRATION\t") })
-        assertFalse(exact.lineSequence().any { it.startsWith("AUTO_SCROLL_REGISTER\t") })
     }
 }

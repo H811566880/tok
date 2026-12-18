@@ -419,7 +419,35 @@ jobs:
         env:
           TOKI_PROBE_HOST_4833: '1'
           TOKI_PROBE_VERSION: '48.3.3'
-        run: ./gradlew :app:testDebugUnitTest --tests '*Host4823ProbeTest' --rerun-tasks --console=plain
+        run: |
+          set -euo pipefail
+          ./gradlew :app:testDebugUnitTest --tests '*Host4823ProbeTest' --rerun-tasks --console=plain
+          mkdir -p app/build/reports/tests/host-4833-resources
+          for apk in validation/feed/4833/*.apk; do
+            name=$(basename "$apk" .apk)
+            "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources "$apk" > "app/build/reports/tests/host-4833-resources/$name.txt"
+          done
+          python3 - <<'PY'
+          import pathlib, re
+          ids=[2131370319,2131372936,2131372938,2131372915,2131372978]
+          out=pathlib.Path('app/build/reports/tests/host-4833-resources.txt')
+          files=sorted(pathlib.Path('app/build/reports/tests/host-4833-resources').glob('*.txt'))
+          matches=[]
+          for file in files:
+              text=file.read_text(errors='replace')
+              lines=text.splitlines()
+              for i,line in enumerate(lines):
+                  match=re.search(r'resource 0x([0-9a-fA-F]+)\s+([^\s]+)',line)
+                  if match and int(match.group(1),16) in ids:
+                      block=[]
+                      for child in lines[i:i+12]:
+                          if child != line and 'resource 0x' in child: break
+                          block.append(child.strip())
+                      matches.append(f'{file.name}: '+ ' | '.join(block))
+          out.write_text('\n'.join(matches)+'\n')
+          assert matches, 'No interaction view IDs resolved in any 48.3.3 split resource table'
+          print(f'Resolved {len(matches)} resource entries from {len(files)} splits')
+          PY
       - name: Summarize 48.3.3 translation DM auto-scroll layout evidence
         if: inputs.probe_host_4833 == true
         run: |
@@ -437,7 +465,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tiktok-48.3.3-host-contract-probe
-          path: app/build/reports/tests/host-4833-*.txt
+          path: |
+            app/build/reports/tests/host-4833-*.txt
+            app/build/reports/tests/host-4833-resources/
           if-no-files-found: error
       - name: Verify and build unsigned release
         if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_4823 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true && inputs.probe_host_4823 != true && inputs.probe_host_4833 != true
