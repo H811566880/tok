@@ -10,7 +10,7 @@ import io.github.meiyongai.toki.provider.HostRestartPolicy
 import io.github.meiyongai.toki.provider.HookDiagnostics
 
 /** 重启的明确执行结果；错误说明用于宿主扫描窗口。 */
-internal data class HostRestartResult(val success: Boolean, val message: String)
+data class HostRestartResult(val success: Boolean, val message: String)
 
 /**
  * 超级用户（Root）终端指令执行器。
