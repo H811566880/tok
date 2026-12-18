@@ -142,6 +142,23 @@ class Host4823ProbeTest {
                 }
             }
         }
+        // Find exact DEX call sites for the obfuscated registration candidates. Emit
+        // the full method bodies of callers, not just callee declarations, so evidence
+        // can establish whether these helpers participate in an auto-scroll chain.
+        val autoScrollRegistrationOwners = setOf("LX/07ES;", "LX/07Nh;")
+        val registrationCallSites = mutableListOf<String>()
+        HostDexIndex.visit(paths) { type ->
+            type.methods.forEach { method ->
+                val instructions = method.implementation?.instructions?.toList().orEmpty()
+                if (instructions.any { instruction ->
+                    val reference = (instruction as? ReferenceInstruction)?.reference as? org.jf.dexlib2.iface.reference.MethodReference
+                    reference?.definingClass in autoScrollRegistrationOwners
+                }) {
+                    selectedTypes += type.type
+                    registrationCallSites += "AUTO_SCROLL_REGISTRATION_CALLER ${type.type}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
+                }
+            }
+        }
         HostDexIndex.visit(paths) { type ->
             if (type.type.removePrefix("L").removeSuffix(";") in candidateTypes ||
                 suffixes.any { type.type.endsWith(it) } ||
@@ -223,6 +240,7 @@ class Host4823ProbeTest {
             writer.append(catalog)
             writer.append(legacyCatalog)
             specialCandidates.forEach(writer::appendLine)
+            registrationCallSites.forEach(writer::appendLine)
             interactionShapeEvidence.forEach(writer::appendLine)
             interactionEvidence.forEach(writer::appendLine)
             HostDexIndex.visit(paths) { type ->
