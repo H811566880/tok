@@ -425,7 +425,9 @@ jobs:
           mkdir -p app/build/reports/tests/host-4833-resources
           for apk in validation/feed/4833/*.apk; do
             name=$(basename "$apk" .apk)
-            "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources "$apk" > "app/build/reports/tests/host-4833-resources/$name.txt"
+            if unzip -Z1 "$apk" | grep -qx 'resources.arsc'; then
+              "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources "$apk" > "app/build/reports/tests/host-4833-resources/$name.txt"
+            fi
           done
           python3 - <<'PY'
           import pathlib, re
