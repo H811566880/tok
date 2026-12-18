@@ -26,7 +26,7 @@ class TranslationAutoScroll4833DexContractTest {
         assertNull(found.getProperty("error.DM_TRANSLATE_BIND"))
         assertEquals("com.ss.android.ugc.aweme.im.sdk.chat.ui.text.content.TextTranslateAssem",
             found.getProperty("DM_TRANSLATE_BIND"))
-        assertEquals("bu(LX/12vH;Z)V", found.getProperty("member.DM_TRANSLATE_BIND.bind"))
+        assertEquals("bu(L_obfuscated_;Z)V", found.getProperty("member.DM_TRANSLATE_BIND.bind"))
 
         lateinit var owner: ClassDef
         HostDexIndex.visit(paths) { if (it.type == "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;") owner = it }
