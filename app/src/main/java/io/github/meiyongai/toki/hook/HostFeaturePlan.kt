@@ -7,7 +7,21 @@ import io.github.meiyongai.toki.provider.ConfigSnapshot
 internal class HostFeaturePlan(private val startup: ConfigSnapshot?, identity: String? = null) {
     private val gestures = identity in HostSymbols.supportedIdentities && startup?.quadrantSettings()?.enabled == true
     private val rejected = mutableSetOf<String>()
+    // null is the pre-package-ready planning phase; only an explicitly computed
+    // unknown identity is unsafe and must be denied.
+    private val identityVerified = identity == null || HostSymbols.isSupportedHost(identity)
+    private val unknownHostUnsafeFeatures = setOf(
+        "InteractionCountHook", "PublishMetadataHook", "LayoutCleanupHook", "AutoScrollHook"
+    )
+    // 48.3.3's probe confirms only partial contracts for these feature groups.
+    // Do not expose/install them until their complete host ABI is independently verified.
+    private val unverified4833Features = setOf(
+        "InteractionCountHook", "PublishMetadataHook", "LayoutCleanupHook", "AutoScrollHook",
+        "CommentTranslateHook", "VideoTranslateHook"
+    )
     val features: Set<String> = ConfigSchema.featureSwitches.keys.filterTo(linkedSetOf()) {
+        if (!identityVerified && it in unknownHostUnsafeFeatures) return@filterTo false
+        if (identity == HostSymbols.HOST_4833_IDENTITY && it in unverified4833Features) return@filterTo false
         when (it) {
             "SpeedOptions" -> false
             "QuadrantGestureHook" -> gestures
@@ -17,7 +31,8 @@ internal class HostFeaturePlan(private val startup: ConfigSnapshot?, identity: S
     }
     val platformFeatures: Set<String> = features.intersect(platform)
     private val downloadRepair = startup?.boolean("download_force_no_watermark") == true
-    val directHostFeatures: Set<String> = features.intersect(directHost) +
+    val directHostFeatures: Set<String> = (features.intersect(directHost) -
+        if (!identityVerified) setOf("InteractionCountHook") else emptySet()) +
         if ("DownloadHook" in features && !downloadRepair) setOf("DownloadHook") else emptySet()
     val adaptedFeatures: Set<String> = features - platform - directHostFeatures
     val symbols: Set<HostSymbol> = adaptedFeatures.flatMapTo(linkedSetOf()) { feature ->

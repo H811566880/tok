@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, 'adaptation/**']
   workflow_dispatch:
     inputs:
       diagnostics:
@@ -30,6 +30,14 @@ on:
         default: false
       verify_tiktok_4823:
         description: Verify exact 48.2.3 translation and auto-scroll DEX contracts, then build the APK
+        type: boolean
+        default: false
+      verify_tiktok_4833_guard:
+        description: Verify that an unknown TikTok 48.3.3 identity safely skips version-specific hooks
+        type: boolean
+        default: false
+      probe_host_4833:
+        description: Inspect the exact TikTok 48.3.3 APKS splits with read-only DEX contract probes
         type: boolean
         default: false
       probe_live_dex:
@@ -190,6 +198,37 @@ jobs:
           gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.2.3.apk
           test "$(wc -c < validation/feed/tiktok-global-48.2.3.apk)" -eq 492625404
           echo 'cd28260148eb0aeba1a6fdc98f5274101932f3e3e934bf138545f4d2556e254d  validation/feed/tiktok-global-48.2.3.apk' | sha256sum -c -
+      - name: Retrieve and verify exact TikTok 48.3.3 APKS sample
+        if: inputs.probe_host_4833 == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p validation/feed/4833
+          ASSET="repos/$GITHUB_REPOSITORY/releases/assets/899299998"
+          if ! gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"; then
+            test -n "$SAMPLE_TOKEN"
+            export GH_TOKEN="$SAMPLE_TOKEN"
+            gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"
+          fi
+          test "$(cat "$RUNNER_TEMP/sample-size")" = 276700675
+          gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-48.3.3.apks
+          test "$(wc -c < validation/feed/tiktok-48.3.3.apks)" -eq 276700675
+          python3 - <<'PY'
+          import hashlib, pathlib, zipfile
+          source=pathlib.Path('validation/feed/tiktok-48.3.3.apks')
+          out=pathlib.Path('validation/feed/4833')
+          with zipfile.ZipFile(source) as bundle:
+              apks=sorted(n for n in bundle.namelist() if n.endswith('.apk'))
+              assert apks, 'APKS archive has no APK entries'
+              for name in apks:
+                  target=out/pathlib.Path(name).name
+                  target.write_bytes(bundle.read(name))
+                  with zipfile.ZipFile(target) as apk:
+                      dexes=[n for n in apk.namelist() if n == 'classes.dex' or n.startswith('classes') and n.endswith('.dex')]
+                  if dexes: print(f'APK {target.name} bytes={target.stat().st_size} dexes={len(dexes)} sha256={hashlib.sha256(target.read_bytes()).hexdigest()}')
+          PY
       - name: Restore checksum-pinned Robolectric dependency cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
@@ -224,6 +263,9 @@ jobs:
         env:
           TOKI_VERIFY_4823: "1"
         run: ./gradlew :app:testDebugUnitTest --tests '*4823*' --console=plain
+      - name: Verify unknown TikTok 48.3.3 safety guard
+        if: inputs.verify_tiktok_4833_guard == true
+        run: ./gradlew :app:testDebugUnitTest --tests '*HostFeaturePlanTest' --console=plain
       - name: Verify all previously supported exact host contracts
         if: inputs.verify_tiktok_4821 == true
         env:
@@ -372,8 +414,70 @@ jobs:
           name: tiktok-48.2.3-host-contract-probe
           path: app/build/reports/tests/host-4823-*.txt
           if-no-files-found: error
+      - name: Inventory exact TikTok 48.3.3 DEX contracts
+        if: inputs.probe_host_4833 == true
+        env:
+          TOKI_PROBE_HOST_4833: '1'
+          TOKI_PROBE_VERSION: '48.3.3'
+        run: |
+          set -euo pipefail
+          ./gradlew :app:testDebugUnitTest --tests '*Host4823ProbeTest' --rerun-tasks --console=plain
+          mkdir -p app/build/reports/tests/host-4833-resources
+          for apk in validation/feed/4833/*.apk; do
+            name=$(basename "$apk" .apk)
+            if unzip -Z1 "$apk" | grep -qx 'resources.arsc'; then
+              "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources "$apk" > "app/build/reports/tests/host-4833-resources/$name.txt"
+            fi
+          done
+          python3 - <<'PY'
+          import pathlib, re
+          ids=[2131370319,2131372936,2131372938,2131372915,2131372978]
+          out=pathlib.Path('app/build/reports/tests/host-4833-resources.txt')
+          files=sorted(pathlib.Path('app/build/reports/tests/host-4833-resources').glob('*.txt'))
+          matches=[]
+          for file in files:
+              text=file.read_text(errors='replace')
+              lines=text.splitlines()
+              for i,line in enumerate(lines):
+                  match=re.search(r'resource 0x([0-9a-fA-F]+)\s+([^\s]+)',line)
+                  if match and int(match.group(1),16) in ids:
+                      block=[]
+                      for child in lines[i:i+12]:
+                          if child != line and 'resource 0x' in child: break
+                          block.append(child.strip())
+                      matches.append(f'{file.name}: '+ ' | '.join(block))
+          out.write_text('\n'.join(matches)+'\n')
+          assert matches, 'No interaction view IDs resolved in any 48.3.3 split resource table'
+          print(f'Resolved {len(matches)} resource entries from {len(files)} splits')
+          PY
+      - name: Verify exact TikTok 48.3.3 DM translation lifecycle contract
+        if: inputs.probe_host_4833 == true
+        env:
+          TOKI_VERIFY_4833: '1'
+        run: ./gradlew :app:testDebugUnitTest --tests '*TranslationAutoScroll4833DexContractTest' --console=plain
+      - name: Summarize 48.3.3 translation DM auto-scroll layout evidence
+        if: inputs.probe_host_4833 == true
+        run: |
+          set -euo pipefail
+          report=app/build/reports/tests/host-4833-probe.txt
+          test -s "$report"
+          {
+            echo '### TikTok 48.3.3 adaptation evidence'
+            grep -E '^(HOST_PROBE|EVIDENCE )' "$report"
+            echo
+            echo 'Missing buckets are evidence gaps only; no guessed runtime mapping is enabled.'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload TikTok 48.3.3 host probe evidence
+        if: inputs.probe_host_4833 == true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tiktok-48.3.3-host-contract-probe
+          path: |
+            app/build/reports/tests/host-4833-*.txt
+            app/build/reports/tests/host-4833-resources/
+          if-no-files-found: error
       - name: Verify and build unsigned release
-        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_4823 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true && inputs.probe_host_4823 != true
+        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_4823 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true && inputs.probe_host_4823 != true && inputs.probe_host_4833 != true
         env:
           TOKI_VERIFY_4802: ${{ inputs.verify_tiktok_4802 == true && '1' || '0' }}
           TOKI_VERIFY_4804: ${{ (inputs.verify_tiktok_4804 == true || inputs.verify_tiktok_4821 == true) && '1' || '0' }}
@@ -411,7 +515,7 @@ jobs:
               output.write(text)
           PY
       - name: Sign release with the verified AOSP test certificate
-        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_4823 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true && inputs.probe_host_4823 != true
+        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_4823 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true && inputs.probe_host_4823 != true && inputs.probe_host_4833 != true
         run: |
           set -euo pipefail
           SOURCE=https://raw.githubusercontent.com/aosp-mirror/platform_build/045a3d6a3e359633a14853a5a5e1e4f2a11cbdae/target/product/security
@@ -484,7 +588,7 @@ jobs:
             app/build/reports/tests/
           if-no-files-found: ignore
       - name: Upload APK
-        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_4823 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true && inputs.probe_host_4823 != true
+        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_4823 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true && inputs.probe_host_4823 != true && inputs.probe_host_4833 != true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tok-apk

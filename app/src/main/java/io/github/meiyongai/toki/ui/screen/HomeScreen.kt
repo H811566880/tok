@@ -50,6 +50,8 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.meiyongai.toki.R
+import io.github.meiyongai.toki.provider.HookDiagnostics
+import io.github.meiyongai.toki.provider.HostRestartPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import io.github.meiyongai.toki.ui.component.PreferenceItem
@@ -94,7 +96,10 @@ fun HomeScreen(
     var tikTokStatus by remember { mutableStateOf(TikTokInstallStatus(isInstalled = false)) }
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
-            val status = TikTokVersionHelper.getInstalledTikTokStatus(context)
+            val activeHost = runCatching {
+                HostRestartPolicy.uniqueActiveHost(HookDiagnostics.request(context).keySet().toList())
+            }.getOrNull()
+            val status = TikTokVersionHelper.getInstalledTikTokStatus(context, activeHost)
             withContext(Dispatchers.Main) {
                 tikTokStatus = status
             }

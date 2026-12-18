@@ -191,12 +191,28 @@ class TokiModule : XposedModule() {
             hookApplication()
             plan.platformFeatures.forEach { install(it) }
         }
-        if (processName == param.packageName && initial?.quadrantSettings()?.enabled == true) {
-            val info = param.applicationInfo
-            val identity = runCatching { HostDexIndex.identity(listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()) }.getOrNull()
-            plan = HostFeaturePlan(initial, identity)
-            ConfigClient.refreshHostSession()
-            if ("QuadrantGestureHook" !in plan.features) HookRuntime.state("QuadrantGestureHook", "当前宿主代码指纹未通过手势适配验证")
+        if (processName == param.packageName && initial != null) {
+            val startup = checkNotNull(initial)
+            val needsHostIdentity = HostFeaturePlan(startup).features.any { it !in HostFeaturePlan.platform }
+            if (needsHostIdentity) {
+                // Test doubles and unusual framework callbacks may not expose a real APK path;
+                // keep the pre-ready plan in that case instead of treating an empty path as an
+                // explicit unknown host identity. A real package always has sourceDir available.
+                val identity = runCatching {
+                    val info = param.applicationInfo
+                    val sourcePaths = listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()
+                    val hasApkSource = sourcePaths.firstOrNull()?.isNotBlank() == true &&
+                        sourcePaths.all { java.io.File(it).isFile }
+                    if (hasApkSource) HostDexIndex.identity(sourcePaths) else null
+                }.getOrNull()
+                if (identity != null) {
+                    plan = HostFeaturePlan(startup, identity)
+                    ConfigClient.refreshHostSession()
+                    if (startup.quadrantSettings().enabled && "QuadrantGestureHook" !in plan.features) {
+                        HookRuntime.state("QuadrantGestureHook", "当前宿主代码指纹未通过手势适配验证")
+                    }
+                }
+            }
         }
         if (plan.directHostFeatures.isNotEmpty()) {
             val loader = param.classLoader

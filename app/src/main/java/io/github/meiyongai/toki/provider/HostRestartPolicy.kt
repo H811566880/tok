@@ -4,6 +4,10 @@ package io.github.meiyongai.toki.provider
 internal object HostRestartPolicy {
     val packages = setOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")
 
+    /** Resolve only a unique host that currently answered Toki's scoped diagnostics request. */
+    fun uniqueActiveHost(reportedPackages: Collection<String>): String? =
+        reportedPackages.filter { it in packages }.distinct().singleOrNull()
+
     /**
      * 生成仅包含已验证组件和用户编号的重启命令，不接受任意 Shell 参数。
      * @param target 已支持的软件包。
