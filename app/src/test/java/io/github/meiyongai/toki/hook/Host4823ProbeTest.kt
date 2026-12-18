@@ -65,30 +65,32 @@ class Host4823ProbeTest {
         // Always inventory the four semantic owners even when legacy matching has no hit.
         // This is probe output only: it must not be used as a runtime rule without review.
         selectedTypes += interactionOwners
-        val interactionAccessors = setOf("Yt", "Ut", "hu")
-        val accessorHelpers = linkedSetOf<String>()
+        // Record only direct semantic evidence for interaction counters: exact model getters,
+        // lifecycle bind hooks, and view-count reads from each owner. Generic short names are
+        // deliberately not guessed to be accessors because they collide across unrelated types.
+        val interactionCountGetters = setOf("getDiggCount", "getCommentCount", "getCollectCount", "getShareCount")
         HostDexIndex.visit(paths) { type ->
-            if (type.type in interactionOwners) {
-                type.methods.filter { it.name in interactionAccessors && it.parameterTypes.isEmpty() }
-                    .mapTo(accessorHelpers) { it.returnType }
+            if (type.type !in interactionOwners) return@visit
+            type.methods.forEach { method ->
+                val instructions = method.implementation?.instructions?.toList().orEmpty()
+                val refs = instructions.mapNotNull { (it as? ReferenceInstruction)?.reference }
+                val countRefs = refs.filterIsInstance<org.jf.dexlib2.iface.reference.MethodReference>()
+                    .filter { it.definingClass == "Lcom/ss/android/ugc/aweme/feed/model/AwemeStatistics;" && it.name in interactionCountGetters }
+                val countViewReads = refs.filterIsInstance<org.jf.dexlib2.iface.reference.MethodReference>()
+                    .filter { it.name == "findViewById" || it.name == "getText" || it.name == "setText" }
+                if (countRefs.isNotEmpty() || method.name in setOf("pu", "onViewCreated", "unBind", "onUpdateShareCountEvent\$common_feed_release")) {
+                    report.appendLine("INTERACTION_METHOD ${type.type}->${method.name}(${method.parameterTypes.joinToString("")}):${method.returnType} countGetters=${countRefs.joinToString("|")} viewRefs=${countViewReads.joinToString("|")}")
+                    instructions.forEachIndexed { index, instruction ->
+                        val reference = (instruction as? ReferenceInstruction)?.reference
+                        if (reference != null && (reference.toString().contains("AwemeStatistics") || reference.toString().contains("findViewById") || reference.toString().contains("setText") || reference.toString().contains("getText")))
+                            report.appendLine("  INTERACTION_OP[$index] ${instruction.opcode} ref=$reference")
+                    }
+                }
             }
-        }
-        val helperTypes = linkedSetOf<String>()
-        HostDexIndex.visit(paths) { type ->
-            if (type.type in accessorHelpers) {
-                type.fields.mapTo(helperTypes) { it.type }
-                type.methods.filter { it.parameterTypes.isEmpty() && it.returnType.startsWith("L") }
-                    .mapTo(helperTypes) { it.returnType }
-            }
-        }
-        val helperMemberTypes = linkedSetOf<String>()
-        HostDexIndex.visit(paths) { type ->
-            if (type.type in helperTypes) type.fields.mapTo(helperMemberTypes) { it.type }
         }
         HostDexIndex.visit(paths) { type ->
             if (type.type.removePrefix("L").removeSuffix(";") in candidateTypes ||
-                suffixes.any { type.type.endsWith(it) } || type.type in accessorHelpers ||
-                type.type in helperTypes || type.type in helperMemberTypes ||
+                suffixes.any { type.type.endsWith(it) } ||
                 type.type in setOf(
                     "Lcom/bytedance/assem/arch/reused/ReusedUIAssem;",
                     "Lcom/bytedance/assem/arch/reused/ReusedUISlotAssem;",
