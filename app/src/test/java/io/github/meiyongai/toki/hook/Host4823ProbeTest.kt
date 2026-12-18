@@ -11,11 +11,21 @@ import java.nio.file.Path
 /** Opt-in, read-only inventory for TikTok 48.2.3; candidates are evidence, never runtime fallbacks. */
 class Host4823ProbeTest {
     @Test fun inventoryFeatureContracts() {
-        if (System.getenv("TOKI_PROBE_HOST_4823") != "1") return
-        val apk = Path.of("../validation/feed/tiktok-global-48.2.3.apk")
-        assertTrue("probe requires pinned 48.2.3 APK", Files.isRegularFile(apk))
-        val paths = listOf(apk.toAbsolutePath().toString())
+        val version = System.getenv("TOKI_PROBE_VERSION") ?: "48.2.3"
+        val probeKey = "TOKI_PROBE_HOST_${version.replace(".", "")}" 
+        if (System.getenv(probeKey) != "1") return
+        val paths = if (version == "48.3.3") {
+            val directory = Path.of("../validation/feed/4833")
+            require(Files.isDirectory(directory)) { "probe requires extracted 48.3.3 APK splits" }
+            Files.list(directory).use { stream -> stream.filter { it.fileName.toString().endsWith(".apk") }.sorted().map { it.toAbsolutePath().toString() }.toList() }
+        } else {
+            val apk = Path.of("../validation/feed/tiktok-global-$version.apk")
+            require(Files.isRegularFile(apk)) { "probe requires pinned $version APK" }
+            listOf(apk.toAbsolutePath().toString())
+        }
+        require(paths.isNotEmpty()) { "probe requires at least one host APK" }
         val identity = HostDexIndex.identity(paths)
+        if (version == "48.3.3") assertTrue("uploaded sample identity must match the confirmed host", identity == "c970a5e07f50fdbb2d2b1de65531de9d5f5af513335de50b733b437a125dbb91")
         val legacyRules = checkNotNull(javaClass.getResourceAsStream("/toki-host-rules.tsv"))
             .bufferedReader().use { it.readText() }
         val legacyFound = HostDexIndex.scan(paths, legacyRules)
@@ -135,10 +145,10 @@ class Host4823ProbeTest {
                 methods.filter { it.name == "LIZ" && it.returnType == "Z" && it.parameterTypes.isEmpty() }
                     .joinToString { "${it.name}()${it.returnType}:flags=${it.accessFlags}" }
         }
-        val output = Path.of("build/reports/tests/host-4823-probe.txt")
+        val output = Path.of("build/reports/tests/host-${version.replace(".", "")}-probe.txt")
         Files.createDirectories(output.parent)
         Files.newBufferedWriter(output).use { writer ->
-            writer.appendLine("HOST_PROBE version=48.2.3 identity=$identity candidates=${selectedTypes.size}")
+            writer.appendLine("HOST_PROBE version=$version identity=$identity candidates=${selectedTypes.size} splits=${paths.size}")
             writer.append(catalog)
             writer.append(legacyCatalog)
             specialCandidates.forEach(writer::appendLine)
@@ -156,6 +166,6 @@ class Host4823ProbeTest {
                 }
             }
         }
-        println("HOST_PROBE 48.2.3 identity=$identity classes=${selectedTypes.size} report=$output")
+        println("HOST_PROBE $version identity=$identity classes=${selectedTypes.size} report=$output")
     }
 }
