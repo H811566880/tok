@@ -95,7 +95,7 @@ class Host4823ProbeTest {
                     method.parameterTypes.any { it == "Ljava/lang/Object;" || it.contains("VideoItemParams") } ||
                     shapeRefs.isNotEmpty()
                 if (shapeMethod) {
-                    interactionShapeEvidence += "INTERACTION_SHAPE owner=${type.type} method=${method.name} params=${method.parameterTypes.joinToString(\"\")} return=${method.returnType} refs=${shapeRefs.joinToString(\"|\")}"
+                    interactionShapeEvidence += "INTERACTION_SHAPE owner=${type.type} method=${method.name} params=${method.parameterTypes.joinToString("")} return=${method.returnType} refs=${shapeRefs.joinToString("|")}"
                 }
                 if (countRefs.isNotEmpty() || method.name in setOf("pu", "onViewCreated", "unBind", "onUpdateShareCountEvent\$common_feed_release")) {
                     interactionEvidence += "INTERACTION_METHOD ${type.type}->${method.name}(${method.parameterTypes.joinToString("")}):${method.returnType} countGetters=${countRefs.joinToString("|")} viewRefs=${countViewReads.joinToString("|")}"
