@@ -105,6 +105,20 @@ class Host4823ProbeTest {
                             interactionEvidence += "  INTERACTION_OP[$index] ${instruction.opcode} ref=$reference"
                     }
                 }
+                // Capture the exact host view IDs and helper field/getter shapes in the
+                // candidate interaction callbacks; this is diagnostic evidence only.
+                if (type.type in interactionOwners && (countRefs.isNotEmpty() || method.name in setOf("c2", "Fu", "Eu", "onUpdateShareCountEvent\$common_feed_release"))) {
+                    instructions.forEachIndexed { index, instruction ->
+                        val literal = (instruction as? NarrowLiteralInstruction)?.narrowLiteral
+                        if (literal != null) interactionEvidence += "  INTERACTION_LITERAL ${type.type}->${method.name}[$index]=$literal"
+                        val reference = (instruction as? ReferenceInstruction)?.reference
+                        if (reference is org.jf.dexlib2.iface.reference.FieldReference ||
+                            reference is org.jf.dexlib2.iface.reference.MethodReference &&
+                            (reference.name.startsWith("get") || reference.name == "setText" || reference.name == "findViewById")) {
+                            interactionEvidence += "  INTERACTION_REF ${type.type}->${method.name}[$index] ${instruction.opcode} $reference"
+                        }
+                    }
+                }
             }
         }
         HostDexIndex.visit(paths) { type ->
