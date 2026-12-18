@@ -5,3 +5,4 @@ DM_AUTO_TRANSLATE	method-v1	()Z	owner:Lcom/ss/android/ugc/aweme/im/chatroom/tran
 AUTO_SCROLL_CONTEXT	method-v1	(Ljava/lang/String;)Z	static|owner:LX/07CX;|name:LJI|string:homepage_hot|string:homepage_series|string:paid_series_detail_page	page
 AUTO_SCROLL_CONTEXT	method-v1	(Ljava/lang/String;)Z	static|owner:LX/07CX;|name:LJIIJ|string:general_search|string:search_result	search
 AUTO_SCROLL_CONTEXT	method-v1	(LX/02H7;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;	static|owner:LX/07CX;|name:LIZIZ|string:For You|string:getAutoScrollAbility enterFrom=	resolve
+AUTO_SCROLL_PLAYBACK	method-v1	(Z)Z	owner:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;|name:Au|call:Lcom/ss/android/ugc/aweme/feed/model/AwemeExtKt;->isAdTraffic(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)Z|call:Lcom/ss/android/ugc/aweme/feed/model/AwemeRawAd;->getShowMaskTimes()I	canAdvance

@@ -34,6 +34,9 @@ class Host4833RulesTest {
         assertTrue(exact.contains("AUTO_SCROLL_CONTEXT\tmethod-v1\t(Ljava/lang/String;)Z\tstatic|owner:LX/07CX;|name:LJI|"))
         assertTrue(exact.contains("static|owner:LX/07CX;|name:LJIIJ|string:general_search|string:search_result"))
         assertTrue(exact.contains("AUTO_SCROLL_CONTEXT\tmethod-v1\t(LX/02H7;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;\tstatic|owner:LX/07CX;|name:LIZIZ|"))
+        assertTrue(exact.contains("AUTO_SCROLL_PLAYBACK\tmethod-v1\t(Z)Z\towner:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;|name:Au|"))
+        assertTrue(exact.contains("call:Lcom/ss/android/ugc/aweme/feed/model/AwemeExtKt;->isAdTraffic(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)Z"))
+        assertTrue(exact.contains("call:Lcom/ss/android/ugc/aweme/feed/model/AwemeRawAd;->getShowMaskTimes()I"))
         // No registration owner/method was supplied by the probe; keep this catalog fail-closed.
         assertFalse(exact.lineSequence().any { it.startsWith("AUTO_SCROLL_REGISTRATION\t") })
         assertFalse(exact.lineSequence().any { it.startsWith("AUTO_SCROLL_REGISTER\t") })
