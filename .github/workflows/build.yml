@@ -202,28 +202,18 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p validation/feed
-          RELEASE="repos/$GITHUB_REPOSITORY/releases/tags/analysis-tiktok-48.3.2-20261219"
-          if ! gh api "$RELEASE" --jq '.id' > "$RUNNER_TEMP/release-id"; then
+          ASSET="repos/$GITHUB_REPOSITORY/releases/assets/901953421"
+          if ! gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"; then
             test -n "$SAMPLE_TOKEN"
             export GH_TOKEN="$SAMPLE_TOKEN"
-            gh api "$RELEASE" --jq '.id' > "$RUNNER_TEMP/release-id"
+            gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"
           fi
-          RELEASE_ID=$(cat "$RUNNER_TEMP/release-id")
-          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets" --paginate \
-            --jq '.[] | select(.name | test("48[._-]3[._-]2.*\\.apk$|\\.apk$"; "i")) | [.id,.name,.size] | @tsv' \
-            > "$RUNNER_TEMP/host-assets" || true
-          if [ ! -s "$RUNNER_TEMP/host-assets" ]; then
-            export GH_TOKEN="${SAMPLE_TOKEN:?missing private sample token}"
-            gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets" --paginate \
-              --jq '.[] | select(.name | test("48[._-]3[._-]2.*\\.apk$|\\.apk$"; "i")) | [.id,.name,.size] | @tsv' \
-              > "$RUNNER_TEMP/host-assets"
+          test "$(cat "$RUNNER_TEMP/sample-size")" = 487262455
+          if ! gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.3.2.apk; then
+            test -n "$SAMPLE_TOKEN"
+            GH_TOKEN="$SAMPLE_TOKEN" gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.3.2.apk
           fi
-          test "$(wc -l < "$RUNNER_TEMP/host-assets")" -eq 1
-          IFS=$'\t' read -r ASSET_ID ASSET_NAME ASSET_SIZE < "$RUNNER_TEMP/host-assets"
-          test "$ASSET_SIZE" -gt 100000000
-          gh api "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" -H 'Accept: application/octet-stream' \
-            > validation/feed/tiktok-global-48.3.2.apk
-          test "$(wc -c < validation/feed/tiktok-global-48.3.2.apk)" -eq "$ASSET_SIZE"
+          test "$(wc -c < validation/feed/tiktok-global-48.3.2.apk)" -eq 487262455
           sha256sum validation/feed/tiktok-global-48.3.2.apk | tee "$RUNNER_TEMP/host-apk.sha256"
       - name: Restore checksum-pinned Robolectric dependency cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
@@ -531,7 +521,7 @@ jobs:
             app/build/reports/tests/
           if-no-files-found: ignore
       - name: Upload APK
-        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_4823 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true && inputs.probe_host_4823 != true
+        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_4823 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true && inputs.probe_host_4823 != true && inputs.probe_host_4832 != true && !(github.event_name == 'push' && github.ref == 'refs/heads/adaptation/tiktok-48.3.2-20261219')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tok-apk
