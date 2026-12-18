@@ -66,6 +66,9 @@ class Host4823ProbeTest {
         // This is probe output only: it must not be used as a runtime rule without review.
         selectedTypes += interactionOwners
         val interactionEvidence = mutableListOf<String>()
+        // Record additional shape candidates so the next review can close bind/root/text
+        // contracts without guessing short names. These are evidence only, never runtime rules.
+        val interactionShapeEvidence = mutableListOf<String>()
         // Record only direct semantic evidence for interaction counters: exact model getters,
         // lifecycle bind hooks, and view-count reads from each owner. Generic short names are
         // deliberately not guessed to be accessors because they collide across unrelated types.
@@ -79,6 +82,21 @@ class Host4823ProbeTest {
                     .filter { it.definingClass == "Lcom/ss/android/ugc/aweme/feed/model/AwemeStatistics;" && it.name in interactionCountGetters }
                 val countViewReads = refs.filterIsInstance<org.jf.dexlib2.iface.reference.MethodReference>()
                     .filter { it.name == "findViewById" || it.name == "getText" || it.name == "setText" }
+                val shapeRefs = refs.filterIsInstance<org.jf.dexlib2.iface.reference.MethodReference>()
+                    .filter {
+                        it.name == "getContainerView" || it.name == "findViewById" ||
+                            it.name == "getContentView" || it.name == "setText" ||
+                            it.definingClass == "Landroid/widget/TextView;" ||
+                            it.definingClass == "Lcom/bytedance/tux/input/TuxTextView;"
+                    }
+                val shapeMethod = method.returnType == "Landroid/view/View;" ||
+                    method.returnType == "Landroid/widget/TextView;" ||
+                    method.returnType == "Lcom/bytedance/tux/input/TuxTextView;" ||
+                    method.parameterTypes.any { it == "Ljava/lang/Object;" || it.contains("VideoItemParams") } ||
+                    shapeRefs.isNotEmpty()
+                if (shapeMethod) {
+                    interactionShapeEvidence += "INTERACTION_SHAPE owner=${type.type} method=${method.name} params=${method.parameterTypes.joinToString(\"\")} return=${method.returnType} refs=${shapeRefs.joinToString(\"|\")}"
+                }
                 if (countRefs.isNotEmpty() || method.name in setOf("pu", "onViewCreated", "unBind", "onUpdateShareCountEvent\$common_feed_release")) {
                     interactionEvidence += "INTERACTION_METHOD ${type.type}->${method.name}(${method.parameterTypes.joinToString("")}):${method.returnType} countGetters=${countRefs.joinToString("|")} viewRefs=${countViewReads.joinToString("|")}"
                     instructions.forEachIndexed { index, instruction ->
@@ -170,6 +188,7 @@ class Host4823ProbeTest {
             writer.append(catalog)
             writer.append(legacyCatalog)
             specialCandidates.forEach(writer::appendLine)
+            interactionShapeEvidence.forEach(writer::appendLine)
             interactionEvidence.forEach(writer::appendLine)
             HostDexIndex.visit(paths) { type ->
                 if (type.type !in selectedTypes) return@visit
