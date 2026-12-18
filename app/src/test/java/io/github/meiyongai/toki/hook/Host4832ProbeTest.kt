@@ -82,7 +82,12 @@ class Host4832ProbeTest {
                 type.methods.forEach { method ->
                     writer.appendLine(" METHOD ${method.name}(${method.parameterTypes.joinToString("")}):${method.returnType} flags=${method.accessFlags}")
                     method.implementation?.instructions?.forEachIndexed { index, instruction ->
-                        writer.appendLine("  OP[$index] ${instruction.opcode} ref=${(instruction as? ReferenceInstruction)?.reference}")
+                        val literal = when (instruction) {
+                            is org.jf.dexlib2.iface.instruction.NarrowLiteralInstruction -> " literal=${instruction.narrowLiteral}"
+                            is org.jf.dexlib2.iface.instruction.WideLiteralInstruction -> " literal=${instruction.wideLiteral}"
+                            else -> ""
+                        }
+                        writer.appendLine("  OP[$index] ${instruction.opcode} ref=${(instruction as? ReferenceInstruction)?.reference}$literal")
                     }
                 }
             }
