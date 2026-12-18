@@ -184,7 +184,7 @@ class MultilingualLayoutTest {
                     controller.get(), selected, controller.get().resources.configuration
                 )
                 val expected = localizedContext.getString(R.string.home_supported_versions_channel_note)
-                val lastVersion = compose.onNodeWithText("v48.0.2").fetchSemanticsNode().boundsInRoot
+                val lastVersion = compose.onNodeWithText("v48.0.4").fetchSemanticsNode().boundsInRoot
                 val qualifier = compose.onNodeWithText(expected).fetchSemanticsNode().boundsInRoot
                 assertTrue(
                     "APKPure qualifier must follow the supported-version chips: ${selected.languageTag}/$scale",

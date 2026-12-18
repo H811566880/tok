@@ -20,7 +20,12 @@ class TranslationAutoScroll4833DexContractTest {
         }
         assertTrue(paths.isNotEmpty())
         assertEquals(HostSymbols.HOST_4833_IDENTITY, HostDexIndex.identity(paths))
-        val symbols = setOf(HostSymbol.DM_TRANSLATE_BIND, HostSymbol.DM_SELF_CHECK)
+        val symbols = setOf(
+            HostSymbol.DM_TRANSLATE_BIND, HostSymbol.DM_SELF_CHECK,
+            HostSymbol.SETTINGS, HostSymbol.SEARCH_AUTO_SCROLL, HostSymbol.AUTO_SCROLL_MENU,
+            HostSymbol.AUTO_SCROLL_PLAYBACK, HostSymbol.AUTO_SCROLL_CONTEXT,
+            HostSymbol.AUTO_SCROLL_REGISTRATION, HostSymbol.AUTO_SCROLL_REGISTER
+        )
         val found = HostDexIndex.scan(paths, HostSymbols.selectRules(
             HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4833_IDENTITY), symbols))
         assertNull(found.getProperty("error.DM_TRANSLATE_BIND"))
@@ -30,6 +35,26 @@ class TranslationAutoScroll4833DexContractTest {
         assertEquals("X.0Ypx", found.getProperty("DM_SELF_CHECK"))
         assertEquals("LJII(Lcom/ss/android/ugc/aweme/im/contacts/api/model/IMContact;)Z",
             found.getProperty("member.DM_SELF_CHECK.self"))
+        assertEquals("bv4.m", found.getProperty("SETTINGS"))
+        assertEquals("LJIIJJI(IILjava/lang/String;Z)I", found.getProperty("member.SETTINGS.readInt"))
+        assertEquals("X.03Xm", found.getProperty("SEARCH_AUTO_SCROLL"))
+        assertEquals("LJJIJLIJ()Z", found.getProperty("member.SEARCH_AUTO_SCROLL.gate"))
+        assertEquals("X.1Mvm", found.getProperty("AUTO_SCROLL_MENU"))
+        assertEquals("LJIIIIZZ(L_obfuscated_)L_obfuscated_;", found.getProperty("member.AUTO_SCROLL_MENU.build"))
+        assertEquals("com.ss.android.ugc.feed.platform.panel.autoscroll.AutoScrollComponent",
+            found.getProperty("AUTO_SCROLL_PLAYBACK"))
+        assertEquals("Au(Z)Z", found.getProperty("member.AUTO_SCROLL_PLAYBACK.canAdvance"))
+        assertEquals("X.07CX", found.getProperty("AUTO_SCROLL_CONTEXT"))
+        assertEquals("LJI(Ljava/lang/String;)Z", found.getProperty("member.AUTO_SCROLL_CONTEXT.page"))
+        assertEquals("LJIIJ(Ljava/lang/String;)Z", found.getProperty("member.AUTO_SCROLL_CONTEXT.search"))
+        assertEquals("LIZIZ(L_obfuscated_)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;",
+            found.getProperty("member.AUTO_SCROLL_CONTEXT.resolve"))
+        assertEquals("X.07Nh", found.getProperty("AUTO_SCROLL_REGISTRATION"))
+        assertEquals("invoke(Ljava/lang/Object;)Ljava/lang/Object;",
+            found.getProperty("member.AUTO_SCROLL_REGISTRATION.declaration"))
+        assertEquals("X.07ES", found.getProperty("AUTO_SCROLL_REGISTER"))
+        assertEquals("LIZ(Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;Lkotlin/jvm/functions/Function1;)V",
+            found.getProperty("member.AUTO_SCROLL_REGISTER.register"))
 
         lateinit var owner: ClassDef
         HostDexIndex.visit(paths) { if (it.type == "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;") owner = it }
