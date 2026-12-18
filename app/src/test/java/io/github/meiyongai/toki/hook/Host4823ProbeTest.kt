@@ -175,6 +175,27 @@ class Host4823ProbeTest {
                 } == true }) selectedTypes += type.type
         }
         val specialCandidates = mutableListOf<String>()
+        // Resolve the DM translation payload through its typed DEX uses.  The service
+        // class proves toggle behavior, but not the UI/model bind callback used by the
+        // hook, so collect every exact payload producer/consumer as read-only evidence.
+        val dmTranslationData = "Lcom/ss/android/ugc/aweme/IMTranslationData;"
+        val dmTranslationDataMethods = mutableListOf<String>()
+        HostDexIndex.visit(paths) { type ->
+            type.methods.forEach { method ->
+                val instructions = method.implementation?.instructions?.toList().orEmpty()
+                val refs = instructions.mapNotNull { (it as? ReferenceInstruction)?.reference }
+                val typedUse = method.returnType == dmTranslationData ||
+                    method.parameterTypes.any { it == dmTranslationData } ||
+                    refs.any { reference ->
+                        reference.toString().contains(dmTranslationData) ||
+                            reference is StringReference && reference.string == "im_translation_data_key"
+                    }
+                if (typedUse) {
+                    selectedTypes += type.type
+                    dmTranslationDataMethods += "DM_TRANSLATION_DATA_METHOD ${type.type}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
+                }
+            }
+        }
         val photoOwner = "L" + checkNotNull(found.getProperty("PHOTO_LAYOUT")).replace('.', '/') + ";"
         val photoName = checkNotNull(found.getProperty("member.PHOTO_LAYOUT.plan")).substringBefore('(')
         HostDexIndex.visit(paths) { type ->
@@ -247,6 +268,7 @@ class Host4823ProbeTest {
             writer.append(catalog)
             writer.append(legacyCatalog)
             specialCandidates.forEach(writer::appendLine)
+            dmTranslationDataMethods.forEach(writer::appendLine)
             registrationCallSites.forEach(writer::appendLine)
             interactionShapeEvidence.forEach(writer::appendLine)
             interactionEvidence.forEach(writer::appendLine)
