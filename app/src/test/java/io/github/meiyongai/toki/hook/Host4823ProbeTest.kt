@@ -65,6 +65,11 @@ class Host4823ProbeTest {
         // Always inventory the four semantic owners even when legacy matching has no hit.
         // This is probe output only: it must not be used as a runtime rule without review.
         selectedTypes += interactionOwners
+        // Auto-scroll registration candidates were found by semantic scan, but their
+        // short owners were not previously emitted as full class bodies. Capture them
+        // explicitly on the next exact-host probe so registration declarations and
+        // call sites can be reviewed without guessing an ABI.
+        selectedTypes += setOf("LX/07ES;", "LX/07Nh;")
         val interactionEvidence = mutableListOf<String>()
         // Record additional shape candidates so the next review can close bind/root/text
         // contracts without guessing short names. These are evidence only, never runtime rules.
