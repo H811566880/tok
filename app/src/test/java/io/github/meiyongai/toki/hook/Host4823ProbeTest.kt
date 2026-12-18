@@ -198,7 +198,14 @@ class Host4823ProbeTest {
                     ref.contains("getUid()Ljava/lang/String;") || ref.contains("getCurUserId()Ljava/lang/String;") ||
                         ref.contains("getCurrentUserID()Ljava/lang/String;")
                 } == true }
-                .forEach { method -> specialCandidates += "DM_SELF_CANDIDATE ${type.type}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}" }
+                .forEach { method ->
+                    specialCandidates += "DM_SELF_CANDIDATE ${type.type}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
+                    // Emit the full body only for the contact self-check shape used by the
+                    // DM feature; broad UID candidates are numerous and remain summary-only.
+                    if (method.parameterTypes.singleOrNull() == "Lcom/ss/android/ugc/aweme/im/contacts/api/model/IMContact;") {
+                        selectedTypes += type.type
+                    }
+                }
             methods.filter { (it.accessFlags and 8) != 0 && it.returnType == "F" &&
                 it.parameterTypes.size == 3 && it.parameterTypes[0] == "Ljava/util/List;" &&
                 it.parameterTypes[1] == "I" && it.parameterTypes[2].startsWith("LX/") }
