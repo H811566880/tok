@@ -31,6 +31,8 @@ class Host4833RulesTest {
         assertTrue(exact.contains("DM_TRANSLATE\tmethod-v1\t()Z\towner:Lcom/ss/android/ugc/aweme/service/CaptionKevaServiceImpl;|name:LJJLIIIJJI|"))
         assertTrue(exact.contains("string:key_is_dm_translation_toggle_on"))
         assertTrue(exact.contains("DM_AUTO_TRANSLATE\tmethod-v1\t()Z\towner:Lcom/ss/android/ugc/aweme/im/chatroom/translation/IMTranslationServiceImpl;|name:LJIIZILJ|"))
+        assertTrue(exact.contains("call:LX/06yy;->LIZ()Z"))
+        assertTrue(exact.contains("field:LX/0GPI;->LIZ:LX/02mt;"))
         assertTrue(exact.contains("AUTO_SCROLL_CONTEXT\tmethod-v1\t(Ljava/lang/String;)Z\tstatic|owner:LX/07CX;|name:LJI|"))
         assertTrue(exact.contains("static|owner:LX/07CX;|name:LJIIJ|string:general_search|string:search_result"))
         assertTrue(exact.contains("AUTO_SCROLL_CONTEXT\tmethod-v1\t(LX/02H7;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;\tstatic|owner:LX/07CX;|name:LIZIZ|"))

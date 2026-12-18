@@ -13,8 +13,15 @@ internal class HostFeaturePlan(private val startup: ConfigSnapshot?, identity: S
     private val unknownHostUnsafeFeatures = setOf(
         "InteractionCountHook", "PublishMetadataHook", "LayoutCleanupHook", "AutoScrollHook"
     )
+    // 48.3.3's probe confirms only partial contracts for these feature groups.
+    // Do not expose/install them until their complete host ABI is independently verified.
+    private val unverified4833Features = setOf(
+        "InteractionCountHook", "PublishMetadataHook", "LayoutCleanupHook", "AutoScrollHook",
+        "CommentTranslateHook", "VideoTranslateHook", "DmTranslateHook"
+    )
     val features: Set<String> = ConfigSchema.featureSwitches.keys.filterTo(linkedSetOf()) {
         if (!identityVerified && it in unknownHostUnsafeFeatures) return@filterTo false
+        if (identity == HostSymbols.HOST_4833_IDENTITY && it in unverified4833Features) return@filterTo false
         when (it) {
             "SpeedOptions" -> false
             "QuadrantGestureHook" -> gestures

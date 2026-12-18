@@ -73,6 +73,31 @@ class HostFeaturePlanTest {
         assertTrue("InteractionCountHook" in supported.directHostFeatures)
     }
 
+    @Test fun partiallyProbed4833FeaturesRemainDisabled() {
+        val requested = config(
+            "interaction_counts_enabled" to true,
+            "publish_metadata_enabled" to true,
+            "layout_hide_effect_tags" to true,
+            "auto_scroll_unlock" to true,
+            "comment_translate_enabled" to true,
+            "video_translate_enabled" to true,
+            "dm_translate_enabled" to true,
+        )
+        val plan = HostFeaturePlan(requested, HostSymbols.HOST_4833_IDENTITY)
+        assertTrue(setOf(
+            "InteractionCountHook", "PublishMetadataHook", "LayoutCleanupHook", "AutoScrollHook",
+            "CommentTranslateHook", "VideoTranslateHook", "DmTranslateHook"
+        ).intersect(plan.features).isEmpty())
+        val effective = plan.apply(requested)
+        assertFalse(effective.boolean("interaction_counts_enabled"))
+        assertFalse(effective.boolean("publish_metadata_enabled"))
+        assertFalse(effective.boolean("layout_hide_effect_tags"))
+        assertFalse(effective.boolean("auto_scroll_unlock"))
+        assertFalse(effective.boolean("comment_translate_enabled"))
+        assertFalse(effective.boolean("video_translate_enabled"))
+        assertFalse(effective.boolean("dm_translate_enabled"))
+    }
+
     @Test fun unknownHostRejectsHooksWithVersionSpecificContracts() {
         val unknown = HostFeaturePlan(config(
             "publish_metadata_enabled" to true,

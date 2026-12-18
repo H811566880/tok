@@ -1,7 +1,7 @@
 # TikTok 48.3.3 exact contracts recovered from host probe c970a5e07f50fdbb2d2b1de65531de9d5f5af513335de50b733b437a125dbb91.
 # Only contracts with complete owner/member/opcode evidence are listed here. Unverified features remain fail-closed.
 DM_TRANSLATE	method-v1	()Z	owner:Lcom/ss/android/ugc/aweme/service/CaptionKevaServiceImpl;|name:LJJLIIIJJI|string:key_is_dm_translation_toggle_on|call:Lcom/bytedance/keva/Keva;->getBoolean(Ljava/lang/String;Z)Z	toggle
-DM_AUTO_TRANSLATE	method-v1	()Z	owner:Lcom/ss/android/ugc/aweme/im/chatroom/translation/IMTranslationServiceImpl;|name:LJIIZILJ|call:Lcom/ss/android/ugc/aweme/im/chatroom/translation/IMTranslationServiceImpl;->LJIIZILJ()Z	auto
+DM_AUTO_TRANSLATE	method-v1	()Z	owner:Lcom/ss/android/ugc/aweme/im/chatroom/translation/IMTranslationServiceImpl;|name:LJIIZILJ|call:LX/06yy;->LIZ()Z|field:LX/0GPI;->LIZ:LX/02mt;	auto
 AUTO_SCROLL_CONTEXT	method-v1	(Ljava/lang/String;)Z	static|owner:LX/07CX;|name:LJI|string:homepage_hot|string:homepage_series|string:paid_series_detail_page	page
 AUTO_SCROLL_CONTEXT	method-v1	(Ljava/lang/String;)Z	static|owner:LX/07CX;|name:LJIIJ|string:general_search|string:search_result	search
 AUTO_SCROLL_CONTEXT	method-v1	(LX/02H7;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;	static|owner:LX/07CX;|name:LIZIZ|string:For You|string:getAutoScrollAbility enterFrom=	resolve
