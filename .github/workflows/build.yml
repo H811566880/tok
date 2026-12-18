@@ -450,6 +450,11 @@ jobs:
           assert matches, 'No interaction view IDs resolved in any 48.3.3 split resource table'
           print(f'Resolved {len(matches)} resource entries from {len(files)} splits')
           PY
+      - name: Verify exact TikTok 48.3.3 DM translation lifecycle contract
+        if: inputs.probe_host_4833 == true
+        env:
+          TOKI_VERIFY_4833: '1'
+        run: ./gradlew :app:testDebugUnitTest --tests '*TranslationAutoScroll4833DexContractTest' --console=plain
       - name: Summarize 48.3.3 translation DM auto-scroll layout evidence
         if: inputs.probe_host_4833 == true
         run: |

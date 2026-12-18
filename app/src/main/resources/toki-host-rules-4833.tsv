@@ -2,6 +2,7 @@
 # Only contracts with complete owner/member/opcode evidence are listed here. Unverified features remain fail-closed.
 DM_TRANSLATE	method-v1	()Z	owner:Lcom/ss/android/ugc/aweme/service/CaptionKevaServiceImpl;|name:LJJLIIIJJI|string:key_is_dm_translation_toggle_on|call:Lcom/bytedance/keva/Keva;->getBoolean(Ljava/lang/String;Z)Z	toggle
 DM_AUTO_TRANSLATE	method-v1	()Z	owner:Lcom/ss/android/ugc/aweme/im/chatroom/translation/IMTranslationServiceImpl;|name:LJIIZILJ|call:LX/06yy;->LIZ()Z|field:LX/0GPI;->LIZ:LX/02mt;	auto
+DM_TRANSLATE_BIND	method-v1	(LX/12vH;Z)V	owner:Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;|name:bu|call:Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;->xu()Lcom/ss/android/ugc/aweme/im/sdk/chat/feature/IMMessageListTranslationViewModel;|call:LX/06BA;->LJIIJ(LX/03MA;Lcom/bytedance/assem/arch/viewModel/AssemViewModel;LX/02nT;LX/0695;Lkotlin/jvm/functions/Function2;I)LX/0692;	bind
 AUTO_SCROLL_CONTEXT	method-v1	(Ljava/lang/String;)Z	static|owner:LX/07CX;|name:LJI|string:homepage_hot|string:homepage_series|string:paid_series_detail_page	page
 AUTO_SCROLL_CONTEXT	method-v1	(Ljava/lang/String;)Z	static|owner:LX/07CX;|name:LJIIJ|string:general_search|string:search_result	search
 AUTO_SCROLL_CONTEXT	method-v1	(LX/02H7;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;	static|owner:LX/07CX;|name:LIZIZ|string:For You|string:getAutoScrollAbility enterFrom=	resolve
