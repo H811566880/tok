@@ -85,8 +85,12 @@ internal object HostSymbols {
     internal const val HOST_4824_IDENTITY =
         "a29e4008be41b58d19b59614ba2f645cbc3fe4c4c8d398db918f2f3088802afb"
 
+    /** Complete DEX identity from the opt-in TikTok 48.3.2 cloud contract probe. */
+    internal const val HOST_4832_IDENTITY =
+        "db0d780eccb87a9df85c4da8b7712a12d442a07ae28ea259a263740925686c0c"
+
     internal val supportedIdentities = setOf(HOST_4802_IDENTITY, HOST_4804_IDENTITY,
-        HOST_4813_IDENTITY, HOST_4821_IDENTITY, HOST_4823_IDENTITY, HOST_4824_IDENTITY)
+        HOST_4813_IDENTITY, HOST_4821_IDENTITY, HOST_4823_IDENTITY, HOST_4824_IDENTITY, HOST_4832_IDENTITY)
 
     internal fun isSupportedHost(identity: String?) = identity in supportedIdentities
 
@@ -132,6 +136,13 @@ internal object HostSymbols {
         }.bufferedReader().use { it.readText() }
     }
 
+    /** Exact auto-scroll context contracts recovered from the cloud-only 48.3.2 probe. */
+    private val exact4832Rules: String by lazy {
+        checkNotNull(HostSymbols::class.java.getResourceAsStream("/toki-host-rules-4832.tsv")) {
+            "模块缺少 48.3.2 DEX 特征规则"
+        }.bufferedReader().use { it.readText() }
+    }
+
     /** Final scanner input; legacy and unknown identities keep byte-identical original rules. */
     internal fun finalRulesForIdentity(identity: String): String = when (identity) {
         HOST_4804_IDENTITY -> rulesForIdentity(identity) + translation4804Rules
@@ -139,6 +150,7 @@ internal object HostSymbols {
         HOST_4821_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4821Rules)
         HOST_4823_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4823Rules)
         HOST_4824_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4824Rules)
+        HOST_4832_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4832Rules)
         else -> rulesForIdentity(identity)
     }
 
