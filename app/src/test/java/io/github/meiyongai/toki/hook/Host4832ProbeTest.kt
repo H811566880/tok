@@ -41,22 +41,39 @@ class Host4832ProbeTest {
         val needles = listOf(
             "comment_translation", "translate_reverse", "auto_translate", "comment_translate",
             "getAutoScrollAbility enterFrom=", "homepage_series", "search_result",
-            "key_is_dm_translation_toggle_on", "B2C_AUTO_TRANSLATION"
+            "homepage_hot", "paid_series_detail_page", "general_search",
+            "key_is_dm_translation_toggle_on", "B2C_AUTO_TRANSLATION",
+            "getDiggCount", "getCommentCount", "getCollectCount", "getShareCount",
+            "getTabTitleView", "getIconData", "setFocusable", "setMinimumWidth", "setTag",
+            "findViewById", "getContainerView", "getContentView", "LJIIL",
+            "VideoAuthorInfoRelationAssem", "VideoDescAssem", "LiveIconGenerator"
         )
         val selected = linkedSetOf<String>()
+        val candidateRows = mutableListOf<String>()
         HostDexIndex.visit(paths) { type ->
-            if (type.type.removePrefix("L").removeSuffix(";") in owners ||
-                suffixes.any(type.type::endsWith) ||
-                type.methods.any { method -> method.implementation?.instructions?.any { instruction ->
-                    val reference = (instruction as? ReferenceInstruction)?.reference?.toString().orEmpty()
-                    needles.any { reference.contains(it, ignoreCase = true) }
-                } == true }) selected += type.type
+            val matchingMethods = type.methods.mapNotNull { method ->
+                val instructions = method.implementation?.instructions?.toList().orEmpty()
+                val refs = instructions.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
+                val strings = instructions.mapNotNull { instruction ->
+                    val reference = (instruction as? ReferenceInstruction)?.reference
+                    (reference as? org.jf.dexlib2.iface.reference.StringReference)?.string
+                }
+                val hits = (refs + strings).filter { value -> needles.any { value.contains(it, ignoreCase = true) } }
+                if (hits.isEmpty()) null else method to hits.distinct()
+            }
+            val knownOwner = type.type.removePrefix("L").removeSuffix(";") in owners ||
+                suffixes.any(type.type::endsWith) || needles.any { type.type.contains(it, ignoreCase = true) }
+            if (knownOwner || matchingMethods.isNotEmpty()) selected += type.type
+            matchingMethods.forEach { (method, hits) ->
+                candidateRows += "CONTRACT_CANDIDATE owner=${type.type} method=${method.name}(${method.parameterTypes.joinToString("")})${method.returnType} flags=${method.accessFlags} hits=${hits.joinToString("|")}"
+            }
         }
         val output = Path.of("build/reports/tests/host-4832-probe.txt")
         Files.createDirectories(output.parent)
         Files.newBufferedWriter(output).use { writer ->
             writer.appendLine("HOST_PROBE version=48.3.2 identity=$identity classes=${selected.size}")
             writer.append(catalogs)
+            candidateRows.sorted().forEach(writer::appendLine)
             HostDexIndex.visit(paths) { type ->
                 if (type.type !in selected) return@visit
                 writer.appendLine("CLASS ${type.type} super=${type.superclass} flags=${type.accessFlags} interfaces=${type.interfaces}")

@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, adaptation/tiktok-48.3.2-20261219]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -50,6 +50,10 @@ on:
         default: false
       probe_host_4823:
         description: Inventory existing feature contracts in draft TikTok 48.2.3 without building an APK
+        type: boolean
+        default: false
+      probe_host_4832:
+        description: Inventory 48.3.2 host contract candidates in GitHub Actions only; do not build an APK
         type: boolean
         default: false
       probe_effect_label_compat:
@@ -190,6 +194,37 @@ jobs:
           gh api "$ASSET" -H 'Accept: application/octet-stream' > validation/feed/tiktok-global-48.2.3.apk
           test "$(wc -c < validation/feed/tiktok-global-48.2.3.apk)" -eq 492625404
           echo 'cd28260148eb0aeba1a6fdc98f5274101932f3e3e934bf138545f4d2556e254d  validation/feed/tiktok-global-48.2.3.apk' | sha256sum -c -
+      - name: Retrieve private TikTok 48.3.2 sample for cloud-only probe
+        if: inputs.probe_host_4832 == true || (github.event_name == 'push' && github.ref == 'refs/heads/adaptation/tiktok-48.3.2-20261219')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p validation/feed
+          RELEASE="repos/$GITHUB_REPOSITORY/releases/tags/analysis-tiktok-48.3.2-20261219"
+          if ! gh api "$RELEASE" --jq '.id' > "$RUNNER_TEMP/release-id"; then
+            test -n "$SAMPLE_TOKEN"
+            export GH_TOKEN="$SAMPLE_TOKEN"
+            gh api "$RELEASE" --jq '.id' > "$RUNNER_TEMP/release-id"
+          fi
+          RELEASE_ID=$(cat "$RUNNER_TEMP/release-id")
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets" --paginate \
+            --jq '.[] | select(.name | test("48[._-]3[._-]2.*\\.apk$|\\.apk$"; "i")) | [.id,.name,.size] | @tsv' \
+            > "$RUNNER_TEMP/host-assets" || true
+          if [ ! -s "$RUNNER_TEMP/host-assets" ]; then
+            export GH_TOKEN="${SAMPLE_TOKEN:?missing private sample token}"
+            gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets" --paginate \
+              --jq '.[] | select(.name | test("48[._-]3[._-]2.*\\.apk$|\\.apk$"; "i")) | [.id,.name,.size] | @tsv' \
+              > "$RUNNER_TEMP/host-assets"
+          fi
+          test "$(wc -l < "$RUNNER_TEMP/host-assets")" -eq 1
+          IFS=$'\t' read -r ASSET_ID ASSET_NAME ASSET_SIZE < "$RUNNER_TEMP/host-assets"
+          test "$ASSET_SIZE" -gt 100000000
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" -H 'Accept: application/octet-stream' \
+            > validation/feed/tiktok-global-48.3.2.apk
+          test "$(wc -c < validation/feed/tiktok-global-48.3.2.apk)" -eq "$ASSET_SIZE"
+          sha256sum validation/feed/tiktok-global-48.3.2.apk | tee "$RUNNER_TEMP/host-apk.sha256"
       - name: Restore checksum-pinned Robolectric dependency cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
@@ -372,8 +407,20 @@ jobs:
           name: tiktok-48.2.3-host-contract-probe
           path: app/build/reports/tests/host-4823-*.txt
           if-no-files-found: error
+      - name: Inventory focused contracts in private TikTok 48.3.2 (cloud only)
+        if: inputs.probe_host_4832 == true || (github.event_name == 'push' && github.ref == 'refs/heads/adaptation/tiktok-48.3.2-20261219')
+        env:
+          TOKI_PROBE_HOST_4832: "1"
+        run: ./gradlew :app:testDebugUnitTest --tests '*Host4832ProbeTest' --rerun-tasks --stacktrace --console=plain
+      - name: Upload private TikTok 48.3.2 contract evidence
+        if: inputs.probe_host_4832 == true || (github.event_name == 'push' && github.ref == 'refs/heads/adaptation/tiktok-48.3.2-20261219')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tiktok-48.3.2-private-host-contract-probe
+          path: app/build/reports/tests/host-4832-probe.txt
+          if-no-files-found: error
       - name: Verify and build unsigned release
-        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_4823 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true && inputs.probe_host_4823 != true
+        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_4823 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true && inputs.probe_host_4823 != true && inputs.probe_host_4832 != true && !(github.event_name == 'push' && github.ref == 'refs/heads/adaptation/tiktok-48.3.2-20261219')
         env:
           TOKI_VERIFY_4802: ${{ inputs.verify_tiktok_4802 == true && '1' || '0' }}
           TOKI_VERIFY_4804: ${{ (inputs.verify_tiktok_4804 == true || inputs.verify_tiktok_4821 == true) && '1' || '0' }}
@@ -411,7 +458,7 @@ jobs:
               output.write(text)
           PY
       - name: Sign release with the verified AOSP test certificate
-        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_4823 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true && inputs.probe_host_4823 != true
+        if: inputs.probe_effect_label_4821 != true && inputs.probe_effect_label_4823 != true && inputs.probe_effect_label_compat != true && inputs.probe_host_4821 != true && inputs.probe_host_4823 != true && inputs.probe_host_4832 != true && !(github.event_name == 'push' && github.ref == 'refs/heads/adaptation/tiktok-48.3.2-20261219')
         run: |
           set -euo pipefail
           SOURCE=https://raw.githubusercontent.com/aosp-mirror/platform_build/045a3d6a3e359633a14853a5a5e1e4f2a11cbdae/target/product/security
