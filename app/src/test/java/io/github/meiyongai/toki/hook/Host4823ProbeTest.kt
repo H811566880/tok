@@ -65,7 +65,7 @@ class Host4823ProbeTest {
         // Always inventory the four semantic owners even when legacy matching has no hit.
         // This is probe output only: it must not be used as a runtime rule without review.
         selectedTypes += interactionOwners
-        val report = StringBuilder()
+        val interactionEvidence = mutableListOf<String>()
         // Record only direct semantic evidence for interaction counters: exact model getters,
         // lifecycle bind hooks, and view-count reads from each owner. Generic short names are
         // deliberately not guessed to be accessors because they collide across unrelated types.
@@ -80,11 +80,11 @@ class Host4823ProbeTest {
                 val countViewReads = refs.filterIsInstance<org.jf.dexlib2.iface.reference.MethodReference>()
                     .filter { it.name == "findViewById" || it.name == "getText" || it.name == "setText" }
                 if (countRefs.isNotEmpty() || method.name in setOf("pu", "onViewCreated", "unBind", "onUpdateShareCountEvent\$common_feed_release")) {
-                    report.appendLine("INTERACTION_METHOD ${type.type}->${method.name}(${method.parameterTypes.joinToString("")}):${method.returnType} countGetters=${countRefs.joinToString("|")} viewRefs=${countViewReads.joinToString("|")}")
+                    interactionEvidence += "INTERACTION_METHOD ${type.type}->${method.name}(${method.parameterTypes.joinToString("")}):${method.returnType} countGetters=${countRefs.joinToString("|")} viewRefs=${countViewReads.joinToString("|")}"
                     instructions.forEachIndexed { index, instruction ->
                         val reference = (instruction as? ReferenceInstruction)?.reference
                         if (reference != null && (reference.toString().contains("AwemeStatistics") || reference.toString().contains("findViewById") || reference.toString().contains("setText") || reference.toString().contains("getText")))
-                            report.appendLine("  INTERACTION_OP[$index] ${instruction.opcode} ref=$reference")
+                            interactionEvidence += "  INTERACTION_OP[$index] ${instruction.opcode} ref=$reference"
                     }
                 }
             }
@@ -158,6 +158,7 @@ class Host4823ProbeTest {
             writer.append(catalog)
             writer.append(legacyCatalog)
             specialCandidates.forEach(writer::appendLine)
+            interactionEvidence.forEach(writer::appendLine)
             HostDexIndex.visit(paths) { type ->
                 if (type.type !in selectedTypes) return@visit
                 writer.appendLine("CLASS ${type.type} super=${type.superclass} flags=${type.accessFlags} interfaces=${type.interfaces}")
