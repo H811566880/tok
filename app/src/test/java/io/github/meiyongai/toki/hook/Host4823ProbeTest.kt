@@ -62,6 +62,9 @@ class Host4823ProbeTest {
             "Lcom/ss/android/ugc/aweme/feed/favorite/VideoFavoriteAssem;",
             "Lcom/ss/android/ugc/aweme/feed/assem/share/VideoShareAssem;"
         )
+        // Always inventory the four semantic owners even when legacy matching has no hit.
+        // This is probe output only: it must not be used as a runtime rule without review.
+        selectedTypes += interactionOwners
         val interactionAccessors = setOf("Yt", "Ut", "hu")
         val accessorHelpers = linkedSetOf<String>()
         HostDexIndex.visit(paths) { type ->
