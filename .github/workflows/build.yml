@@ -202,7 +202,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p validation/feed
-          ASSET="repos/$GITHUB_REPOSITORY/releases/assets/901953421"
+          ASSET="repos/$GITHUB_REPOSITORY/releases/assets/902334382"
           if ! gh api "$ASSET" --jq '.size' > "$RUNNER_TEMP/sample-size"; then
             test -n "$SAMPLE_TOKEN"
             export GH_TOKEN="$SAMPLE_TOKEN"
