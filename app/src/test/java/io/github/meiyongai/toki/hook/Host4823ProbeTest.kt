@@ -65,6 +65,7 @@ class Host4823ProbeTest {
         // Always inventory the four semantic owners even when legacy matching has no hit.
         // This is probe output only: it must not be used as a runtime rule without review.
         selectedTypes += interactionOwners
+        val report = StringBuilder()
         // Record only direct semantic evidence for interaction counters: exact model getters,
         // lifecycle bind hooks, and view-count reads from each owner. Generic short names are
         // deliberately not guessed to be accessors because they collide across unrelated types.
