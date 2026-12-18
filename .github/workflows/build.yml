@@ -420,6 +420,18 @@ jobs:
           TOKI_PROBE_HOST_4833: '1'
           TOKI_PROBE_VERSION: '48.3.3'
         run: ./gradlew :app:testDebugUnitTest --tests '*Host4823ProbeTest' --rerun-tasks --console=plain
+      - name: Summarize 48.3.3 translation DM auto-scroll layout evidence
+        if: inputs.probe_host_4833 == true
+        run: |
+          set -euo pipefail
+          report=app/build/reports/tests/host-4833-probe.txt
+          test -s "$report"
+          {
+            echo '### TikTok 48.3.3 adaptation evidence'
+            grep -E '^(HOST_PROBE|EVIDENCE )' "$report"
+            echo
+            echo 'Missing buckets are evidence gaps only; no guessed runtime mapping is enabled.'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload TikTok 48.3.3 host probe evidence
         if: inputs.probe_host_4833 == true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -155,6 +155,18 @@ class Host4823ProbeTest {
         Files.createDirectories(output.parent)
         Files.newBufferedWriter(output).use { writer ->
             writer.appendLine("HOST_PROBE version=$version identity=$identity candidates=${selectedTypes.size} splits=${paths.size}")
+            // Keep the probe report machine-readable: these are evidence buckets only,
+            // never runtime fallbacks.  A missing bucket is an explicit adaptation gap.
+            val evidence = mapOf(
+                "translation" to listOf("COMMENT_TRANSLATION", "TRANSLATION_REVERSE"),
+                "dm" to listOf("DM_TRANSLATE", "DM_AUTO_TRANSLATE", "DM_TRANSLATE_BIND", "DM_SELF_CHECK"),
+                "auto_scroll" to listOf("AUTO_SCROLL_CONTEXT", "AUTO_SCROLL_REGISTRATION", "AUTO_SCROLL_PLAYBACK"),
+                "layout" to listOf("PHOTO_LAYOUT", "LAYOUT_TOP_TABS", "LAYOUT_BOTTOM_ITEM", "LAYOUT_TOOLBAR"),
+            )
+            evidence.forEach { (bucket, symbols) ->
+                val present = symbols.filter { found.getProperty(it) != null }
+                writer.appendLine("EVIDENCE bucket=$bucket present=${present.joinToString(",")} missing=${(symbols - present.toSet()).joinToString(",")}")
+            }
             writer.append(catalog)
             writer.append(legacyCatalog)
             specialCandidates.forEach(writer::appendLine)
