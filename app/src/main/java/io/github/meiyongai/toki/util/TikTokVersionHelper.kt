@@ -42,6 +42,7 @@ object TikTokVersionHelper {
      * 按版本由新到旧排列；加入新版本时保持在首位，take(6) 会自动淘汰末位旧版本。
      */
     val SUPPORTED_VERSIONS: List<String> = listOf(
+        "v48.3.3",
         "v48.2.4",
         "v48.2.3",
         "v48.2.1",

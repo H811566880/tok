@@ -73,7 +73,7 @@ class HostFeaturePlanTest {
         assertTrue("InteractionCountHook" in supported.directHostFeatures)
     }
 
-    @Test fun partiallyProbed4833FeaturesRemainDisabled() {
+    @Test fun verified4833DmTranslationIsEnabledWhileUnverifiedFeaturesStayDisabled() {
         val requested = config(
             "interaction_counts_enabled" to true,
             "publish_metadata_enabled" to true,
@@ -86,8 +86,13 @@ class HostFeaturePlanTest {
         val plan = HostFeaturePlan(requested, HostSymbols.HOST_4833_IDENTITY)
         assertTrue(setOf(
             "InteractionCountHook", "PublishMetadataHook", "LayoutCleanupHook", "AutoScrollHook",
-            "CommentTranslateHook", "VideoTranslateHook", "DmTranslateHook"
+            "CommentTranslateHook", "VideoTranslateHook"
         ).intersect(plan.features).isEmpty())
+        assertTrue("verified DM translation feature must not be blanket-disabled", "DmTranslateHook" in plan.features)
+        assertTrue(plan.symbols.containsAll(setOf(
+            HostSymbol.DM_TRANSLATE, HostSymbol.DM_AUTO_TRANSLATE,
+            HostSymbol.DM_TRANSLATE_BIND, HostSymbol.DM_SELF_CHECK
+        )))
         val effective = plan.apply(requested)
         assertFalse(effective.boolean("interaction_counts_enabled"))
         assertFalse(effective.boolean("publish_metadata_enabled"))
@@ -95,7 +100,7 @@ class HostFeaturePlanTest {
         assertFalse(effective.boolean("auto_scroll_unlock"))
         assertFalse(effective.boolean("comment_translate_enabled"))
         assertFalse(effective.boolean("video_translate_enabled"))
-        assertFalse(effective.boolean("dm_translate_enabled"))
+        assertTrue(effective.boolean("dm_translate_enabled"))
     }
 
     @Test fun unknownHostRejectsHooksWithVersionSpecificContracts() {

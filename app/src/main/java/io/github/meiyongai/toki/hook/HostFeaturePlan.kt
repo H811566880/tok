@@ -17,7 +17,7 @@ internal class HostFeaturePlan(private val startup: ConfigSnapshot?, identity: S
     // Do not expose/install them until their complete host ABI is independently verified.
     private val unverified4833Features = setOf(
         "InteractionCountHook", "PublishMetadataHook", "LayoutCleanupHook", "AutoScrollHook",
-        "CommentTranslateHook", "VideoTranslateHook", "DmTranslateHook"
+        "CommentTranslateHook", "VideoTranslateHook"
     )
     val features: Set<String> = ConfigSchema.featureSwitches.keys.filterTo(linkedSetOf()) {
         if (!identityVerified && it in unknownHostUnsafeFeatures) return@filterTo false
