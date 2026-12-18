@@ -65,7 +65,9 @@ class Host4832ProbeTest {
                 val hits = (gateHits + markers).distinct()
                 if (hits.isEmpty()) null else method to hits
             }
-            val knownOwner = type.type.removePrefix("L").removeSuffix(";") in owners ||
+            val ownerName = type.type.removePrefix("L").removeSuffix(";")
+                .replace('/', '.')
+            val knownOwner = ownerName in owners ||
                 suffixes.any(type.type::endsWith) ||
                 listOf("VideoAuthorInfoRelationAssem", "VideoDescAssem", "LiveIconGenerator").any(type.type::contains)
             if (knownOwner || evidenceMethods.isNotEmpty()) selected += type.type
