@@ -62,9 +62,10 @@ object TikTokVersionHelper {
      * Callers:
      * - `io.github.meiyongai.toki.ui.screen.HomeScreen`: 首页顶部 TikTok 状态卡片展示。
      */
-    fun getInstalledTikTokStatus(context: Context): TikTokInstallStatus {
+    fun getInstalledTikTokStatus(context: Context, preferredPackage: String? = null): TikTokInstallStatus {
         val packageManager = context.packageManager
-        for (pkg in CANDIDATE_PACKAGES) {
+        val candidates = (listOfNotNull(preferredPackage?.takeIf { it in CANDIDATE_PACKAGES }) + CANDIDATE_PACKAGES).distinct()
+        for (pkg in candidates) {
             try {
                 val packageInfo = packageManager.getPackageInfo(pkg, 0)
                 val versionCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
