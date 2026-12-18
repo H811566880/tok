@@ -14,9 +14,12 @@ class Host4832ProbeTest {
         assertTrue("probe requires the exact 48.3.2 APK", Files.isRegularFile(apk))
         val paths = listOf(apk.toAbsolutePath().toString())
         val identity = HostDexIndex.identity(paths)
-        val rules = checkNotNull(javaClass.getResourceAsStream("/toki-host-rules.tsv"))
-            .bufferedReader().use { it.readText() }
+        assertTrue("probe must use the exact 48.3.2 DEX identity", identity == HostSymbols.HOST_4832_IDENTITY)
+        val rules = HostSymbols.finalRulesForIdentity(identity)
         val found = HostDexIndex.scan(paths, rules)
+        assertTrue("48.3.2 auto-scroll context must resolve", found.getProperty("AUTO_SCROLL_CONTEXT") == "LX/07Bq")
+        assertTrue("48.3.2 registration provider must resolve", found.getProperty("AUTO_SCROLL_REGISTER") == "LX/07Dl")
+        assertTrue("48.3.2 registration callback must resolve", found.getProperty("AUTO_SCROLL_REGISTRATION") == "LX/07N0")
         val previousRules = checkNotNull(javaClass.getResourceAsStream("/toki-host-rules-4824.tsv"))
             .bufferedReader().use { it.readText() }
         val previous = HostDexIndex.scan(paths, previousRules)
