@@ -38,33 +38,38 @@ class Host4832ProbeTest {
             "/CaptionKevaServiceImpl;", "/IMTranslationServiceImpl;", "/AutoScrollComponent;",
             "/PhotoNumIndicatorAssem;", "/InteractionAreaCommonAbility;", "/VideoDescVM;"
         )
-        val needles = listOf(
-            "comment_translation", "translate_reverse", "auto_translate", "comment_translate",
-            "getAutoScrollAbility enterFrom=", "homepage_series", "search_result",
-            "homepage_hot", "paid_series_detail_page", "general_search",
-            "key_is_dm_translation_toggle_on", "B2C_AUTO_TRANSLATION",
-            "getDiggCount", "getCommentCount", "getCollectCount", "getShareCount",
-            "getTabTitleView", "getIconData", "setFocusable", "setMinimumWidth", "setTag",
-            "findViewById", "getContainerView", "getContentView", "LJIIL",
-            "VideoAuthorInfoRelationAssem", "VideoDescAssem", "LiveIconGenerator"
+        val translationMarkers = listOf(
+            "comment_translation", "comment_translate", "translate_reverse",
+            "key_is_dm_translation_toggle_on", "B2C_AUTO_TRANSLATION"
         )
+        val autoScrollContexts = setOf("homepage_hot", "homepage_series", "paid_series_detail_page",
+            "general_search", "search_result")
+        val menuMarkers = listOf("getTabTitleView", "getIconData")
         val selected = linkedSetOf<String>()
         val candidateRows = mutableListOf<String>()
         HostDexIndex.visit(paths) { type ->
-            val matchingMethods = type.methods.mapNotNull { method ->
+            val evidenceMethods = type.methods.mapNotNull { method ->
                 val instructions = method.implementation?.instructions?.toList().orEmpty()
                 val refs = instructions.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
                 val strings = instructions.mapNotNull { instruction ->
                     val reference = (instruction as? ReferenceInstruction)?.reference
                     (reference as? org.jf.dexlib2.iface.reference.StringReference)?.string
                 }
-                val hits = (refs + strings).filter { value -> needles.any { value.contains(it, ignoreCase = true) } }
-                if (hits.isEmpty()) null else method to hits.distinct()
+                val signature = "(${method.parameterTypes.joinToString("")})${method.returnType}"
+                val gateHits = if (signature == "(Ljava/lang/String;)Z") strings.filter { it in autoScrollContexts } else emptyList()
+                val markers = (refs + strings).filter { value ->
+                    translationMarkers.any { value.contains(it, ignoreCase = true) } ||
+                        value.contains("getAutoScrollAbility enterFrom=", ignoreCase = true) ||
+                        menuMarkers.any { value.contains(it) }
+                }
+                val hits = (gateHits + markers).distinct()
+                if (hits.isEmpty()) null else method to hits
             }
             val knownOwner = type.type.removePrefix("L").removeSuffix(";") in owners ||
-                suffixes.any(type.type::endsWith) || needles.any { type.type.contains(it, ignoreCase = true) }
-            if (knownOwner || matchingMethods.isNotEmpty()) selected += type.type
-            matchingMethods.forEach { (method, hits) ->
+                suffixes.any(type.type::endsWith) ||
+                listOf("VideoAuthorInfoRelationAssem", "VideoDescAssem", "LiveIconGenerator").any(type.type::contains)
+            if (knownOwner || evidenceMethods.isNotEmpty()) selected += type.type
+            evidenceMethods.forEach { (method, hits) ->
                 candidateRows += "CONTRACT_CANDIDATE owner=${type.type} method=${method.name}(${method.parameterTypes.joinToString("")})${method.returnType} flags=${method.accessFlags} hits=${hits.joinToString("|")}"
             }
         }
