@@ -27,7 +27,7 @@ class TranslationAutoScroll4833DexContractTest {
         assertEquals("com.ss.android.ugc.aweme.im.sdk.chat.ui.text.content.TextTranslateAssem",
             found.getProperty("DM_TRANSLATE_BIND"))
         assertEquals("bu(L_obfuscated_;Z)V", found.getProperty("member.DM_TRANSLATE_BIND.bind"))
-        assertEquals("LX/0Ypx", found.getProperty("DM_SELF_CHECK"))
+        assertEquals("X.0Ypx", found.getProperty("DM_SELF_CHECK"))
         assertEquals("LJII(Lcom/ss/android/ugc/aweme/im/contacts/api/model/IMContact;)Z",
             found.getProperty("member.DM_SELF_CHECK.self"))
 
