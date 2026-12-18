@@ -3,11 +3,11 @@ package io.github.meiyongai.toki.ui
 import android.content.Context
 import android.util.Log
 import io.github.meiyongai.toki.R
-import io.github.meiyongai.toki.hook.TokiModule
 import java.io.BufferedReader
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import io.github.meiyongai.toki.provider.HostRestartPolicy
+import io.github.meiyongai.toki.provider.HookDiagnostics
 
 /** 重启的明确执行结果；错误说明用于宿主扫描窗口。 */
 internal data class HostRestartResult(val success: Boolean, val message: String)
@@ -24,32 +24,32 @@ object RootCommandExecutor {
     /**
      * 重启目标 TikTok 宿主应用进程。
      *
-     * 自动检测当前设备中已安装的目标应用包名（优先匹配官方国际版与 Trill 渠道包），
-     * 提取启动入口 Intent，通过超级用户（su）终端执行强制停止（am force-stop）并重新拉起启动入口（am start）。
+     * 通过受签名权限保护的诊断请求查找当前唯一已注入 Toki 的宿主，
+     * 再通过超级用户（su）终端执行强制停止并重新拉起该包；目标不唯一时拒绝重启。
      *
      * Args:
      *     context (Context): 界面上下文对象，用于检索已安装的应用及启动 Intent。
      *
      * Returns:
-     *     Boolean: 重启命令成功执行返回 true；未检测到目标应用、未授予 Root 权限或执行异常返回 false。
+     *     HostRestartResult: 仅在唯一活动宿主确定后执行重启，包含执行结果与错误说明。
      *
      * Callers:
      *     - `io.github.meiyongai.toki.ui.MainActivity.MainAppScreen`: 点击顶部操作栏右侧重启图标时调度。
      */
-    fun restartTikTok(context: Context): Boolean {
-        val packageManager = context.packageManager
-        val supportedPackages = listOf(TokiModule.PKG_TIKTOK_GLOBAL, TokiModule.PKG_TIKTOK_TRILL)
-
-        val targetPackage = supportedPackages.firstOrNull { pkg ->
-            packageManager.getLaunchIntentForPackage(pkg) != null
-        }
-
+    suspend fun restartTikTok(context: Context): HostRestartResult {
+        // The first installed package is not necessarily the user's LSPosed scope. Only restart a
+        // host that currently answers Toki's signature-protected diagnostics request.
+        val activePackages = runCatching { HookDiagnostics.request(context).keySet().toList() }
+            .getOrElse {
+                Log.e(TAG, "无法查询当前已注入 Toki 的宿主", it)
+                emptyList()
+            }
+        val targetPackage = HostRestartPolicy.uniqueActiveHost(activePackages)
         if (targetPackage == null) {
-            Log.e(TAG, "未在当前设备检测到已安装的 TikTok 目标应用包")
-            return false
+            Log.w(TAG, "当前没有唯一的活动 TikTok 宿主；拒绝按安装顺序重启其他包")
+            return HostRestartResult(false, context.getString(R.string.restart_target_unknown))
         }
-
-        return restartPackage(context, targetPackage).success
+        return restartPackage(context, targetPackage)
     }
 
     /**

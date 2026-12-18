@@ -7,6 +7,17 @@ import org.junit.Test
 class HostRestartPolicyTest {
     private val target = "com.zhiliaoapp.musically"
 
+    @Test fun selectedActiveHostIsTheOnlyRestartTarget() {
+        assertEquals("com.ss.android.ugc.trill",
+            HostRestartPolicy.uniqueActiveHost(listOf("com.ss.android.ugc.trill")))
+    }
+
+    @Test fun noOrAmbiguousActiveHostDoesNotPickAnInstalledPackage() {
+        assertNull(HostRestartPolicy.uniqueActiveHost(emptyList()))
+        assertNull(HostRestartPolicy.uniqueActiveHost(listOf(
+            "com.zhiliaoapp.musically", "com.ss.android.ugc.trill")))
+    }
+
     /** 验证手动重启使用限定组件和明确用户编号。@return Unit。Callers: JUnit。 */
     @Test fun supportedTargetUsesExplicitComponent() {
         assertEquals("am force-stop --user 10 '$target' && am start -W --user 10 " +

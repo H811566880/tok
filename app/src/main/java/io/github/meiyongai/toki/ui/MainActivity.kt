@@ -322,7 +322,7 @@ fun MainAppScreen(hostPackage: String? = null, onHostRestarted: () -> Unit = {},
                                                 RootCommandExecutor.restartPackage(context, hostPackage)
                                             }
                                         }
-                                        else HostRestartResult(RootCommandExecutor.restartTikTok(context), strings.getString(R.string.restart_root_required))
+                                        else RootCommandExecutor.restartTikTok(context)
                                     }
                                     if (!result.success) {
                                         Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
