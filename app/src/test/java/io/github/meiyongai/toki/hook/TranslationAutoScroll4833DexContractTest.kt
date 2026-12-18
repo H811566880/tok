@@ -20,13 +20,16 @@ class TranslationAutoScroll4833DexContractTest {
         }
         assertTrue(paths.isNotEmpty())
         assertEquals(HostSymbols.HOST_4833_IDENTITY, HostDexIndex.identity(paths))
-        val symbols = setOf(HostSymbol.DM_TRANSLATE_BIND)
+        val symbols = setOf(HostSymbol.DM_TRANSLATE_BIND, HostSymbol.DM_SELF_CHECK)
         val found = HostDexIndex.scan(paths, HostSymbols.selectRules(
             HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4833_IDENTITY), symbols))
         assertNull(found.getProperty("error.DM_TRANSLATE_BIND"))
         assertEquals("com.ss.android.ugc.aweme.im.sdk.chat.ui.text.content.TextTranslateAssem",
             found.getProperty("DM_TRANSLATE_BIND"))
         assertEquals("bu(L_obfuscated_;Z)V", found.getProperty("member.DM_TRANSLATE_BIND.bind"))
+        assertEquals("LX/0Ypx", found.getProperty("DM_SELF_CHECK"))
+        assertEquals("LJII(Lcom/ss/android/ugc/aweme/im/contacts/api/model/IMContact;)Z",
+            found.getProperty("member.DM_SELF_CHECK.self"))
 
         lateinit var owner: ClassDef
         HostDexIndex.visit(paths) { if (it.type == "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;") owner = it }
@@ -39,5 +42,19 @@ class TranslationAutoScroll4833DexContractTest {
         }.toSet()
         assertTrue(calls.contains(owner.type + "->xu()Lcom/ss/android/ugc/aweme/im/sdk/chat/feature/IMMessageListTranslationViewModel;"))
         assertTrue(calls.contains("LX/06BA;->LJIIJ(LX/03MA;Lcom/bytedance/assem/arch/viewModel/AssemViewModel;LX/02nT;LX/0695;Lkotlin/jvm/functions/Function2;I)LX/0692;"))
+
+        lateinit var selfOwner: ClassDef
+        HostDexIndex.visit(paths) { if (it.type == "LX/0Ypx;") selfOwner = it }
+        val self = selfOwner.methods.single {
+            it.name == "LJII" && it.parameterTypes.joinToString("") == "Lcom/ss/android/ugc/aweme/im/contacts/api/model/IMContact;" && it.returnType == "Z"
+        }
+        assertTrue(self.accessFlags and 8 != 0)
+        val selfCalls = self.implementation!!.instructions.mapNotNull {
+            (it as? ReferenceInstruction)?.reference?.toString()
+        }.toSet()
+        assertTrue(selfCalls.contains("LX/071B;->LIZ()LX/06yA;"))
+        assertTrue(selfCalls.contains("LX/06yA;->getCurUserId()Ljava/lang/String;"))
+        assertTrue(selfCalls.contains("Lcom/ss/android/ugc/aweme/im/common/model/BaseContact;->getUid()Ljava/lang/String;"))
+        assertTrue(selfCalls.contains("Lkotlin/jvm/internal/Intrinsics;->LJI(Ljava/lang/Object;Ljava/lang/Object;)Z"))
     }
 }
