@@ -32,26 +32,34 @@ class Host4833ProbeTest {
             "Lcom/ss/android/ugc/aweme/feed/assem/desc/VideoDescAssem;",
             "Lcom/ss/android/ugc/aweme/feed/model/Aweme;",
             "Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;",
-            "Lcom/ss/android/ugc/aweme/feed/model/AwemeStatistics;"
+            "Lcom/ss/android/ugc/aweme/feed/model/AwemeStatistics;",
+            "Lcom/ss/android/ugc/aweme/feed/assem/base/FeedBaseViewModel;"
+        )
+        val countClassPrefixes = listOf(
+            "Lcom/ss/android/ugc/aweme/feed/assem/digg/VideoDiggVM;",
+            "Lcom/ss/android/ugc/aweme/feed/assem/videocomment/VideoCommentVM;",
+            "Lcom/ss/android/ugc/aweme/feed/assem/share/VideoShareViewModel;",
+            "Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoVM;"
         )
         val suffixes = listOf(
             "/BaseCellSlotComponent;", "/ReusedUISlotAssem;", "/ReusedUIAssem;",
             "/MainTabStrip;", "/BottomTabAssemBase;", "/TextTranslateAssem;",
             "/CaptionKevaServiceImpl;", "/IMTranslationServiceImpl;", "/AutoScrollComponent;",
-            "/VideoDescVM;", "/InteractionAreaCommonAbility;", "/PhotoNumIndicatorAssem;"
+            "/VideoDescVM;", "/InteractionAreaCommonAbility;", "/PhotoNumIndicatorAssem;",
+            "/FeedCellSlotComponent;", "/RootPanelComponent;", "/AutoScrollAbility;"
         )
         val strings = listOf("comment_translation", "translate_reverse", "auto_translate",
             "comment_translate", "getAutoScrollAbility enterFrom=", "key_is_dm_translation_toggle_on",
             "B2C_AUTO_TRANSLATION", "homepage_series")
         HostDexIndex.visit(paths) { type ->
-            if (type.type in owners || suffixes.any { type.type.endsWith(it) } ||
+            if (type.type in owners || countClassPrefixes.any { type.type.startsWith(it) } || suffixes.any { type.type.endsWith(it) } ||
                 type.methods.any { method -> method.implementation?.instructions?.any { ins ->
                     val value = ((ins as? ReferenceInstruction)?.reference as? StringReference)?.string
                     value != null && strings.any { value.contains(it, ignoreCase = true) }
                 } == true }) selected += type.type
         }
         HostDexIndex.visit(paths) { type ->
-            if (type.type in owners || suffixes.any { type.type.endsWith(it) } ||
+            if (type.type in owners || countClassPrefixes.any { type.type.startsWith(it) } || suffixes.any { type.type.endsWith(it) } ||
                 type.type == "Lcom/ss/android/ugc/aweme/translation/service/TranslationServiceImpl;" ||
                 type.type.contains("Gesture", ignoreCase = true) || type.type.contains("Quadrant", ignoreCase = true))
                 selected += type.type
