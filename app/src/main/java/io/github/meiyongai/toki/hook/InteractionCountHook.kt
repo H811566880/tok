@@ -24,8 +24,7 @@ internal object InteractionCountHook {
         val getStats = aweme.getMethod("getStatistics").apply { isAccessible = true }
         val bindings = mutableListOf<Binding>()
         val failures = mutableListOf<String>()
-        val identity = HostDexIndex.identity(listOf(moduleApplicationInfo.sourceDir) + moduleApplicationInfo.splitSourceDirs.orEmpty())
-        val contracts = InteractionCountContract.resolveCompatible(loader, params, identity)
+        val contracts = InteractionCountContract.resolveCompatible(loader, params, HostSymbols.currentIdentity())
         for ((spec, contract) in contracts) {
             try {
                 val counter = stats.getMethod(spec.counter).apply {
