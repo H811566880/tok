@@ -44,9 +44,10 @@ class InteractionCount4833ContractTest {
         }
     }
     @Test fun exactFourLabelContractsResolveWithoutTouchingOlderContracts() {
-        val resolved = InteractionCountContract.specs4833.map { spec ->
-            spec.name to InteractionCountContract.resolve4833(loader, Params::class.java, spec)
-        }.toMap()
+        val resolved = InteractionCountContract.specs4833.associate { spec ->
+            spec.name to try { InteractionCountContract.resolve4833(loader, Params::class.java, spec) }
+            catch (error: Throwable) { throw AssertionError("Failed spec ${spec.name}: ${error.message}", error) }
+        }
         assertEquals(listOf("like", "comment", "favorite", "share"), resolved.keys.toList())
         assertEquals("LJFF", resolved.getValue("like").field?.name)
         assertEquals("LLLIIIL", resolved.getValue("like").holder?.name)
