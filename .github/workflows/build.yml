@@ -367,8 +367,8 @@ jobs:
           owners=['Lcom/ss/android/ugc/aweme/feed/assem/desc/VideoDescAssem;', 'Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;']
           ids=[]
           for owner in owners:
-              block=probe.split('CLASS '+owner,1)[1].split('\\nCLASS ',1)[0]
-              match=re.search(r'METHOD contentLayoutId\\(\\):I[^\\n]*\\n\\s+OP\\[0\\] CONST[^\\n]*literal=(\\d+)',block)
+              block=probe.split('CLASS '+owner,1)[1].split('\nCLASS ',1)[0]
+              match=re.search(r'METHOD contentLayoutId\(\):I[^\n]*\n\s+OP\[0\] CONST[^\n]*literal=(\d+)',block)
               assert match, 'missing DEX contentLayoutId literal for '+owner
               ids.append(int(match.group(1)))
           paths=[]; active=False
