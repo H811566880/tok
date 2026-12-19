@@ -1,7 +1,7 @@
 # Exact TikTok 48.3.3 musically DEX: 4c3f253697742af824d18b6f9fd4b1f065bfb211c24c8a30e5b06bb1e20d5fb6.
 # These entries identify only unique host contracts verified in the pinned APK.
 SETTINGS	method-v1	(IILjava/lang/String;Z)I	owner:Lbv4/m;|name:LJIIJJI|call:Ljava/lang/Integer;->intValue()I|invoke:INVOKE_VIRTUAL:self:(IIILjava/lang/String;Z)I	readInt
-SEARCH_AUTO_SCROLL	method-v1	()Z	owner:LX/03Xm;|name:LJJIJLIJ|static	gate
+SEARCH_AUTO_SCROLL	method-v1	()Z	string:search_auto_scroll|invoke:INVOKE_VIRTUAL:obfuscated:(Ljava/lang/String;IZ)I	gate
 AUTO_SCROLL_CONTEXT	method-v1	(Ljava/lang/String;)Z	static|owner:LX/07CX;|name:LJI|string:homepage_hot|string:homepage_series|string:paid_series_detail_page	page
 AUTO_SCROLL_CONTEXT	method-v1	(Ljava/lang/String;)Z	static|owner:LX/07CX;|name:LJIIJ|string:general_search|string:search_result	search
 AUTO_SCROLL_CONTEXT	method-v1	(LX/02H7;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;	static|owner:LX/07CX;|name:LIZIZ|call:LX/06qs;->LJ(Landroidx/fragment/app/Fragment;)LX/03Ll;|call:LX/050x;->LIZ(LX/03Ll;Ljava/lang/Class;Ljava/lang/String;)LX/03MK;|class:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;|field:LX/07CX;->LIZ:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;	resolve
