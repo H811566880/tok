@@ -141,4 +141,14 @@ class QuadrantTouchTest {
         assertEquals(listOf(100L, 135L, 210L, 245L), times)
         assertEquals(List(4) { InputDevice.SOURCE_TOUCHSCREEN }, sources)
     }
+
+    @Test fun commentDoubleDispatchesVerifiedOpenAction() {
+        val s = QuadrantGestureHook.Session(
+            pager, QuadrantSettings(true, "NO" + "NN".repeat(3)), { cell }, { true },
+            { actions.add(it) }, { true })
+        assertTrue(tap(s, 100, 90f))
+        assertTrue(tap(s, 210, 91f))
+        assertEquals(listOf('O'), actions)
+        assertTrue(native.isEmpty())
+    }
 }

@@ -26,6 +26,8 @@ internal object QuadrantGestureHook {
     private val comments = WeakHashMap<View, CommentBinding>()
     private val buttons = mapOf('F' to WeakHashMap<View, CommentBinding>(), 'H' to WeakHashMap<View, CommentBinding>())
     private var openPanel: java.lang.reflect.Method? = null
+    private var openPanelJump: java.lang.reflect.Method? = null
+    private var openPanelJumpType: Int? = null
     private fun aid(post: Any) = runCatching {
         (post.javaClass.getMethod("getAid").invoke(post) as? String)?.takeIf { it.isNotBlank() && it != "0" }
     }.getOrNull()
@@ -47,7 +49,16 @@ internal object QuadrantGestureHook {
         HostSymbols.HOST_4813_IDENTITY -> "mt"
         HostSymbols.HOST_4821_IDENTITY -> "gu"
         HostSymbols.HOST_4823_IDENTITY, HostSymbols.HOST_4824_IDENTITY -> "Yt"
+        HostSymbols.HOST_4833_IDENTITY -> "CU2"
         else -> null
+    }
+
+    internal fun panelJumpType(identity: String?): Int? =
+        if (identity == HostSymbols.HOST_4833_IDENTITY) 2 else null
+
+    internal fun openCommentsWithRoute(route: ((Int) -> Unit)?, jumpType: Int?, legacy: (() -> Boolean)? = null): Boolean {
+        if (route != null && jumpType != null) { route(jumpType); return true }
+        return legacy?.invoke() ?: false
     }
 
     fun init(module: XposedModule, loader: ClassLoader) {
@@ -58,11 +69,23 @@ internal object QuadrantGestureHook {
         current = pager.getMethod("getCurrentItem")
         select = pager.getMethod("setCurrentItem", Int::class.javaPrimitiveType)
         idle = pager.getMethod("getScrollState")
-        openPanel = null
+        openPanelJumpType = panelJumpType(identity)
+        openPanelJump = null
         val controls = InteractionCountContract.specsForHost(identity).filter { it.name != "like" }
         InteractionCountContract.independently(controls, { spec ->
             val model = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams").getMethod("getAweme")
             val type = loader.loadClass(spec.className)
+            if (spec.name == "comment" && openPanelJumpType != null) {
+                runCatching {
+                    type.getDeclaredMethod(checkNotNull(panelMethod(identity)), Int::class.javaPrimitiveType).apply {
+                        check(returnType == Void.TYPE && !Modifier.isStatic(modifiers))
+                        isAccessible = true
+                    }
+                }.onSuccess { openPanelJump = it }.onFailure {
+                    openPanelJumpType = null
+                    HookRuntime.event(FEATURE, "commentRoute=CU2 unavailable=${it.javaClass.simpleName}")
+                }
+            }
             val bind = type.getDeclaredMethod(spec.bindName, Any::class.java).apply {
                 check(returnType == Void.TYPE && !Modifier.isStatic(modifiers) && !Modifier.isAbstract(modifiers))
             }
@@ -76,12 +99,16 @@ internal object QuadrantGestureHook {
                 if (spec.name == "comment") "getContainerView" else "getContentView")
             check(View::class.java.isAssignableFrom(content.returnType))
             if (spec.name == "comment") {
-                openPanel = runCatching {
-                    type.getDeclaredMethod(checkNotNull(panelMethod(identity)), View::class.java, String::class.java).apply {
-                        check(returnType == Void.TYPE && !Modifier.isStatic(modifiers))
-                        isAccessible = true
-                    }
-                }.getOrNull()
+                // Tested even when the panel-open method cannot be resolved.
+                openPanelJumpType?.let { HookRuntime.event(FEATURE, "commentRoute=CU2 jumpType=$it") }
+                if (openPanelJumpType == null) {
+                    openPanel = runCatching {
+                        type.getDeclaredMethod(checkNotNull(panelMethod(identity)), View::class.java, String::class.java).apply {
+                            check(returnType == Void.TYPE && !Modifier.isStatic(modifiers))
+                            isAccessible = true
+                        }
+                    }.getOrNull()
+                }
                 module.trackHook(FEATURE, type.getDeclaredMethod("unBind"), false).intercept { chain ->
                     comments.entries.removeAll { it.value.owner.get() === chain.thisObject }
                     chain.proceed()
@@ -155,6 +182,7 @@ internal object QuadrantGestureHook {
     }
 
     private fun openComments(pager: ViewGroup): Boolean {
+        openCommentsAction?.let { return it() }
         val holder = AutoCleanModeHook.gestureCell(pager) ?: return false
         val post = holder.javaClass.getMethod("getAweme").invoke(holder) ?: return false
         val root = commentRoot(pager, post, aid(post), comments)
@@ -163,18 +191,22 @@ internal object QuadrantGestureHook {
             return false
         }
         val owner = comments[root]?.owner?.get() ?: return false
-        openPanel?.let { method ->
-            method.invoke(owner, root, null)
-            HookRuntime.event("TokiGesture", "comment=nativeRequested")
-            return true
+        return openCommentsWithRoute(
+            route = openPanelJump?.let { method -> { jump -> method.invoke(owner, jump) } },
+            jumpType = openPanelJumpType,
+            legacy = openPanel?.let { method -> { method.invoke(owner, root, null); true } }
+        ).also { opened ->
+            if (opened) HookRuntime.event(FEATURE, if (openPanelJump != null) "comment=nativeRequested route=CU2 jumpType=$openPanelJumpType"
+                else "comment=nativeRequested route=legacy")
+        }.takeIf { it } ?: run {
+            fun button(v: View): View? {
+                if (!v.isEnabled || !v.isShown) return null
+                if (v.hasOnClickListeners()) return v
+                if (v is ViewGroup) for (i in 0 until v.childCount) button(v.getChildAt(i))?.let { return it }
+                return null
+            }
+            button(root)?.performClick() == true
         }
-        fun button(v: View): View? {
-            if (!v.isEnabled || !v.isShown) return null
-            if (v.hasOnClickListeners()) return v
-            if (v is ViewGroup) for (i in 0 until v.childCount) button(v.getChildAt(i))?.let { return it }
-            return null
-        }
-        return button(root)?.performClick() == true
     }
 
     internal class Session(
@@ -182,7 +214,8 @@ internal object QuadrantGestureHook {
         private val settings: QuadrantSettings,
         private val currentCell: (ViewGroup) -> Any? = { AutoCleanModeHook.gestureCell(it) },
         private val ready: (ViewGroup) -> Boolean = { it.isShown && it.hasWindowFocus() && idle.invoke(it) == 0 },
-        private val dispatchAction: ((Char) -> Unit)? = null
+        private val dispatchAction: ((Char) -> Unit)? = null,
+        private val openCommentsAction: (() -> Boolean)? = null
     ) {
         val ref = WeakReference(pager)
         private val config = ViewConfiguration.get(pager.context)

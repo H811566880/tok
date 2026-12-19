@@ -28,7 +28,7 @@ class QuadrantSettingsTest {
         }
         for (identity in listOf(HostSymbols.HOST_4802_IDENTITY, HostSymbols.HOST_4804_IDENTITY,
             HostSymbols.HOST_4813_IDENTITY, HostSymbols.HOST_4821_IDENTITY,
-            HostSymbols.HOST_4823_IDENTITY, HostSymbols.HOST_4824_IDENTITY)) {
+            HostSymbols.HOST_4823_IDENTITY, HostSymbols.HOST_4824_IDENTITY, HostSymbols.HOST_4833_IDENTITY)) {
             val plan = HostFeaturePlan(request, identity)
             assertEquals(setOf("ProgressBarHook", "AutoCleanModeHook", "QuadrantGestureHook"), plan.features)
             assertTrue(plan.apply(request).quadrantSettings().enabled)
