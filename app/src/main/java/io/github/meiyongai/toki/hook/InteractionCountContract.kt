@@ -10,7 +10,8 @@ import java.lang.reflect.Modifier
 internal object InteractionCountContract {
     data class Spec(val name: String, val className: String, val counter: String,
         val bindName: String = "U1", val erased: Boolean = true,
-        val textAccessor: String, val textField: String? = null)
+        val textAccessor: String, val textField: String? = null,
+        val helperField: String? = textField)
     val specs = listOf(
         Spec("like", "com.ss.android.ugc.aweme.feed.assem.digg.VideoDiggAssem", "getDiggCount", textAccessor = "bs", textField = "LJFF"),
         Spec("comment", "com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem", "getCommentCount", textAccessor = "bs"),
@@ -50,12 +51,12 @@ internal object InteractionCountContract {
         Spec("share", "com.ss.android.ugc.aweme.feed.assem.share.VideoShareAssem", "getShareCount", "d2", true, "au")
     )
 
-    /** Exact 48.3.3 counter views and binding callback from pinned host DEX. */
+    /** Exact 48.3.3 counters. Helper holders differ from the nested text-view slot. */
     val specs4833 = listOf(
-        Spec("like", "com.ss.android.ugc.aweme.feed.assem.digg.VideoDiggAssem", "getDiggCount", "pu", false, "wu", "LJFF"),
-        Spec("comment", "com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem", "getCommentCount", "pu", false, "wu"),
-        Spec("favorite", "com.ss.android.ugc.aweme.feed.favorite.VideoFavoriteAssem", "getCollectCount", "pu", false, "vu", "LJI"),
-        Spec("share", "com.ss.android.ugc.aweme.feed.assem.share.VideoShareAssem", "getShareCount", "pu", false, "Eu", "LJI")
+        Spec("like", "com.ss.android.ugc.aweme.feed.assem.digg.VideoDiggAssem", "getDiggCount", "pu", false, "wu", "LJFF", "LLLIIIL"),
+        Spec("comment", "com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem", "getCommentCount", "pu", false, "wu", null, "LLLIIII"),
+        Spec("favorite", "com.ss.android.ugc.aweme.feed.favorite.VideoFavoriteAssem", "getCollectCount", "pu", false, "vu", "LJI", "LLLI"),
+        Spec("share", "com.ss.android.ugc.aweme.feed.assem.share.VideoShareAssem", "getShareCount", "pu", false, "Eu", "LJI", "LLLI")
     )
 
     /** Gestures need the bind callback even if a count label cannot be resolved. */
@@ -69,9 +70,10 @@ internal object InteractionCountContract {
         else -> emptyList()
     }
 
-    data class Resolved(val bind: Method, val root: Method, val text: Method, val field: Field?, val viewCreated: Method) {
+    data class Resolved(val bind: Method, val root: Method, val text: Method, val field: Field?, val viewCreated: Method,
+                        val holder: Field? = null) {
         fun label(owner: Any): TextView? {
-            val value = text.invoke(owner) ?: return null
+            val value = holder?.get(owner) ?: text.invoke(owner) ?: return null
             return (if (field == null) value else field.get(value)) as? TextView
         }
     }
@@ -302,24 +304,25 @@ internal object InteractionCountContract {
         val created = exact(type, "onViewCreated", Void.TYPE, View::class.java)
         val textType = loader.loadClass("com.bytedance.tux.input.TuxTextView")
         require(TextView::class.java.isAssignableFrom(textType))
-        val helperName = when (spec.name) {
-            "like" -> "X.09Kb"
-            "favorite" -> "X.09Qo"
-            "share" -> "X.09U9"
+        val expectedHelper = when (spec.name) {
+            "like" -> loader.loadClass("X.09Kb")
+            "favorite" -> loader.loadClass("X.09Qo")
+            "share" -> loader.loadClass("X.09U9")
             else -> null
         }
-        val expectedText = helperName?.let(loader::loadClass) ?: textType
-        val text = exact(type, spec.textAccessor, expectedText)
-        val field = if (helperName == null) null else {
-            val helper = text.returnType
-            require(Modifier.isPublic(helper.modifiers) && !helper.isInterface && !Modifier.isAbstract(helper.modifiers))
-            val fieldName = requireNotNull(spec.textField)
-            helper.getDeclaredField(fieldName).apply {
-                require(TextView::class.java.isAssignableFrom(this.type) && !Modifier.isStatic(modifiers)) { "Invalid exact 48.3.3 label field: $this" }
-                isAccessible = true
-            }
+        val text = exact(type, spec.textAccessor, expectedHelper ?: textType)
+        val helperOwner = if (spec.helperField == null) null else type.getDeclaredField(spec.helperField).apply {
+            require(!Modifier.isStatic(modifiers) && type == this.type)
+            isAccessible = true
         }
-        return Resolved(bind, root, text, field, created)
+        val fieldOwner = helperOwner?.let { expectedHelper } ?: text.returnType
+        val fieldName = spec.textField
+        val field = if (fieldName == null) null else fieldOwner.getDeclaredField(fieldName).apply {
+            require(TextView::class.java.isAssignableFrom(this.type) && !Modifier.isStatic(modifiers))
+            isAccessible = true
+        }
+        require(field != null || TextView::class.java.isAssignableFrom(text.returnType))
+        return Resolved(bind, root, text, field, created, helperOwner)
     }
 
     /** Prefer unchanged legacy/48.0.4 sets; accept newer generations only as complete strict sets. */
