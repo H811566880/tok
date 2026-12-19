@@ -14,7 +14,7 @@ public class Host4833CatalogDexTest {
         Map.entry("SEARCH_AUTO_SCROLL.gate", "LJJIJLIJ"),
         Map.entry("AUTO_SCROLL_CONTEXT.page", "LJI"),
         Map.entry("AUTO_SCROLL_CONTEXT.search", "LJIIJ"),
-        Map.entry("AUTO_SCROLL_CONTEXT.resolve", "LIZIZ"),
+        Map.entry("AUTO_SCROLL_CONTEXT.resolve", "(LX/02H7;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;"),
         Map.entry("COMMENT_TRANSLATION.preference", "LIZLLL"),
         Map.entry("DM_TRANSLATE.toggle", "LJJZZI"),
         Map.entry("DM_AUTO_TRANSLATE.auto", "LJI"),
