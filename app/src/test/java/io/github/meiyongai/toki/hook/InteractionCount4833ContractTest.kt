@@ -1,0 +1,59 @@
+package io.github.meiyongai.toki.hook
+
+import android.view.View
+import android.widget.TextView
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [28, 35])
+class InteractionCount4833ContractTest {
+    class Params
+    class Tux : TextView(RuntimeEnvironment.getApplication())
+    open class Ui
+    open class Slot : Ui { fun getContentView(): View = View(RuntimeEnvironment.getApplication()) }
+    open class Base : Slot { fun pu(params: Params) {} }
+    class LikeLabel { @JvmField val LJFF = Tux() }
+    class FavoriteLabel { @JvmField val LJI = Tux() }
+    class ShareLabel { @JvmField val LJI = Tux() }
+    class Like : Base() { fun wu() = LikeLabel(); fun onViewCreated(view: View) {} }
+    class Comment : Base() { fun wu(): Tux = Tux(); fun onViewCreated(view: View) {} }
+    class Favorite : Base() { fun vu() = FavoriteLabel(); fun onViewCreated(view: View) {} }
+    class Share : Base() { fun Eu() = ShareLabel(); fun onViewCreated(view: View) {} }
+    private val loader = object : ClassLoader(javaClass.classLoader) {
+        override fun loadClass(name: String): Class<*> = when (name) {
+            "com.ss.android.ugc.aweme.feed.model.VideoItemParams" -> Params::class.java
+            "com.ss.android.ugc.feed.platform.cell.BaseCellSlotComponent" -> Base::class.java
+            "com.bytedance.assem.arch.reused.ReusedUISlotAssem" -> Slot::class.java
+            "com.bytedance.assem.arch.reused.ReusedUIAssem" -> Ui::class.java
+            "com.bytedance.tux.input.TuxTextView" -> Tux::class.java
+            "com.ss.android.ugc.aweme.feed.assem.digg.VideoDiggAssem" -> Like::class.java
+            "com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem" -> Comment::class.java
+            "com.ss.android.ugc.aweme.feed.favorite.VideoFavoriteAssem" -> Favorite::class.java
+            "com.ss.android.ugc.aweme.feed.assem.share.VideoShareAssem" -> Share::class.java
+            "X.09Kb" -> LikeLabel::class.java
+            "X.09Qo" -> FavoriteLabel::class.java
+            "X.09U9" -> ShareLabel::class.java
+            else -> super.loadClass(name)
+        }
+    }
+    @Test fun exactFourLabelContractsResolveWithoutTouchingOlderContracts() {
+        val resolved = InteractionCountContract.specs4833.map { spec ->
+            spec.name to InteractionCountContract.resolve4833(loader, Params::class.java, spec)
+        }.toMap()
+        assertEquals("LJFF", resolved.getValue("like").field?.name)
+        assertEquals("LJI", resolved.getValue("favorite").field?.name)
+        assertEquals("LJI", resolved.getValue("share").field?.name)
+        assertEquals(null, resolved.getValue("comment").field)
+        assertTrue(resolved.values.all { it.bind.name == "pu" && it.root.name == "getContentView" && it.viewCreated.name == "onViewCreated" })
+        assertEquals(listOf("like", "comment", "favorite", "share"),
+            InteractionCountContract.specsForHost(HostSymbols.HOST_4833_IDENTITY).map { it.name })
+        assertFalse(HostSymbols.is482x(HostSymbols.HOST_4833_IDENTITY))
+    }
+}

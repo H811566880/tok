@@ -85,13 +85,20 @@ internal object HostSymbols {
     internal const val HOST_4824_IDENTITY =
         "a29e4008be41b58d19b59614ba2f645cbc3fe4c4c8d398db918f2f3088802afb"
 
+    /** Exact complete DEX identity for the pinned TikTok 48.3.3 musically APK. */
+    internal const val HOST_4833_IDENTITY =
+        "4c3f253697742af824d18b6f9fd4b1f065bfb211c24c8a30e5b06bb1e20d5fb6"
+
     internal val supportedIdentities = setOf(HOST_4802_IDENTITY, HOST_4804_IDENTITY,
-        HOST_4813_IDENTITY, HOST_4821_IDENTITY, HOST_4823_IDENTITY, HOST_4824_IDENTITY)
+        HOST_4813_IDENTITY, HOST_4821_IDENTITY, HOST_4823_IDENTITY, HOST_4824_IDENTITY,
+        HOST_4833_IDENTITY)
 
     internal fun isSupportedHost(identity: String?) = identity in supportedIdentities
 
     /** Shared layout ABI. 48.2.1 has separate resource IDs. */
     internal fun is482x(identity: String?) = identity == HOST_4823_IDENTITY || identity == HOST_4824_IDENTITY
+
+    internal fun is4833(identity: String?) = identity == HOST_4833_IDENTITY
 
     /** Select a ruleset by complete code identity, never by version text or package name. */
     internal fun rulesForIdentity(identity: String): String =
@@ -139,6 +146,7 @@ internal object HostSymbols {
         HOST_4821_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4821Rules)
         HOST_4823_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4823Rules)
         HOST_4824_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4824Rules)
+        HOST_4833_IDENTITY -> rulesForIdentity(identity)
         else -> rulesForIdentity(identity)
     }
 
