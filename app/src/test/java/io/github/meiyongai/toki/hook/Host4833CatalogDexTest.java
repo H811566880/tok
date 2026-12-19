@@ -18,6 +18,8 @@ public class Host4833CatalogDexTest {
         Map.entry("COMMENT_TRANSLATION.preference", "()Z"),
         Map.entry("DM_TRANSLATE.toggle", "()Z"),
         Map.entry("DM_AUTO_TRANSLATE.auto", "()Z"),
+        Map.entry("DM_TRANSLATE_BIND.bind", "(LX/12xn;Z)V"),
+        Map.entry("DM_SELF_CHECK.self", "(Lcom/ss/android/ugc/aweme/im/contacts/api/model/IMContact;)Z"),
         Map.entry("TRANSLATION_REVERSE.blocked", "()Z"),
         Map.entry("AUTO_SCROLL_MENU.build", "(LX/*;)LX/*;"),
         Map.entry("AUTO_SCROLL_PLAYBACK.canAdvance", "(Z)Z"),

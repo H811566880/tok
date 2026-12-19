@@ -15,3 +15,5 @@ COMMENT_TRANSLATION	method-v1	()Z	owner:Lcom/ss/android/ugc/aweme/service/Captio
 TRANSLATION_REVERSE	method-v1	()Z	static|owner:LX/06yy;|name:LIZ	blocked
 DM_TRANSLATE	method-v1	()Z	owner:Lcom/ss/android/ugc/aweme/service/CaptionKevaServiceImpl;|name:LJJLIIIJJI|string:key_is_dm_translation_toggle_on|call:Lcom/bytedance/keva/Keva;->getBoolean(Ljava/lang/String;Z)Z	toggle
 DM_AUTO_TRANSLATE	method-v1	()Z	owner:Lcom/ss/android/ugc/aweme/im/chatroom/translation/IMTranslationServiceImpl;|name:LJI|field:LX/0GPc;->B2C_AUTO_TRANSLATION:LX/0GPc;	auto
+DM_TRANSLATE_BIND	method-v1	(LX/12xn;Z)V	owner:Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;|name:bu|call:Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;->xu()Lcom/ss/android/ugc/aweme/im/sdk/chat/feature/IMMessageListTranslationViewModel;	bind
+DM_SELF_CHECK	method-v1	(Lcom/ss/android/ugc/aweme/im/contacts/api/model/IMContact;)Z	static|owner:LX/0Ypz;|name:LJII|call:LX/071B;->LJI()LX/06yA;|call:LX/06yA;->getCurUserId()Ljava/lang/String;|call:Lcom/ss/android/ugc/aweme/im/common/model/BaseContact;->getUid()Ljava/lang/String;	self

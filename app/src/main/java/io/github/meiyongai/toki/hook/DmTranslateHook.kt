@@ -45,22 +45,22 @@ object DmTranslateHook {
 
         val bindOwner = HostSymbols.resolve(classLoader, HostSymbol.DM_TRANSLATE_BIND)
         val bindName = HostSymbols.member(HostSymbol.DM_TRANSLATE_BIND, "bind")
-        val bind = bindOwner.declaredMethods.single {
-            it.name == bindName && it.parameterCount == 2 &&
-                it.parameterTypes[1] == booleanType && it.returnType == Void.TYPE &&
-                !Modifier.isStatic(it.modifiers)
+        val bind = bindOwner.getDeclaredMethod(bindName,
+            classLoader.loadClass("LX/12xn"), booleanType).apply {
+            check(!Modifier.isStatic(modifiers) && returnType == Void.TYPE)
+            isAccessible = true
         }
-        // 原版不限制第一个参数的类型。
+        // 48.3.3 passes the message translation state object directly.
         attach(bind) { chain -> policy.bind { chain.proceed() } }
         log("私信翻译绑定范围挂载完成：", bindOwner, bind)
 
         val selfOwner = HostSymbols.resolve(classLoader, HostSymbol.DM_SELF_CHECK)
         val selfName = HostSymbols.member(HostSymbol.DM_SELF_CHECK, "self")
-        val self = selfOwner.declaredMethods.single {
-            it.name == selfName && it.parameterCount == 1 && it.returnType == booleanType &&
-                Modifier.isStatic(it.modifiers)
+        val self = selfOwner.getDeclaredMethod(selfName,
+            classLoader.loadClass("com.ss.android.ugc.aweme.im.contacts.api.model.IMContact")).apply {
+            check(Modifier.isStatic(modifiers) && returnType == booleanType)
+            isAccessible = true
         }
-        // 原版不限制 self 参数类型，也不要求与 bind 参数类型相同。
         attach(self) { chain -> policy.self { chain.proceed() } }
         log("私信翻译范围判定挂载完成：", selfOwner, self)
     }
