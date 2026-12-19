@@ -78,8 +78,7 @@ class Host4833ProbeTest {
         }
         val exactProbeTypes = setOf(
             "LX/07CX;", "LX/06ww;", "LX/06xx;", "LX/06yG;", "LX/06yO;", "LX/0DDr;",
-            "LX/06xa;", "LX/06xd;", "LX/0GPc;", "LX/0GOX;", "LX/0MXn;", "LX/073L;",
-            "Lcom/ss/android/ugc/aweme/service/CaptionKevaServiceImpl;",
+            "LX/06xa;", "LX/06xd;", "LX/06yy;", "LX/0Ypz;", "LX/0kN0;", "LX/0GPc;", "LX/0GOX;", "LX/0MXn;", "LX/073L;",
             "Lcom/ss/android/ugc/aweme/service/ICaptionKevaService;",
             "Lcom/ss/android/ugc/aweme/im/chatroom/translation/IMTranslationServiceImpl;",
             "Lcom/ss/android/ugc/aweme/translation/service/TranslationServiceImpl;",
