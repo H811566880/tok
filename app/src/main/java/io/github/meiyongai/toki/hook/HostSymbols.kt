@@ -52,6 +52,8 @@ internal object HostSymbols {
     internal const val INDEX_FORMAT = "index-v9"
     private var resolved = java.util.Properties()
     @Volatile private var verifiedIdentity: String? = null
+    @Volatile private var observedIdentity: String? = null
+    internal fun observeHostIdentity(identity: String?) { observedIdentity = identity }
     /** Stable legacy catalog used by all existing supported host identities. */
     private val legacyRules: String by lazy {
         checkNotNull(HostSymbols::class.java.getResourceAsStream("/toki-host-rules.tsv")) {
@@ -85,7 +87,7 @@ internal object HostSymbols {
     internal const val HOST_4824_IDENTITY =
         "a29e4008be41b58d19b59614ba2f645cbc3fe4c4c8d398db918f2f3088802afb"
 
-    /** Exact complete DEX identity for the pinned TikTok 48.3.3 musically APK. */
+    /** Exact complete DEX identities for pinned TikTok musically APK builds. */
     internal const val HOST_4833_IDENTITY =
         "4c3f253697742af824d18b6f9fd4b1f065bfb211c24c8a30e5b06bb1e20d5fb6"
 
@@ -357,6 +359,7 @@ internal object HostSymbols {
 
     /** Complete DEX identity published only after the matching symbol cache is verified. */
     internal fun currentIdentity(): String? = verifiedIdentity
+    internal fun planIdentity(): String? = verifiedIdentity ?: observedIdentity
 
     /** 检查符号是否唯一解析。@param symbol 业务符号。@return 是否可用。Callers: PlaybackSpeedHook。 */
     fun available(symbol: HostSymbol): Boolean = resolved.containsKey(symbol.name)

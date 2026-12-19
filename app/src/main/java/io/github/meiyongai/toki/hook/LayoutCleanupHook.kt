@@ -162,7 +162,7 @@ object LayoutCleanupHook {
     fun init(module: XposedModule, loader: ClassLoader) {
         // The general tag container is cell-local; VideoTag.EFFECT is rendered by its own
         // pinned 48.2.3/4 renderer and must be hidden through that exact owner instead.
-        val exact4823 = HostSymbols.is482x(HostSymbols.currentIdentity())
+        val exact4823 = HostSymbols.is482x(HostSymbols.planIdentity())
         val effectTagComponent = if (exact4823) EffectTagComponentContract.resolve(loader) else null
         val effectCellBinding = if (exact4823) {
             val videoCell = HostSymbols.resolve(loader, HostSymbol.VIDEO_CELL)

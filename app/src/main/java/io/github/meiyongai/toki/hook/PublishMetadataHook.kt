@@ -220,8 +220,8 @@ object PublishMetadataHook {
         val desc = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.desc.VideoDescAssem")
         val videoCell = symbols.resolve(loader, HostSymbol.VIDEO_CELL)
         val authorAssem = loader.loadClass("com.ss.android.ugc.aweme.feed.assem.videoauthorinfo.VideoAuthorInfoRelationAssem")
-        val members = PublishMetadataContract.resolve(loader, desc, authorAssem, HostSymbols.currentIdentity())
-        val layout = PublishMetadataLayoutSpec.forMembers(members, symbols.currentIdentity())
+        val members = PublishMetadataContract.resolve(loader, desc, authorAssem, HostSymbols.planIdentity())
+        val layout = PublishMetadataLayoutSpec.forMembers(members, symbols.planIdentity())
         val nativeTimeField = members.nativeTimeField
         val nicknameField = members.nicknameField
         val authorStripField = members.authorStripField
@@ -600,7 +600,7 @@ object PublishMetadataHook {
             // Its complete tree exceeds the small assem resolver's budget (observed n257).
             // Resolve only this verified cell's exact bko/bl0 roots; retain all ambiguity
             // and pager/window checks, and never extend the generic ancestor search.
-            if (HostSymbols.is482x(symbols.currentIdentity()) && videoCell.isInstance(owner)) {
+            if (HostSymbols.is482x(symbols.planIdentity()) && videoCell.isInstance(owner)) {
                 PublishMetadataRow.resolve4823CellContent(root, layout)?.let { content ->
                     val captionHost = content.caption?.takeIf {
                         captions[owner] != false || PublishMetadataRow.canHostDescription(it)

@@ -4,8 +4,8 @@ import io.github.meiyongai.toki.provider.ConfigSchema
 import io.github.meiyongai.toki.provider.ConfigSnapshot
 
 /** 一次宿主会话的安装与配置契约，未安装功能不能经交叉调用局部启用。 */
-internal class HostFeaturePlan(private val startup: ConfigSnapshot?, identity: String? = null) {
-    private val gestures = identity in HostSymbols.supportedIdentities && startup?.quadrantSettings()?.enabled == true
+internal class HostFeaturePlan(private val startup: ConfigSnapshot?, internal val hostIdentity: String? = null) {
+    private val gestures = hostIdentity in HostSymbols.supportedIdentities && startup?.quadrantSettings()?.enabled == true
     private val rejected = mutableSetOf<String>()
     val features: Set<String> = ConfigSchema.featureSwitches.keys.filterTo(linkedSetOf()) {
         when (it) {
