@@ -359,6 +359,34 @@ jobs:
           ./gradlew :app:testDebugUnitTest --tests '*Host4833ProbeTest' --rerun-tasks --console=plain
           cp app/build/reports/tests/host-4833-probe.txt "$RUNNER_TEMP/host-4833-probe.txt"
           printf 'commit=%s\nasset=904087174\nsha256=1440dacb5f574e5fa2a4d0010914e056543e2667395cad8978a662e0db8cf890\n' "$(git rev-parse HEAD)" > app/build/reports/tests/host-4833-input.txt
+          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources validation/feed/tiktok-global-48.3.3.apk > app/build/reports/tests/host-4833-resources.txt
+          python3 - <<'PY'
+          import pathlib, re, subprocess, os
+          probe=pathlib.Path('app/build/reports/tests/host-4833-probe.txt').read_text()
+          resources=pathlib.Path('app/build/reports/tests/host-4833-resources.txt').read_text().splitlines()
+          owners=['Lcom/ss/android/ugc/aweme/feed/assem/desc/VideoDescAssem;', 'Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;']
+          ids=[]
+          for owner in owners:
+              block=probe.split('CLASS '+owner,1)[1].split('\\nCLASS ',1)[0]
+              match=re.search(r'METHOD contentLayoutId\\(\\):I[^\\n]*\\n\\s+OP\\[0\\] CONST[^\\n]*literal=(\\d+)',block)
+              assert match, 'missing DEX contentLayoutId literal for '+owner
+              ids.append(int(match.group(1)))
+          paths=[]; active=False
+          for line in resources:
+              if 'resource 0x' in line:
+                  active=any(f'resource 0x{x:08x} layout/' in line for x in ids)
+              if active:
+                  match=re.search(r'\\(file\\)\\s+(res/[^\\s)]+\\.xml)\\s+type=XML',line)
+                  if match: paths.append(match.group(1))
+          assert paths, 'content layout resource XMLs not found for '+','.join(hex(x) for x in ids)
+          report=pathlib.Path('app/build/reports/tests/host-4833-layouts.txt')
+          tool=os.environ['ANDROID_HOME']+'/build-tools/37.0.0/aapt2'
+          with report.open('w') as out:
+              out.write('VIDEO_DESC_LAYOUT='+hex(ids[0])+' AUTHOR_LAYOUT='+hex(ids[1])+'\\n')
+              for path in sorted(set(paths)):
+                  result=subprocess.run([tool,'dump','xmltree','validation/feed/tiktok-global-48.3.3.apk','--file',path],capture_output=True,text=True,check=True)
+                  out.write('LAYOUT '+path+'\\n'+result.stdout+'\\n')
+          PY
       - name: Upload TikTok 48.3.3 host probe evidence
         if: always() && inputs.probe_host_4833 == true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
