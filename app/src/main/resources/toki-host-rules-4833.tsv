@@ -11,5 +11,7 @@ AUTO_SCROLL_REGISTRATION	method-v1	(Ljava/lang/Object;)Ljava/lang/Object;	owner:
 AUTO_SCROLL_REGISTER	method-v1	(Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;Lkotlin/jvm/functions/Function1;)V	static|owner:LX/07ES;|name:LIZ|call:Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;	register
 # Verified native caption-settings gate and B2C translation status.
 COMMENT_TRANSLATION	method-v1	()Z	owner:Lcom/ss/android/ugc/aweme/service/CaptionKevaServiceImpl;|name:LJJZZI|call:LX/06ww;->LIZLLL()Z	preference
+# The 48.3.3 reverse flag is a lazy boolean provider, not the telemetry map.
+TRANSLATION_REVERSE	method-v1	()Z	static|owner:LX/06yy;|name:LIZ	blocked
 DM_TRANSLATE	method-v1	()Z	owner:Lcom/ss/android/ugc/aweme/service/CaptionKevaServiceImpl;|name:LJJLIIIJJI|string:key_is_dm_translation_toggle_on|call:Lcom/bytedance/keva/Keva;->getBoolean(Ljava/lang/String;Z)Z	toggle
 DM_AUTO_TRANSLATE	method-v1	()Z	owner:Lcom/ss/android/ugc/aweme/im/chatroom/translation/IMTranslationServiceImpl;|name:LJI|field:LX/0GPc;->B2C_AUTO_TRANSLATION:LX/0GPc;	auto
