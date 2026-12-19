@@ -10,9 +10,11 @@ import static org.junit.Assert.*;
 public class Host4833CatalogDexTest {
     private static final String IDENTITY = "4c3f253697742af824d18b6f9fd4b1f065bfb211c24c8a30e5b06bb1e20d5fb6";
     private static final Map<String,String> ROLES = Map.of(
+        "SETTINGS.readInt", "LJIIJJI(IILjava/lang/String;Z)I",
+        "SEARCH_AUTO_SCROLL.gate", "LJJIJLIJ()Z",
         "AUTO_SCROLL_CONTEXT.page", "LJI(Ljava/lang/String;)Z",
         "AUTO_SCROLL_CONTEXT.search", "LJIIJ(Ljava/lang/String;)Z",
-        "AUTO_SCROLL_CONTEXT.resolve", "LIZIZ(Landroid/app/Activity;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;",
+        "AUTO_SCROLL_CONTEXT.resolve", "LIZIZ(LX/02H7;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;",
         "COMMENT_TRANSLATION.preference", "LIZLLL()Z",
         "DM_TRANSLATE.toggle", "LJJZZI()Z",
         "DM_AUTO_TRANSLATE.auto", "LJI()Z",

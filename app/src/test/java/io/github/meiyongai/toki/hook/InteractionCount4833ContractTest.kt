@@ -22,6 +22,7 @@ class InteractionCount4833ContractTest {
     class FavoriteLabel { @JvmField val LJI = Tux() }
     class ShareLabel { @JvmField val LJI = Tux() }
     class LikeLabel { @JvmField val LJFF = Tux() }
+    class LikeLabel { @JvmField val LJFF = Tux() }
     class Like : Base() { @JvmField val LLLIIIL = LikeLabel(); fun wu() = LLLIIIL; fun onViewCreated(view: View) {} }
     class Comment : Base() { @JvmField val LLLIIII = Tux(); fun wu(): Tux = LLLIIII; fun onViewCreated(view: View) {} }
     class Favorite : Base() { @JvmField val LLLI = FavoriteLabel(); fun vu() = LLLI; fun onViewCreated(view: View) {} }
