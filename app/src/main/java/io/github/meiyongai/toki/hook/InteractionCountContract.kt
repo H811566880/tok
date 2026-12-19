@@ -54,7 +54,7 @@ internal object InteractionCountContract {
     /** Exact 48.3.3 counters. Helper holders differ from the nested text-view slot. */
     val specs4833 = listOf(
         Spec("like", "com.ss.android.ugc.aweme.feed.assem.digg.VideoDiggAssem", "getDiggCount", "pu", false, "wu", "LJFF", "LLLIIIL"),
-        Spec("comment", "com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem", "getCommentCount", "pu", false, "wu", null, "LLLIIII"),
+        Spec("comment", "com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem", "getCommentCount", "pu", false, "wu", null),
         Spec("favorite", "com.ss.android.ugc.aweme.feed.favorite.VideoFavoriteAssem", "getCollectCount", "pu", false, "vu", "LJI", "LLLI"),
         Spec("share", "com.ss.android.ugc.aweme.feed.assem.share.VideoShareAssem", "getShareCount", "pu", false, "Eu", "LJI", "LLLI")
     )
