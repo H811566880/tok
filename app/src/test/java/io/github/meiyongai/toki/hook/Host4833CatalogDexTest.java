@@ -53,5 +53,6 @@ public class Host4833CatalogDexTest {
             .findFirst().orElseThrow().anchors().toString();
         assertTrue("resolve must use ability lookup, not a log-string anchor", resolve.contains("LX/050x;->LIZ(LX/03Ll;Ljava/lang/Class;Ljava/lang/String;)LX/03MK;"));
         assertFalse("StringBuilder diagnostic text must not be a resolver anchor", resolve.contains("getAutoScrollAbility enterFrom="));
+        assertFalse("do not guess an unverified toolbar owner", catalog.contains("LAYOUT_TOOLBAR\tmethod-v1"));
     }
 }
