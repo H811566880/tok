@@ -53,7 +53,9 @@ internal object HostSymbols {
     private var resolved = java.util.Properties()
     @Volatile private var verifiedIdentity: String? = null
     @Volatile private var observedIdentity: String? = null
+    @Volatile private var unavailable = emptySet<HostSymbol>()
     internal fun observeHostIdentity(identity: String?) { observedIdentity = identity }
+    internal fun isUnavailable(symbol: HostSymbol): Boolean = symbol in unavailable
     /** Stable legacy catalog used by all existing supported host identities. */
     private val legacyRules: String by lazy {
         checkNotNull(HostSymbols::class.java.getResourceAsStream("/toki-host-rules.tsv")) {
@@ -203,14 +205,22 @@ internal object HostSymbols {
         val paths = listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()
         val identity = HostDexIndex.identity(paths)
         val rules = finalRulesForIdentity(identity)
+        val layoutToolbarMissing = identity == HOST_4833_IDENTITY &&
+            HostSymbol.LAYOUT_TOP_TABS in required && HostSymbol.LAYOUT_BOTTOM_ITEM in required
+        if (layoutToolbarMissing) {
+            HookRuntime.state("LayoutCleanupHook", "部分布局已适配；工具栏入口待确认")
+            HookRuntime.event("LayoutCleanupHook", "build=48.3.3 toolbar=disabled reason=unverified-contract other-layout-contracts=enabled")
+        }
+        val requiredSymbols = if (layoutToolbarMissing) required - HostSymbol.LAYOUT_TOOLBAR else required
+        if (layoutToolbarMissing) unavailable += HostSymbol.LAYOUT_TOOLBAR else unavailable -= HostSymbol.LAYOUT_TOOLBAR
         val rulesIdentity = HostDexIndex.digest(rules)
         val key = HostDexIndex.digest("$INDEX_FORMAT\n$identity\n" + rulesIdentity)
         val cache = storageFile(java.io.File(info.dataDir))
         val local = HostSymbolCache.read(cache)
-        val bundled = if (HostScanPlan(local, rules, identity, INDEX_FORMAT, required).pending.isEmpty()) null
+        val bundled = if (HostScanPlan(local, rules, identity, INDEX_FORMAT, requiredSymbols).pending.isEmpty()) null
             else HostBundledProfiles.load(identity, rules)
         val stored = bundled ?: local
-        val plan = HostScanPlan(stored, rules, identity, INDEX_FORMAT, required)
+        val plan = HostScanPlan(stored, rules, identity, INDEX_FORMAT, requiredSymbols)
         if (plan.pending.isEmpty()) {
             if (bundled != null && scanAllowed) HostSymbolCache.write(cache, bundled)
             resolved = if (stored.getProperty("cache.format") == INDEX_FORMAT && stored.getProperty("cache.key") == key) stored else {
@@ -339,6 +349,7 @@ internal object HostSymbols {
      * ProgressBarHook、PlaybackSpeedHook、MusicUnlockHook。
      */
     fun member(symbol: HostSymbol, role: String): String {
+        check(!isUnavailable(symbol)) { "${symbol.name}: 48.3.3 宿主契约尚未匹配，入口已安全禁用" }
         name(symbol)
         return checkNotNull(resolved.getProperty("member.${symbol.name}.$role")) {
             "${symbol.name}.$role: 缺少已验证的成员契约"

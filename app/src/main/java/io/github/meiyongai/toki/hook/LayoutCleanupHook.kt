@@ -198,9 +198,10 @@ object LayoutCleanupHook {
         }.apply { isAccessible = true }
         check(topStripView.type.getMethod("setSelectedTabIndicatorHeight", Int::class.javaPrimitiveType)
             .returnType == Void.TYPE)
-        val toolbar = HostSymbols.resolve(loader, HostSymbol.LAYOUT_TOOLBAR).getDeclaredMethod(
-            HostSymbols.member(HostSymbol.LAYOUT_TOOLBAR, "tag"), View::class.java, String::class.java
-        ).apply { check(Modifier.isStatic(modifiers)); isAccessible = true }
+        val toolbar = if (HostSymbols.isUnavailable(HostSymbol.LAYOUT_TOOLBAR)) null else
+            HostSymbols.resolve(loader, HostSymbol.LAYOUT_TOOLBAR).getDeclaredMethod(
+                HostSymbols.member(HostSymbol.LAYOUT_TOOLBAR, "tag"), View::class.java, String::class.java
+            ).apply { check(Modifier.isStatic(modifiers)); isAccessible = true }
         val bottomType = HostSymbols.resolve(loader, HostSymbol.LAYOUT_BOTTOM_ITEM)
         check(View::class.java.isAssignableFrom(bottomType))
         val iconData = bottomType.getMethod("getIconData").returnType
@@ -600,7 +601,7 @@ object LayoutCleanupHook {
             opacityGate.bind(topStripView.get(chain.thisObject) as View, LayoutGroup.TOP)
             result
         }
-        module.trackHook(FEATURE, toolbar, requiresConfiguration = false).intercept { chain ->
+        if (toolbar != null) module.trackHook(FEATURE, toolbar, requiresConfiguration = false).intercept { chain ->
             val result = chain.proceed()
             val element = LayoutElement.toolbar(chain.args[1] as String)
             bind(chain.args[0] as View, element, if (element != null) LayoutOpacityRegion.TOP else null)

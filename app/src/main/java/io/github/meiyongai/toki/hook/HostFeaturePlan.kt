@@ -26,7 +26,10 @@ internal class HostFeaturePlan(private val startup: ConfigSnapshot?, internal va
             if (startup.boolean("speed_expand_enabled")) addAll(speedMenuSymbols)
         } else symbolDependencies.getValue(feature)
     }
-    val requiresScan: Boolean get() = symbols.isNotEmpty()
+    /** Exact 48.3.3 toolbar mapper is not yet verified; keep the rest of layout cleanup installable. */
+    val scanSymbols: Set<HostSymbol> = if ("LayoutCleanupHook" in adaptedFeatures && hostIdentity == HostSymbols.HOST_4833_IDENTITY)
+        symbols - setOf(HostSymbol.LAYOUT_TOOLBAR) else symbols
+    val requiresScan: Boolean get() = scanSymbols.isNotEmpty()
 
     /** 注册失败的安装单元不再提供有效开关；依赖单元同时失去运行资格。 */
     @Synchronized fun reject(feature: String) {

@@ -195,6 +195,10 @@ class TokiModule : XposedModule() {
             val info = param.applicationInfo
             val identity = runCatching { HostDexIndex.identity(listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()) }.getOrNull()
             HostSymbols.observeHostIdentity(identity)
+            if (identity == HostSymbols.HOST_4833_IDENTITY) {
+                plan = HostFeaturePlan(initial, identity)
+                ConfigClient.refreshHostSession()
+            }
             if (initial?.quadrantSettings()?.enabled == true) {
                 plan = HostFeaturePlan(initial, identity)
                 ConfigClient.refreshHostSession()
@@ -209,7 +213,7 @@ class TokiModule : XposedModule() {
             if (ConfigClient.isReady) updateConfigurationStatus(ConfigClient.snapshot())
             return
         }
-        if (!HostSymbols.initialize(param.applicationInfo, processName == param.packageName, plan.symbols)) return
+        if (!HostSymbols.initialize(param.applicationInfo, processName == param.packageName, plan.scanSymbols)) return
         // 清屏依赖进度条的安装成功，不能留下半套状态机。
         val ordered = plan.adaptedFeatures.sortedBy { when (it) { "ProgressBarHook" -> 0; "QuadrantGestureHook" -> 2; else -> 1 } }
         for (feature in ordered) {

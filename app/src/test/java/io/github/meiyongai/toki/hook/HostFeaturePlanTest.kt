@@ -52,9 +52,19 @@ class HostFeaturePlanTest {
         assertFalse(pathOnly.apply(requested).boolean("download_force_no_watermark"))
     }
 
-    private fun config(vararg values: Pair<String, Any>, revision: Long = 1) = ConfigSnapshot(mapOf(*values), revision)
+    @Test fun unverified4833ToolbarDoesNotBlockTheRemainingLayoutContracts() {
+        val config = config("layout_hide_tako" to true, "layout_hide_top_search" to true)
+        val plan = HostFeaturePlan(config, HostSymbols.HOST_4833_IDENTITY)
+        assertTrue("LayoutCleanupHook" in plan.features)
+        assertTrue(HostSymbol.LAYOUT_TOOLBAR in plan.symbols)
+        assertFalse(HostSymbol.LAYOUT_TOOLBAR in plan.scanSymbols)
+        assertTrue(plan.requiresScan)
+        val layoutSymbols = setOf(HostSymbol.LAYOUT_TOP_TABS, HostSymbol.LAYOUT_BOTTOM_ITEM, HostSymbol.VIDEO_CELL)
+        assertTrue(plan.scanSymbols.containsAll(layoutSymbols))
+        assertTrue(plan.scanSymbols.size < plan.symbols.size)
+    }
 
-    @Test fun platformAndDirectFeaturesNeverRequireDexAdaptation() {
+    @Test fun backgroundAudioNeverRequireDexAdaptation() {
         for (feature in HostFeaturePlan.platform + HostFeaturePlan.directHost) {
             val key = ConfigSchema.featureSwitches.getValue(feature).first()
             val plan = HostFeaturePlan(config(key to true))
