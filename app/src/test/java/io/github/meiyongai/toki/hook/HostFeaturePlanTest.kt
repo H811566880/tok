@@ -73,6 +73,11 @@ class HostFeaturePlanTest {
         }
     }
 
+    @Test fun unverifiedToolbarDoesNotChangeOtherHostScans() {
+        val plan = HostFeaturePlan(config("layout_hide_tako" to true), HostSymbols.HOST_4824_IDENTITY)
+        assertEquals(plan.symbols, plan.scanSymbols)
+    }
+
     @Test fun cleanOwnsProgressEvenWhenProgressPreservationIsOff() {
         val plan = HostFeaturePlan(config("clean_mode_on_play" to true))
         assertEquals(setOf("ProgressBarHook", "AutoCleanModeHook"), plan.features)
@@ -202,5 +207,5 @@ class HostFeaturePlanTest {
                 row[0] == "COMMENT_COPY" && row.drop(2) == listOf("relations", "-", "-")
             } else (1..3).all { digest.matches(row[it]) }
         })
-    }
+    private fun config(vararg values: Pair<String, Any>, revision: Long = 1) = ConfigSnapshot(mapOf(*values), revision)
 }
