@@ -11,7 +11,7 @@ public class Host4833CatalogDexTest {
     private static final String IDENTITY = "4c3f253697742af824d18b6f9fd4b1f065bfb211c24c8a30e5b06bb1e20d5fb6";
     private static final Map<String,String> ROLES = Map.ofEntries(
         Map.entry("SETTINGS.readInt", "LJIIJJI"),
-        Map.entry("SEARCH_AUTO_SCROLL.gate", "LJJIJLIJ"),
+        Map.entry("SEARCH_AUTO_SCROLL.gate", "()Z"),
         Map.entry("AUTO_SCROLL_CONTEXT.page", "(Ljava/lang/String;)Z"),
         Map.entry("AUTO_SCROLL_CONTEXT.search", "(Ljava/lang/String;)Z"),
         Map.entry("AUTO_SCROLL_CONTEXT.resolve", "(LX/02H7;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;"),
