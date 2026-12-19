@@ -19,9 +19,9 @@ class InteractionCount4833ContractTest {
     open class Ui
     open class Slot : Ui() { fun getContentView(): View = View(RuntimeEnvironment.getApplication()) }
     open class Base : Slot() { fun pu(params: Params) {} }
-    class FavoriteLabel { @JvmField val LJI = Tux() }
-    class ShareLabel { @JvmField val LJI = Tux() }
-    class LikeLabel { @JvmField val LJFF = Tux() }
+    open class FavoriteLabel { @JvmField val LJI = Tux() }
+    open class ShareLabel { @JvmField val LJI = Tux() }
+    open class LikeLabel { @JvmField val LJFF = Tux() }
     class Like : Base() { @JvmField val LLLIIIL = LikeLabel(); fun wu() = LLLIIIL; fun onViewCreated(view: View) {} }
     class Comment : Base() { @JvmField val LLLIIII = Tux(); fun wu(): Tux = LLLIIII; fun onViewCreated(view: View) {} }
     class Favorite : Base() { @JvmField val LLLI = FavoriteLabel(); fun vu() = LLLI; fun onViewCreated(view: View) {} }
