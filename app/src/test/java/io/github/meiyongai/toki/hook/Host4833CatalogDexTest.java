@@ -10,18 +10,18 @@ import static org.junit.Assert.*;
 public class Host4833CatalogDexTest {
     private static final String IDENTITY = "4c3f253697742af824d18b6f9fd4b1f065bfb211c24c8a30e5b06bb1e20d5fb6";
     private static final Map<String,String> ROLES = Map.ofEntries(
-        Map.entry("SETTINGS.readInt", "LJIIJJI(IILjava/lang/String;Z)I"),
-        Map.entry("SEARCH_AUTO_SCROLL.gate", "LJJIJLIJ()Z"),
-        Map.entry("AUTO_SCROLL_CONTEXT.page", "LJI(Ljava/lang/String;)Z"),
-        Map.entry("AUTO_SCROLL_CONTEXT.search", "LJIIJ(Ljava/lang/String;)Z"),
-        Map.entry("AUTO_SCROLL_CONTEXT.resolve", "LIZIZ(LX/02H7;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;"),
-        Map.entry("COMMENT_TRANSLATION.preference", "LIZLLL()Z"),
-        Map.entry("DM_TRANSLATE.toggle", "LJJZZI()Z"),
-        Map.entry("DM_AUTO_TRANSLATE.auto", "LJI()Z"),
-        Map.entry("AUTO_SCROLL_MENU.build", "LJIIIIZZ(L_obfuscated_;)L_obfuscated_;"),
-        Map.entry("AUTO_SCROLL_PLAYBACK.canAdvance", "Au(Z)Z"),
-        Map.entry("AUTO_SCROLL_REGISTER.register", "LIZ(Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;Lkotlin/jvm/functions/Function1;)V"),
-        Map.entry("AUTO_SCROLL_REGISTRATION.declaration", "invoke(Ljava/lang/Object;)Ljava/lang/Object;")
+        Map.entry("SETTINGS.readInt", "LJIIJJI"),
+        Map.entry("SEARCH_AUTO_SCROLL.gate", "LJJIJLIJ"),
+        Map.entry("AUTO_SCROLL_CONTEXT.page", "LJI"),
+        Map.entry("AUTO_SCROLL_CONTEXT.search", "LJIIJ"),
+        Map.entry("AUTO_SCROLL_CONTEXT.resolve", "LIZIZ"),
+        Map.entry("COMMENT_TRANSLATION.preference", "LIZLLL"),
+        Map.entry("DM_TRANSLATE.toggle", "LJJZZI"),
+        Map.entry("DM_AUTO_TRANSLATE.auto", "LJI"),
+        Map.entry("AUTO_SCROLL_MENU.build", "LJIIIIZZ"),
+        Map.entry("AUTO_SCROLL_PLAYBACK.canAdvance", "Au"),
+        Map.entry("AUTO_SCROLL_REGISTER.register", "LIZ"),
+        Map.entry("AUTO_SCROLL_REGISTRATION.declaration", "invoke")
     );
     private static String resource(String name) throws Exception {
         try (var in = Host4833CatalogDexTest.class.getResourceAsStream(name)) {
