@@ -182,7 +182,6 @@ internal object QuadrantGestureHook {
     }
 
     private fun openComments(pager: ViewGroup): Boolean {
-        openCommentsAction?.let { return it() }
         val holder = AutoCleanModeHook.gestureCell(pager) ?: return false
         val post = holder.javaClass.getMethod("getAweme").invoke(holder) ?: return false
         val root = commentRoot(pager, post, aid(post), comments)
