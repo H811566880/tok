@@ -19,8 +19,8 @@ class Host4833ProbeTest {
         assertTrue("unexpected TikTok 48.3.3 APK digest", sha == "1440dacb5f574e5fa2a4d0010914e056543e2667395cad8978a662e0db8cf890")
         val paths = listOf(apk.toString())
         val identity = HostDexIndex.identity(paths)
-        val rules = checkNotNull(javaClass.getResourceAsStream("/toki-host-rules.tsv"))
-            .bufferedReader().use { it.readText() }
+        val rules = HostSymbols.finalRulesForIdentity(identity)
+        assertTrue("scan uses the real pinned host identity", identity == HostSymbols.HOST_4833_IDENTITY)
         val found = HostDexIndex.scan(paths, rules)
         val catalog = found.stringPropertyNames().sorted().joinToString("") { "$it=${found.getProperty(it)}\n" }
         val selected = linkedSetOf<String>()
@@ -90,6 +90,25 @@ class Host4833ProbeTest {
         )
         HostDexIndex.visit(paths) { type ->
             if (type.type in exactProbeTypes) selected += type.type
+        }
+        val constantsAndSymbols = setOf(
+            "LX/07CX;", "LX/06ww;", "LX/06xx;", "LX/06yG;", "LX/06yO;", "LX/0DDr;",
+            "LX/06xa;", "LX/06xd;", "LX/0GPc;", "LX/0GOX;", "LX/0MXn;", "LX/073L;",
+            "LX/04Uq;", "LX/09Dd;", "Lcom/bytedance/keva/Keva;",
+            "Lcom/ss/android/ugc/aweme/service/CaptionKevaServiceImpl;",
+            "Lcom/ss/android/ugc/aweme/service/ICaptionKevaService;",
+            "Lcom/ss/android/ugc/aweme/im/chatroom/translation/IMTranslationServiceImpl;",
+            "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;",
+            "Lcom/ss/android/ugc/aweme/translation/service/TranslationServiceImpl;",
+            "Lcom/ss/android/ugc/aweme/feed/platform/panel/RootPanelComponent;",
+            "Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;",
+            "Lcom/ss/android/ugc/feed/platform/panel/CommonPanelConfiguration;",
+            "Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;",
+            "Lcom/ss/android/ugc/aweme/feed/assem/desc/VideoDescAssem;",
+            "Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;"
+        )
+        HostDexIndex.visit(paths) { type ->
+            if (type.type in constantsAndSymbols) selected += type.type
         }
         val output = Path.of("build/reports/tests/host-4833-probe.txt")
         Files.createDirectories(output.parent)

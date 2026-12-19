@@ -355,7 +355,7 @@ jobs:
           TOKI_PROBE_HOST_4833: "1"
         run: |
           set -euo pipefail
-          ./gradlew :app:testDebugUnitTest --tests '*Host4833IdentityTest' --tests '*InteractionCount4833ContractTest' --tests '*InteractionCount4823ContractTest' --tests '*InteractionCount4813ContractTest' --tests '*InteractionCount4804ContractTest' --no-daemon --console=plain
+          ./gradlew :app:testDebugUnitTest --tests '*Host4833IdentityTest' --tests '*Host4833CatalogDexTest' --tests '*InteractionCount4833ContractTest' --tests '*InteractionCount4823ContractTest' --tests '*InteractionCount4813ContractTest' --tests '*InteractionCount4804ContractTest' --no-daemon --console=plain
           ./gradlew :app:testDebugUnitTest --tests '*Host4833ProbeTest' --rerun-tasks --console=plain
           cp app/build/reports/tests/host-4833-probe.txt "$RUNNER_TEMP/host-4833-probe.txt"
           printf 'commit=%s\nasset=904087174\nsha256=1440dacb5f574e5fa2a4d0010914e056543e2667395cad8978a662e0db8cf890\n' "$(git rev-parse HEAD)" > app/build/reports/tests/host-4833-input.txt

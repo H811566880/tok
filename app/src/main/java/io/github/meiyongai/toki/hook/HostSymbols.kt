@@ -141,6 +141,13 @@ internal object HostSymbols {
         }.bufferedReader().use { it.readText() }
     }
 
+    /** Verified Tok 48.3.3 musically-only symbol additions. */
+    private val exact4833Rules: String by lazy {
+        checkNotNull(HostSymbols::class.java.getResourceAsStream("/toki-host-rules-4833.tsv")) {
+            "module缺少 48.3.3 特征目录"
+        }.bufferedReader().use { it.readText() }
+    }
+
     /** Final scanner input; legacy and unknown identities keep byte-identical original rules. */
     internal fun finalRulesForIdentity(identity: String): String = when (identity) {
         HOST_4804_IDENTITY -> rulesForIdentity(identity) + translation4804Rules
@@ -148,7 +155,7 @@ internal object HostSymbols {
         HOST_4821_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4821Rules)
         HOST_4823_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4823Rules)
         HOST_4824_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4824Rules)
-        HOST_4833_IDENTITY -> rulesForIdentity(identity)
+        HOST_4833_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4833Rules)
         else -> rulesForIdentity(identity)
     }
 
