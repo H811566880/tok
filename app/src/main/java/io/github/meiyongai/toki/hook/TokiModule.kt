@@ -191,7 +191,7 @@ class TokiModule : XposedModule() {
             hookApplication()
             plan.platformFeatures.forEach { install(it) }
         }
-        if (processName == param.packageName) {
+        if (processName == param.packageName && (plan.requiresScan || initial?.quadrantSettings()?.enabled == true)) {
             val info = param.applicationInfo
             val identity = runCatching { HostDexIndex.identity(listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()) }.getOrNull()
             HostSymbols.observeHostIdentity(identity)
