@@ -128,6 +128,36 @@ class Host4833ProbeTest {
                 }
             }
         }
+        val unresolvedCandidates = mutableListOf<String>()
+        HostDexIndex.visit(paths) { type ->
+            type.methods.forEach { method ->
+                val descriptor = "${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
+                val references = method.implementation?.instructions?.mapNotNull {
+                    (it as? ReferenceInstruction)?.reference?.toString()
+                }.orEmpty()
+                val stringsInMethod = method.implementation?.instructions?.mapNotNull {
+                    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
+                }.orEmpty()
+                if (method.returnType == "Z" && descriptor.contains("Lcom/ss/android/ugc/aweme/im/contacts/api/model/IMContact;")) {
+                    unresolvedCandidates += "DM_SELF_CANDIDATE ${type.type}->$descriptor refs=${references.joinToString("|")}"
+                }
+                if (method.returnType == "V" && descriptor.startsWith("${method.name}(Landroid/view/View;Ljava/lang/String;)") &&
+                    references.any { it.contains("Landroid/view/View;->setTag") }) {
+                    unresolvedCandidates += "LAYOUT_TOOLBAR_CANDIDATE ${type.type}->$descriptor refs=${references.joinToString("|")}"
+                }
+                if (type.type == "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;" &&
+                    method.returnType == "V" && method.parameterTypes.size == 2 && method.parameterTypes.last() == "Z") {
+                    unresolvedCandidates += "DM_BIND_CANDIDATE ${type.type}->$descriptor refs=${references.joinToString("|")}"
+                }
+                if (stringsInMethod.contains("feed_translation_reverse")) {
+                    unresolvedCandidates += "TRANSLATION_REVERSE_CANDIDATE ${type.type}->$descriptor refs=${references.joinToString("|")}"
+                }
+            }
+        }
+        Files.newBufferedWriter(output, Charsets.UTF_8, java.nio.file.StandardOpenOption.APPEND).use { w ->
+            unresolvedCandidates.sorted().forEach(w::appendLine)
+        }
         println("HOST_PROBE version=48.3.3 identity=$identity classes=${selected.size} report=$output")
+        println("HOST_PROBE unresolvedCandidates=${unresolvedCandidates.size}")
     }
 }
