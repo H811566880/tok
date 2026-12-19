@@ -19,7 +19,7 @@ public class Host4833CatalogDexTest {
         Map.entry("DM_TRANSLATE.toggle", "LJJZZI"),
         Map.entry("DM_AUTO_TRANSLATE.auto", "LJI"),
         Map.entry("AUTO_SCROLL_MENU.build", "LJIIIIZZ"),
-        Map.entry("AUTO_SCROLL_PLAYBACK.canAdvance", "Au"),
+        Map.entry("AUTO_SCROLL_PLAYBACK.canAdvance", "(Z)Z"),
         Map.entry("AUTO_SCROLL_REGISTER.register", "(Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;Lkotlin/jvm/functions/Function1;)V"),
         Map.entry("AUTO_SCROLL_REGISTRATION.declaration", "(Ljava/lang/Object;)Ljava/lang/Object;")
     );
