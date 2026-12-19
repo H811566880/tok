@@ -12,7 +12,7 @@ class Host4832CatalogTest {
 
     @Test fun exactIdentityAddsOnlyVerifiedAutoScrollRules() {
         val exact = resource("/toki-host-rules-4832.tsv")
-        assertEquals(HostSymbols.rulesForIdentity(HostSymbols.HOST_4832_IDENTITY) + exact,
+        assertEquals(HostSymbols.replaceExactRules(HostSymbols.rulesForIdentity(HostSymbols.HOST_4832_IDENTITY), exact),
             HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4832_IDENTITY))
         assertTrue(HostSymbols.isSupportedHost(HostSymbols.HOST_4832_IDENTITY))
         assertFalse(HostSymbols.isSupportedHost(HostSymbols.HOST_4832_IDENTITY.dropLast(1) + "d"))
