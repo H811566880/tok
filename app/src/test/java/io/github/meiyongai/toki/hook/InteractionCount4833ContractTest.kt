@@ -33,6 +33,9 @@ class InteractionCount4833ContractTest {
             "com.bytedance.assem.arch.reused.ReusedUISlotAssem" -> Slot::class.java
             "com.bytedance.assem.arch.reused.ReusedUIAssem" -> Ui::class.java
             "com.bytedance.tux.input.TuxTextView" -> Tux::class.java
+            "X.09Kb" -> LikeLabel::class.java
+            "X.09Qo" -> FavoriteLabel::class.java
+            "X.09U9" -> ShareLabel::class.java
             "com.ss.android.ugc.aweme.feed.assem.digg.VideoDiggAssem" -> Like::class.java
             "com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem" -> Comment::class.java
             "com.ss.android.ugc.aweme.feed.favorite.VideoFavoriteAssem" -> Favorite::class.java
