@@ -312,8 +312,8 @@ internal object InteractionCountContract {
         }
         val text = exact(type, spec.textAccessor, expectedHelper ?: textType)
         val helperOwner = if (spec.helperField == null) null else type.getDeclaredField(spec.helperField).apply {
-            require(expectedHelper != null && !Modifier.isStatic(modifiers) && Modifier.isPublic(modifiers) && this.type.name == expectedHelper.name) {
-                "48.3.3 holder mismatch spec=${spec.name} field=$this expected=${expectedHelper?.name} flags=$modifiers"
+            require(!Modifier.isStatic(modifiers) && this.type.name == text.returnType.name) {
+                "48.3.3 holder mismatch spec=${spec.name} field=$this accessor=${text.returnType.name}"
             }
             isAccessible = true
         }
