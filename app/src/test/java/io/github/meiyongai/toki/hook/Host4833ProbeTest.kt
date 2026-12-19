@@ -29,7 +29,10 @@ class Host4833ProbeTest {
             "Lcom/ss/android/ugc/aweme/feed/favorite/VideoFavoriteAssem;",
             "Lcom/ss/android/ugc/aweme/feed/assem/share/VideoShareAssem;",
             "Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;",
-            "Lcom/ss/android/ugc/aweme/feed/assem/desc/VideoDescAssem;"
+            "Lcom/ss/android/ugc/aweme/feed/assem/desc/VideoDescAssem;",
+            "Lcom/ss/android/ugc/aweme/feed/model/Aweme;",
+            "Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;",
+            "Lcom/ss/android/ugc/aweme/feed/model/AwemeStatistics;"
         )
         val suffixes = listOf(
             "/BaseCellSlotComponent;", "/ReusedUISlotAssem;", "/ReusedUIAssem;",
@@ -46,6 +49,12 @@ class Host4833ProbeTest {
                     val value = ((ins as? ReferenceInstruction)?.reference as? StringReference)?.string
                     value != null && strings.any { value.contains(it, ignoreCase = true) }
                 } == true }) selected += type.type
+        }
+        HostDexIndex.visit(paths) { type ->
+            if (type.type in owners || suffixes.any { type.type.endsWith(it) } ||
+                type.type == "Lcom/ss/android/ugc/aweme/translation/service/TranslationServiceImpl;" ||
+                type.type.contains("Gesture", ignoreCase = true) || type.type.contains("Quadrant", ignoreCase = true))
+                selected += type.type
         }
         val output = Path.of("build/reports/tests/host-4833-probe.txt")
         Files.createDirectories(output.parent)
