@@ -315,7 +315,7 @@ internal object InteractionCountContract {
             require(Modifier.isPublic(helper.modifiers) && !helper.isInterface && !Modifier.isAbstract(helper.modifiers))
             val fieldName = requireNotNull(spec.textField)
             helper.getDeclaredField(fieldName).apply {
-                require(type == textType && !Modifier.isStatic(modifiers)) { "Invalid exact 48.3.3 label field: $this" }
+                require(TextView::class.java.isAssignableFrom(type) && !Modifier.isStatic(modifiers)) { "Invalid exact 48.3.3 label field: $this" }
                 isAccessible = true
             }
         }
