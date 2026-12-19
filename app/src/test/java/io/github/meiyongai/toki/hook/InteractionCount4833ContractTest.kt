@@ -17,8 +17,8 @@ class InteractionCount4833ContractTest {
     class Params
     class Tux : TextView(RuntimeEnvironment.getApplication())
     open class Ui
-    open class Slot : Ui { fun getContentView(): View = View(RuntimeEnvironment.getApplication()) }
-    open class Base : Slot { fun pu(params: Params) {} }
+    open class Slot : Ui() { fun getContentView(): View = View(RuntimeEnvironment.getApplication()) }
+    open class Base : Slot() { fun pu(params: Params) {} }
     class LikeLabel { @JvmField val LJFF = Tux() }
     class FavoriteLabel { @JvmField val LJI = Tux() }
     class ShareLabel { @JvmField val LJI = Tux() }

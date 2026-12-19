@@ -313,7 +313,8 @@ internal object InteractionCountContract {
         val field = if (helperName == null) null else {
             val helper = text.returnType
             require(Modifier.isPublic(helper.modifiers) && !helper.isInterface && !Modifier.isAbstract(helper.modifiers))
-            helper.getDeclaredField(spec.textField).apply {
+            val fieldName = requireNotNull(spec.textField)
+            helper.getDeclaredField(fieldName).apply {
                 require(type == textType && !Modifier.isStatic(modifiers)) { "Invalid exact 48.3.3 label field: $this" }
                 isAccessible = true
             }
