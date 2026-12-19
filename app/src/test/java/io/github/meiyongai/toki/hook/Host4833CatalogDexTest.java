@@ -46,5 +46,9 @@ public class Host4833CatalogDexTest {
         assertEquals(ROLES.keySet(),roles.keySet());
         for(var e:ROLES.entrySet()) assertEquals(e.getKey(),e.getValue(),roles.get(e.getKey()));
         assertTrue(catalog.contains("AUTO_SCROLL_CONTEXT\tmethod-v1"));
+        String resolve = parsed.stream().filter(r -> r.symbol().equals("AUTO_SCROLL_CONTEXT") && r.role().equals("resolve"))
+            .findFirst().orElseThrow().anchors().toString();
+        assertTrue("resolve must use ability lookup, not a log-string anchor", resolve.contains("LX/050x;->LIZ(LX/03Ll;Ljava/lang/Class;Ljava/lang/String;)LX/03MK;"));
+        assertFalse("StringBuilder diagnostic text must not be a resolver anchor", resolve.contains("getAutoScrollAbility enterFrom="));
     }
 }
