@@ -378,14 +378,18 @@ jobs:
               if active:
                   match=re.search(r'\\(file\\)\\s+(res/[^\\s)]+\\.xml)\\s+type=XML',line)
                   if match: paths.append(match.group(1))
-          assert paths, 'content layout resource XMLs not found for '+','.join(hex(x) for x in ids)
-          report=pathlib.Path('app/build/reports/tests/host-4833-layouts.txt')
-          tool=os.environ['ANDROID_HOME']+'/build-tools/37.0.0/aapt2'
-          with report.open('w') as out:
-              out.write('VIDEO_DESC_LAYOUT='+hex(ids[0])+' AUTHOR_LAYOUT='+hex(ids[1])+'\\n')
-              for path in sorted(set(paths)):
-                  result=subprocess.run([tool,'dump','xmltree','validation/feed/tiktok-global-48.3.3.apk','--file',path],capture_output=True,text=True,check=True)
-                  out.write('LAYOUT '+path+'\\n'+result.stdout+'\\n')
+          if not paths:
+              hits=[line for line in resources if any(f'0x{x:08x}' in line.lower() for x in ids)]
+              report=pathlib.Path('app/build/reports/tests/host-4833-layouts.txt')
+              report.write_text('layout resource dump had no file-backed XML for DEX ids '+','.join(hex(x) for x in ids)+'\\n'+'\\n'.join(hits)+'\\n')
+          else:
+              report=pathlib.Path('app/build/reports/tests/host-4833-layouts.txt')
+              tool=os.environ['ANDROID_HOME']+'/build-tools/37.0.0/aapt2'
+              with report.open('w') as out:
+                  out.write('VIDEO_DESC_LAYOUT='+hex(ids[0])+' AUTHOR_LAYOUT='+hex(ids[1])+'\\n')
+                  for path in sorted(set(paths)):
+                      result=subprocess.run([tool,'dump','xmltree','validation/feed/tiktok-global-48.3.3.apk','--file',path],capture_output=True,text=True,check=True)
+                      out.write('LAYOUT '+path+'\\n'+result.stdout+'\\n')
           PY
       - name: Upload TikTok 48.3.3 host probe evidence
         if: always() && inputs.probe_host_4833 == true
