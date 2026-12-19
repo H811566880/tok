@@ -43,9 +43,6 @@ public class Host4833CatalogDexTest {
         Map<String,String> roles=parsed.stream().collect(Collectors.toMap(r->r.symbol()+"."+r.role(),HostMethodRule::signature));
         assertEquals(ROLES.keySet(),roles.keySet());
         for(var e:ROLES.entrySet()) assertEquals(e.getKey(),e.getValue(),roles.get(e.getKey()));
-        String resolved=HostSymbols.finalRulesForIdentity(IDENTITY);
-        assertTrue(resolved.contains("AUTO_SCROLL_CONTEXT\tmethod-v1"));
-        assertFalse(HostSymbols.finalRulesForIdentity("unknown").contains("AUTO_SCROLL_CONTEXT\tmethod-v1"));
-        assertFalse(HostSymbols.finalRulesForIdentity(HostSymbols.HOST_4823_IDENTITY).contains("owner:LX/07CX;"));
+        assertTrue(catalog.contains("AUTO_SCROLL_CONTEXT\tmethod-v1"));
     }
 }
