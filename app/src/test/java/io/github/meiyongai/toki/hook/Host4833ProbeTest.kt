@@ -1,0 +1,69 @@
+package io.github.meiyongai.toki.hook
+
+import org.jf.dexlib2.iface.instruction.ReferenceInstruction
+import org.jf.dexlib2.iface.reference.StringReference
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.nio.file.Files
+import java.nio.file.Path
+
+/** Read-only DEX inventory for the pinned musically 48.3.3 APK; never mutates host rules. */
+class Host4833ProbeTest {
+    @Test fun inventoryFeatureContracts() {
+        if (System.getenv("TOKI_PROBE_HOST_4833") != "1") return
+        val apk = Path.of("../validation/feed/tiktok-global-48.3.3.apk").toAbsolutePath()
+        assertTrue("probe requires pinned TikTok 48.3.3 APK", Files.isRegularFile(apk))
+        val sha = java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(apk))
+            .joinToString("") { "%02x".format(it) }
+        assertTrue("unexpected TikTok 48.3.3 APK digest", sha == "1440dacb5f574e5fa2a4d0010914e056543e2667395cad8978a662e0db8cf890")
+        val paths = listOf(apk.toString())
+        val identity = HostDexIndex.identity(paths)
+        val rules = checkNotNull(javaClass.getResourceAsStream("/toki-host-rules.tsv"))
+            .bufferedReader().use { it.readText() }
+        val found = HostDexIndex.scan(paths, rules)
+        val catalog = found.stringPropertyNames().sorted().joinToString("") { "$it=${found.getProperty(it)}\n" }
+        val selected = linkedSetOf<String>()
+        val owners = listOf(
+            "Lcom/ss/android/ugc/aweme/feed/assem/digg/VideoDiggAssem;",
+            "Lcom/ss/android/ugc/aweme/feed/assem/videocomment/VideoCommentAssem;",
+            "Lcom/ss/android/ugc/aweme/feed/favorite/VideoFavoriteAssem;",
+            "Lcom/ss/android/ugc/aweme/feed/assem/share/VideoShareAssem;",
+            "Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;",
+            "Lcom/ss/android/ugc/aweme/feed/assem/desc/VideoDescAssem;"
+        )
+        val suffixes = listOf(
+            "/BaseCellSlotComponent;", "/ReusedUISlotAssem;", "/ReusedUIAssem;",
+            "/MainTabStrip;", "/BottomTabAssemBase;", "/TextTranslateAssem;",
+            "/CaptionKevaServiceImpl;", "/IMTranslationServiceImpl;", "/AutoScrollComponent;",
+            "/VideoDescVM;", "/InteractionAreaCommonAbility;", "/PhotoNumIndicatorAssem;"
+        )
+        val strings = listOf("comment_translation", "translate_reverse", "auto_translate",
+            "comment_translate", "getAutoScrollAbility enterFrom=", "key_is_dm_translation_toggle_on",
+            "B2C_AUTO_TRANSLATION", "homepage_series")
+        HostDexIndex.visit(paths) { type ->
+            if (type.type in owners || suffixes.any { type.type.endsWith(it) } ||
+                type.methods.any { method -> method.implementation?.instructions?.any { ins ->
+                    val value = ((ins as? ReferenceInstruction)?.reference as? StringReference)?.string
+                    value != null && strings.any { value.contains(it, ignoreCase = true) }
+                } == true }) selected += type.type
+        }
+        val output = Path.of("build/reports/tests/host-4833-probe.txt")
+        Files.createDirectories(output.parent)
+        Files.newBufferedWriter(output).use { w ->
+            w.appendLine("HOST_PROBE version=48.3.3 package=com.zhiliaoapp.musically apkSha256=$sha dexIdentity=$identity candidateClasses=${selected.size}")
+            w.append(catalog)
+            HostDexIndex.visit(paths) { type ->
+                if (type.type !in selected) return@visit
+                w.appendLine("CLASS ${type.type} super=${type.superclass} interfaces=${type.interfaces}")
+                type.fields.forEach { w.appendLine(" FIELD ${it.name}:${it.type} flags=${it.accessFlags}") }
+                type.methods.forEach { m ->
+                    w.appendLine(" METHOD ${m.name}(${m.parameterTypes.joinToString("")}):${m.returnType} flags=${m.accessFlags}")
+                    m.implementation?.instructions?.forEachIndexed { i, ins ->
+                        w.appendLine("  OP[$i] ${ins.opcode} ref=${(ins as? ReferenceInstruction)?.reference}")
+                    }
+                }
+            }
+        }
+        println("HOST_PROBE version=48.3.3 identity=$identity classes=${selected.size} report=$output")
+    }
+}
