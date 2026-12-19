@@ -21,7 +21,7 @@ public class Host4833CatalogDexTest {
         Map.entry("AUTO_SCROLL_MENU.build", "LJIIIIZZ"),
         Map.entry("AUTO_SCROLL_PLAYBACK.canAdvance", "Au"),
         Map.entry("AUTO_SCROLL_REGISTER.register", "LIZ"),
-        Map.entry("AUTO_SCROLL_REGISTRATION.declaration", "invoke")
+        Map.entry("AUTO_SCROLL_REGISTRATION.declaration", "(Ljava/lang/Object;)Ljava/lang/Object;")
     );
     private static String resource(String name) throws Exception {
         try (var in = Host4833CatalogDexTest.class.getResourceAsStream(name)) {
