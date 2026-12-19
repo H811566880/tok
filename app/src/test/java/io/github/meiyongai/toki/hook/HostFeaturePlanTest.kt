@@ -207,5 +207,6 @@ class HostFeaturePlanTest {
                 row[0] == "COMMENT_COPY" && row.drop(2) == listOf("relations", "-", "-")
             } else (1..3).all { digest.matches(row[it]) }
         })
+    }
     private fun config(vararg values: Pair<String, Any>, revision: Long = 1) = ConfigSnapshot(mapOf(*values), revision)
 }
