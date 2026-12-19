@@ -18,6 +18,7 @@ public class Host4833CatalogDexTest {
         Map.entry("COMMENT_TRANSLATION.preference", "()Z"),
         Map.entry("DM_TRANSLATE.toggle", "()Z"),
         Map.entry("DM_AUTO_TRANSLATE.auto", "()Z"),
+        Map.entry("TRANSLATION_REVERSE.blocked", "()Z"),
         Map.entry("AUTO_SCROLL_MENU.build", "(LX/*;)LX/*;"),
         Map.entry("AUTO_SCROLL_PLAYBACK.canAdvance", "(Z)Z"),
         Map.entry("AUTO_SCROLL_REGISTER.register", "(Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;Lkotlin/jvm/functions/Function1;)V"),
