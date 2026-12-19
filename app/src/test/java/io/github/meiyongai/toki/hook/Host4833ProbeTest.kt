@@ -76,6 +76,21 @@ class Host4833ProbeTest {
         HostDexIndex.visit(paths) { type ->
             if (type.type in helperTypes) selected += type.type
         }
+        val exactProbeTypes = setOf(
+            "LX/07CX;", "LX/06ww;", "LX/06xx;", "LX/06yG;", "LX/06yO;", "LX/0DDr;",
+            "LX/06xa;", "LX/06xd;", "LX/0GPc;", "LX/0GOX;", "LX/0MXn;", "LX/073L;",
+            "Lcom/ss/android/ugc/aweme/service/CaptionKevaServiceImpl;",
+            "Lcom/ss/android/ugc/aweme/service/ICaptionKevaService;",
+            "Lcom/ss/android/ugc/aweme/im/chatroom/translation/IMTranslationServiceImpl;",
+            "Lcom/ss/android/ugc/aweme/translation/service/TranslationServiceImpl;",
+            "Lcom/ss/android/ugc/aweme/feed/platform/panel/RootPanelComponent;",
+            "Lcom/ss/android/ugc/aweme/feed/platform/panel/CommonPanelConfiguration;",
+            "Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;",
+            "Lcom/ss/android/ugc/feed/platform/panel/CommonPanelConfiguration;"
+        )
+        HostDexIndex.visit(paths) { type ->
+            if (type.type in exactProbeTypes) selected += type.type
+        }
         val output = Path.of("build/reports/tests/host-4833-probe.txt")
         Files.createDirectories(output.parent)
         Files.newBufferedWriter(output).use { w ->
