@@ -64,6 +64,17 @@ class Host4833ProbeTest {
                 type.type.contains("Gesture", ignoreCase = true) || type.type.contains("Quadrant", ignoreCase = true))
                 selected += type.type
         }
+        val helperTypes = linkedSetOf<String>()
+        HostDexIndex.visit(paths) { type ->
+            if (type.type in owners) {
+                type.fields.mapNotNullTo(helperTypes) { f -> f.type.takeIf { it.startsWith("L") } }
+                type.methods.filter { it.parameterTypes.isEmpty() && it.returnType.startsWith("L") }
+                    .mapTo(helperTypes) { it.returnType }
+            }
+        }
+        HostDexIndex.visit(paths) { type ->
+            if (type.type in helperTypes) selected += type.type
+        }
         val output = Path.of("build/reports/tests/host-4833-probe.txt")
         Files.createDirectories(output.parent)
         Files.newBufferedWriter(output).use { w ->
