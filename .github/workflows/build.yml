@@ -376,7 +376,7 @@ jobs:
               if 'resource 0x' in line:
                   active=any(f'resource 0x{x:08x} layout/' in line for x in ids)
               if active:
-                  match=re.search(r'\\(file\\)\\s+(res/[^\\s)]+\\.xml)\\s+type=XML',line)
+                  match=re.search(r'\(file\)\s+(res/[^\s)]+\.xml)\s+type=XML',line)
                   if match: paths.append(match.group(1))
           if not paths:
               hits=[line for line in resources if any(f'0x{x:08x}' in line.lower() for x in ids)]
