@@ -191,11 +191,11 @@ class TokiModule : XposedModule() {
             hookApplication()
             plan.platformFeatures.forEach { install(it) }
         }
+        if (plan.processIndependentFeatures.isNotEmpty()) {
+            val loader = param.classLoader
+            plan.processIndependentFeatures.forEach { install(it, loader) }
+        }
         if (processName != param.packageName) {
-            if (plan.processIndependentFeatures.isNotEmpty()) {
-                val loader = param.classLoader
-                plan.processIndependentFeatures.forEach { install(it, loader) }
-            }
             if (plan.directHostFeatures.isNotEmpty()) plan = HostFeaturePlan(null)
             if (!applicationHookInstalled) {
                 hookApplication()

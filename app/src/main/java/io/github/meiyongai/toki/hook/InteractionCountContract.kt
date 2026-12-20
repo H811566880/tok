@@ -341,6 +341,11 @@ internal object InteractionCountContract {
         } } catch (_: Exception) { null }
         catch (_: LinkageError) { null }
         if (resolved4823 != null) return resolved4823
+        val resolved4833 = try { specs4833.map { spec ->
+            spec to resolve4833(loader, params, spec)
+        } } catch (_: Exception) { null }
+        catch (_: LinkageError) { null }
+        if (resolved4833 != null) return resolved4833
         try {
             return specs.map { spec -> spec to resolve(loader.loadClass(spec.className), params, spec) }
         } catch (_: Exception) {

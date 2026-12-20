@@ -62,6 +62,8 @@ class InteractionCount4833ContractTest {
         assertTrue(resolved.values.all { it.root.name == "getContentView" && it.viewCreated.name == "onViewCreated" })
         assertEquals(listOf("like", "comment", "favorite", "share"),
             InteractionCountContract.specsForHost(HostSymbols.HOST_4833_IDENTITY).map { it.name })
+        assertEquals(listOf("like", "comment", "favorite", "share"),
+            InteractionCountContract.resolveCompatible(loader, Params::class.java, null).map { it.first.name })
         assertFalse(HostSymbols.is482x(HostSymbols.HOST_4833_IDENTITY))
         val commentSpec = InteractionCountContract.specs4833.single { it.name == "comment" }
         assertTrue(commentSpec.erased)
