@@ -154,7 +154,9 @@ class Host4833ProbeTest {
             (it as? ReferenceInstruction)?.reference?.toString() == "$player->LLLJIL($post)J"
         })
         val seekController = checkNotNull(exact["LX/06ad;"])
-        check(seekController.fields.single { it.name == "LLJLL" }.type == post)
+        check(seekController.fields.count {
+            it.type == post && it.accessFlags and 0x8 == 0
+        } == 1)
         check(seekController.fields.count {
             it.type == "Lcom/ss/android/ugc/aweme/feed/panel/IBaseListFragmentPanel;"
         } == 1)

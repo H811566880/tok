@@ -69,7 +69,11 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         private val seek = type.getMethod("getMutableSeekBar").apply {
             require(AbsSeekBar::class.java.isAssignableFrom(returnType))
         }
-        private val current = controller.getDeclaredField("LLJLL").apply {
+        private val current = (if (HostSymbols.is4833(HostSymbols.currentIdentity())) {
+            controller.declaredFields.single {
+                it.type == aweme && !java.lang.reflect.Modifier.isStatic(it.modifiers)
+            }
+        } else controller.getDeclaredField("LLJLL")).apply {
             require(this.type == aweme)
             isAccessible = true
         }
