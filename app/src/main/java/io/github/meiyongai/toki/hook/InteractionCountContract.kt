@@ -54,7 +54,7 @@ internal object InteractionCountContract {
     /** Exact 48.3.3 counters. Helper holders differ from the nested text-view slot. */
     val specs4833 = listOf(
         Spec("like", "com.ss.android.ugc.aweme.feed.assem.digg.VideoDiggAssem", "getDiggCount", "pu", false, "wu", "LJFF", "LLLIIIL"),
-        Spec("comment", "com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem", "getCommentCount", "pu", false, "wu", null),
+        Spec("comment", "com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem", "getCommentCount", "pu", false, "wu", "LLLFFI", "LLLFFI"),
         Spec("favorite", "com.ss.android.ugc.aweme.feed.favorite.VideoFavoriteAssem", "getCollectCount", "pu", false, "vu", "LJI", "LLLI"),
         Spec("share", "com.ss.android.ugc.aweme.feed.assem.share.VideoShareAssem", "getShareCount", "pu", false, "Eu", "LJI", "LLLI")
     )
@@ -324,6 +324,7 @@ internal object InteractionCountContract {
             isAccessible = true
         }
         require(field != null || TextView::class.java.isAssignableFrom(text.returnType))
+        if (spec.name == "comment") require(field?.name == "LLLFFI") { "48.3.3 comment count is the direct native TuxTextView field" }
         return Resolved(bind, root, text, field, created, helperOwner)
     }
 

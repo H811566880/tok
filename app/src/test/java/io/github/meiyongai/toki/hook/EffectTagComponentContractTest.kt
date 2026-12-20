@@ -16,6 +16,15 @@ class EffectTagComponentContractTest {
         fun onViewCreated(view: View) = Unit
     }
 
+    @Test fun fieldAndIdMustBeFromSameIdentityGeneration() {
+        assertEquals("LLJZIJLIL", EffectTagComponentContract.fieldFor(HostSymbols.HOST_4823_IDENTITY))
+        assertEquals(0x7f0a2c97, EffectTagComponentContract.idFor(HostSymbols.HOST_4823_IDENTITY))
+        assertEquals("LLLFFI", EffectTagComponentContract.fieldFor(HostSymbols.HOST_4833_IDENTITY))
+        assertEquals(0x7f0a2c40, EffectTagComponentContract.idFor(HostSymbols.HOST_4833_IDENTITY))
+        assertNull(EffectTagComponentContract.fieldFor("unknown"))
+        assertNull(EffectTagComponentContract.idFor("unknown"))
+    }
+
     @Test fun onlyReturnsDexOwnedContainerWithVerifiedIdInsideComponentRoot() {
         val context = RuntimeEnvironment.getApplication()
         val root = FrameLayout(context)

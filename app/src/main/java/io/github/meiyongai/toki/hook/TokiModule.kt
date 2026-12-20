@@ -191,6 +191,19 @@ class TokiModule : XposedModule() {
             hookApplication()
             plan.platformFeatures.forEach { install(it) }
         }
+        if (processName != param.packageName) {
+            if (processIndependentFeatures.isNotEmpty()) {
+                val loader = param.classLoader
+                processIndependentFeatures.forEach { install(it, loader) }
+            }
+            if (plan.directHostFeatures.isNotEmpty()) plan = HostFeaturePlan(null)
+            if (!applicationHookInstalled) {
+                hookApplication()
+                plan.platformFeatures.forEach { install(it) }
+            }
+            if (ConfigClient.isReady) updateConfigurationStatus(ConfigClient.snapshot())
+            return
+        }
         if (processName == param.packageName && (plan.requiresScan || initial?.quadrantSettings()?.enabled == true)) {
             val info = param.applicationInfo
             val identity = runCatching { HostDexIndex.identity(listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()) }.getOrNull()

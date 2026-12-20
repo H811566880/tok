@@ -52,9 +52,10 @@ internal object HostSymbols {
     internal const val INDEX_FORMAT = "index-v9"
     private var resolved = java.util.Properties()
     @Volatile private var verifiedIdentity: String? = null
+    @Volatile private var lastIdentity: String? = null
     @Volatile private var observedIdentity: String? = null
     @Volatile private var unavailable = emptySet<HostSymbol>()
-    internal fun observeHostIdentity(identity: String?) { observedIdentity = identity }
+    internal fun observeHostIdentity(identity: String?) { observedIdentity = identity; if (identity != null) lastIdentity = identity }
     internal fun isUnavailable(symbol: HostSymbol): Boolean = symbol in unavailable
     /** Stable legacy catalog used by all existing supported host identities. */
     private val legacyRules: String by lazy {
@@ -167,7 +168,7 @@ internal object HostSymbols {
      * Only symbols present in the exact catalog are replaced; unrelated verified rules survive.
      */
     internal fun replaceExactRules(base: String, exact: String): String {
-        val replaced = exact.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }
+        val replaced = exact.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") && it.contains('\t') }
             .map { it.substringBefore('\t') }.toSet()
         val retained = base.lineSequence().filter { it.substringBefore('\t') !in replaced }
             .joinToString("\n").trimEnd('\n')
@@ -204,10 +205,12 @@ internal object HostSymbols {
         require(required.isNotEmpty()) { "无需符号适配的会话不能启动扫描" }
         val paths = listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()
         val identity = HostDexIndex.identity(paths)
+        lastIdentity = identity
         val rules = finalRulesForIdentity(identity)
         val layoutToolbarMissing = identity == HOST_4833_IDENTITY &&
             HostSymbol.LAYOUT_TOP_TABS in required && HostSymbol.LAYOUT_BOTTOM_ITEM in required
         if (layoutToolbarMissing) {
+            unavailable += HostSymbol.LAYOUT_TOOLBAR
             HookRuntime.state("LayoutCleanupHook", "部分布局已适配；工具栏入口待确认")
             HookRuntime.event("LayoutCleanupHook", "build=48.3.3 toolbar=disabled reason=unverified-contract other-layout-contracts=enabled")
         }
@@ -336,8 +339,11 @@ internal object HostSymbols {
      * @return DEX 二进制类名。
      * Callers: 各业务 Hook。
      */
-    fun name(symbol: HostSymbol): String = checkNotNull(resolved.getProperty(symbol.name)) {
-        "${symbol.name}: ${resolved.getProperty("error.${symbol.name}", "尚未扫描")}"
+    fun name(symbol: HostSymbol): String {
+        check(!isUnavailable(symbol)) { "${symbol.name}: 48.3.3 宿主契约尚未匹配，入口已安全禁用" }
+        return checkNotNull(resolved.getProperty(symbol.name)) {
+            "${symbol.name}: ${resolved.getProperty("error.${symbol.name}", "尚未扫描")}"
+        }
     }
 
     /**
@@ -377,7 +383,7 @@ internal object HostSymbols {
 
     /** Complete DEX identity published only after the matching symbol cache is verified. */
     internal fun currentIdentity(): String? = verifiedIdentity
-    internal fun planIdentity(): String? = verifiedIdentity ?: observedIdentity
+    internal fun planIdentity(): String? = verifiedIdentity ?: observedIdentity ?: lastIdentity
 
     /** 检查符号是否唯一解析。@param symbol 业务符号。@return 是否可用。Callers: PlaybackSpeedHook。 */
     fun available(symbol: HostSymbol): Boolean = resolved.containsKey(symbol.name)

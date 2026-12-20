@@ -19,7 +19,8 @@ internal class HostFeaturePlan(private val startup: ConfigSnapshot?, internal va
     private val downloadRepair = startup?.boolean("download_force_no_watermark") == true
     val directHostFeatures: Set<String> = features.intersect(directHost) +
         if ("DownloadHook" in features && !downloadRepair) setOf("DownloadHook") else emptySet()
-    val adaptedFeatures: Set<String> = features - platform - directHostFeatures
+    val processIndependentFeatures: Set<String> = features.intersect(processIndependent)
+    val adaptedFeatures: Set<String> = features - platform - directHostFeatures - processIndependentFeatures
     val symbols: Set<HostSymbol> = adaptedFeatures.flatMapTo(linkedSetOf()) { feature ->
         if (feature == "PlaybackSpeedHook") buildSet {
             if (checkNotNull(startup).boolean("fixed_speed_enabled")) addAll(fixedSpeedSymbols)
@@ -74,7 +75,8 @@ internal class HostFeaturePlan(private val startup: ConfigSnapshot?, internal va
 
     companion object {
         val platform = setOf("SimHook", "LocaleHook", "TimeZoneHook", "GpsHook")
-        val directHost = setOf("StatusBarHook", "VideoDurationAlertHook", "InteractionCountHook")
+        val directHost = setOf("StatusBarHook", "VideoDurationAlertHook")
+        val processIndependent = setOf("InteractionCountHook")
 
         fun enabled(feature: String, snapshot: ConfigSnapshot): Boolean = when (feature) {
             "ProgressBarHook" -> snapshot.barOpacity() < 100 || snapshot.boolean("progress_time_enabled") || snapshot.boolean("always_show_progress_bar") || snapshot.boolean("clean_mode_on_play")

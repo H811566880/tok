@@ -208,5 +208,15 @@ class HostFeaturePlanTest {
             } else (1..3).all { digest.matches(row[it]) }
         })
     }
+    @Test fun secondaryProcessDropsDirectHostHooksThatNeedScannedIdentity() {
+        val requested = HostFeaturePlan(config("interaction_counts_enabled" to true, "publish_metadata_enabled" to true,
+            "layout_hide_top_search" to true, "comment_translate_enabled" to true))
+        assertTrue(requested.directHostFeatures.contains("InteractionCountHook"))
+        val safe = HostFeaturePlan(null)
+        assertTrue(safe.features.isEmpty())
+        assertTrue(safe.directHostFeatures.isEmpty())
+        assertFalse(safe.requiresScan)
+    }
+
     private fun config(vararg values: Pair<String, Any>, revision: Long = 1) = ConfigSnapshot(mapOf(*values), revision)
 }

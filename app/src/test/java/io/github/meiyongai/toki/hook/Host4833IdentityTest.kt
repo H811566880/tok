@@ -17,6 +17,15 @@ class Host4833IdentityTest {
         assertTrue(legacyCalled)
     }
 
+    @Test fun unverifiedAbilitiesAreExplicitlyNotInstalledYet() {
+        val disabled = setOf("CommentTranslateHook", "VideoTranslateHook", "DmTranslateHook", "PublishMetadataHook")
+        val plan = HostFeaturePlan(ConfigSnapshot(mapOf(
+            "comment_translate_enabled" to true, "video_translate_enabled" to true,
+            "dm_translate_enabled" to true, "publish_metadata_enabled" to true
+        )), HostSymbols.HOST_4833_IDENTITY)
+        assertTrue(disabled.none { it in plan.features })
+    }
+
     @Test fun identityIsSupportedButHasIndependentLayoutAbi() {
         assertEquals("4c3f253697742af824d18b6f9fd4b1f065bfb211c24c8a30e5b06bb1e20d5fb6", HostSymbols.HOST_4833_IDENTITY)
         assertTrue(HostSymbols.isSupportedHost(HostSymbols.HOST_4833_IDENTITY))
