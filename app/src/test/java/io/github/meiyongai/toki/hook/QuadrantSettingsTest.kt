@@ -30,7 +30,7 @@ class QuadrantSettingsTest {
             HostSymbols.HOST_4813_IDENTITY, HostSymbols.HOST_4821_IDENTITY,
             HostSymbols.HOST_4823_IDENTITY, HostSymbols.HOST_4824_IDENTITY, HostSymbols.HOST_4833_IDENTITY)) {
             val plan = HostFeaturePlan(request, identity)
-            assertEquals(setOf("ProgressBarHook", "AutoCleanModeHook", "QuadrantGestureHook"), plan.features)
+            assertEquals(setOf("ProgressBarHook", "AutoCleanModeHook", "QuadrantGestureHook", "StatusBarHook"), plan.features)
             assertTrue(plan.apply(request).quadrantSettings().enabled)
             assertFalse(plan.apply(request).boolean("clean_mode_on_play"))
         }

@@ -40,4 +40,11 @@ class Host4833IdentityTest {
             InteractionCountContract.specsForHost(HostSymbols.HOST_4833_IDENTITY).map { it.name })
         assertTrue(InteractionCountContract.specsForHost("unknown-musically-build").isEmpty())
     }
+
+    @Test fun pinned4833ProgressClockUsesVerifiedPlayerCallChain() {
+        val abi = checkNotNull(ProgressClockAbi.forIdentity(HostSymbols.HOST_4833_IDENTITY))
+        assertEquals(listOf("LIZLLL", "LJJIJIL", "LJJ", "lp", "LLLJIL", "LLLLLZL"),
+            listOf(abi.current, abi.panel, abi.position, abi.duration, abi.postDuration, abi.activePlayer))
+        assertNull(ProgressClockAbi.forIdentity("unknown-musically-build"))
+    }
 }

@@ -38,6 +38,7 @@ class EffectTagComponentContractTest {
         val contract = EffectTagComponentContract(FakeOwner::class.java, lifecycle, field, EffectTagComponentContract.ID_4823)
 
         assertSame(container, contract.target(owner, root))
+        assertSame(container, contract.target(owner))
         assertNull(contract.target(Any(), root))
         assertNull(contract.target(owner, FrameLayout(context)))
 

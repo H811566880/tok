@@ -17,6 +17,7 @@ class AutoScrollDefaultsTest {
         for (identity in listOf(HostSymbols.HOST_4823_IDENTITY, HostSymbols.HOST_4824_IDENTITY)) {
             verify(identity, "X.02zz X.06xE X.039i Tm2 oP wS1 LLIILZL LIZLLL")
         }
+        verify(HostSymbols.HOST_4833_IDENTITY, "X.02nb X.06qs X.02pr co2 gP iT1 LLIILII getCurrentAweme")
         assertEquals(null, AutoScrollAbi.forIdentity(null))
         assertEquals(null, AutoScrollAbi.forIdentity("48.2.4"))
     }

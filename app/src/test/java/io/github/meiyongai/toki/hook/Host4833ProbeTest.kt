@@ -23,7 +23,11 @@ class Host4833ProbeTest {
             "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/tag/FeedSocialTextViewTagAssem;",
             "Lcom/ss/android/ugc/aweme/feed/assem/desc/VideoDescAssem;",
             "Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;",
-            "LX/0UFq;", "LX/1D2r;", "LX/1D2y;", "LX/06ww;"
+            "LX/0UFq;", "LX/1D2r;", "LX/1D2y;", "LX/06ww;",
+            "Lcom/ss/android/ugc/aweme/feed/controller/PlayerController;",
+            "Lcom/ss/android/ugc/aweme/feed/panel/BaseListFragmentPanel;",
+            "Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;",
+            "LX/02nb;", "LX/02ps;", "LX/02pr;", "LX/06qs;", "LX/09Dd;"
         )
         val exact = linkedMapOf<String, org.jf.dexlib2.iface.ClassDef>()
         HostDexIndex.visit(paths) { type -> if (type.type in required) exact[type.type] = type }
@@ -52,6 +56,13 @@ class Host4833ProbeTest {
         val effectCode = checkNotNull(effectBind.implementation).instructions.toList()
         check(effectCode.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == 2131373120 })
         check(effectCode.any { (it as? ReferenceInstruction)?.reference?.toString() == "$effectName->LLLFFI:$layout" })
+        val effectRender = effect.methods.single {
+            it.name == "uu" && it.parameterTypes.joinToString("") ==
+                "Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;" && it.returnType == "V"
+        }
+        check(checkNotNull(effectRender.implementation).instructions.any {
+            (it as? ReferenceInstruction)?.reference?.toString() == "$effectName->LLLFFI:$layout"
+        })
         val detail = checkNotNull(exact["LX/1D2r;"])
         val detailBase = checkNotNull(exact["LX/1D2y;"])
         check(detail.superclass == "LX/1D2y;")
@@ -92,6 +103,45 @@ class Host4833ProbeTest {
             it.name == "LIZLLL" && it.parameterTypes.isEmpty() && it.returnType == "Z"
         }
         check(commentGate.accessFlags and 0x8 != 0)
+        fun concrete(owner: String, name: String, params: String, result: String) =
+            checkNotNull(exact[owner]).methods.single {
+                it.name == name && it.parameterTypes.joinToString("") == params && it.returnType == result
+            }
+        val auto = "Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;"
+        concrete(auto, "co2", "", "LX/09Dd;")
+        concrete(auto, "gP", "ZZ", "V")
+        concrete(auto, "iT1", "Ljava/lang/String;Z", "V")
+        check(checkNotNull(exact["LX/09Dd;"]).fields.any { it.name == "AUTO_SCROLL_STATE_STOP" })
+        val key = concrete("LX/02nb;", "LIZ", "Ljava/lang/Class;", "LX/02ps;")
+        val assemble = concrete("LX/06qs;", "LJIIJJI", "Landroidx/fragment/app/Fragment;LX/02pr;", "V")
+        check(key.accessFlags and 0x8 != 0 && assemble.accessFlags and 0x8 != 0)
+        check(checkNotNull(exact["LX/02ps;"]).interfaces.contains("LX/02pr;"))
+        val base = "Lcom/ss/android/ugc/aweme/feed/panel/BaseListFragmentPanel;"
+        concrete(base, "LLIILII", "", "Lcom/ss/android/ugc/aweme/common/widget/VerticalViewPager;")
+        concrete(base, "getCurrentAweme", "", "Lcom/ss/android/ugc/aweme/feed/model/Aweme;")
+        check(checkNotNull(exact[base]).fields.any {
+            it.name == "LLLLLZL" && it.type == "Lcom/ss/android/ugc/aweme/feed/controller/I18nPlayerController;"
+        })
+        val player = "Lcom/ss/android/ugc/aweme/feed/controller/PlayerController;"
+        val post = "Lcom/ss/android/ugc/aweme/feed/model/Aweme;"
+        concrete(player, "LIZLLL", "", post)
+        concrete(player, "LJJIJIL", "", "Lcom/ss/android/ugc/aweme/feed/panel/IBaseListFragmentPanel;")
+        val position = concrete(player, "LJJ", "", "J")
+        val positionRefs = checkNotNull(position.implementation).instructions.mapNotNull {
+            (it as? ReferenceInstruction)?.reference?.toString()
+        }
+        check(positionRefs.contains("$player->LIZLLL()$post"))
+        check(positionRefs.any { it.endsWith("->getCurrentPosition()J") })
+        val postDuration = concrete(player, "LLLJIL", post, "J")
+        val durationRefs = checkNotNull(postDuration.implementation).instructions.mapNotNull {
+            (it as? ReferenceInstruction)?.reference?.toString()
+        }
+        check(durationRefs.contains("$player->LIZLLL()$post"))
+        check(durationRefs.any { it.endsWith("->getDuration()J") })
+        val duration = concrete(player, "lp", "", "J")
+        check(checkNotNull(duration.implementation).instructions.any {
+            (it as? ReferenceInstruction)?.reference?.toString() == "$player->LLLJIL($post)J"
+        })
         val identity = HostDexIndex.identity(paths)
         val rules = HostSymbols.finalRulesForIdentity(identity)
         assertTrue("scan uses the real pinned host identity", identity == HostSymbols.HOST_4833_IDENTITY)

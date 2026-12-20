@@ -53,6 +53,8 @@ internal data class AutoScrollAbi(
             HostSymbols.HOST_4821_IDENTITY -> AutoScrollAbi("X.02zn", "X.04FJ", "X.039n", "Em2", "iP", "fS1", "LLIILZL", "LIZLLL")
             HostSymbols.HOST_4823_IDENTITY, HostSymbols.HOST_4824_IDENTITY ->
                 AutoScrollAbi("X.02zz", "X.06xE", "X.039i", "Tm2", "oP", "wS1", "LLIILZL", "LIZLLL")
+            HostSymbols.HOST_4833_IDENTITY ->
+                AutoScrollAbi("X.02nb", "X.06qs", "X.02pr", "co2", "gP", "iT1", "LLIILII", "getCurrentAweme")
             else -> null
         }
     }

@@ -9,15 +9,20 @@ internal class EffectTagComponentContract internal constructor(
     val onViewCreated: java.lang.reflect.Method,
     private val containerField: java.lang.reflect.Field,
     val expectedId: Int,
+    val renderMethod: java.lang.reflect.Method? = null,
 ) {
     internal constructor(ownerType: Class<*>, onViewCreated: java.lang.reflect.Method, containerField: java.lang.reflect.Field) :
         this(ownerType, onViewCreated, containerField, ID_4823)
 
+    /** Return only the component-owned TagLayout after its real bind/render callback. */
+    fun target(owner: Any): View? {
+        if (!ownerType.isInstance(owner)) return null
+        return runCatching { containerField.get(owner) as? View }.getOrNull()?.takeIf { it.id == expectedId }
+    }
+
     /** Return only the DEX-owned TagLayout parent in this exact component callback root. */
     fun target(owner: Any, callbackRoot: View): View? {
-        if (!ownerType.isInstance(owner)) return null
-        val container = runCatching { containerField.get(owner) as? View }.getOrNull() ?: return null
-        if (container.id != expectedId) return null
+        val container = target(owner) ?: return null
         var current: View? = container
         while (current != null) {
             if (current === callbackRoot) return container
@@ -56,7 +61,12 @@ internal class EffectTagComponentContract internal constructor(
                 check(View::class.java.isAssignableFrom(type) && type.name == CONTAINER_TYPE)
                 isAccessible = true
             }
-            return EffectTagComponentContract(owner, created, field, expectedId)
+            val render = if (HostSymbols.is4833(identity)) owner.getDeclaredMethod("uu",
+                loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams")).apply {
+                check(returnType == Void.TYPE && !Modifier.isStatic(modifiers))
+                isAccessible = true
+            } else null
+            return EffectTagComponentContract(owner, created, field, expectedId, render)
         }
     }
 }

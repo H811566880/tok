@@ -15,7 +15,6 @@ internal class EffectVideoTagContract private constructor(
     private val awemeType: Class<*>,
     private val detailPageVideoTag: java.lang.reflect.Method,
     private val effectTag: Any,
-    val feedRenderMethod: java.lang.reflect.Method?,
 ) {
     fun label(owner: Any): TextView? {
         if (!ownerType.isInstance(owner)) return null
@@ -44,8 +43,6 @@ internal class EffectVideoTagContract private constructor(
         const val BASE_OWNER_4833 = "LX.1D2y"
         const val LABEL_FIELD_4833 = "LLL"
         const val RENDER_METHOD_4833 = "K6"
-        const val FEED_OWNER_4833 = "LX.0UFq"
-        const val FEED_RENDER_METHOD_4833 = "LJFF"
 
         /** Resolve only the complete pinned renderer ABI; callers isolate failures to this feature. */
         fun resolve(loader: ClassLoader, identity: String): EffectVideoTagContract {
@@ -87,16 +84,7 @@ internal class EffectVideoTagContract private constructor(
             val tagGetter = aweme.getMethod("getDetailPageVideoTag").apply {
                 check(parameterCount == 0 && returnType == videoTag && !Modifier.isStatic(modifiers))
             }
-            val feedOwner = if (exact4833) loader.loadClass(FEED_OWNER_4833) else null
-            val feed = if (feedOwner != null) feedOwner.getDeclaredMethod(
-                FEED_RENDER_METHOD_4833, aweme, View::class.java, Int::class.javaPrimitiveType,
-                Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType,
-                Int::class.javaPrimitiveType
-            ).apply {
-                check(returnType == Void.TYPE && Modifier.isStatic(modifiers))
-                isAccessible = true
-            } else null
-            return EffectVideoTagContract(owner, render, label, container, aweme, tagGetter, effect, feed)
+            return EffectVideoTagContract(owner, render, label, container, aweme, tagGetter, effect)
         }
     }
 }
