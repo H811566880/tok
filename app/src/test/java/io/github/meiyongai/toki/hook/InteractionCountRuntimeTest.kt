@@ -172,7 +172,8 @@ class InteractionCountRuntimeTest {
     @Test fun countsStartupGateRemainsExplicitAndDoesNotPiggybackOnMetadata() {
         fun config(enabled: Boolean) = ConfigSnapshot(mapOf("interaction_counts_enabled" to enabled), 1)
         val plan = HostFeaturePlan(config(true))
-        assertTrue("InteractionCountHook" in plan.directHostFeatures)
+        assertTrue("InteractionCountHook" in plan.processIndependentFeatures)
+        assertFalse("InteractionCountHook" in plan.directHostFeatures)
         assertFalse(plan.requiresScan)
         assertFalse(plan.apply(config(false)).boolean("interaction_counts_enabled"))
         assertTrue(plan.apply(config(true)).boolean("interaction_counts_enabled"))
