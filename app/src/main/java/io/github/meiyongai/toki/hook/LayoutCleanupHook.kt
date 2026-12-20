@@ -164,10 +164,6 @@ object LayoutCleanupHook {
         // pinned 48.2.3/4 renderer and must be hidden through that exact owner instead.
         val exact4823 = HostSymbols.is482x(HostSymbols.planIdentity())
         val exact4833 = HostSymbols.is4833(HostSymbols.planIdentity())
-        if (exact4833) {
-            HookRuntime.state(FEATURE, "48.3.3 部分布局已核验；字幕 Effect renderer 等待 DEX ABI")
-            HookRuntime.event("LayoutCleanupHook", "build=48.3.3 effect-renderer=not-installed reason=verified-layout-owner-but-not-video-tag-EFFECT")
-        }
         val effectTagComponent = if (exact4823 || exact4833)
             EffectTagComponentContract.resolve(loader, checkNotNull(HostSymbols.planIdentity())) else null
         val effectCellBinding = if (exact4823) {

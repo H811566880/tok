@@ -61,6 +61,15 @@ internal object QuadrantGestureHook {
         return legacy?.invoke() ?: false
     }
 
+    internal fun bindingMethod(type: Class<*>, spec: InteractionCountContract.Spec, params: Class<*>): java.lang.reflect.Method {
+        val bind = if (spec.erased) type.getDeclaredMethod(spec.bindName, Any::class.java)
+        else InteractionCountContract.method(type, spec.bindName, params)
+        return bind.apply {
+            check(returnType == Void.TYPE && !Modifier.isStatic(modifiers) && !Modifier.isAbstract(modifiers))
+            isAccessible = true
+        }
+    }
+
     fun init(module: XposedModule, loader: ClassLoader) {
         val identity = HostSymbols.currentIdentity()
         check(HostSymbols.isSupportedHost(identity))
@@ -86,9 +95,7 @@ internal object QuadrantGestureHook {
                     HookRuntime.event(FEATURE, "commentRoute=CU2 unavailable=${it.javaClass.simpleName}")
                 }
             }
-            val bind = type.getDeclaredMethod(spec.bindName, Any::class.java).apply {
-                check(returnType == Void.TYPE && !Modifier.isStatic(modifiers) && !Modifier.isAbstract(modifiers))
-            }
+            val bind = bindingMethod(type, spec, model.returnType)
             val bindings = when (spec.name) {
                 "comment" -> comments
                 "favorite" -> buttons.getValue('F')

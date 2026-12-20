@@ -18,6 +18,16 @@ class Host4833IdentityTest {
         assertTrue(legacyCalled)
     }
 
+    @Test fun pinned4833GestureOwnersExposeTypedBindAndVerifiedCommentRoute() {
+        val spec = InteractionCountContract.specs4833.single { it.name == "comment" }
+        assertFalse(spec.erased)
+        assertEquals("pu", spec.bindName)
+        assertEquals(2, QuadrantGestureHook.panelJumpType(HostSymbols.HOST_4833_IDENTITY))
+        val calls = mutableListOf<Int>()
+        assertTrue(QuadrantGestureHook.openCommentsWithRoute({ calls += it }, 2))
+        assertEquals(listOf(2), calls)
+    }
+
     @Test fun identityIsSupportedButHasIndependentLayoutAbi() {
         assertEquals("4c3f253697742af824d18b6f9fd4b1f065bfb211c24c8a30e5b06bb1e20d5fb6", HostSymbols.HOST_4833_IDENTITY)
         assertTrue(HostSymbols.isSupportedHost(HostSymbols.HOST_4833_IDENTITY))

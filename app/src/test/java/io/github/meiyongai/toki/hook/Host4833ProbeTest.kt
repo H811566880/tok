@@ -18,6 +18,28 @@ class Host4833ProbeTest {
             .joinToString("") { "%02x".format(it) }
         assertTrue("unexpected TikTok 48.3.3 APK digest", sha == "1440dacb5f574e5fa2a4d0010914e056543e2667395cad8978a662e0db8cf890")
         val paths = listOf(apk.toString())
+        val required = setOf(
+            "Lcom/ss/android/ugc/aweme/feed/assem/videocomment/VideoCommentAssem;",
+            "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/tag/FeedSocialTextViewTagAssem;"
+        )
+        val exact = linkedMapOf<String, org.jf.dexlib2.iface.ClassDef>()
+        HostDexIndex.visit(paths) { type -> if (type.type in required) exact[type.type] = type }
+        val commentName = "Lcom/ss/android/ugc/aweme/feed/assem/videocomment/VideoCommentAssem;"
+        val comment = checkNotNull(exact[commentName])
+        check(comment.fields.any { it.name == "LLLIIII" && it.type == "Lcom/bytedance/tux/input/TuxTextView;" })
+        val route = comment.methods.single { it.name == "CU2" && it.parameterTypes.joinToString("") == "I" && it.returnType == "V" }
+        val routeCode = checkNotNull(route.implementation).instructions.toList()
+        check(routeCode.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == 2L })
+        check(routeCode.any { (it as? ReferenceInstruction)?.reference?.toString() ==
+            "$commentName->Cu(Landroid/view/View;Ljava/lang/String;)V" })
+        val effectName = "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/tag/FeedSocialTextViewTagAssem;"
+        val effect = checkNotNull(exact[effectName])
+        val layout = "Lcom/ss/android/ugc/aweme/base/ui/TagLayout;"
+        check(effect.fields.any { it.name == "LLLFFI" && it.type == layout })
+        val effectBind = effect.methods.single { it.name == "onViewCreated" && it.parameterTypes.joinToString("") == "Landroid/view/View;" }
+        val effectCode = checkNotNull(effectBind.implementation).instructions.toList()
+        check(effectCode.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == 2131373120L })
+        check(effectCode.any { (it as? ReferenceInstruction)?.reference?.toString() == "$effectName->LLLFFI:$layout" })
         val identity = HostDexIndex.identity(paths)
         val rules = HostSymbols.finalRulesForIdentity(identity)
         assertTrue("scan uses the real pinned host identity", identity == HostSymbols.HOST_4833_IDENTITY)
