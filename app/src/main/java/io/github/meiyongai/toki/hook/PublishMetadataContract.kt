@@ -212,7 +212,6 @@ internal object PublishMetadataContract {
         check(author.returnType == user)
         return Members(nativeTimeField, nicknameField, authorStripField, authorBind, authorUpdate, authorCreate, authorRoot, descContent, authorContent, create, bind, rebind, destroy, hostDestroy, model, videoId, caption, timestamp, author, region, ownerRoot)
     }
-}
     private fun exact4833(loader: ClassLoader, desc: Class<*>, authorAssem: Class<*>): Members {
         val tux = loader.loadClass("com.bytedance.tux.input.TuxTextView")
         check(TextView::class.java.isAssignableFrom(tux))
