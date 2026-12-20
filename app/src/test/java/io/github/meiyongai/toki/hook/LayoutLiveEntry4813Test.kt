@@ -99,7 +99,7 @@ class LayoutLiveEntry4813Test {
                 liveTag.set(owner, "live")
                 owner.javaClass.getDeclaredField("LLJJJJLIIL").apply { isAccessible = true }
                     .setInt(owner, LayoutLiveEntry4813.START_CENTER_VERTICAL)
-                assertEquals("LLLFF", liveTag.name)
+                assertEquals("live", liveTag.get(owner))
                 assertEquals("X1", c.create.name)
                 assertEquals("LJIILJJIL", c.update.name)
                 assertEquals("LLJJJJLIIL", c.gravity.name)

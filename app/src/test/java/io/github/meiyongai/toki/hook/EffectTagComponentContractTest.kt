@@ -20,13 +20,13 @@ class EffectTagComponentContractTest {
         val context = RuntimeEnvironment.getApplication()
         val root = FrameLayout(context)
         val container = FrameLayout(context).apply {
-            id = EffectTagMatcher.TIKTOK_4823_FEED_MULTI_TAG_VIEW_ID
+            id = EffectTagComponentContract.ID_4823
         }
         root.addView(container)
         val owner = FakeOwner(container)
         val field = FakeOwner::class.java.getDeclaredField("container").apply { isAccessible = true }
         val lifecycle = FakeOwner::class.java.getMethod("onViewCreated", View::class.java)
-        val contract = EffectTagComponentContract(FakeOwner::class.java, lifecycle, field)
+        val contract = EffectTagComponentContract(FakeOwner::class.java, lifecycle, field, EffectTagComponentContract.ID_4823)
 
         assertSame(container, contract.target(owner, root))
         assertNull(contract.target(Any(), root))
