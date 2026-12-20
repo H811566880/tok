@@ -99,7 +99,9 @@ class LayoutLiveEntry4813Test {
                 liveTag.set(owner, "live")
                 owner.javaClass.getDeclaredField("LLJJJJLIIL").apply { isAccessible = true }
                     .setInt(owner, LayoutLiveEntry4813.START_CENTER_VERTICAL)
-                assertEquals("LLLFF", c.tag.name)
+                assertEquals("LLLFF", liveTag.name)
+                assertEquals("X1", c.create.name)
+                assertEquals("LJIILJJIL", c.update.name)
                 assertEquals("LLJJJJLIIL", c.gravity.name)
             }
             val image = WatchedImage()
