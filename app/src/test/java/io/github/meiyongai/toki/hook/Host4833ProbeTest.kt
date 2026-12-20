@@ -25,6 +25,9 @@ class Host4833ProbeTest {
             "Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;",
             "Lcom/ss/android/ugc/aweme/service/CaptionKevaServiceImpl;",
             "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;",
+            "Lcom/ss/android/ugc/feed/platform/cell/interact/info/bottomlabel/FcpBottomTagContainerAssem;",
+            "Lcom/ss/android/ugc/feed/platform/cell/interact/info/bottomlabel/VideoBottomDescLabelContainer;",
+            "LX/0L3n;", "LX/0B0H;", "LX/0GOz;", "LX/12nU;", "LX/0H2k;", "LX/0Doh;",
             "LX/0UFq;", "LX/1D2r;", "LX/1D2y;", "LX/06ww;",
             "Lcom/ss/android/ugc/aweme/feed/controller/PlayerController;",
             "Lcom/ss/android/ugc/aweme/feed/panel/BaseListFragmentPanel;",
@@ -111,6 +114,18 @@ class Host4833ProbeTest {
             checkNotNull(exact[owner]).methods.single {
                 it.name == name && it.parameterTypes.joinToString("") == params && it.returnType == result
             }
+        concrete("Lcom/ss/android/ugc/feed/platform/cell/interact/info/bottomlabel/FcpBottomTagContainerAssem;",
+            "Nt", "Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;", "V")
+        val commentEntry = concrete("LX/0L3n;", "LJII",
+            "Lcom/ss/android/ugc/aweme/feed/model/Aweme;", "Z")
+        val commentExperiment = concrete("LX/0B0H;", "LIZIZ", "", "Z")
+        val commentPreload = concrete("LX/0L3n;", "LJIILIIL", "", "Z")
+        check(listOf(commentEntry, commentExperiment, commentPreload).all { it.accessFlags and 0x8 != 0 })
+        val dmAuto = concrete("LX/0GOz;", "LJI", "", "Z")
+        val dmAvailable = concrete("LX/12nU;", "LIZJ", "LX/0Doh;Z", "Z")
+        val dmSelf = concrete("LX/0H2k;", "LJFF", "LX/0Doh;", "Z")
+        check(dmAuto.accessFlags and 0x8 == 0)
+        check(listOf(dmAvailable, dmSelf).all { it.accessFlags and 0x8 != 0 })
         val perAweme = concrete("Lcom/ss/android/ugc/aweme/service/CaptionKevaServiceImpl;",
             "LJJLIIIJILLIZJL", "Ljava/lang/String;", "Z")
         check(perAweme.accessFlags and 0x8 == 0)
@@ -239,6 +254,7 @@ class Host4833ProbeTest {
             "Lcom/ss/android/ugc/aweme/feed/panel/BaseListFragmentPanel;",
             "Lcom/ss/android/ugc/aweme/feed/panel/IBaseListFragmentPanel;",
             "Lcom/ss/android/ugc/aweme/feed/adapter/VideoViewCell;",
+            "Lcom/ss/android/ugc/aweme/story/feed/immersive/component/toparea/StoryImmersiveTopAreaComponent;",
             "Lcom/ss/android/ugc/aweme/common/widget/VerticalViewPager;",
             "LX/02nb;", "LX/02ps;", "LX/02pr;", "LX/06qs;", "LX/09Dd;",
             "LX/06ad;", "LX/05v5;", "LX/05OD;",

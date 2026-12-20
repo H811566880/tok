@@ -600,8 +600,12 @@ object PublishMetadataHook {
             // Its complete tree exceeds the small assem resolver's budget (observed n257).
             // Resolve only this verified cell's exact bko/bl0 roots; retain all ambiguity
             // and pager/window checks, and never extend the generic ancestor search.
-            if (HostSymbols.is482x(symbols.planIdentity()) && videoCell.isInstance(owner)) {
-                PublishMetadataRow.resolve4823CellContent(root, layout)?.let { content ->
+            if (videoCell.isInstance(owner) &&
+                (HostSymbols.is482x(symbols.planIdentity()) || HostSymbols.is4833(symbols.planIdentity()))) {
+                val cellContent = if (HostSymbols.is4833(symbols.planIdentity()))
+                    PublishMetadataRow.resolve4833CellContent(root, layout)
+                else PublishMetadataRow.resolve4823CellContent(root, layout)
+                cellContent?.let { content ->
                     val captionHost = content.caption?.takeIf {
                         captions[owner] != false || PublishMetadataRow.canHostDescription(it)
                     }

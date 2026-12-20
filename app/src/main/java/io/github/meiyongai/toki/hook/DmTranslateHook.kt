@@ -61,6 +61,20 @@ object DmTranslateHook {
                 check(!Modifier.isStatic(callback.modifiers) && callback.returnType == Void.TYPE)
                 attach(callback) { chain -> policy.bind { chain.proceed() } }
             }
+            val auto = classLoader.loadClass("LX.0GOz").getDeclaredMethod("LJI").apply {
+                check(!Modifier.isStatic(modifiers) && returnType == booleanType)
+            }
+            attach(auto) { chain -> policy.gate { chain.proceed() } }
+            val message = classLoader.loadClass("LX.0Doh")
+            val available = classLoader.loadClass("LX.12nU").getDeclaredMethod(
+                "LIZJ", message, booleanType).apply {
+                check(Modifier.isStatic(modifiers) && returnType == booleanType)
+            }
+            attach(available) { chain -> policy.gate { chain.proceed() } }
+            val messageSelf = classLoader.loadClass("LX.0H2k").getDeclaredMethod("LJFF", message).apply {
+                check(Modifier.isStatic(modifiers) && returnType == booleanType)
+            }
+            attach(messageSelf) { chain -> policy.self { chain.proceed() } }
         }
         log("私信翻译绑定范围挂载完成：", bindOwner, bind)
 

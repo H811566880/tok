@@ -38,6 +38,11 @@ object LayoutCleanupHook {
     private class EffectVideoTagState(val binding: EffectTagLabelBinding) {
         var diagnostic = ""
     }
+    private class BottomTagSlotContract(
+        val bind: java.lang.reflect.Method,
+        val rootType: Class<*>,
+        val roots: List<java.lang.reflect.Method>,
+    )
     private val componentOpacity = WeakHashMap<Any, ComponentOpacity>()
     private val cellEffectTags = WeakHashMap<Any, CellEffectTagState>()
     private val effectVideoTagBindings = WeakHashMap<Any, EffectVideoTagState>()
@@ -181,6 +186,23 @@ object LayoutCleanupHook {
             EffectVideoTagContract.resolve(loader, checkNotNull(HostSymbols.planIdentity()))
         }.onFailure {
             HookRuntime.event("EffectTagDiag", "build=effect-detail-tag-contract available=false error=${it.javaClass.simpleName}")
+        }.getOrNull() else null
+        val bottomTagSlot = if (exact4833) runCatching {
+            val type = loader.loadClass("com.ss.android.ugc.feed.platform.cell.interact.info.bottomlabel.FcpBottomTagContainerAssem")
+            val bind = type.getDeclaredMethod("Nt",
+                loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams")).apply {
+                check(returnType == Void.TYPE && !Modifier.isStatic(modifiers))
+                isAccessible = true
+            }
+            val rootType = loader.loadClass("com.ss.android.ugc.feed.platform.cell.interact.info.bottomlabel.VideoBottomDescLabelContainer")
+            check(View::class.java.isAssignableFrom(rootType))
+            val roots = listOf("getContentView", "getContainerView").mapNotNull { name ->
+                localOpacityMethod(type, name)?.takeIf { View::class.java.isAssignableFrom(it.returnType) }
+            }
+            check(roots.isNotEmpty())
+            BottomTagSlotContract(bind, rootType, roots)
+        }.onFailure {
+            HookRuntime.event("EffectTagDiag", "build=effect-bottom-slot-v1 available=false error=${it.javaClass.simpleName}")
         }.getOrNull() else null
         val top = HostSymbols.resolve(loader, HostSymbol.LAYOUT_TOP_TABS).declaredMethods.single {
             it.name == HostSymbols.member(HostSymbol.LAYOUT_TOP_TABS, "bind")
@@ -649,6 +671,28 @@ object LayoutCleanupHook {
                 val result = chain.proceed()
                 val cell = checkNotNull(chain.thisObject)
                 onMain { updateCellEffectTags(cell, "cell-bind") }
+                result
+            }
+        }
+        bottomTagSlot?.let { slot ->
+            module.trackHook(FEATURE, slot.bind, requiresConfiguration = false).intercept { chain ->
+                val result = chain.proceed()
+                val owner = chain.thisObject
+                val root = owner?.let { instance ->
+                    slot.roots.firstNotNullOfOrNull { method ->
+                        runCatching { method.invoke(instance) as? View }.getOrNull()
+                            ?.takeIf(slot.rootType::isInstance)
+                    }
+                }
+                if (root != null) onMain {
+                    if (scope.active) {
+                        gate.bind(owners.getValue(LayoutElement.EFFECT_TAGS), root)
+                        gate.refresh(root)
+                        HookRuntime.event("EffectTagDiag", "build=effect-bottom-slot-v1 " +
+                            "enabled=${owners.getValue(LayoutElement.EFFECT_TAGS).clean} " +
+                            "container=${root.javaClass.simpleName} containerId=${root.id} visibility=${root.visibility}")
+                    }
+                }
                 result
             }
         }

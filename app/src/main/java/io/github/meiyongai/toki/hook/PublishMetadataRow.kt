@@ -427,6 +427,18 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             if (caption != null && (contains(author, caption) || contains(caption, author))) return null
             return Cell4823Content(caption, author, nickname, native)
         }
+        internal fun resolve4833CellContent(view: View?, layout: PublishMetadataLayoutSpec): Cell4823Content? {
+            if (layout != PublishMetadataLayoutSpec.EXACT_4833 || view == null) return null
+            val tree = inspect4823Cell(view, layout)
+            if (ambiguous(tree)) return null
+            val author = tree.authors.singleOrNull() as? ViewGroup ?: return null
+            val nickname = tree.titles.singleOrNull() ?: return null
+            val native = tree.native.singleOrNull() ?: return null
+            if (!contains(author, nickname) || !contains(author, native)) return null
+            val caption = tree.captions.singleOrNull()
+            if (caption != null && (contains(author, caption) || contains(caption, author))) return null
+            return Cell4823Content(caption, author, nickname, native)
+        }
         /** Bounded structural diagnostics only; never include content, aid or account data. */
         internal fun rejectionSummary(view: View?, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): String = localAncestors(view).joinToString(";") { root ->
             val tree = inspect(root, layout)

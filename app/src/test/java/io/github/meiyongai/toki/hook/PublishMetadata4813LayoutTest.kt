@@ -94,7 +94,16 @@ class PublishMetadata4813LayoutTest {
         val title = TextView(activity).apply { id = spec.nickname; text = "creator" }
         val native = TextView(activity).apply { id = spec.nativeTime; text = "native time" }
         strip.addView(title); strip.addView(native); author.addView(strip); parent.addView(author)
-        activity.setContentView(parent)
+        val cell = FrameLayout(activity).apply { addView(parent) }
+        cell.addView(BoundaryRecyclerView(activity).apply {
+            addView(FrameLayout(activity).apply { id = spec.author })
+        })
+        val resolved = PublishMetadataRow.resolve4833CellContent(cell, spec)
+        assertNotNull(resolved)
+        assertSame(author, resolved?.author)
+        assertSame(title, resolved?.nickname)
+        assertSame(native, resolved?.nativeTime)
+        activity.setContentView(cell)
         val host = PublishMetadataRow.resolveAuthorHost(author, spec)
         assertNotNull(host)
         assertSame(parent, host?.parent)

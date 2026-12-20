@@ -42,6 +42,20 @@ object CommentTranslateHook {
                 if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) true
                 else chain.proceed()
             }
+            fun force(method: java.lang.reflect.Method) {
+                check(java.lang.reflect.Modifier.isStatic(method.modifiers) &&
+                    method.returnType == Boolean::class.javaPrimitiveType)
+                method.isAccessible = true
+                module.trackHook("CommentTranslateHook", method).intercept { chain ->
+                    if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) true
+                    else chain.proceed()
+                }
+            }
+            val entry = classLoader.loadClass("LX.0L3n")
+            force(entry.getDeclaredMethod("LJII",
+                classLoader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")))
+            force(classLoader.loadClass("LX.0B0H").getDeclaredMethod("LIZIZ"))
+            force(entry.getDeclaredMethod("LJIILIIL"))
             Log.i(TAG, "评论区官方原生一键翻译门控挂载完成")
             return
         }
