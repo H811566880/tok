@@ -17,8 +17,6 @@ internal class EffectTagComponentContract internal constructor(
     fun target(owner: Any, callbackRoot: View): View? {
         if (!ownerType.isInstance(owner)) return null
         val container = runCatching { containerField.get(owner) as? View }.getOrNull() ?: return null
-        if (!ownerType.isInstance(owner)) return null
-        val container = runCatching { containerField.get(owner) as? View }.getOrNull() ?: return null
         if (container.javaClass.name != CONTAINER_TYPE || container.id != expectedId) return null
         var current: View? = container
         while (current != null) {
