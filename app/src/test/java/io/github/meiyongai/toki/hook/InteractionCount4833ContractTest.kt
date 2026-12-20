@@ -65,6 +65,6 @@ class InteractionCount4833ContractTest {
         val commentSpec = InteractionCountContract.specs4833.single { it.name == "comment" }
         assertFalse(commentSpec.erased)
         val commentBind = QuadrantGestureHook.bindingMethod(Comment::class.java, commentSpec, Params::class.java)
-        assertArrayEquals(arrayOf(Params::class.java), commentBind.parameterTypes)
+        assertEquals(Params::class.java, commentBind.parameterTypes.single())
     }
 }
