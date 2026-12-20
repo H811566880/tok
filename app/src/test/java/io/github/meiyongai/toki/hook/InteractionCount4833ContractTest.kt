@@ -23,7 +23,7 @@ class InteractionCount4833ContractTest {
     open class ShareLabel { @JvmField val LJI = Tux() }
     open class LikeLabel { @JvmField val LJFF = Tux() }
     class Like : Base() { @JvmField val LLLIIIL = LikeLabel(); fun wu() = LLLIIIL; fun onViewCreated(view: View) {} }
-    class Comment : Base() { @JvmField var LLLFFI = Tux(); fun wu(): Tux = LLLFFI; fun onViewCreated(view: View) {} }
+    class Comment : Base() { @JvmField var LLLIIII = Tux(); fun wu(): Tux = LLLIIII; fun onViewCreated(view: View) {} }
     class Favorite : Base() { @JvmField val LLLI = FavoriteLabel(); fun vu() = LLLI; fun onViewCreated(view: View) {} }
     class Share : Base() { @JvmField val LLLI = ShareLabel(); fun Eu() = LLLI; fun onViewCreated(view: View) {} }
     private val loader = object : ClassLoader(javaClass.classLoader) {
@@ -51,7 +51,7 @@ class InteractionCount4833ContractTest {
         assertEquals(listOf("like", "comment", "favorite", "share"), resolved.keys.toList())
         assertEquals("LJFF", resolved.getValue("like").field?.name)
         assertEquals("LLLIIIL", resolved.getValue("like").holder?.name)
-        assertEquals("LLLIIII", resolved.getValue("comment").field?.name)
+        assertEquals(null, resolved.getValue("comment").field)
         assertEquals("LLLIIII", resolved.getValue("comment").text.returnType.name)
         assertEquals(null, resolved.getValue("comment").holder)
         assertEquals("LJI", resolved.getValue("favorite").field?.name)

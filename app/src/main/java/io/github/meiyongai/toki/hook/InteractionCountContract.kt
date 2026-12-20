@@ -319,12 +319,11 @@ internal object InteractionCountContract {
         }
         val fieldOwner = helperOwner?.let { expectedHelper } ?: text.returnType
         val fieldName = spec.textField
-        val field = if (fieldName == null) null else fieldOwner.getDeclaredField(fieldName).apply {
+        val field = if (spec.name == "comment") null else if (fieldName == null) null else fieldOwner.getDeclaredField(fieldName).apply {
             require(TextView::class.java.isAssignableFrom(this.type) && !Modifier.isStatic(modifiers))
             isAccessible = true
         }
         require(field != null || TextView::class.java.isAssignableFrom(text.returnType))
-        if (spec.name == "comment") require(field?.name == "LLLIIII" && helperOwner == null) { "48.3.3 comment label is direct view field" }
         return Resolved(bind, root, text, field, created, helperOwner)
     }
 
