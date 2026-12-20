@@ -62,5 +62,9 @@ class InteractionCount4833ContractTest {
         assertEquals(listOf("like", "comment", "favorite", "share"),
             InteractionCountContract.specsForHost(HostSymbols.HOST_4833_IDENTITY).map { it.name })
         assertFalse(HostSymbols.is482x(HostSymbols.HOST_4833_IDENTITY))
+        val commentSpec = InteractionCountContract.specs4833.single { it.name == "comment" }
+        assertFalse(commentSpec.erased)
+        val commentBind = QuadrantGestureHook.bindingMethod(Comment::class.java, commentSpec, Params::class.java)
+        assertArrayEquals(arrayOf(Params::class.java), commentBind.parameterTypes)
     }
 }
