@@ -45,10 +45,10 @@ object CommentTranslateHook {
                     else chain.proceed()
                 }
             }
-            val entry = classLoader.loadClass("X.0L3n")
+            val entry = HostClassNames.load(classLoader, "LX/0L3n;")
             force(declared(entry, "LJII",
                 classLoader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")))
-            val experiment = classLoader.loadClass("X.0B0H")
+            val experiment = HostClassNames.load(classLoader, "LX/0B0H;")
             // LIZ is the root experiment shared by text translation and preload.
             // LIZIZ and 0L3n.LJIILIIL derive from it; do not force those combined
             // predicates independently or bypass their remaining host conditions.

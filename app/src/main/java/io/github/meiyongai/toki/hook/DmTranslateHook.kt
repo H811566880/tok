@@ -49,7 +49,7 @@ object DmTranslateHook {
         val bindName = HostSymbols.member(HostSymbol.DM_TRANSLATE_BIND, "bind")
         val exact4833 = HostSymbols.is4833(HostSymbols.planIdentity())
         val bind = if (exact4833) {
-            val state = classLoader.loadClass("X.12xn")
+            val state = HostClassNames.load(classLoader, "LX/12xn;")
             // Keep the pinned bu(..., Z) ABI as a contract witness, but scope the
             // actual render call. bu() subscribes and calls tu(); tu() contains
             // all three gates and is the only caller of Fu() in this render path.
@@ -67,14 +67,14 @@ object DmTranslateHook {
         bind.isAccessible = true
         attach(bind) { chain -> policy.bind { chain.proceed() } }
         if (exact4833) {
-            val auto = declared(classLoader.loadClass("X.0GOz"), "LJI").apply {
+            val auto = declared(HostClassNames.load(classLoader, "LX/0GOz;"), "LJI").apply {
                 check(!Modifier.isStatic(modifiers) && returnType == booleanType)
             }
             attach(auto) { chain -> policy.gate { chain.proceed() } }
-            val message = classLoader.loadClass("X.0Doh")
+            val message = HostClassNames.load(classLoader, "LX/0Doh;")
             // 12nU.LIZJ is a native thread/root-message suppression guard: true
             // branches to eu(), not Fu(). Preserve it rather than forcing it on.
-            val messageSelf = declared(classLoader.loadClass("X.0H2k"), "LJFF", message).apply {
+            val messageSelf = declared(HostClassNames.load(classLoader, "LX/0H2k;"), "LJFF", message).apply {
                 check(Modifier.isStatic(modifiers) && returnType == booleanType)
             }
             attach(messageSelf) { chain -> policy.self { chain.proceed() } }

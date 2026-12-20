@@ -39,8 +39,8 @@ internal class EffectVideoTagContract private constructor(
         const val LABEL_FIELD = "LLJLLIL"
         const val CONTAINER_FIELD = "LLJLLL"
         const val RENDER_METHOD = "v6"
-        const val OWNER_4833 = "X.1D2r"
-        const val BASE_OWNER_4833 = "X.1D2y"
+        const val OWNER_4833 = "LX/1D2r;"
+        const val BASE_OWNER_4833 = "LX/1D2y;"
         const val LABEL_FIELD_4833 = "LLL"
         const val RENDER_METHOD_4833 = "K6"
 
@@ -48,8 +48,8 @@ internal class EffectVideoTagContract private constructor(
         fun resolve(loader: ClassLoader, identity: String): EffectVideoTagContract {
             val exact4833 = HostSymbols.is4833(identity)
             require(exact4833 || HostSymbols.is482x(identity))
-            val owner = loader.loadClass(if (exact4833) OWNER_4833 else OWNER)
-            val base = loader.loadClass(if (exact4833) BASE_OWNER_4833 else BASE_OWNER)
+            val owner = if (exact4833) HostClassNames.load(loader, OWNER_4833) else loader.loadClass(OWNER)
+            val base = if (exact4833) HostClassNames.load(loader, BASE_OWNER_4833) else loader.loadClass(BASE_OWNER)
             check(base.isAssignableFrom(owner))
             val aweme = loader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")
             val renderName = if (exact4833) RENDER_METHOD_4833 else RENDER_METHOD

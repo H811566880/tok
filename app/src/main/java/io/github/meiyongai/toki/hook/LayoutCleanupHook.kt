@@ -52,7 +52,7 @@ object LayoutCleanupHook {
                 val owner = loader.loadClass(
                     "com.ss.android.ugc.feed.platform.cell.interact.info.bottomlabel.VideoBottomDescLabelContainer")
                 val params = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams")
-                val policy = loader.loadClass("X.0Ahk")
+                val policy = HostClassNames.load(loader, "LX/0Ahk;")
                 val created = owner.getDeclaredMethod("onViewCreated", View::class.java)
                 val bind = owner.getDeclaredMethod("Mt", params)
                 val policyDone = owner.getDeclaredMethod("Oh", policy)

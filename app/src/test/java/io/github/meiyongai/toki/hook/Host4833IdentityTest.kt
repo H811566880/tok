@@ -47,4 +47,13 @@ class Host4833IdentityTest {
             listOf(abi.current, abi.panel, abi.position, abi.duration, abi.postDuration, abi.activePlayer))
         assertNull(ProgressClockAbi.forIdentity("unknown-musically-build"))
     }
+
+    @Test fun dexDescriptorsProduceVerifiedRuntimeBinaryNames() {
+        assertEquals("X.0L3n", HostClassNames.binaryName("LX/0L3n;"))
+        assertEquals("X.12xn", HostClassNames.binaryName("LX/12xn;"))
+        assertEquals("X.1D2r", HostClassNames.binaryName(EffectVideoTagContract.OWNER_4833))
+        assertEquals("com.ss.android.ugc.aweme.feed.model.Aweme",
+            HostClassNames.binaryName("Lcom/ss/android/ugc/aweme/feed/model/Aweme;"))
+        assertThrows(IllegalArgumentException::class.java) { HostClassNames.binaryName("X.12xn") }
+    }
 }

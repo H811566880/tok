@@ -421,6 +421,9 @@ class Host4833ProbeTest {
                 type.superclass?.let { selected += it }
             }
         }
+        // Resource extraction consumes exact owner blocks too, not only heuristic
+        // candidates. Keep every pinned contract class in the textual probe.
+        selected += exact.keys
         val output = Path.of("build/reports/tests/host-4833-probe.txt")
         Files.createDirectories(output.parent)
         Files.newBufferedWriter(output).use { w ->
