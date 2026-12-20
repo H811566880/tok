@@ -211,7 +211,8 @@ class HostFeaturePlanTest {
     @Test fun secondaryProcessDropsDirectHostHooksThatNeedScannedIdentity() {
         val requested = HostFeaturePlan(config("interaction_counts_enabled" to true, "publish_metadata_enabled" to true,
             "layout_hide_top_search" to true, "comment_translate_enabled" to true))
-        assertTrue(requested.directHostFeatures.contains("InteractionCountHook"))
+        assertEquals(setOf("InteractionCountHook"), requested.processIndependentFeatures)
+        assertFalse(requested.directHostFeatures.contains("InteractionCountHook"))
         val safe = HostFeaturePlan(null)
         assertTrue(safe.features.isEmpty())
         assertTrue(safe.directHostFeatures.isEmpty())
