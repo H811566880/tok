@@ -23,11 +23,15 @@ class Host4833ProbeTest {
             "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/tag/FeedSocialTextViewTagAssem;",
             "Lcom/ss/android/ugc/aweme/feed/assem/desc/VideoDescAssem;",
             "Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;",
+            "Lcom/ss/android/ugc/aweme/service/CaptionKevaServiceImpl;",
+            "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;",
             "LX/0UFq;", "LX/1D2r;", "LX/1D2y;", "LX/06ww;",
             "Lcom/ss/android/ugc/aweme/feed/controller/PlayerController;",
             "Lcom/ss/android/ugc/aweme/feed/panel/BaseListFragmentPanel;",
             "Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;",
-            "LX/02nb;", "LX/02ps;", "LX/02pr;", "LX/06qs;", "LX/09Dd;"
+            "LX/02nb;", "LX/02ps;", "LX/02pr;", "LX/06qs;", "LX/09Dd;",
+            "LX/06ad;", "LX/05v5;", "LX/05OD;",
+            "Lcom/ss/android/ugc/aweme/feed/controller/I18nPlayerController;"
         )
         val exact = linkedMapOf<String, org.jf.dexlib2.iface.ClassDef>()
         HostDexIndex.visit(paths) { type -> if (type.type in required) exact[type.type] = type }
@@ -107,6 +111,13 @@ class Host4833ProbeTest {
             checkNotNull(exact[owner]).methods.single {
                 it.name == name && it.parameterTypes.joinToString("") == params && it.returnType == result
             }
+        val perAweme = concrete("Lcom/ss/android/ugc/aweme/service/CaptionKevaServiceImpl;",
+            "LJJLIIIJILLIZJL", "Ljava/lang/String;", "Z")
+        check(perAweme.accessFlags and 0x8 == 0)
+        val dmOwner = "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;"
+        concrete(dmOwner, "bu", "LX/12xn;Z", "V")
+        concrete(dmOwner, "c2", "Ljava/lang/Object;", "V")
+        concrete(dmOwner, "mq", "Ljava/lang/Object;Ljava/util/List;", "V")
         val auto = "Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;"
         concrete(auto, "co2", "", "LX/09Dd;")
         concrete(auto, "gP", "ZZ", "V")
@@ -142,6 +153,16 @@ class Host4833ProbeTest {
         check(checkNotNull(duration.implementation).instructions.any {
             (it as? ReferenceInstruction)?.reference?.toString() == "$player->LLLJIL($post)J"
         })
+        val seekController = checkNotNull(exact["LX/06ad;"])
+        check(seekController.fields.single { it.name == "LLJLL" }.type == post)
+        check(seekController.fields.count {
+            it.type == "Lcom/ss/android/ugc/aweme/feed/panel/IBaseListFragmentPanel;"
+        } == 1)
+        check(seekController.fields.count { it.type == "LX/05v5;" } == 1)
+        check(seekController.fields.count { it.type == "Landroid/view/ViewGroup;" } == 1)
+        check(checkNotNull(exact["Lcom/ss/android/ugc/aweme/feed/controller/I18nPlayerController;"]).superclass == player)
+        val mutableSeek = checkNotNull(exact["LX/05v5;"]).methods.single { it.name == "getMutableSeekBar" }
+        check(mutableSeek.parameterTypes.isEmpty() && mutableSeek.returnType.startsWith("L") && mutableSeek.implementation != null)
         val identity = HostDexIndex.identity(paths)
         val rules = HostSymbols.finalRulesForIdentity(identity)
         assertTrue("scan uses the real pinned host identity", identity == HostSymbols.HOST_4833_IDENTITY)
@@ -221,6 +242,8 @@ class Host4833ProbeTest {
             "Lcom/ss/android/ugc/aweme/feed/adapter/VideoViewCell;",
             "Lcom/ss/android/ugc/aweme/common/widget/VerticalViewPager;",
             "LX/02nb;", "LX/02ps;", "LX/02pr;", "LX/06qs;", "LX/09Dd;",
+            "LX/06ad;", "LX/05v5;", "LX/05OD;",
+            "Lcom/ss/android/ugc/aweme/feed/controller/I18nPlayerController;",
             "LX/0Twl;", "LX/12xn;", "LX/12y5;", "LX/12nU;", "LX/0GOz;", "LX/0H2k;",
             "Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;",
             "Lcom/ss/android/ugc/feed/platform/panel/CommonPanelConfiguration;"
