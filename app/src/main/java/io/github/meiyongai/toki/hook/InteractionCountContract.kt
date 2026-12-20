@@ -54,7 +54,7 @@ internal object InteractionCountContract {
     /** Exact 48.3.3 counters. Helper holders differ from the nested text-view slot. */
     val specs4833 = listOf(
         Spec("like", "com.ss.android.ugc.aweme.feed.assem.digg.VideoDiggAssem", "getDiggCount", "pu", false, "wu", "LJFF", "LLLIIIL"),
-        Spec("comment", "com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem", "getCommentCount", "pu", false, "wu", "LLLIIII", null),
+        Spec("comment", "com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem", "getCommentCount", "c2", true, "wu", "LLLIIII", null),
         Spec("favorite", "com.ss.android.ugc.aweme.feed.favorite.VideoFavoriteAssem", "getCollectCount", "pu", false, "vu", "LJI", "LLLI"),
         Spec("share", "com.ss.android.ugc.aweme.feed.assem.share.VideoShareAssem", "getShareCount", "pu", false, "Eu", "LJI", "LLLI")
     )
@@ -293,7 +293,7 @@ internal object InteractionCountContract {
                     !Modifier.isNative(modifiers)) { "Invalid exact 48.3.3 method: $this" }
                 isAccessible = true
             }
-        val bind = method(type, "pu", params).apply {
+        val bind = method(type, spec.bindName, if (spec.erased) Any::class.java else params).apply {
             require(returnType == Void.TYPE && !Modifier.isAbstract(modifiers)) { "Invalid exact 48.3.3 bind callback" }
         }
         val root = method(type, "getContentView").apply {

@@ -270,7 +270,7 @@ object LayoutCleanupHook {
             "com.ss.android.ugc.aweme.feed.assem.music.VideoMusicTitleAssem" to LayoutElement.MUSIC_TITLE,
             "com.ss.android.ugc.aweme.feed.assem.videoauthorinfo.VideoInfoGenreTagContainerAssem" to LayoutElement.TAGS,
             "com.ss.android.ugc.feed.platform.cell.interact.info.horiontag.FcpHighTagAssem" to LayoutElement.TAGS,
-            "com.ss.android.ugc.feed.platform.cell.interact.info.horiontag.tag.FeedSocialTextViewTagAssem" to LayoutElement.EFFECT_TAGS,
+            "com.ss.android.ugc.feed.platform.cell.interact.info.horiontag.FcpMetaTagAssem" to LayoutElement.TAGS,
             "com.ss.android.ugc.feed.platform.cell.interact.info.bottomlabel.FcpBottomTagContainerAssem" to LayoutElement.TAGS,
             "com.ss.android.ugc.feed.platform.cell.interact.bottom.bar.FeedSearchBottomBarAssem" to LayoutElement.SEARCH_LABEL
         ).toMutableMap().apply {

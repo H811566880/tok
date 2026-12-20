@@ -182,10 +182,7 @@ internal object PublishMetadataContract {
         check(slot.superclass == ui) { "Wrong metadata slot hierarchy" }
         val tux = loader.loadClass("com.bytedance.tux.input.TuxTextView")
         check(TextView::class.java.isAssignableFrom(tux))
-        val nativeTimeField = authorAssem.getDeclaredField(abi.nativeTime).apply {
-            check(TextView::class.java.isAssignableFrom(type) && !Modifier.isStatic(modifiers))
-            isAccessible = true
-        }
+        val nativeTimeField = field(authorAssem, abi.nativeTime, tux)
         val nicknameField = field(authorAssem, abi.nickname, tux)
         val authorStripField = field(authorAssem, abi.strip, View::class.java)
         val authorBind = method(authorAssem, abi.typedBind, Void.TYPE, loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams"))

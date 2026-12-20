@@ -26,6 +26,15 @@ class Host4833ProbeTest {
         HostDexIndex.visit(paths) { type -> if (type.type in required) exact[type.type] = type }
         val commentName = "Lcom/ss/android/ugc/aweme/feed/assem/videocomment/VideoCommentAssem;"
         val comment = checkNotNull(exact[commentName])
+        val commentBind = comment.methods.single {
+            it.name == "c2" && it.parameterTypes.joinToString("") == "Ljava/lang/Object;" && it.returnType == "V"
+        }
+        val commentBindCode = checkNotNull(commentBind.implementation).instructions.toList()
+        check(commentBindCode.any { (it as? ReferenceInstruction)?.reference?.toString() ==
+            "Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;" })
+        check(commentBindCode.any { (it as? ReferenceInstruction)?.reference?.toString() ==
+            "Lcom/bytedance/assem/arch/reused/ReusedUISlotAssem;->getContentView()Landroid/view/View;" })
+        check(comment.methods.none { it.name == "pu" })
         check(comment.fields.any { it.name == "LLLIIII" && it.type == "Lcom/bytedance/tux/input/TuxTextView;" })
         val route = comment.methods.single { it.name == "CU2" && it.parameterTypes.joinToString("") == "I" && it.returnType == "V" }
         val routeCode = checkNotNull(route.implementation).instructions.toList()

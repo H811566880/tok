@@ -72,6 +72,8 @@ class InteractionCountRuntimeTest {
         for (n in listOf("current","syncError","local","remote")) field(ConfigStore::class.java,n).set(store,null)
         for (n in listOf("isReady","host")) field(ConfigStore::class.java,n).set(store,false)
         hooks.clear()
+        for (n in listOf("verifiedIdentity", "lastIdentity", "observedIdentity"))
+            field(HostSymbols::class.java, n).set(null, null)
     }
     private fun invoke(owner: Control, name: String, vararg args: Any) {
         val method = owner.javaClass.declaredMethods.single { it.name == name }

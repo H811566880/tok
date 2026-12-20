@@ -23,7 +23,7 @@ class InteractionCount4833ContractTest {
     open class ShareLabel { @JvmField val LJI = Tux() }
     open class LikeLabel { @JvmField val LJFF = Tux() }
     class Like : Base() { @JvmField val LLLIIIL = LikeLabel(); fun wu() = LLLIIIL; fun onViewCreated(view: View) {} }
-    class Comment : Base() { @JvmField var LLLIIII = Tux(); fun wu(): Tux = LLLIIII; fun onViewCreated(view: View) {} }
+    class Comment : Base() { @JvmField var LLLIIII = Tux(); fun c2(item: Any) {}; fun wu(): Tux = LLLIIII; fun onViewCreated(view: View) {} }
     class Favorite : Base() { @JvmField val LLLI = FavoriteLabel(); fun vu() = LLLI; fun onViewCreated(view: View) {} }
     class Share : Base() { @JvmField val LLLI = ShareLabel(); fun Eu() = LLLI; fun onViewCreated(view: View) {} }
     private val loader = object : ClassLoader(javaClass.classLoader) {
@@ -58,13 +58,14 @@ class InteractionCount4833ContractTest {
         assertEquals("LJI", resolved.getValue("share").field?.name)
         assertEquals("LLLI", resolved.getValue("favorite").holder?.name)
         assertEquals("LLLI", resolved.getValue("share").holder?.name)
-        assertTrue(resolved.values.all { it.bind.name == "pu" && it.root.name == "getContentView" && it.viewCreated.name == "onViewCreated" })
+        assertEquals(listOf("pu", "c2", "pu", "pu"), resolved.values.map { it.bind.name })
+        assertTrue(resolved.values.all { it.root.name == "getContentView" && it.viewCreated.name == "onViewCreated" })
         assertEquals(listOf("like", "comment", "favorite", "share"),
             InteractionCountContract.specsForHost(HostSymbols.HOST_4833_IDENTITY).map { it.name })
         assertFalse(HostSymbols.is482x(HostSymbols.HOST_4833_IDENTITY))
         val commentSpec = InteractionCountContract.specs4833.single { it.name == "comment" }
-        assertFalse(commentSpec.erased)
+        assertTrue(commentSpec.erased)
         val commentBind = QuadrantGestureHook.bindingMethod(Comment::class.java, commentSpec, Params::class.java)
-        assertEquals(Params::class.java, commentBind.parameterTypes.single())
+        assertEquals(Any::class.java, commentBind.parameterTypes.single())
     }
 }

@@ -18,10 +18,10 @@ class Host4833IdentityTest {
         assertTrue(legacyCalled)
     }
 
-    @Test fun pinned4833GestureOwnersExposeTypedBindAndVerifiedCommentRoute() {
+    @Test fun pinned4833GestureOwnersExposeExecutedBindAndVerifiedCommentRoute() {
         val spec = InteractionCountContract.specs4833.single { it.name == "comment" }
-        assertFalse(spec.erased)
-        assertEquals("pu", spec.bindName)
+        assertTrue(spec.erased)
+        assertEquals("c2", spec.bindName)
         assertEquals(2, QuadrantGestureHook.panelJumpType(HostSymbols.HOST_4833_IDENTITY))
         val calls = mutableListOf<Int>()
         assertTrue(QuadrantGestureHook.openCommentsWithRoute({ calls += it }, 2))
