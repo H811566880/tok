@@ -87,11 +87,12 @@ internal class EffectVideoTagContract private constructor(
             val tagGetter = aweme.getMethod("getDetailPageVideoTag").apply {
                 check(parameterCount == 0 && returnType == videoTag && !Modifier.isStatic(modifiers))
             }
-            val feed = if (exact4833) loader.loadClass(FEED_OWNER_4833).getDeclaredMethod(
+            val feedOwner = if (exact4833) loader.loadClass(FEED_OWNER_4833) else null
+            val feed = feedOwner?.getDeclaredMethod(
                 FEED_RENDER_METHOD_4833, aweme, View::class.java, Int::class.javaPrimitiveType,
                 Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType,
                 Int::class.javaPrimitiveType
-            ).apply {
+            )?.apply {
                 check(returnType == Void.TYPE && Modifier.isStatic(modifiers))
                 isAccessible = true
             } else null
