@@ -37,11 +37,12 @@ class EffectTagComponentContractTest {
     }
 
     @Test fun contractKeepsPinnedOwnerAndFieldDescriptorExplicit() {
-        assertEquals(
-            "com.ss.android.ugc.feed.platform.cell.interact.info.horiontag.tag.FeedSocialTextViewTagAssem",
-            EffectTagComponentContract.OWNER,
-        )
-        assertEquals("LLJZIJLIL", EffectTagComponentContract.FIELD)
+        assertEquals("LLJZIJLIL", EffectTagComponentContract.FIELD_4823)
+        assertEquals("LLLFFI", EffectTagComponentContract.FIELD_4833)
+        assertEquals(0x7f0a2c97, EffectTagComponentContract.ID_4823)
+        assertEquals(0x7f0a2c40, EffectTagComponentContract.ID_4833)
         assertEquals("com.ss.android.ugc.aweme.base.ui.TagLayout", EffectTagComponentContract.CONTAINER_TYPE)
+        assertEquals("LLLFFI", EffectTagComponentContract.fieldFor(HostSymbols.HOST_4833_IDENTITY))
+        assertEquals(0x7f0a2c40, EffectTagComponentContract.idFor(HostSymbols.HOST_4833_IDENTITY))
     }
 }

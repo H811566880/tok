@@ -163,7 +163,9 @@ object LayoutCleanupHook {
         // The general tag container is cell-local; VideoTag.EFFECT is rendered by its own
         // pinned 48.2.3/4 renderer and must be hidden through that exact owner instead.
         val exact4823 = HostSymbols.is482x(HostSymbols.planIdentity())
-        val effectTagComponent = if (exact4823) EffectTagComponentContract.resolve(loader) else null
+        val exact4833 = HostSymbols.is4833(HostSymbols.planIdentity())
+        val effectTagComponent = if (exact4823 || exact4833)
+            EffectTagComponentContract.resolve(loader, checkNotNull(HostSymbols.planIdentity())) else null
         val effectCellBinding = if (exact4823) {
             val videoCell = HostSymbols.resolve(loader, HostSymbol.VIDEO_CELL)
             val aweme = loader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")
@@ -268,7 +270,7 @@ object LayoutCleanupHook {
             "com.ss.android.ugc.aweme.feed.assem.music.VideoMusicTitleAssem" to LayoutElement.MUSIC_TITLE,
             "com.ss.android.ugc.aweme.feed.assem.videoauthorinfo.VideoInfoGenreTagContainerAssem" to LayoutElement.TAGS,
             "com.ss.android.ugc.feed.platform.cell.interact.info.horiontag.FcpHighTagAssem" to LayoutElement.TAGS,
-            "com.ss.android.ugc.feed.platform.cell.interact.info.horiontag.FcpMetaTagAssem" to LayoutElement.TAGS,
+            "com.ss.android.ugc.feed.platform.cell.interact.info.horiontag.tag.FeedSocialTextViewTagAssem" to LayoutElement.EFFECT_TAGS,
             "com.ss.android.ugc.feed.platform.cell.interact.info.bottomlabel.FcpBottomTagContainerAssem" to LayoutElement.TAGS,
             "com.ss.android.ugc.feed.platform.cell.interact.bottom.bar.FeedSearchBottomBarAssem" to LayoutElement.SEARCH_LABEL
         ).toMutableMap().apply {
