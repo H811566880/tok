@@ -62,11 +62,9 @@ internal object QuadrantGestureHook {
     }
 
     internal fun bindingMethod(type: Class<*>, spec: InteractionCountContract.Spec, params: Class<*>): java.lang.reflect.Method {
-        val bind = if (spec.erased) type.getDeclaredMethod(spec.bindName, Any::class.java)
-        else InteractionCountContract.method(type, spec.bindName, params)
-        return bind.apply {
+        val parameter = if (spec.erased) Any::class.java else params
+        return InteractionCountContract.method(type, spec.bindName, parameter).apply {
             check(returnType == Void.TYPE && !Modifier.isStatic(modifiers) && !Modifier.isAbstract(modifiers))
-            isAccessible = true
         }
     }
 
