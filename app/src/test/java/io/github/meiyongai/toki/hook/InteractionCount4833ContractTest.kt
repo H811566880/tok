@@ -52,7 +52,7 @@ class InteractionCount4833ContractTest {
         assertEquals("LJFF", resolved.getValue("like").field?.name)
         assertEquals("LLLIIIL", resolved.getValue("like").holder?.name)
         assertEquals(null, resolved.getValue("comment").field)
-        assertEquals("LLLIIII", resolved.getValue("comment").text.returnType.name)
+        assertEquals(Tux::class.java, resolved.getValue("comment").text.returnType)
         assertEquals(null, resolved.getValue("comment").holder)
         assertEquals("LJI", resolved.getValue("favorite").field?.name)
         assertEquals("LJI", resolved.getValue("share").field?.name)

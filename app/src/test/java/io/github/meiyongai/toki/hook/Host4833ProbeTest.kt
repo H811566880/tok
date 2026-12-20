@@ -27,6 +27,7 @@ class Host4833ProbeTest {
         val owners = listOf(
             "Lcom/ss/android/ugc/aweme/feed/assem/digg/VideoDiggAssem;",
             "Lcom/ss/android/ugc/aweme/feed/assem/videocomment/VideoCommentAssem;",
+            "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/tag/FeedSocialTextViewTagAssem;",
             "Lcom/ss/android/ugc/aweme/feed/favorite/VideoFavoriteAssem;",
             "Lcom/ss/android/ugc/aweme/feed/assem/share/VideoShareAssem;",
             "Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;",
