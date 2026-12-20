@@ -48,15 +48,11 @@ class InteractionCount4833ContractTest {
             spec.name to try { InteractionCountContract.resolve4833(loader, Params::class.java, spec) }
             catch (error: Throwable) { throw AssertionError("Failed spec ${spec.name}: ${error.message}", error) }
         }
-            if (identity == HostSymbols.HOST_4833_IDENTITY && comment) {
-                val field = owner.javaClass.getDeclaredField("LLLFFI").apply { isAccessible = true }
-                field.set(owner, Tux())
-                assertEquals("LLLFFI", resolved.getValue("comment").field?.name)
-            }
-            assertEquals(listOf("like", "comment", "favorite", "share"), resolved.keys.toList())
+        assertEquals(listOf("like", "comment", "favorite", "share"), resolved.keys.toList())
         assertEquals("LJFF", resolved.getValue("like").field?.name)
         assertEquals("LLLIIIL", resolved.getValue("like").holder?.name)
-        assertEquals(null, resolved.getValue("comment").field)
+        assertEquals("LLLFFI", resolved.getValue("comment").field?.name)
+        assertEquals("LLLFFI", resolved.getValue("comment").text.returnType.name)
         assertEquals(null, resolved.getValue("comment").holder)
         assertEquals("LJI", resolved.getValue("favorite").field?.name)
         assertEquals("LJI", resolved.getValue("share").field?.name)

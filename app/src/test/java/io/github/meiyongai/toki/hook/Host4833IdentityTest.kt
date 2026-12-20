@@ -1,5 +1,6 @@
 package io.github.meiyongai.toki.hook
 
+import io.github.meiyongai.toki.provider.ConfigSnapshot
 import org.junit.Assert.*
 import org.junit.Test
 
