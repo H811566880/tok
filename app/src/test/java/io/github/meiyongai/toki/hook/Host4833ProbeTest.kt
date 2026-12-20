@@ -59,6 +59,11 @@ class Host4833ProbeTest {
             "Lcom/ss/android/ugc/aweme/feed/assem/digg/VideoDiggAssem;",
             "Lcom/ss/android/ugc/aweme/feed/assem/videocomment/VideoCommentAssem;",
             "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/tag/FeedSocialTextViewTagAssem;",
+            "Lcom/ss/android/ugc/aweme/fcpanchor/access/VideoFeedMultiTagAssem;",
+            "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/VideoTagContainer;",
+            "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/tag/FeedSocialTextViewTagTrigger;",
+            "Lcom/ss/android/ugc/feed/platform/cell/interact/info/bottomlabel/FcpBottomTagContainerAssem;",
+            "Lcom/ss/android/ugc/feed/platform/cell/interact/info/bottomlabel/FeedBottomLabelLayout;",
             "Lcom/ss/android/ugc/aweme/feed/favorite/VideoFavoriteAssem;",
             "Lcom/ss/android/ugc/aweme/feed/assem/share/VideoShareAssem;",
             "Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;",
@@ -141,10 +146,25 @@ class Host4833ProbeTest {
         HostDexIndex.visit(paths) { type ->
             if (type.type in constantsAndSymbols) selected += type.type
         }
+        val effectReference = "Lcom/ss/android/ugc/aweme/feed/model/VideoTag;->EFFECT:Lcom/ss/android/ugc/aweme/feed/model/VideoTag;"
+        val effectConsumers = linkedSetOf<String>()
+        HostDexIndex.visit(paths) { type ->
+            val consumesEffect = type.methods.any { method ->
+                method.implementation?.instructions?.any { instruction ->
+                    (instruction as? ReferenceInstruction)?.reference?.toString() == effectReference
+                } == true
+            }
+            if (consumesEffect) {
+                effectConsumers += type.type
+                selected += type.type
+                type.superclass?.let { selected += it }
+            }
+        }
         val output = Path.of("build/reports/tests/host-4833-probe.txt")
         Files.createDirectories(output.parent)
         Files.newBufferedWriter(output).use { w ->
             w.appendLine("HOST_PROBE version=48.3.3 package=com.zhiliaoapp.musically apkSha256=$sha dexIdentity=$identity candidateClasses=${selected.size}")
+            w.appendLine("EFFECT_VIDEO_TAG_CONSUMERS ${effectConsumers.joinToString("|")}")
             w.append(catalog)
             HostDexIndex.visit(paths) { type ->
                 if (type.type !in selected) return@visit
