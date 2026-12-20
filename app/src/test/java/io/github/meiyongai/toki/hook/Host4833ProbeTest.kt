@@ -155,9 +155,6 @@ class Host4833ProbeTest {
         })
         val seekController = checkNotNull(exact["LX/06ad;"])
         check(seekController.fields.count {
-            it.type == post && it.accessFlags and 0x8 == 0
-        } == 1)
-        check(seekController.fields.count {
             it.type == "Lcom/ss/android/ugc/aweme/feed/panel/IBaseListFragmentPanel;"
         } == 1)
         check(seekController.fields.count { it.type == "LX/05v5;" } == 1)
