@@ -60,6 +60,15 @@ object PublishMetadataHook {
     internal fun exact4823InlineFallback(authorRoot: View?, nickname: android.widget.TextView?,
                                          layout: PublishMetadataLayoutSpec): android.widget.TextView? {
         if (layout != PublishMetadataLayoutSpec.EXACT_4823) return null
+        return exactInlineFallback(authorRoot, nickname, layout)
+    }
+    internal fun exact4833InlineFallback(authorRoot: View?, nickname: android.widget.TextView?,
+                                         layout: PublishMetadataLayoutSpec): android.widget.TextView? {
+        if (layout != PublishMetadataLayoutSpec.EXACT_4833) return null
+        return exactInlineFallback(authorRoot, nickname, layout)
+    }
+    private fun exactInlineFallback(authorRoot: View?, nickname: android.widget.TextView?,
+                                    layout: PublishMetadataLayoutSpec): android.widget.TextView? {
         val exactRoot = authorRoot ?: return null
         val exactNickname = nickname ?: return null
         if (exactRoot.id != layout.author || exactNickname.id != layout.nickname) return null
@@ -436,6 +445,19 @@ object PublishMetadataHook {
             // Prefer the measured runtime slot; keep the verified direct-parent compatibility path.
             val host = PublishMetadataRow.resolveAuthorHost(root, layout)
             if (host == null) {
+                // Match the stable 48.2.3 recovery semantics without widening the
+                // 48.3.3 tree search: ownerView() has already validated this exact
+                // author's content root, and LLJZ must be that root's nickname.
+                if (layout == PublishMetadataLayoutSpec.EXACT_4833 &&
+                    authorAssem.isInstance(owner) && videoContainer(aid) == null) {
+                    val nickname = runCatching { nicknameField.get(owner) as? android.widget.TextView }.getOrNull()
+                    exact4833InlineFallback(root, nickname, layout)?.let { label ->
+                        val live = currentRegion(owner)
+                        ensureInlineAuthorForOwner(owner, label, aid, config, times[owner], live?.code)
+                        diagnoseMount(owner, root, source, "exact-4833-inline-author-fallback")
+                        return true
+                    }
+                }
                 val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
                 if (seen.add("author-host:$source")) HookRuntime.event(feature, "author metadata pending: no safe exact-root/runtime-slot-or-direct-parent source=$source rootPresent=${root != null} build=metadata-row-native-v12 nativePreserved=true")
                 diagnoseMount(owner, root, source, "no-safe-author-host")

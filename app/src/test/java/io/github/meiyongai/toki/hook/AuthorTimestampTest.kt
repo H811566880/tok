@@ -93,6 +93,27 @@ class AuthorTimestampTest {
         assertEquals(1, (nickname.text as Spanned).getSpans(0, 7, StyleSpan::class.java).size)
     }
 
+    @Test fun exact4833BlankCaptionFallbackUsesOnlyTheValidatedAuthorNickname() {
+        val layout = PublishMetadataLayoutSpec.EXACT_4833
+        val root = LinearLayout(activity).apply { id = layout.author; orientation = LinearLayout.VERTICAL }
+        val nickname = TextView(activity).apply { id = layout.nickname; text = "creator" }
+        root.addView(nickname)
+        assertSame(nickname, PublishMetadataHook.exact4833InlineFallback(root, nickname, layout))
+        assertNull(PublishMetadataHook.exact4833InlineFallback(root, nickname,
+            PublishMetadataLayoutSpec.EXACT_4823))
+        assertNull(PublishMetadataHook.exact4833InlineFallback(root, label(), layout))
+        val decoy = TextView(activity).apply { id = layout.nickname }
+        assertNull(PublishMetadataHook.exact4833InlineFallback(root, decoy, layout))
+        assertNull(PublishMetadataHook.exact4833InlineFallback(FrameLayout(activity), nickname, layout))
+
+        activity.setContentView(root)
+        val controller = PublishMetadataHook.ensureInlineAuthorForOwner(Any(), nickname,
+            "blank-4833", config(), first).also { controllers += it }
+        assertInline(nickname, "creator")
+        controller.close()
+        assertEquals("creator", nickname.text.toString())
+    }
+
     @Test fun repeatedBindsAppendExactlyOneTimestampToRealText() {
         val label = label("[🇯🇵JP] creator")
         val author = controller(label)

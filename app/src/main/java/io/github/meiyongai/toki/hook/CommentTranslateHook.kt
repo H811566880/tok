@@ -32,16 +32,8 @@ object CommentTranslateHook {
                 if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) true
                 else chain.proceed()
             }
-            val perAweme = classLoader.loadClass("com.ss.android.ugc.aweme.service.CaptionKevaServiceImpl")
-                .getDeclaredMethod("LJJLIIIJILLIZJL", String::class.java).apply {
-                    check(!java.lang.reflect.Modifier.isStatic(modifiers) &&
-                        returnType == Boolean::class.javaPrimitiveType)
-                    isAccessible = true
-                }
-            module.trackHook("CommentTranslateHook", perAweme).intercept { chain ->
-                if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) true
-                else chain.proceed()
-            }
+            // LJJLIIIJILLIZJL(String) is a per-aweme state/cache query, not
+            // an enable switch. Leave it and all language/emoji/safety predicates untouched.
             fun declared(owner: Class<*>, name: String, vararg params: Class<*>): java.lang.reflect.Method =
                 owner.getDeclaredMethod(name, *params)
             fun force(method: java.lang.reflect.Method) {
@@ -53,11 +45,14 @@ object CommentTranslateHook {
                     else chain.proceed()
                 }
             }
-            val entry = classLoader.loadClass("LX.0L3n")
+            val entry = classLoader.loadClass("X.0L3n")
             force(declared(entry, "LJII",
                 classLoader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")))
-            force(declared(classLoader.loadClass("LX.0B0H"), "LIZIZ"))
-            force(declared(entry, "LJIILIIL"))
+            val experiment = classLoader.loadClass("X.0B0H")
+            // LIZ is the root experiment shared by text translation and preload.
+            // LIZIZ and 0L3n.LJIILIIL derive from it; do not force those combined
+            // predicates independently or bypass their remaining host conditions.
+            force(declared(experiment, "LIZ"))
             Log.i(TAG, "评论区官方原生一键翻译门控挂载完成")
             return
         }

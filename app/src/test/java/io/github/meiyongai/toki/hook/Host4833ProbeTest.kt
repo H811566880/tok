@@ -31,7 +31,12 @@ class Host4833ProbeTest {
             "Lcom/ss/android/ugc/feed/platform/cell/component/adaption/FeedCellAdaptionComponentV2;",
             "Lcom/ss/android/ugc/aweme/story/feed/immersive/component/toparea/StoryImmersiveTopAreaComponent;",
             "Lcom/ss/android/ugc/aweme/story/feed/immersive/component/competition/biz/standard/CompeteContainer;",
-            "LX/0L3n;", "LX/0B0H;", "LX/0GOz;", "LX/12nU;", "LX/0H2k;", "LX/0Doh;",
+            "Lcom/ss/android/ugc/feed/platform/panel/adaption/ScreenAdaptionComponent;",
+            "Lcom/ss/android/ugc/feed/platform/panel/adaption/impl/StoryDetailScreenAdaptionComponent;",
+            "Lcom/ss/android/ugc/feed/platform/cell/component/adaption/StoryCellAdaptionComponentV2;",
+            "Lcom/ss/android/ugc/aweme/screenadaption/adaptionparams/ScreenAdaptionResult;",
+            "Lcom/ss/android/ugc/aweme/translation/service/TranslationServiceImpl;",
+            "LX/0L3n;", "LX/0B0H;", "LX/0GOz;", "LX/12nU;", "LX/0H2k;", "LX/0Doh;", "LX/0Ahk;",
             "LX/0UFq;", "LX/1D2r;", "LX/1D2y;", "LX/06ww;",
             "Lcom/ss/android/ugc/aweme/feed/controller/PlayerController;",
             "Lcom/ss/android/ugc/aweme/feed/panel/BaseListFragmentPanel;",
@@ -118,25 +123,105 @@ class Host4833ProbeTest {
             checkNotNull(exact[owner]).methods.single {
                 it.name == name && it.parameterTypes.joinToString("") == params && it.returnType == result
             }
-        concrete("Lcom/ss/android/ugc/feed/platform/cell/interact/info/bottomlabel/FcpBottomTagContainerAssem;",
-            "Nt", "Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;", "V")
+        val fcpName = "Lcom/ss/android/ugc/feed/platform/cell/interact/info/bottomlabel/FcpBottomTagContainerAssem;"
+        val fcpBind = concrete(fcpName, "Nt", "Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;", "V")
+        val fcpUpdate = concrete(fcpName, "c2", "Ljava/lang/Object;", "V")
+        check(listOf(fcpBind, fcpUpdate).all { checkNotNull(it.implementation).instructions.count() == 1 })
+        val bottomOwner = "Lcom/ss/android/ugc/feed/platform/cell/interact/info/bottomlabel/VideoBottomDescLabelContainer;"
+        check(checkNotNull(exact[bottomOwner]).superclass == "Lcom/ss/android/ugc/feed/platform/container/core/BaseContainer;")
+        val bottomCreated = concrete(bottomOwner, "onViewCreated", "Landroid/view/View;", "V")
+        val bottomBind = concrete(bottomOwner, "Mt", "Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;", "V")
+        val bottomPolicy = concrete(bottomOwner, "Oh", "LX/0Ahk;", "V")
+        concrete(bottomOwner, "Kn", "", "Landroid/view/View;")
+        check(checkNotNull(bottomCreated.implementation).instructions.any {
+            (it as? ReferenceInstruction)?.reference?.toString() ==
+                "Lcom/bytedance/assem/arch/reused/ReusedUIAssem;->getContainerView()Landroid/view/View;"
+        })
+        val bottomBindRefs = checkNotNull(bottomBind.implementation).instructions.mapNotNull {
+            (it as? ReferenceInstruction)?.reference?.toString()
+        }
+        check(bottomBindRefs.contains("LX/08Uu;->bq(LX/0AXD;)V"))
+        check(bottomBindRefs.contains("Lcom/bytedance/assem/arch/reused/ReusedUIAssem;->getContainerView()Landroid/view/View;"))
+        val bottomAddViews = checkNotNull(bottomPolicy.implementation).instructions.mapNotNull {
+            (it as? ReferenceInstruction)?.reference?.toString()
+        }.count { it.startsWith("Landroid/view/ViewGroup;->addView(") }
+        check(bottomAddViews == 5)
         val commentEntry = concrete("LX/0L3n;", "LJII",
             "Lcom/ss/android/ugc/aweme/feed/model/Aweme;", "Z")
         val commentExperiment = concrete("LX/0B0H;", "LIZIZ", "", "Z")
+        val commentTranslation = concrete("LX/0B0H;", "LIZ", "", "Z")
         val commentPreload = concrete("LX/0L3n;", "LJIILIIL", "", "Z")
-        check(listOf(commentEntry, commentExperiment, commentPreload).all { it.accessFlags and 0x8 != 0 })
+        check(listOf(commentEntry, commentExperiment, commentTranslation, commentPreload).all { it.accessFlags and 0x8 != 0 })
+        check(checkNotNull(commentPreload.implementation).instructions.any {
+            (it as? ReferenceInstruction)?.reference?.toString() == "LX/0B0H;->LIZ()Z"
+        })
         val dmAuto = concrete("LX/0GOz;", "LJI", "", "Z")
         val dmAvailable = concrete("LX/12nU;", "LIZJ", "LX/0Doh;Z", "Z")
         val dmSelf = concrete("LX/0H2k;", "LJFF", "LX/0Doh;", "Z")
         check(dmAuto.accessFlags and 0x8 == 0)
         check(listOf(dmAvailable, dmSelf).all { it.accessFlags and 0x8 != 0 })
+        check(checkNotNull(dmSelf.implementation).instructions.any {
+            (it as? ReferenceInstruction)?.reference?.toString() == "LX/0Doh;->isSelf(J)Z"
+        })
         val perAweme = concrete("Lcom/ss/android/ugc/aweme/service/CaptionKevaServiceImpl;",
             "LJJLIIIJILLIZJL", "Ljava/lang/String;", "Z")
         check(perAweme.accessFlags and 0x8 == 0)
+        check(checkNotNull(perAweme.implementation).instructions.any {
+            (it as? ReferenceInstruction)?.reference?.toString() == "LX/06ww;->LJIJJ:LX/00Xs;"
+        })
+        val translationOwner = "Lcom/ss/android/ugc/aweme/translation/service/TranslationServiceImpl;"
+        concrete(translationOwner, "LJJJ", "Lcom/ss/android/ugc/aweme/comment/model/Comment;", "Z")
+        concrete(translationOwner, "LJJZZIII", "Lcom/ss/android/ugc/aweme/comment/model/Comment;LX/03na;", "Z")
         val dmOwner = "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;"
-        concrete(dmOwner, "bu", "LX/12xn;Z", "V")
+        val dmBind = concrete(dmOwner, "bu", "LX/12xn;Z", "V")
         concrete(dmOwner, "c2", "Ljava/lang/Object;", "V")
         concrete(dmOwner, "mq", "Ljava/lang/Object;Ljava/util/List;", "V")
+        val dmRender = concrete(dmOwner, "tu", "LX/12xn;", "V")
+        val dmTranslate = concrete(dmOwner, "Fu", "LX/12xn;", "V")
+        check(checkNotNull(dmBind.implementation).instructions.any {
+            (it as? ReferenceInstruction)?.reference?.toString() == "$dmOwner->tu(LX/12xn;)V"
+        })
+        val renderRefs = checkNotNull(dmRender.implementation).instructions.mapNotNull {
+            (it as? ReferenceInstruction)?.reference?.toString()
+        }
+        check(renderRefs.containsAll(listOf("LX/12nU;->LIZJ(LX/0Doh;Z)Z",
+            "LX/0GOz;->LJI()Z", "LX/0H2k;->LJFF(LX/0Doh;)Z", "$dmOwner->Fu(LX/12xn;)V")))
+        check(checkNotNull(dmTranslate.implementation).instructions.any {
+            (it as? ReferenceInstruction)?.reference?.toString() ==
+                "Lcom/ss/android/ugc/aweme/translation/viewmodel/IBizCompTranslationViewModel;->Nb3(LX/0vv9;)V"
+        })
+        val screenOwner = "Lcom/ss/android/ugc/feed/platform/panel/adaption/ScreenAdaptionComponent;"
+        val adaptation = concrete(screenOwner, "adaptation", "", "V")
+        check(adaptation.accessFlags and 0x8 == 0 && adaptation.accessFlags and 0x10 != 0)
+        val screenResult = "Lcom/ss/android/ugc/aweme/screenadaption/adaptionparams/ScreenAdaptionResult;"
+        concrete(screenResult, "<init>", "IIIIIILjava/lang/Integer;", "V")
+        val adaptationRefs = checkNotNull(adaptation.implementation).instructions.mapNotNull {
+            (it as? ReferenceInstruction)?.reference?.toString()
+        }
+        check(adaptationRefs.contains("$screenResult-><init>(IIIIIILjava/lang/Integer;)V"))
+        check(adaptationRefs.contains("$screenOwner->Wt($screenResult)V"))
+        val storyDetail = "Lcom/ss/android/ugc/feed/platform/panel/adaption/impl/StoryDetailScreenAdaptionComponent;"
+        check(checkNotNull(exact[storyDetail]).superclass == screenOwner)
+        val storyWrite = concrete(storyDetail, "Wt", screenResult, "V")
+        val storyWriteRefs = checkNotNull(storyWrite.implementation).instructions.mapNotNull {
+            (it as? ReferenceInstruction)?.reference?.toString()
+        }
+        check(storyWriteRefs.contains("$screenResult->getTopSpaceHeight()I"))
+        check(storyWriteRefs.contains("$screenResult->getBottomSpaceHeight()I"))
+        val storyCell = "Lcom/ss/android/ugc/feed/platform/cell/component/adaption/StoryCellAdaptionComponentV2;"
+        check(checkNotNull(exact[storyCell]).superclass ==
+            "Lcom/ss/android/ugc/feed/platform/cell/component/adaption/CellAdaptionComponentV2;")
+        val storyViewport = concrete(storyCell, "Cb1",
+            "Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;[Landroid/view/View;", "V")
+        check(checkNotNull(storyViewport.implementation).instructions.any {
+            (it as? ReferenceInstruction)?.reference?.toString() == "$screenResult->getContainerHeight()I"
+        })
+        val storyApply = concrete(storyCell, "uu",
+            "Lcom/ss/android/ugc/aweme/videoadaption/adaptionparams/VideoAdaptionResult;Ljava/lang/String;", "V")
+        check(checkNotNull(storyApply.implementation).instructions.any {
+            (it as? ReferenceInstruction)?.reference?.toString() ==
+                "Lcom/ss/android/ugc/feed/platform/cell/component/adaption/CellAdaptionComponentV2;->uu(Lcom/ss/android/ugc/aweme/videoadaption/adaptionparams/VideoAdaptionResult;Ljava/lang/String;)V"
+        })
         val auto = "Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;"
         concrete(auto, "co2", "", "LX/09Dd;")
         concrete(auto, "gP", "ZZ", "V")

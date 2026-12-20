@@ -8,6 +8,7 @@ import io.github.libxposed.api.XposedModule
 import io.github.meiyongai.toki.model.LayoutElement
 import io.github.meiyongai.toki.model.LayoutGroup
 import io.github.meiyongai.toki.model.LayoutOpacityRegion
+import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 import java.util.WeakHashMap
 
@@ -37,6 +38,35 @@ object LayoutCleanupHook {
     }
     private class EffectVideoTagState(val binding: EffectTagLabelBinding) {
         var diagnostic = ""
+    }
+    /** The 48.3.3 parent that owns every bottom-label add/remove/visibility refresh. */
+    private class BottomTagSlot4833Contract(
+        val ownerType: Class<*>,
+        val created: Method,
+        val bind: Method,
+        val policyDone: Method,
+        val containerView: Method,
+    ) {
+        companion object {
+            fun resolve(loader: ClassLoader): BottomTagSlot4833Contract {
+                val owner = loader.loadClass(
+                    "com.ss.android.ugc.feed.platform.cell.interact.info.bottomlabel.VideoBottomDescLabelContainer")
+                val params = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams")
+                val policy = loader.loadClass("X.0Ahk")
+                val created = owner.getDeclaredMethod("onViewCreated", View::class.java)
+                val bind = owner.getDeclaredMethod("Mt", params)
+                val policyDone = owner.getDeclaredMethod("Oh", policy)
+                val containerView = owner.getMethod("getContainerView")
+                listOf(created, bind, policyDone).forEach {
+                    check(it.returnType == Void.TYPE && !Modifier.isStatic(it.modifiers))
+                    it.isAccessible = true
+                }
+                check(View::class.java.isAssignableFrom(containerView.returnType) &&
+                    !Modifier.isStatic(containerView.modifiers))
+                containerView.isAccessible = true
+                return BottomTagSlot4833Contract(owner, created, bind, policyDone, containerView)
+            }
+        }
     }
     private val componentOpacity = WeakHashMap<Any, ComponentOpacity>()
     private val cellEffectTags = WeakHashMap<Any, CellEffectTagState>()
@@ -182,8 +212,11 @@ object LayoutCleanupHook {
         }.onFailure {
             HookRuntime.event("EffectTagDiag", "build=effect-detail-tag-contract available=false error=${it.javaClass.simpleName}")
         }.getOrNull() else null
-        val effectSlotType = if (exact4833) loader.loadClass(
-            "com.ss.android.ugc.feed.platform.cell.interact.info.bottomlabel.FcpBottomTagContainerAssem") else null
+        val bottomTagSlot = if (exact4833) runCatching {
+            BottomTagSlot4833Contract.resolve(loader)
+        }.onFailure {
+            HookRuntime.event("EffectTagDiag", "build=effect-bottom-slot-v2 available=false error=${it.javaClass.simpleName}")
+        }.getOrNull() else null
         val top = HostSymbols.resolve(loader, HostSymbol.LAYOUT_TOP_TABS).declaredMethods.single {
             it.name == HostSymbols.member(HostSymbol.LAYOUT_TOP_TABS, "bind")
         }.apply { isAccessible = true }
@@ -277,7 +310,6 @@ object LayoutCleanupHook {
             "com.ss.android.ugc.feed.platform.cell.interact.bottom.bar.FeedSearchBottomBarAssem" to LayoutElement.SEARCH_LABEL
         ).toMutableMap().apply {
             effectTagComponent?.let { put(it.ownerType.name, LayoutElement.EFFECT_TAGS) }
-            effectSlotType?.let { put(it.name, LayoutElement.EFFECT_TAGS) }
             // 新增变体按实际组件能力登记；主体入口仍执行严格契约验证。
             for ((name, element) in mapOf(
                 "com.ss.android.ugc.aweme.feed.assem.duetbutton.VideoDuetStandardButtonAssem" to LayoutElement.CREATION_BUTTONS,
@@ -455,7 +487,7 @@ object LayoutCleanupHook {
                 // FeedSocialTextViewTagAssem binds its DEX-owned TagLayout with
                 // findViewById from onViewCreated's exact callback root. Do not
                 // substitute a generic content/container accessor here.
-                element == LayoutElement.EFFECT_TAGS && effectSlotType?.isInstance(owner) != true -> lifecycle
+                element == LayoutElement.EFFECT_TAGS -> lifecycle
                 else -> supplied?.second ?: lifecycle
             }
             val targets = if (element == LayoutElement.EFFECT_TAGS || root == null || opacityBoundary(root)) emptyList() else {
@@ -478,8 +510,6 @@ object LayoutCleanupHook {
                 }
             }.distinct()
             val effectTags = when {
-                element == LayoutElement.EFFECT_TAGS && effectSlotType?.isInstance(owner) == true ->
-                    listOfNotNull(root)
                 element == LayoutElement.EFFECT_TAGS -> listOfNotNull(
                     root?.let { effectTagComponent?.target(owner, it) }
                 )
@@ -655,6 +685,38 @@ object LayoutCleanupHook {
                 val cell = checkNotNull(chain.thisObject)
                 onMain { updateCellEffectTags(cell, "cell-bind") }
                 result
+            }
+        }
+        bottomTagSlot?.let { contract ->
+            val diagnostics = WeakHashMap<Any, String>()
+            fun refreshBottomTagSlot(owner: Any, callbackRoot: View?, source: String) {
+                if (!scope.active || !contract.ownerType.isInstance(owner)) return
+                onMain {
+                    if (!scope.active) return@onMain
+                    val root = callbackRoot ?: runCatching {
+                        contract.containerView.invoke(owner) as? View
+                    }.getOrNull() ?: return@onMain
+                    val rowOwner = owners.getValue(LayoutElement.EFFECT_TAGS)
+                    gate.bind(rowOwner, root)
+                    gate.refresh(root)
+                    val status = "source=$source enabled=${rowOwner.clean} root=${root.javaClass.name} " +
+                        "id=${root.id} visibility=${root.visibility} attached=${root.isAttachedToWindow} " +
+                        "children=${(root as? ViewGroup)?.childCount ?: -1}"
+                    if (diagnostics[owner] != status) {
+                        diagnostics[owner] = status
+                        HookRuntime.event("EffectTagDiag", "build=effect-bottom-slot-v2 $status")
+                    }
+                }
+            }
+            for ((method, source) in listOf(
+                contract.created to "onViewCreated", contract.bind to "Mt", contract.policyDone to "Oh")) {
+                module.trackHook(FEATURE, method, requiresConfiguration = false).intercept { chain ->
+                    val result = chain.proceed()
+                    val owner = checkNotNull(chain.thisObject)
+                    val root = if (method === contract.created) chain.args.firstOrNull() as? View else null
+                    refreshBottomTagSlot(owner, root, source)
+                    result
+                }
             }
         }
         effectVideoTagContract?.let { contract ->

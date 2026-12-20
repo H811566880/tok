@@ -39,8 +39,8 @@ internal class EffectVideoTagContract private constructor(
         const val LABEL_FIELD = "LLJLLIL"
         const val CONTAINER_FIELD = "LLJLLL"
         const val RENDER_METHOD = "v6"
-        const val OWNER_4833 = "LX.1D2r"
-        const val BASE_OWNER_4833 = "LX.1D2y"
+        const val OWNER_4833 = "X.1D2r"
+        const val BASE_OWNER_4833 = "X.1D2y"
         const val LABEL_FIELD_4833 = "LLL"
         const val RENDER_METHOD_4833 = "K6"
 

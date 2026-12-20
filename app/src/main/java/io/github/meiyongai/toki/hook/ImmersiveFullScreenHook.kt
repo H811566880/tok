@@ -99,6 +99,22 @@ object ImmersiveFullScreenHook {
     /** @return 当前会话的沉浸开关。无参数。Callers: init 中注册的 Hook。 */
     private fun enabled(): Boolean = ConfigClient.getBoolean(KEY_IMMERSIVE_FULL_SCREEN)
 
+    /** Thread-local native ScreenAdaptionResult inputs for the exact StoryDetail receiver only. */
+    internal class StoryNativeResultScope {
+        private val depth = ThreadLocal.withInitial { 0 }
+        val isNative: Boolean get() = depth.get() > 0
+        fun <T> withStory(owner: Any?, storyType: Class<*>, block: () -> T): T {
+            if (owner == null || owner.javaClass != storyType) return block()
+            val previous = depth.get()
+            depth.set(previous + 1)
+            return try {
+                block()
+            } finally {
+                if (previous == 0) depth.remove() else depth.set(previous)
+            }
+        }
+    }
+
     /**
      * 完成全部契约检查后注册输入修正和首页底栏/窗口处理。
      * @param module 模块 Hook 上下文。
@@ -147,8 +163,25 @@ object ImmersiveFullScreenHook {
             } else chain.proceed()
         }
 
+        val storyResults = if (HostSymbols.is4833(identity)) {
+            val screenComponent = classLoader.loadClass(
+                "com.ss.android.ugc.feed.platform.panel.adaption.ScreenAdaptionComponent")
+            val storyDetail = classLoader.loadClass(
+                "com.ss.android.ugc.feed.platform.panel.adaption.impl.StoryDetailScreenAdaptionComponent")
+            check(screenComponent.isAssignableFrom(storyDetail))
+            val adaptation = screenComponent.getDeclaredMethod("adaptation").apply {
+                check(returnType == Void.TYPE && !Modifier.isStatic(modifiers) && Modifier.isFinal(modifiers))
+                isAccessible = true
+            }
+            val scope = StoryNativeResultScope()
+            module.trackHook("ImmersiveFullScreenHook", adaptation).intercept { chain ->
+                scope.withStory(chain.thisObject, storyDetail) { chain.proceed() }
+            }
+            scope
+        } else null
+
         module.trackHook("ImmersiveFullScreenHook", layout.screenConstructor).intercept { chain ->
-            if (enabled()) {
+            if (enabled() && storyResults?.isNative != true) {
                 val args = chain.args.toTypedArray()
                 args[0] = 0
                 args[1] = 0

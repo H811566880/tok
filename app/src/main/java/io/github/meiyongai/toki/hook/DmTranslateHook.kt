@@ -47,47 +47,49 @@ object DmTranslateHook {
 
         val bindOwner = HostSymbols.resolve(classLoader, HostSymbol.DM_TRANSLATE_BIND)
         val bindName = HostSymbols.member(HostSymbol.DM_TRANSLATE_BIND, "bind")
-        val bind = bindOwner.getDeclaredMethod(bindName,
-            classLoader.loadClass("LX.12xn"), booleanType).apply {
-            check(!Modifier.isStatic(modifiers) && returnType == Void.TYPE)
-            isAccessible = true
-        }
-        // 48.3.3 passes the message translation state object directly.
-        attach(bind) { chain -> policy.bind { chain.proceed() } }
-        if (HostSymbols.is4833(HostSymbols.planIdentity())) {
-            val callbacks = listOf(
-                bindOwner.getDeclaredMethod("c2", Any::class.java),
-                bindOwner.getDeclaredMethod("mq", Any::class.java, java.util.List::class.java)
-            )
-            for (callback in callbacks) {
-                check(!Modifier.isStatic(callback.modifiers) && callback.returnType == Void.TYPE)
-                attach(callback) { chain -> policy.bind { chain.proceed() } }
+        val exact4833 = HostSymbols.is4833(HostSymbols.planIdentity())
+        val bind = if (exact4833) {
+            val state = classLoader.loadClass("X.12xn")
+            // Keep the pinned bu(..., Z) ABI as a contract witness, but scope the
+            // actual render call. bu() subscribes and calls tu(); tu() contains
+            // all three gates and is the only caller of Fu() in this render path.
+            bindOwner.getDeclaredMethod(bindName, state, booleanType).apply {
+                check(!Modifier.isStatic(modifiers) && returnType == Void.TYPE)
             }
-            val auto = declared(classLoader.loadClass("LX.0GOz"), "LJI").apply {
+            bindOwner.getDeclaredMethod("tu", state).apply {
+                check(!Modifier.isStatic(modifiers) && returnType == Void.TYPE)
+            }
+        } else bindOwner.declaredMethods.single {
+            it.name == bindName && it.parameterCount == 2 &&
+                it.parameterTypes[1] == booleanType && it.returnType == Void.TYPE &&
+                !Modifier.isStatic(it.modifiers)
+        }
+        bind.isAccessible = true
+        attach(bind) { chain -> policy.bind { chain.proceed() } }
+        if (exact4833) {
+            val auto = declared(classLoader.loadClass("X.0GOz"), "LJI").apply {
                 check(!Modifier.isStatic(modifiers) && returnType == booleanType)
             }
             attach(auto) { chain -> policy.gate { chain.proceed() } }
-            val message = classLoader.loadClass("LX.0Doh")
-            val available = declared(classLoader.loadClass("LX.12nU"),
-                "LIZJ", message, booleanType).apply {
-                check(Modifier.isStatic(modifiers) && returnType == booleanType)
-            }
-            attach(available) { chain -> policy.gate { chain.proceed() } }
-            val messageSelf = declared(classLoader.loadClass("LX.0H2k"), "LJFF", message).apply {
+            val message = classLoader.loadClass("X.0Doh")
+            // 12nU.LIZJ is a native thread/root-message suppression guard: true
+            // branches to eu(), not Fu(). Preserve it rather than forcing it on.
+            val messageSelf = declared(classLoader.loadClass("X.0H2k"), "LJFF", message).apply {
                 check(Modifier.isStatic(modifiers) && returnType == booleanType)
             }
             attach(messageSelf) { chain -> policy.self { chain.proceed() } }
         }
         log("私信翻译绑定范围挂载完成：", bindOwner, bind)
 
-        val selfOwner = HostSymbols.resolve(classLoader, HostSymbol.DM_SELF_CHECK)
-        val selfName = HostSymbols.member(HostSymbol.DM_SELF_CHECK, "self")
-        val self = selfOwner.getDeclaredMethod(selfName,
-            classLoader.loadClass("com.ss.android.ugc.aweme.im.contacts.api.model.IMContact")).apply {
-            check(Modifier.isStatic(modifiers) && returnType == booleanType)
-            isAccessible = true
+        if (!exact4833) {
+            val selfOwner = HostSymbols.resolve(classLoader, HostSymbol.DM_SELF_CHECK)
+            val selfName = HostSymbols.member(HostSymbol.DM_SELF_CHECK, "self")
+            val self = selfOwner.declaredMethods.single {
+                it.name == selfName && it.parameterCount == 1 && it.returnType == booleanType &&
+                    Modifier.isStatic(it.modifiers)
+            }
+            attach(self) { chain -> policy.self { chain.proceed() } }
+            log("私信翻译范围判定挂载完成：", selfOwner, self)
         }
-        attach(self) { chain -> policy.self { chain.proceed() } }
-        log("私信翻译范围判定挂载完成：", selfOwner, self)
     }
 }
