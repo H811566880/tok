@@ -101,11 +101,11 @@ object ImmersiveFullScreenHook {
 
     /** Thread-local native ScreenAdaptionResult inputs for the exact StoryDetail receiver only. */
     internal class StoryNativeResultScope {
-        private val depth = ThreadLocal.withInitial { 0 }
-        val isNative: Boolean get() = depth.get() > 0
+        private val depth = ThreadLocal.withInitial<Int?> { 0 }
+        val isNative: Boolean get() = (depth.get() ?: 0) > 0
         fun <T> withStory(owner: Any?, storyType: Class<*>, block: () -> T): T {
             if (owner == null || owner.javaClass != storyType) return block()
-            val previous = depth.get()
+            val previous = depth.get() ?: 0
             depth.set(previous + 1)
             return try {
                 block()

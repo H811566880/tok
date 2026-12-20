@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StoryNativeResultScopeTest {
-    class StoryDetail
+    open class StoryDetail
     class StorySubclass : StoryDetail()
     class FeedDetail
 
