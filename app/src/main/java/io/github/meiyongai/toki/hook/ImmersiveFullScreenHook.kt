@@ -189,6 +189,10 @@ object ImmersiveFullScreenHook {
         val cleanup = runCatching { listOf("unBind", "onHostDestroy").map { type.getDeclaredMethod(it) } }.getOrNull() ?: return
         if ((cleanup + created).any { Modifier.isStatic(it.modifiers) || it.returnType != Void.TYPE }) return
         val identity = HostSymbols.currentIdentity()
+        if (HostSymbols.is4833(identity)) {
+            HookRuntime.event(TAG, "Story safe area disabled: unverified 48.3.3 container contract")
+            return
+        }
         val safeArea = runCatching {
             StoryTopSafeArea(type, HostSymbols.is482x(identity), identity == HostSymbols.HOST_4821_IDENTITY) {
                 ConfigClient.isReady && enabled()

@@ -27,6 +27,8 @@ object DmTranslateHook {
             method.isAccessible = true
             module.trackHook("DmTranslateHook", method, true).intercept { chain -> callback(chain) }
         }
+        fun declared(owner: Class<*>, name: String, vararg params: Class<*>): Method =
+            owner.getDeclaredMethod(name, *params)
         fun log(prefix: String, owner: Class<*>, method: Method) {
             Log.i(TAG, "$prefix${owner.name}#${method.name}")
         }
@@ -61,17 +63,17 @@ object DmTranslateHook {
                 check(!Modifier.isStatic(callback.modifiers) && callback.returnType == Void.TYPE)
                 attach(callback) { chain -> policy.bind { chain.proceed() } }
             }
-            val auto = classLoader.loadClass("LX.0GOz").getDeclaredMethod("LJI").apply {
+            val auto = declared(classLoader.loadClass("LX.0GOz"), "LJI").apply {
                 check(!Modifier.isStatic(modifiers) && returnType == booleanType)
             }
             attach(auto) { chain -> policy.gate { chain.proceed() } }
             val message = classLoader.loadClass("LX.0Doh")
-            val available = classLoader.loadClass("LX.12nU").getDeclaredMethod(
+            val available = declared(classLoader.loadClass("LX.12nU"),
                 "LIZJ", message, booleanType).apply {
                 check(Modifier.isStatic(modifiers) && returnType == booleanType)
             }
             attach(available) { chain -> policy.gate { chain.proceed() } }
-            val messageSelf = classLoader.loadClass("LX.0H2k").getDeclaredMethod("LJFF", message).apply {
+            val messageSelf = declared(classLoader.loadClass("LX.0H2k"), "LJFF", message).apply {
                 check(Modifier.isStatic(modifiers) && returnType == booleanType)
             }
             attach(messageSelf) { chain -> policy.self { chain.proceed() } }

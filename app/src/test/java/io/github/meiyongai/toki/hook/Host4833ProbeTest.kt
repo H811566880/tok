@@ -254,7 +254,6 @@ class Host4833ProbeTest {
             "Lcom/ss/android/ugc/aweme/feed/panel/BaseListFragmentPanel;",
             "Lcom/ss/android/ugc/aweme/feed/panel/IBaseListFragmentPanel;",
             "Lcom/ss/android/ugc/aweme/feed/adapter/VideoViewCell;",
-            "Lcom/ss/android/ugc/aweme/story/feed/immersive/component/toparea/StoryImmersiveTopAreaComponent;",
             "Lcom/ss/android/ugc/aweme/common/widget/VerticalViewPager;",
             "LX/02nb;", "LX/02ps;", "LX/02pr;", "LX/06qs;", "LX/09Dd;",
             "LX/06ad;", "LX/05v5;", "LX/05OD;",
