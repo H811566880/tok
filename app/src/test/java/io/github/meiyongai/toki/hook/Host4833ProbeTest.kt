@@ -20,7 +20,10 @@ class Host4833ProbeTest {
         val paths = listOf(apk.toString())
         val required = setOf(
             "Lcom/ss/android/ugc/aweme/feed/assem/videocomment/VideoCommentAssem;",
-            "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/tag/FeedSocialTextViewTagAssem;"
+            "Lcom/ss/android/ugc/feed/platform/cell/interact/info/horiontag/tag/FeedSocialTextViewTagAssem;",
+            "Lcom/ss/android/ugc/aweme/feed/assem/desc/VideoDescAssem;",
+            "Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;",
+            "LX/0UFq;", "LX/1D2r;", "LX/1D2y;", "LX/06ww;"
         )
         val exact = linkedMapOf<String, org.jf.dexlib2.iface.ClassDef>()
         HostDexIndex.visit(paths) { type -> if (type.type in required) exact[type.type] = type }
@@ -49,6 +52,46 @@ class Host4833ProbeTest {
         val effectCode = checkNotNull(effectBind.implementation).instructions.toList()
         check(effectCode.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == 2131373120 })
         check(effectCode.any { (it as? ReferenceInstruction)?.reference?.toString() == "$effectName->LLLFFI:$layout" })
+        val detail = checkNotNull(exact["LX/1D2r;"])
+        val detailBase = checkNotNull(exact["LX/1D2y;"])
+        check(detail.superclass == "LX/1D2y;")
+        check(detailBase.fields.any { it.name == "LLL" && it.type == "Lcom/bytedance/tux/input/TuxTextView;" })
+        val detailRender = detail.methods.single {
+            it.name == "K6" && it.parameterTypes.joinToString("") ==
+                "Lcom/ss/android/ugc/aweme/feed/model/Aweme;IZLandroid/os/Bundle;" && it.returnType == "V"
+        }
+        check(checkNotNull(detailRender.implementation).instructions.any {
+            (it as? ReferenceInstruction)?.reference?.toString() ==
+                "Lcom/ss/android/ugc/aweme/feed/model/VideoTag;->EFFECT:Lcom/ss/android/ugc/aweme/feed/model/VideoTag;"
+        })
+        val feed = checkNotNull(exact["LX/0UFq;"])
+        val feedRender = feed.methods.single {
+            it.name == "LJFF" && it.parameterTypes.joinToString("") ==
+                "Lcom/ss/android/ugc/aweme/feed/model/Aweme;Landroid/view/View;IIIII" && it.returnType == "V"
+        }
+        check(feedRender.accessFlags and 0x8 != 0)
+        val feedCode = checkNotNull(feedRender.implementation).instructions.toList()
+        check(feedCode.any { (it as? ReferenceInstruction)?.reference?.toString() ==
+            "Landroid/view/View;->setBackgroundResource(I)V" })
+        check(feedCode.any { (it as? ReferenceInstruction)?.reference?.toString() ==
+            "LX/0UFq;->LIZIZ(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)Z" })
+        val author = checkNotNull(exact["Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;"])
+        check(author.fields.any { it.name == "LLJZ" && it.type == "Lcom/bytedance/tux/input/TuxTextView;" })
+        check(author.fields.any { it.name == "LLLI" && it.type == "Landroid/view/View;" })
+        val authorCreate = author.methods.single { it.name == "onViewCreated" }
+        val authorLiterals = checkNotNull(authorCreate.implementation).instructions.mapNotNull {
+            (it as? NarrowLiteralInstruction)?.narrowLiteral
+        }
+        check(authorLiterals.containsAll(listOf(2131373132, 2131399617, 2131396661, 2131390368)))
+        val desc = checkNotNull(exact["Lcom/ss/android/ugc/aweme/feed/assem/desc/VideoDescAssem;"])
+        val descCreate = desc.methods.single { it.name == "onViewCreated" }
+        check(checkNotNull(descCreate.implementation).instructions.any {
+            (it as? NarrowLiteralInstruction)?.narrowLiteral == 2131368515
+        })
+        val commentGate = checkNotNull(exact["LX/06ww;"]).methods.single {
+            it.name == "LIZLLL" && it.parameterTypes.isEmpty() && it.returnType == "Z"
+        }
+        check(commentGate.accessFlags and 0x8 != 0)
         val identity = HostDexIndex.identity(paths)
         val rules = HostSymbols.finalRulesForIdentity(identity)
         assertTrue("scan uses the real pinned host identity", identity == HostSymbols.HOST_4833_IDENTITY)

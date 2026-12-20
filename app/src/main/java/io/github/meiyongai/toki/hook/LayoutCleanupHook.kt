@@ -164,7 +164,7 @@ object LayoutCleanupHook {
         // pinned 48.2.3/4 renderer and must be hidden through that exact owner instead.
         val exact4823 = HostSymbols.is482x(HostSymbols.planIdentity())
         val exact4833 = HostSymbols.is4833(HostSymbols.planIdentity())
-        val effectTagComponent = if (exact4823 || exact4833)
+        val effectTagComponent = if (exact4823)
             EffectTagComponentContract.resolve(loader, checkNotNull(HostSymbols.planIdentity())) else null
         val effectCellBinding = if (exact4823) {
             val videoCell = HostSymbols.resolve(loader, HostSymbol.VIDEO_CELL)
@@ -177,8 +177,8 @@ object LayoutCleanupHook {
             }
             bind to root
         } else null
-        val effectVideoTagContract = if (exact4823) runCatching {
-            EffectVideoTagContract.resolve(loader)
+        val effectVideoTagContract = if (exact4823 || exact4833) runCatching {
+            EffectVideoTagContract.resolve(loader, checkNotNull(HostSymbols.planIdentity()))
         }.onFailure {
             HookRuntime.event("EffectTagDiag", "build=effect-detail-tag-contract available=false error=${it.javaClass.simpleName}")
         }.getOrNull() else null
@@ -411,6 +411,21 @@ object LayoutCleanupHook {
                     "isEffect=$isEffect container=${container?.javaClass?.simpleName} containerId=${container?.id} " +
                     "containerVisibility=${container?.visibility} attached=${container?.isAttachedToWindow} " +
                     "label=${label?.javaClass?.simpleName} labelId=${label?.id}")
+            }
+        }
+        fun updateEffectFeedTag(view: View, aweme: Any) {
+            val contract = effectVideoTagContract ?: return
+            if (!scope.active) return
+            val state = effectVideoTagBindings.getOrPut(view) { EffectVideoTagState(EffectTagLabelBinding(gate)) }
+            val isEffect = contract.isEffect(aweme)
+            val enabled = owners.getValue(LayoutElement.EFFECT_TAGS).clean
+            state.binding.update(view, isEffect, enabled)
+            val diagnostic = "feed:$enabled:$isEffect:${view.id}:${view.visibility}:${view.isAttachedToWindow}"
+            if (state.diagnostic != diagnostic) {
+                state.diagnostic = diagnostic
+                HookRuntime.event("EffectTagDiag", "build=effect-feed-renderer-v1 enabled=$enabled " +
+                    "isEffect=$isEffect container=${view.javaClass.simpleName} containerId=${view.id} " +
+                    "containerVisibility=${view.visibility} attached=${view.isAttachedToWindow}")
             }
         }
         fun releaseCellEffectTags(state: CellEffectTagState) {
@@ -661,6 +676,15 @@ object LayoutCleanupHook {
                     onMain { updateEffectVideoTag(owner, aweme, "detail-render") }
                 }
                 result
+            }
+            contract.feedRenderMethod?.let { render ->
+                module.trackHook(FEATURE, render, requiresConfiguration = false).intercept { chain ->
+                    val result = chain.proceed()
+                    val aweme = chain.args.firstOrNull()
+                    val view = chain.args.getOrNull(1) as? View
+                    if (aweme != null && view != null) onMain { updateEffectFeedTag(view, aweme) }
+                    result
+                }
             }
         }
         for (method in components.map { it.first }.distinct()) {

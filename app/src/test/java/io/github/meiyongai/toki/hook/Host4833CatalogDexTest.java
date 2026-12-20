@@ -49,6 +49,10 @@ public class Host4833CatalogDexTest {
         assertEquals(ROLES.keySet(),roles.keySet());
         for(var e:ROLES.entrySet()) assertEquals(e.getKey(),e.getValue(),roles.get(e.getKey()));
         assertTrue(catalog.contains("AUTO_SCROLL_CONTEXT\tmethod-v1"));
+        String commentGate = parsed.stream().filter(r -> r.symbol().equals("COMMENT_TRANSLATION"))
+            .findFirst().orElseThrow().anchors().toString();
+        assertTrue(commentGate.contains("owner:LX/06ww;"));
+        assertTrue(commentGate.contains("static"));
         String resolve = parsed.stream().filter(r -> r.symbol().equals("AUTO_SCROLL_CONTEXT") && r.role().equals("resolve"))
             .findFirst().orElseThrow().anchors().toString();
         assertTrue("resolve must use ability lookup, not a log-string anchor", resolve.contains("LX/050x;->LIZ(LX/03Ll;Ljava/lang/Class;Ljava/lang/String;)LX/03MK;"));

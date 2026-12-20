@@ -79,6 +79,29 @@ class PublishMetadata4813LayoutTest {
             PublishMetadataRow.resolveContainer(parent, exact4823))
     }
 
+    @Test fun exact4833CaptionAndAuthorFallbackUsePinnedFieldsAndShape() {
+        val spec = PublishMetadataLayoutSpec.EXACT_4833
+        assertEquals(spec, PublishMetadataLayoutSpec.forAbi(HostSymbols.HOST_4833_IDENTITY,
+            "pu", "onViewCreated", "Kn", "LLJZIJLIL", "LLJZ", "LLLI"))
+        val caption = vertical(spec.caption).apply {
+            addView(TextView(activity).apply { id = spec.description; text = "caption" })
+        }
+        assertSame(caption, PublishMetadataRow.resolveContainer(caption, spec))
+
+        val parent = vertical(0x7f0a1a3e)
+        val author = FrameLayout(activity).apply { id = spec.author }
+        val strip = horizontal(spec.strip)
+        val title = TextView(activity).apply { id = spec.nickname; text = "creator" }
+        val native = TextView(activity).apply { id = spec.nativeTime; text = "native time" }
+        strip.addView(title); strip.addView(native); author.addView(strip); parent.addView(author)
+        activity.setContentView(parent)
+        val host = PublishMetadataRow.resolveAuthorHost(author, spec)
+        assertNotNull(host)
+        assertSame(parent, host?.parent)
+        assertTrue(PublishMetadataRow.isAuthorFallback(host!!))
+        assertEquals(1, parent.indexOfChild(host))
+    }
+
     @Test fun exactCaptionMountRemountUpdateAndClearUseNewDescription() {
         val caption = vertical(exact.caption)
         val old = TextView(activity).apply { id = exact.description; text = "old caption"; alpha = 0.42f }

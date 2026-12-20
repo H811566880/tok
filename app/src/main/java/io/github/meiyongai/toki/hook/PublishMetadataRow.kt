@@ -26,11 +26,16 @@ internal data class PublishMetadataLayoutSpec(
         // Pinned bl0/bko roots plus the local gg9/mxl/dcb runtime slot from mount logs.
         val EXACT_4823 = PublishMetadataLayoutSpec(0x7f0a1a56, 0x7f0a2047, 0x7f0a9424, 0x7f0a8875,
             0x7f0a2ca3, 0x7f0a6fd2, 0x7f0a1a51, 0, 0x7f0a3ce9, 0x7f0a09b5, 0x7f0a1a54)
+        // Pinned 48.3.3 blc/blo XML: LLJZ is id/title and LLLI is the horizontal author row.
+        val EXACT_4833 = PublishMetadataLayoutSpec(0x7f0a1a43, 0x7f0a2017, 0x7f0a93c1, 0x7f0a8835,
+            0x7f0a2c4c, 0x7f0a6fa0, 0x7f0a1a3e, 0, 0, 0)
         fun forMembers(m: PublishMetadataContract.Members, identity: String?): PublishMetadataLayoutSpec = forAbi(
             identity, m.authorBind.name, m.authorUpdate.name, m.authorRoot.name, m.nativeTimeField.name,
             m.nicknameField.name, m.authorStripField.name)
         internal fun forAbi(identity: String?, bind: String, update: String, root: String, nativeTime: String,
                             nickname: String, strip: String): PublishMetadataLayoutSpec = when {
+            HostSymbols.is4833(identity) && bind == "pu" && update == "onViewCreated" && root == "Kn" &&
+                nativeTime == "LLJZIJLIL" && nickname == "LLJZ" && strip == "LLLI" -> EXACT_4833
             HostSymbols.is482x(identity) && bind == "tt" && update == "d2" && root == "Zn" -> EXACT_4823
             identity == HostSymbols.HOST_4813_IDENTITY && bind == "Ws" && update == "Y1" && root == "Yn" && nativeTime == "LLJLL" &&
                 nickname == "LLJLILLLLZIIL" && strip == "LLL" -> EXACT_4813
@@ -538,6 +543,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         /** The measured local slot; never promote through an unknown ancestor. */
         internal fun runtimeSlot(view: View?, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): LinearLayout? {
             if (view == null) return null
+            if (layout == PublishMetadataLayoutSpec.EXACT_4833) return null
             if (layout == PublishMetadataLayoutSpec.EXACT_4823) return runtime4823Slot(view, layout)
             val initial = inspect(view, layout)
             if (ambiguous(initial)) return null

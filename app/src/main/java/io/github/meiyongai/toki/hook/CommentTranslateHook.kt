@@ -20,6 +20,21 @@ object CommentTranslateHook {
 
     fun init(module: XposedModule, classLoader: ClassLoader) {
         val gatingClass = HostSymbols.resolve(classLoader, HostSymbol.COMMENT_TRANSLATION)
+        if (HostSymbols.is4833(HostSymbols.planIdentity())) {
+            val preference = gatingClass.getDeclaredMethod(
+                HostSymbols.member(HostSymbol.COMMENT_TRANSLATION, "preference")
+            ).apply {
+                check(java.lang.reflect.Modifier.isStatic(modifiers) &&
+                    returnType == Boolean::class.javaPrimitiveType)
+                isAccessible = true
+            }
+            module.trackHook("CommentTranslateHook", preference).intercept { chain ->
+                if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) true
+                else chain.proceed()
+            }
+            Log.i(TAG, "评论区官方原生一键翻译门控挂载完成")
+            return
+        }
 
         val buttonGate = gatingClass.getDeclaredMethod("LIZJ")
         module.trackHook("CommentTranslateHook", buttonGate).intercept { chain ->

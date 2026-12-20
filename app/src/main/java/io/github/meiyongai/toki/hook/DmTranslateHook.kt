@@ -46,7 +46,7 @@ object DmTranslateHook {
         val bindOwner = HostSymbols.resolve(classLoader, HostSymbol.DM_TRANSLATE_BIND)
         val bindName = HostSymbols.member(HostSymbol.DM_TRANSLATE_BIND, "bind")
         val bind = bindOwner.getDeclaredMethod(bindName,
-            classLoader.loadClass("LX/12xn"), booleanType).apply {
+            classLoader.loadClass("LX.12xn"), booleanType).apply {
             check(!Modifier.isStatic(modifiers) && returnType == Void.TYPE)
             isAccessible = true
         }

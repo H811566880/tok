@@ -215,10 +215,8 @@ internal object PublishMetadataContract {
         val time = authorAssem.getDeclaredField("LLJZIJLIL").apply {
             check(type == tux && !Modifier.isStatic(modifiers)); isAccessible = true
         }
-        val nickname = field(authorAssem, "LLL", tux)
-        val strip = authorAssem.getDeclaredField("LLLFF").apply {
-            check(type.name == "android.widget.FrameLayout" && !Modifier.isStatic(modifiers)); isAccessible = true
-        }
+        val nickname = field(authorAssem, "LLJZ", tux)
+        val strip = field(authorAssem, "LLLI", View::class.java)
         val params = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams")
         val aweme = loader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")
         val user = loader.loadClass("com.ss.android.ugc.aweme.profile.model.User")
