@@ -221,7 +221,7 @@ internal object PublishMetadataContract {
         val aweme = loader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")
         val user = loader.loadClass("com.ss.android.ugc.aweme.profile.model.User")
         val authorBind = method(authorAssem, "pu", Void.TYPE, params)
-        val authorUpdate = authorAssem.getDeclaredMethod("onViewCreated", View::class.java)
+        val authorUpdate = method(authorAssem, "c2", Void.TYPE, Any::class.java)
         val authorRoot = method(authorAssem, "Kn", View::class.java)
         val descContent = inheritedContent(loader, desc)
         val authorContent = inheritedContent(loader, authorAssem)

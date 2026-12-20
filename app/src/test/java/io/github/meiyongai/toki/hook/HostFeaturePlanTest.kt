@@ -80,11 +80,23 @@ class HostFeaturePlanTest {
 
     @Test fun cleanOwnsProgressEvenWhenProgressPreservationIsOff() {
         val plan = HostFeaturePlan(config("clean_mode_on_play" to true))
-        assertEquals(setOf("ProgressBarHook", "AutoCleanModeHook"), plan.features)
+        assertEquals(setOf("ProgressBarHook", "AutoCleanModeHook", "StatusBarHook"), plan.features)
         assertTrue(plan.symbols.containsAll(setOf(HostSymbol.SEEK_BAR, HostSymbol.SEEK_CONTROLLER, HostSymbol.VIDEO_CELL, HostSymbol.PLAY_BUTTON)))
         assertFalse(plan.symbols.contains(HostSymbol.PLAYER_CONTROLLER))
         assertFalse(plan.symbols.contains(HostSymbol.SPEED_OPTIONS))
         assertTrue(HostFeaturePlan(config("clean_mode_show_progress_bar" to true)).features.isEmpty())
+    }
+
+    @Test fun cleanGestureInstallsStatusBarWithoutEnablingIndependentSwitch() {
+        val config = config(ConfigSchema.QUADRANT_ENABLED to true,
+            ConfigSchema.QUADRANT_SLOTS to "NNNNONCN")
+        val plan = HostFeaturePlan(config, HostSymbols.HOST_4833_IDENTITY)
+        assertTrue("StatusBarHook" in plan.features)
+        assertTrue("StatusBarHook" in plan.directHostFeatures)
+        assertFalse(plan.apply(config).boolean(StatusBarHook.KEY_STATUS_BAR_HIDDEN))
+        assertFalse(HostFeaturePlan(config(ConfigSchema.QUADRANT_ENABLED to true,
+            ConfigSchema.QUADRANT_SLOTS to "NNNNNNNN"), HostSymbols.HOST_4833_IDENTITY)
+            .features.contains("StatusBarHook"))
     }
 
     @Test fun lateCleanAndImmersiveRequestsCannotPartiallyActivateExistingHooks() {

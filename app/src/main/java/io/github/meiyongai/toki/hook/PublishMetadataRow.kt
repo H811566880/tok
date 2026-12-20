@@ -34,7 +34,7 @@ internal data class PublishMetadataLayoutSpec(
             m.nicknameField.name, m.authorStripField.name)
         internal fun forAbi(identity: String?, bind: String, update: String, root: String, nativeTime: String,
                             nickname: String, strip: String): PublishMetadataLayoutSpec = when {
-            HostSymbols.is4833(identity) && bind == "pu" && update == "onViewCreated" && root == "Kn" &&
+            HostSymbols.is4833(identity) && bind == "pu" && update == "c2" && root == "Kn" &&
                 nativeTime == "LLJZIJLIL" && nickname == "LLJZ" && strip == "LLLI" -> EXACT_4833
             HostSymbols.is482x(identity) && bind == "tt" && update == "d2" && root == "Zn" -> EXACT_4823
             identity == HostSymbols.HOST_4813_IDENTITY && bind == "Ws" && update == "Y1" && root == "Yn" && nativeTime == "LLJLL" &&

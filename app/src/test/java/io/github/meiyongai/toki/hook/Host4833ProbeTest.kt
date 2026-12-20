@@ -164,6 +164,14 @@ class Host4833ProbeTest {
             "Lcom/ss/android/ugc/aweme/translation/service/TranslationServiceImpl;",
             "Lcom/ss/android/ugc/aweme/feed/platform/panel/RootPanelComponent;",
             "Lcom/ss/android/ugc/aweme/feed/platform/panel/CommonPanelConfiguration;",
+            "Lcom/ss/android/ugc/aweme/feed/controller/PlayerController;",
+            "Lcom/ss/android/ugc/aweme/feed/controller/I18nPlayerController;",
+            "Lcom/ss/android/ugc/aweme/feed/panel/BaseListFragmentPanel;",
+            "Lcom/ss/android/ugc/aweme/feed/panel/IBaseListFragmentPanel;",
+            "Lcom/ss/android/ugc/aweme/feed/adapter/VideoViewCell;",
+            "Lcom/ss/android/ugc/aweme/common/widget/VerticalViewPager;",
+            "LX/02nb;", "LX/02ps;", "LX/02pr;", "LX/06qs;", "LX/09Dd;",
+            "LX/0Twl;", "LX/12xn;", "LX/12y5;", "LX/12nU;", "LX/0GOz;", "LX/0H2k;",
             "Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;",
             "Lcom/ss/android/ugc/feed/platform/panel/CommonPanelConfiguration;"
         )
@@ -188,6 +196,36 @@ class Host4833ProbeTest {
         )
         HostDexIndex.visit(paths) { type ->
             if (type.type in constantsAndSymbols) selected += type.type
+        }
+        val translationReferences = setOf(
+            "LX/06ww;->LIZLLL()Z",
+            "Lcom/ss/android/ugc/aweme/service/CaptionKevaServiceImpl;->LJJZZI()Z",
+            "Lcom/ss/android/ugc/aweme/service/ICaptionKevaService;->LJJZZI()Z"
+        )
+        HostDexIndex.visit(paths) { type ->
+            val relevant = type.methods.any { method ->
+                (method.name == "LLJJL" && method.parameterTypes.isEmpty() && method.returnType == "Z" && method.implementation != null) ||
+                    method.implementation?.instructions?.any { instruction ->
+                        (instruction as? ReferenceInstruction)?.reference?.toString() in translationReferences
+                    } == true
+            }
+            if (relevant) selected += type.type
+        }
+        HostDexIndex.visit(paths) { type ->
+            val relevant = type.methods.any { method ->
+                val instructions = method.implementation?.instructions?.toList().orEmpty()
+                instructions.any { instruction ->
+                    val reference = (instruction as? ReferenceInstruction)?.reference?.toString().orEmpty()
+                    val literal = (instruction as? NarrowLiteralInstruction)?.narrowLiteral
+                    reference.contains("AwemeTextLabelModel") || reference.contains("textVideoLabels") ||
+                        reference == "Lcom/ss/android/ugc/aweme/feed/model/Aweme;->getDetailPageVideoTag()Lcom/ss/android/ugc/aweme/feed/model/VideoTag;" ||
+                        literal == 2130971069
+                }
+            }
+            if (relevant) {
+                selected += type.type
+                type.superclass?.let { selected += it }
+            }
         }
         val effectReference = "Lcom/ss/android/ugc/aweme/feed/model/VideoTag;->EFFECT:Lcom/ss/android/ugc/aweme/feed/model/VideoTag;"
         val effectConsumers = linkedSetOf<String>()

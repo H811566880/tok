@@ -11,6 +11,9 @@ internal class HostFeaturePlan(private val startup: ConfigSnapshot?, internal va
         when (it) {
             "SpeedOptions" -> false
             "QuadrantGestureHook" -> gestures
+            "StatusBarHook" -> startup != null && (enabled(it, startup) ||
+                startup.boolean(AutoCleanModeHook.KEY_CLEAN_MODE_ON_PLAY) ||
+                startup.quadrantSettings().let { settings -> settings.enabled && 'C' in settings.slots })
             "ProgressBarHook", "AutoCleanModeHook" -> gestures || startup != null && enabled(it, startup)
             else -> startup != null && enabled(it, startup)
         }

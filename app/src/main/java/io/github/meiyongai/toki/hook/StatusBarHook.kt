@@ -56,6 +56,10 @@ object StatusBarHook {
     @Volatile
     private var activeCell: WeakReference<Any>? = null
 
+    /** 清屏手势与独立状态栏开关共用同一窗口状态机。 */
+    @Volatile
+    private var cleanModeActive: Boolean = false
+
     /** 记录当前视频是否处于暂停播放状态 */
     @Volatile
     private var isVideoPaused: Boolean = false
@@ -76,7 +80,17 @@ object StatusBarHook {
      *     - `io.github.meiyongai.toki.hook.StatusBarHook.handleTabChange`: 底部导航切换时。
      *     - `io.github.meiyongai.toki.hook.StatusBarHook.hookProfileVisibility`: 个人主页视口变化时。
      */
-    private fun hiddenEnabled(): Boolean = ConfigClient.getBoolean(KEY_STATUS_BAR_HIDDEN)
+    private fun hiddenEnabled(): Boolean =
+        ConfigClient.getBoolean(KEY_STATUS_BAR_HIDDEN) || cleanModeActive
+
+    /** 清屏状态只触发一次窗口求值；暂停、作者主页和非视频页仍按原规则恢复。 */
+    internal fun onCleanModeChanged(active: Boolean) {
+        if (cleanModeActive == active) return
+        cleanModeActive = active
+        val cell = activeCell?.get() ?: return
+        val activity = resolveActivityFromCell(cell) ?: return
+        evaluate(activity)
+    }
 
     /**
      * 挂载系统状态栏精准控制 Hook 系统。

@@ -126,6 +126,7 @@ object AutoCleanModeHook {
             page.state.enabled = enabled
             page.owner.clean = configuration != null && page.state.cleanForSession(manual)
         }
+        StatusBarHook.onCleanModeChanged(pages.values.any { it.owner.clean })
         for (component in components.values) component.owner.clean = component.page.owner.clean
         for (shell in shells.values) shell.binding.owner.clean = configuration != null && (manual ?: enabled) && resolve(shell.current(), manual ?: enabled)
         views.refresh()

@@ -52,6 +52,16 @@ object DmTranslateHook {
         }
         // 48.3.3 passes the message translation state object directly.
         attach(bind) { chain -> policy.bind { chain.proceed() } }
+        if (HostSymbols.is4833(HostSymbols.planIdentity())) {
+            val callbacks = listOf(
+                bindOwner.getDeclaredMethod("c2", Any::class.java),
+                bindOwner.getDeclaredMethod("mq", Any::class.java, java.util.List::class.java)
+            )
+            for (callback in callbacks) {
+                check(!Modifier.isStatic(callback.modifiers) && callback.returnType == Void.TYPE)
+                attach(callback) { chain -> policy.bind { chain.proceed() } }
+            }
+        }
         log("私信翻译绑定范围挂载完成：", bindOwner, bind)
 
         val selfOwner = HostSymbols.resolve(classLoader, HostSymbol.DM_SELF_CHECK)

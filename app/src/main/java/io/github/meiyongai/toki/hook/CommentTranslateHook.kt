@@ -32,6 +32,16 @@ object CommentTranslateHook {
                 if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) true
                 else chain.proceed()
             }
+            val perAweme = classLoader.loadClass("com.ss.android.ugc.aweme.service.CaptionKevaServiceImpl")
+                .getDeclaredMethod("LJJLIIIJILLIZJL", String::class.java).apply {
+                    check(!java.lang.reflect.Modifier.isStatic(modifiers) &&
+                        returnType == Boolean::class.javaPrimitiveType)
+                    isAccessible = true
+                }
+            module.trackHook("CommentTranslateHook", perAweme).intercept { chain ->
+                if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) true
+                else chain.proceed()
+            }
             Log.i(TAG, "评论区官方原生一键翻译门控挂载完成")
             return
         }

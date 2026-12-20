@@ -82,7 +82,7 @@ class PublishMetadata4813LayoutTest {
     @Test fun exact4833CaptionAndAuthorFallbackUsePinnedFieldsAndShape() {
         val spec = PublishMetadataLayoutSpec.EXACT_4833
         assertEquals(spec, PublishMetadataLayoutSpec.forAbi(HostSymbols.HOST_4833_IDENTITY,
-            "pu", "onViewCreated", "Kn", "LLJZIJLIL", "LLJZ", "LLLI"))
+            "pu", "c2", "Kn", "LLJZIJLIL", "LLJZ", "LLLI"))
         val caption = vertical(spec.caption).apply {
             addView(TextView(activity).apply { id = spec.description; text = "caption" })
         }
