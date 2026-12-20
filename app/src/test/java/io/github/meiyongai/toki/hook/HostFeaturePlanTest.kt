@@ -216,6 +216,9 @@ class HostFeaturePlanTest {
         assertTrue(safe.features.isEmpty())
         assertTrue(safe.directHostFeatures.isEmpty())
         assertFalse(safe.requiresScan)
+        val secondary = HostFeaturePlan(config("interaction_counts_enabled" to true), HostSymbols.HOST_4833_IDENTITY)
+        assertEquals(setOf("InteractionCountHook"), secondary.processIndependentFeatures)
+        assertTrue(secondary.adaptedFeatures.isEmpty())
     }
 
     private fun config(vararg values: Pair<String, Any>, revision: Long = 1) = ConfigSnapshot(mapOf(*values), revision)
