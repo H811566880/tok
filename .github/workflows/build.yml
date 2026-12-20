@@ -364,11 +364,12 @@ jobs:
           import pathlib, re, subprocess, os
           probe=pathlib.Path('app/build/reports/tests/host-4833-probe.txt').read_text()
           resources=pathlib.Path('app/build/reports/tests/host-4833-resources.txt').read_text().splitlines()
-          owners=['Lcom/ss/android/ugc/aweme/feed/assem/desc/VideoDescAssem;', 'Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;']
+          owners=['Lcom/ss/android/ugc/aweme/feed/assem/desc/VideoDescAssem;', 'Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;', 'Lcom/ss/android/ugc/aweme/story/feed/immersive/component/toparea/StoryImmersiveTopAreaComponent;', 'Lcom/ss/android/ugc/aweme/story/feed/immersive/component/competition/biz/standard/CompeteContainer;']
           ids=[]
           for owner in owners:
               block=probe.split('CLASS '+owner,1)[1].split('\nCLASS ',1)[0]
               match=re.search(r'METHOD contentLayoutId\(\):I[^\n]*\n\s+OP\[0\] CONST[^\n]*literal=(\d+)',block)
+              if match is None and '/story/' in owner: continue
               assert match, 'missing DEX contentLayoutId literal for '+owner
               ids.append(int(match.group(1)))
           paths=[]; active=False

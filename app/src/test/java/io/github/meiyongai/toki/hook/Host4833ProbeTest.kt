@@ -27,6 +27,10 @@ class Host4833ProbeTest {
             "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;",
             "Lcom/ss/android/ugc/feed/platform/cell/interact/info/bottomlabel/FcpBottomTagContainerAssem;",
             "Lcom/ss/android/ugc/feed/platform/cell/interact/info/bottomlabel/VideoBottomDescLabelContainer;",
+            "Lcom/ss/android/ugc/feed/platform/cell/interact/next/standardized/assem/FcpContainerAssem;",
+            "Lcom/ss/android/ugc/feed/platform/cell/component/adaption/FeedCellAdaptionComponentV2;",
+            "Lcom/ss/android/ugc/aweme/story/feed/immersive/component/toparea/StoryImmersiveTopAreaComponent;",
+            "Lcom/ss/android/ugc/aweme/story/feed/immersive/component/competition/biz/standard/CompeteContainer;",
             "LX/0L3n;", "LX/0B0H;", "LX/0GOz;", "LX/12nU;", "LX/0H2k;", "LX/0Doh;",
             "LX/0UFq;", "LX/1D2r;", "LX/1D2y;", "LX/06ww;",
             "Lcom/ss/android/ugc/aweme/feed/controller/PlayerController;",
@@ -287,7 +291,11 @@ class Host4833ProbeTest {
         val translationReferences = setOf(
             "LX/06ww;->LIZLLL()Z",
             "Lcom/ss/android/ugc/aweme/service/CaptionKevaServiceImpl;->LJJZZI()Z",
-            "Lcom/ss/android/ugc/aweme/service/ICaptionKevaService;->LJJZZI()Z"
+            "Lcom/ss/android/ugc/aweme/service/ICaptionKevaService;->LJJZZI()Z",
+            "Lcom/ss/android/ugc/aweme/translation/service/TranslationServiceImpl;->LJJJ(Lcom/ss/android/ugc/aweme/comment/model/Comment;)Z",
+            "Lcom/ss/android/ugc/aweme/translation/service/TranslationServiceImpl;->LJJIZ(ZZ)Z",
+            "Lcom/ss/android/ugc/aweme/translation/service/TranslationServiceImpl;->LJJZZIII(Lcom/ss/android/ugc/aweme/comment/model/Comment;LX/03na;)Z",
+            "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;->Fu(LX/12xn;)V"
         )
         HostDexIndex.visit(paths) { type ->
             val relevant = type.methods.any { method ->
