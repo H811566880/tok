@@ -25,9 +25,9 @@ object GlassBottomBarHook {
     const val KEY_GLASS_BAR_ENABLED = "glass_bottom_bar_enabled"
     private const val BOTTOM = "com.ss.android.ugc.aweme.main.assems.mainfragment.BottomTabAssemBase"
 
-    // 无彩色的半透明深灰；视频画面可透过底栏显示。
-    private val GLASS_TOP = 0xA62C2C2C.toInt()
-    private val GLASS_BOTTOM = 0x8A171717.toInt()
+    // 无彩色的透明白色玻璃；不使用黑色或深灰填充，画面可自然透出。
+    private val GLASS_TOP = 0x38FFFFFF
+    private val GLASS_BOTTOM = 0x18FFFFFF
     private val HIGHLIGHT = 0x45FFFFFF
     private const val RADIUS_DP = 28f
     private const val ELEVATION_DP = 10f
@@ -117,7 +117,7 @@ object GlassBottomBarHook {
         for (index in 0 until group.childCount) hideTabLabels(group.getChildAt(index))
     }
 
-    /** 半透明深灰渐变、细白色高光与视觉内边距；不改变宿主布局参数。 */
+    /** 透明白色玻璃渐变、细高光与视觉内边距；不改变宿主布局参数。 */
     internal fun glassBackground(context: Context): Drawable {
         val gradient = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,

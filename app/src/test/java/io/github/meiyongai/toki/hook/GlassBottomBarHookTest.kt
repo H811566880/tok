@@ -20,13 +20,13 @@ import org.robolectric.RuntimeEnvironment
 class GlassBottomBarHookTest {
     private val context = RuntimeEnvironment.getApplication()
 
-    @Test fun backgroundIsNeutralTranslucentAndRounded() {
+    @Test fun backgroundIsClearWhiteGlassAndRounded() {
         val background = GlassBottomBarHook.glassBackground(context) as InsetDrawable
         val gradient = background.drawable as GradientDrawable
         val colors = requireNotNull(gradient.colors)
         assertEquals(2, colors.size)
-        assertTrue(colors.all { Color.alpha(it) in 0x50..0xB0 })
-        assertTrue(colors.all { Color.red(it) == Color.green(it) && Color.green(it) == Color.blue(it) })
+        assertTrue(colors.all { Color.alpha(it) in 0x10..0x60 })
+        assertTrue(colors.all { Color.red(it) == 255 && Color.green(it) == 255 && Color.blue(it) == 255 })
         assertEquals(28f * context.resources.displayMetrics.density, gradient.cornerRadius)
     }
 
