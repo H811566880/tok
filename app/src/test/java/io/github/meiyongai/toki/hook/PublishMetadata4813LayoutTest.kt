@@ -152,6 +152,8 @@ class PublishMetadata4813LayoutTest {
         wrapper.visibility = View.GONE
         wrapper.addView(caption); wrapper.addView(author); slot.addView(wrapper)
         activity.setContentView(outer)
+        val measuredSlot = PublishMetadataRow.runtimeSlot(author, spec)
+        assertNotNull("runtime slot rejected: ${PublishMetadataRow.rejectionSummary(author, spec)}", measuredSlot)
         val host = PublishMetadataRow.resolveAuthorHost(author, spec)
         assertNotNull("empty-caption host rejected: ${PublishMetadataRow.rejectionSummary(author, spec)}", host)
         assertSame(slot, host?.parent)
