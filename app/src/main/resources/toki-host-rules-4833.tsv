@@ -9,8 +9,10 @@ AUTO_SCROLL_MENU	method-v1	(LX/*;)LX/*;	owner:LX/1EIu;|name:LJIIIIZZ|call:Lcom/s
 AUTO_SCROLL_PLAYBACK	method-v1	(Z)Z	owner:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;|name:Au|call:Lcom/ss/android/ugc/aweme/feed/model/AwemeExtKt;->isAdTraffic(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)Z|call:Lcom/ss/android/ugc/aweme/feed/model/AwemeRawAd;->getShowMaskTimes()I	canAdvance
 AUTO_SCROLL_REGISTRATION	method-v1	(Ljava/lang/Object;)Ljava/lang/Object;	owner:LX/07Nh;|name:invoke|class:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;	declaration
 AUTO_SCROLL_REGISTER	method-v1	(Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;Lkotlin/jvm/functions/Function1;)V	static|owner:LX/07ES;|name:LIZ|call:Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;	register
-# Verified central comment-translation preference and B2C translation status.
-COMMENT_TRANSLATION	method-v1	()Z	static|owner:LX/06ww;|name:LIZLLL|string:key_is_comment_translation_on	preference
+# Native CommentPageActionBar button, whole-page translation and subsequent preload.
+COMMENT_TRANSLATION	method-v1	()Z	static|owner:LX/07DN;|name:LIZJ	button
+COMMENT_TRANSLATION	method-v1	(Z)Z	static|owner:LX/07DN;|name:LIZ	translation
+COMMENT_TRANSLATION	method-v1	()Z	static|owner:LX/07DN;|name:LIZIZ	preload
 # The 48.3.3 reverse flag is a lazy boolean provider, not the telemetry map.
 TRANSLATION_REVERSE	method-v1	()Z	static|owner:LX/06yy;|name:LIZ	blocked
 DM_TRANSLATE	method-v1	()Z	owner:Lcom/ss/android/ugc/aweme/service/CaptionKevaServiceImpl;|name:LJJLIIIJJI|string:key_is_dm_translation_toggle_on|call:Lcom/bytedance/keva/Keva;->getBoolean(Ljava/lang/String;Z)Z	toggle

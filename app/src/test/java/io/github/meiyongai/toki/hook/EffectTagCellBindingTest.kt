@@ -122,4 +122,35 @@ class EffectTagCellBindingTest {
         assertEquals(View.VISIBLE, second.visibility)
         controller.pause().stop().destroy()
     }
+
+    @Test fun exactMultiTagRootStaysHiddenAcrossLaterContentReplacement() {
+        val controller = Robolectric.buildActivity(Activity::class.java).setup()
+        val activity = controller.get()
+        val cell = FrameLayout(activity)
+        val root = FrameLayout(activity)
+        val sibling = TextView(activity).apply { text = "author" }
+        cell.addView(root); cell.addView(sibling); activity.setContentView(cell)
+        val binding = EffectTagCellBinding(
+            root = root,
+            gate = CleanViewGate(),
+            onScan = { _, _, _ -> },
+            targetScanner = { EffectTagMatcher.ScanResult(listOf(it), 1, false) }
+        )
+        assertTrue(binding.ownsRoot(root))
+        assertFalse(binding.ownsRoot(sibling))
+        binding.update(true, "create")
+        assertEquals(View.GONE, root.visibility)
+        repeat(3) { index ->
+            root.visibility = View.VISIBLE
+            root.removeAllViews()
+            root.addView(TextView(activity).apply { text = "later-$index" })
+            frame(root)
+            assertEquals(View.GONE, root.visibility)
+            assertEquals(View.VISIBLE, sibling.visibility)
+        }
+        binding.update(false, "disabled")
+        assertEquals(View.VISIBLE, root.visibility)
+        binding.close()
+        controller.pause().stop().destroy()
+    }
 }

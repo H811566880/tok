@@ -88,13 +88,20 @@ class PublishMetadata4813LayoutTest {
         }
         assertSame(caption, PublishMetadataRow.resolveContainer(caption, spec))
 
-        val parent = vertical(0x7f0a1a3e)
+        val outer = vertical(spec.outer)
+        val slot = vertical(spec.slot)
+        outer.addView(slot)
+        // Real blo.xml: jz7 (08Z3) is a direct slot child; wk3 holds title and native time.
         val author = FrameLayout(activity).apply { id = spec.author }
         val strip = horizontal(spec.strip)
         val title = TextView(activity).apply { id = spec.nickname; text = "creator" }
         val native = TextView(activity).apply { id = spec.nativeTime; text = "native time" }
-        strip.addView(title); strip.addView(native); author.addView(strip); parent.addView(author)
-        val cell = FrameLayout(activity).apply { addView(parent) }
+        strip.addView(title); strip.addView(native); author.addView(strip)
+        val captionWrapper = FrameLayout(activity).apply {
+            visibility = View.GONE; addView(caption)
+        }
+        slot.addView(author); slot.addView(captionWrapper)
+        val cell = FrameLayout(activity).apply { addView(outer) }
         cell.addView(BoundaryRecyclerView(activity).apply {
             addView(FrameLayout(activity).apply { id = spec.author })
         })
@@ -103,12 +110,17 @@ class PublishMetadata4813LayoutTest {
         assertSame(author, resolved?.author)
         assertSame(title, resolved?.nickname)
         assertSame(native, resolved?.nativeTime)
+        assertSame(slot, PublishMetadataRow.runtimeSlot(author, spec))
+        assertSame(slot, PublishMetadataRow.runtimeSlot(caption, spec))
         activity.setContentView(cell)
         val host = PublishMetadataRow.resolveAuthorHost(author, spec)
         assertNotNull(host)
-        assertSame(parent, host?.parent)
+        assertSame(slot, host?.parent)
         assertTrue(PublishMetadataRow.isAuthorFallback(host!!))
-        assertEquals(1, parent.indexOfChild(host))
+        assertEquals(1, slot.indexOfChild(host))
+        assertEquals("creator", title.text.toString())
+        outer.id = 0x7f0a09d5
+        assertNull(PublishMetadataRow.runtimeSlot(author, spec))
     }
 
     @Test fun exactCaptionMountRemountUpdateAndClearUseNewDescription() {

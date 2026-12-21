@@ -15,7 +15,9 @@ public class Host4833CatalogDexTest {
         Map.entry("AUTO_SCROLL_CONTEXT.page", "(Ljava/lang/String;)Z"),
         Map.entry("AUTO_SCROLL_CONTEXT.search", "(Ljava/lang/String;)Z"),
         Map.entry("AUTO_SCROLL_CONTEXT.resolve", "(LX/02H7;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;"),
-        Map.entry("COMMENT_TRANSLATION.preference", "()Z"),
+        Map.entry("COMMENT_TRANSLATION.button", "()Z"),
+        Map.entry("COMMENT_TRANSLATION.translation", "(Z)Z"),
+        Map.entry("COMMENT_TRANSLATION.preload", "()Z"),
         Map.entry("DM_TRANSLATE.toggle", "()Z"),
         Map.entry("DM_AUTO_TRANSLATE.auto", "()Z"),
         Map.entry("DM_TRANSLATE_BIND.bind", "(LX/12xn;Z)V"),
@@ -51,8 +53,16 @@ public class Host4833CatalogDexTest {
         assertTrue(catalog.contains("AUTO_SCROLL_CONTEXT\tmethod-v1"));
         String commentGate = parsed.stream().filter(r -> r.symbol().equals("COMMENT_TRANSLATION"))
             .findFirst().orElseThrow().anchors().toString();
-        assertTrue(commentGate.contains("owner:LX/06ww;"));
+        assertTrue(commentGate.contains("owner:LX/07DN;"));
         assertTrue(commentGate.contains("static"));
+        assertFalse("one HostSymbol must resolve to one owner class", parsed.stream()
+            .anyMatch(r -> r.symbol().equals("COMMENT_TRANSLATION") && r.anchors().toString().contains("owner:LX/06ww;")));
+        for (String role : Arrays.asList("button", "translation", "preload")) {
+            String anchors = parsed.stream().filter(r -> r.symbol().equals("COMMENT_TRANSLATION") && r.role().equals(role))
+                .findFirst().orElseThrow().anchors().toString();
+            assertTrue(anchors.contains("owner:LX/07DN;"));
+            assertTrue(anchors.contains("static"));
+        }
         String resolve = parsed.stream().filter(r -> r.symbol().equals("AUTO_SCROLL_CONTEXT") && r.role().equals("resolve"))
             .findFirst().orElseThrow().anchors().toString();
         assertTrue("resolve must use ability lookup, not a log-string anchor", resolve.contains("LX/050x;->LIZ(LX/03Ll;Ljava/lang/Class;Ljava/lang/String;)LX/03MK;"));

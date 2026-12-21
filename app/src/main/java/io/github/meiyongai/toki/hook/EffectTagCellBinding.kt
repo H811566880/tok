@@ -10,6 +10,7 @@ internal class EffectTagCellBinding(
     root: View,
     private val gate: CleanViewGate,
     private val onScan: (source: String, enabled: Boolean, scan: EffectTagMatcher.ScanResult) -> Unit,
+    private val targetScanner: (View) -> EffectTagMatcher.ScanResult = { EffectTagMatcher.scan4823Cell(it) },
 ) : AutoCloseable {
     private val root = WeakReference(root)
     private val owner = CleanViewGate.Owner(hiddenVisibility = View.GONE)
@@ -42,6 +43,8 @@ internal class EffectTagCellBinding(
 
     init { root.addOnAttachStateChangeListener(attachment) }
 
+    fun ownsRoot(view: View): Boolean = root.get() === view
+
     fun update(enabled: Boolean, source: String) {
         if (closed) return
         owner.clean = enabled
@@ -65,7 +68,7 @@ internal class EffectTagCellBinding(
     private fun scan(source: String) {
         if (closed) return
         val view = root.get() ?: return
-        val result = if (owner.clean && view.isAttachedToWindow) EffectTagMatcher.scan4823Cell(view)
+        val result = if (owner.clean && view.isAttachedToWindow) targetScanner(view)
             else EffectTagMatcher.ScanResult(emptyList(), 0, false)
         gate.replace(owner, result.targets.toSet())
         result.targets.forEach(gate::refresh)

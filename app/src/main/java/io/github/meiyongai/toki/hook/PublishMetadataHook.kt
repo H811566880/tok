@@ -62,11 +62,6 @@ object PublishMetadataHook {
         if (layout != PublishMetadataLayoutSpec.EXACT_4823) return null
         return exactInlineFallback(authorRoot, nickname, layout)
     }
-    internal fun exact4833InlineFallback(authorRoot: View?, nickname: android.widget.TextView?,
-                                         layout: PublishMetadataLayoutSpec): android.widget.TextView? {
-        if (layout != PublishMetadataLayoutSpec.EXACT_4833) return null
-        return exactInlineFallback(authorRoot, nickname, layout)
-    }
     private fun exactInlineFallback(authorRoot: View?, nickname: android.widget.TextView?,
                                     layout: PublishMetadataLayoutSpec): android.widget.TextView? {
         val exactRoot = authorRoot ?: return null
@@ -254,6 +249,10 @@ object PublishMetadataHook {
         val ownerRoot = members.ownerRoot
         val params = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams")
         val aweme = loader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")
+        // Story owns its native header. Do not project module publication rows onto it.
+        // Fail open when a host Aweme lacks the story getters: never disable the hook.
+        val stories = if (layout == PublishMetadataLayoutSpec.EXACT_4833)
+            runCatching { StoryClockFilter(aweme) }.getOrNull() else null
         val cellBind = videoCell.getDeclaredMethod(symbols.member(HostSymbol.VIDEO_CELL, "bind"), aweme)
         val cellUnselect = videoCell.getDeclaredMethod(symbols.member(HostSymbol.VIDEO_CELL, "unselect"), Boolean::class.javaPrimitiveType)
         listOf(cellBind, cellUnselect).forEach { it.isAccessible = true }
@@ -445,19 +444,6 @@ object PublishMetadataHook {
             // Prefer the measured runtime slot; keep the verified direct-parent compatibility path.
             val host = PublishMetadataRow.resolveAuthorHost(root, layout)
             if (host == null) {
-                // Match the stable 48.2.3 recovery semantics without widening the
-                // 48.3.3 tree search: ownerView() has already validated this exact
-                // author's content root, and LLJZ must be that root's nickname.
-                if (layout == PublishMetadataLayoutSpec.EXACT_4833 &&
-                    authorAssem.isInstance(owner) && videoContainer(aid) == null) {
-                    val nickname = runCatching { nicknameField.get(owner) as? android.widget.TextView }.getOrNull()
-                    exact4833InlineFallback(root, nickname, layout)?.let { label ->
-                        val live = currentRegion(owner)
-                        ensureInlineAuthorForOwner(owner, label, aid, config, times[owner], live?.code)
-                        diagnoseMount(owner, root, source, "exact-4833-inline-author-fallback")
-                        return true
-                    }
-                }
                 val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
                 if (seen.add("author-host:$source")) HookRuntime.event(feature, "author metadata pending: no safe exact-root/runtime-slot-or-direct-parent source=$source rootPresent=${root != null} build=metadata-row-native-v12 nativePreserved=true")
                 diagnoseMount(owner, root, source, "no-safe-author-host")
@@ -775,6 +761,16 @@ object PublishMetadataHook {
             }
             // Keep the cached view for reuse and the generation ticket to reject stale posts.
         }
+        fun skipStoryMetadata(owner: Any, value: Any?): Boolean {
+            if (layout != PublishMetadataLayoutSpec.EXACT_4833 || value == null ||
+                !aweme.isInstance(value) || stories?.matches(value) != true) return false
+            // Release only this callback owner. Partner checks in clearBinding protect
+            // a normal Feed placement for the same aid; never clear globally by aid.
+            clearBinding(owner)
+            releaseOwner(owner)
+            views.remove(owner)
+            return true
+        }
         HookRuntime.onDispose(feature) {
             post("dispose") {
                 disposeRows()
@@ -822,6 +818,7 @@ object PublishMetadataHook {
             val regionSource = regionReader?.capture(item, value)
             post("author-bind") {
                 if (!isCurrent(owner, ticket)) return@post
+                if (skipStoryMetadata(owner, value)) return@post
                 if (value == null || aid.isNullOrBlank()) { clearBinding(owner); return@post }
                 bindingGenerations[owner] = ticket
                 regionSources.remove(owner); regionSource?.let { regionSources[owner] = it }
@@ -843,6 +840,7 @@ object PublishMetadataHook {
             val regionSource = regionReader?.capture(null, value)
             post("cell-bind") {
                 if (!isCurrent(owner, ticket)) return@post
+                if (skipStoryMetadata(owner, value)) return@post
                 if (value == null || aid.isNullOrBlank()) { clearBinding(owner); return@post }
                 bindingGenerations[owner] = ticket
                 regionSources.remove(owner); regionSource?.let { regionSources[owner] = it }
@@ -891,6 +889,7 @@ object PublishMetadataHook {
             if (now - previous >= 5000L && lastTimeDiagnostic.compareAndSet(previous, now)) HookRuntime.event("PublishMetadataTimeDiag", "source=${method.name} createTime=$timeStatus timezone=${java.util.TimeZone.getDefault().id} localeCategory=$localeCategory localeTag=$localeTag rainbow=$rainbow regionPresent=${!creatorRegion.isNullOrBlank()} regionIso2Valid=${creatorRegion?.trim()?.matches(Regex("(?i)^[a-z]{2}$")) == true}")
             post("bind-render") {
                 if (!isCurrent(owner, ticket)) return@post
+                if (skipStoryMetadata(owner, value)) return@post
                 if (value == null || aid.isNullOrBlank()) { clearBinding(owner); return@post }
                 bindingGenerations[owner] = ticket
                 regionSources.remove(owner); regionSource?.let { regionSources[owner] = it }

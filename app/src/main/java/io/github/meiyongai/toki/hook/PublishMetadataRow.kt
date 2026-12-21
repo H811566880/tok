@@ -27,8 +27,10 @@ internal data class PublishMetadataLayoutSpec(
         val EXACT_4823 = PublishMetadataLayoutSpec(0x7f0a1a56, 0x7f0a2047, 0x7f0a9424, 0x7f0a8875,
             0x7f0a2ca3, 0x7f0a6fd2, 0x7f0a1a51, 0, 0x7f0a3ce9, 0x7f0a09b5, 0x7f0a1a54)
         // Pinned 48.3.3 blc/blo XML: LLJZ is id/title and LLLI is the horizontal author row.
+        // blo root jz7 is the dynamic 08Z3 author container, NOT a LinearLayout wrapper;
+        // wk3 is the horizontal nickname strip and tv_post_time is its direct child.
         val EXACT_4833 = PublishMetadataLayoutSpec(0x7f0a1a43, 0x7f0a2017, 0x7f0a93c1, 0x7f0a8835,
-            0x7f0a2c4c, 0x7f0a6fa0, 0x7f0a1a3e, 0, 0, 0)
+            0x7f0a2c4c, 0x7f0a6fa0, 0, 0, 0x7f0a3ca7, 0x7f0a09d6)
         fun forMembers(m: PublishMetadataContract.Members, identity: String?): PublishMetadataLayoutSpec = forAbi(
             identity, m.authorBind.name, m.authorUpdate.name, m.authorRoot.name, m.nativeTimeField.name,
             m.nicknameField.name, m.authorStripField.name)
@@ -527,6 +529,46 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             val carrier = wrapper.parent as? LinearLayout ?: return null
             return carrier.takeIf { it.id == layout.carrier && it.orientation == LinearLayout.HORIZONTAL && it.parent === slot }
         }
+        /** 48.3.3 jz7 is the direct slot child; the metadata row goes immediately after it. */
+        private fun authorPlacement(author: View, slot: LinearLayout, layout: PublishMetadataLayoutSpec): View? {
+            // 48.3.3 blo.xml's jz7 author root is inside the measured horizontal
+            // gl_ wrapper. The module row belongs after that wrapper, never beside
+            // LLJZ inside the nickname row.
+            if (layout == PublishMetadataLayoutSpec.EXACT_4833)
+                return authorCarrier(author, slot, layout)
+            return authorCarrier(author, slot, layout)
+        }
+        /**
+         * Exact 48.3.3 067o vertical slot inside 067a; never promote to another ancestor.
+         * blo.xml root jz7 (dynamic 08Z3 author container) holds wk3 directly; wk3 is
+         * HORIZONTAL and contains both title and tv_post_time. There is no intermediate
+         * horizontal wrapper between jz7 and the slot, so insert the metadata row right
+         * after jz7 itself. Caption roots stay inside their own wrapper child of the slot.
+         */
+        private fun runtime4833Slot(view: View, layout: PublishMetadataLayoutSpec): LinearLayout? {
+            if (layout != PublishMetadataLayoutSpec.EXACT_4833) return null
+            for (candidate in localAncestors(view)) {
+                val slot = (candidate as? LinearLayout)?.takeIf { it.id == layout.slot } ?: continue
+                if (slot.orientation != LinearLayout.VERTICAL) return null
+                val outer = slot.parent as? LinearLayout ?: return null
+                if (outer.id != layout.outer || outer.orientation != LinearLayout.VERTICAL) return null
+                val tree = inspect(slot, layout)
+                if (ambiguous(tree)) return null
+                val author = tree.authors.singleOrNull() as? ViewGroup ?: return null
+                val nickname = tree.titles.singleOrNull() ?: return null
+                val native = tree.native.singleOrNull() ?: return null
+                if (author.parent !== slot) return null
+                val strip = author.findViewById<View>(layout.strip) as? LinearLayout ?: return null
+                if (strip.parent !== author || strip.orientation != LinearLayout.HORIZONTAL ||
+                    !contains(strip, nickname) || !contains(strip, native)) return null
+                if (tree.captions.any {
+                    val parent = it.parent as? ViewGroup
+                    parent == null || parent.parent !== slot || parent === author
+                }) return null
+                return slot
+            }
+            return null
+        }
         /** Exact 48.2.3 author wrapper in the measured local vertical slot.
          * The author itself is a ConstraintLayout; only add a sibling AFTER its wrapper. */
         private fun runtime4823Slot(view: View, layout: PublishMetadataLayoutSpec): LinearLayout? {
@@ -555,7 +597,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         /** The measured local slot; never promote through an unknown ancestor. */
         internal fun runtimeSlot(view: View?, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): LinearLayout? {
             if (view == null) return null
-            if (layout == PublishMetadataLayoutSpec.EXACT_4833) return null
+            if (layout == PublishMetadataLayoutSpec.EXACT_4833) return runtime4833Slot(view, layout)
             if (layout == PublishMetadataLayoutSpec.EXACT_4823) return runtime4823Slot(view, layout)
             val initial = inspect(view, layout)
             if (ambiguous(initial)) return null
@@ -593,13 +635,13 @@ internal class PublishMetadataRow internal constructor(private val container: Li
                 if (tree.captions.any(::canHostDescription)) return null
                 val author = tree.authors.single()
                 if (generateSequence(author) { it.parent as? View }.any { it.visibility != View.VISIBLE }) return null
-                val wrapper = authorCarrier(author, slot, layout) ?: return null
+                val anchor = authorPlacement(author, slot, layout) ?: return null
                 val hosts = (0 until slot.childCount).mapNotNull { slot.getChildAt(it) as? LinearLayout }.filter(::isAuthorFallback)
                 if (hosts.size > 1) return null
                 val host = hosts.singleOrNull() ?: LinearLayout(slot.context).apply {
                     orientation = LinearLayout.VERTICAL; markAuthorFallback(this)
                 }
-                val index = slot.indexOfChild(wrapper) + 1
+                val index = slot.indexOfChild(anchor) + 1
                 if (host.parent == null) slot.addView(host, index, LinearLayout.LayoutParams(-1, -2))
                 else if (slot.indexOfChild(host) != index) return null
                 return host

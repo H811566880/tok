@@ -27,6 +27,7 @@ class Host4833ProbeTest {
             "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;",
             "Lcom/ss/android/ugc/feed/platform/cell/interact/info/bottomlabel/FcpBottomTagContainerAssem;",
             "Lcom/ss/android/ugc/feed/platform/cell/interact/info/bottomlabel/VideoBottomDescLabelContainer;",
+            "Lcom/ss/android/ugc/aweme/fcpanchor/access/VideoFeedMultiTagAssem;",
             "Lcom/ss/android/ugc/feed/platform/cell/interact/next/standardized/assem/FcpContainerAssem;",
             "Lcom/ss/android/ugc/feed/platform/cell/component/adaption/FeedCellAdaptionComponentV2;",
             "Lcom/ss/android/ugc/aweme/story/feed/immersive/component/toparea/StoryImmersiveTopAreaComponent;",
@@ -36,7 +37,11 @@ class Host4833ProbeTest {
             "Lcom/ss/android/ugc/feed/platform/cell/component/adaption/StoryCellAdaptionComponentV2;",
             "Lcom/ss/android/ugc/aweme/screenadaption/adaptionparams/ScreenAdaptionResult;",
             "Lcom/ss/android/ugc/aweme/translation/service/TranslationServiceImpl;",
-            "LX/0L3n;", "LX/0B0H;", "LX/0GOz;", "LX/12nU;", "LX/0H2k;", "LX/0Doh;", "LX/0Ahk;",
+            "Lcom/ss/android/ugc/aweme/feed/model/Aweme;",
+            "Lcom/ss/android/ugc/aweme/commentv2/actionbar/CommentPageActionBarAssem;",
+            "Lcom/ss/android/ugc/aweme/comment/translation/TranslationCommentAssemVM;",
+            "LX/067o;", "LX/067a;",
+            "LX/07DN;", "LX/0L3n;", "LX/0B0H;", "LX/0GOz;", "LX/12nU;", "LX/0H2k;", "LX/0Doh;", "LX/0Ahk;",
             "LX/0UFq;", "LX/1D2r;", "LX/1D2y;", "LX/06ww;",
             "Lcom/ss/android/ugc/aweme/feed/controller/PlayerController;",
             "Lcom/ss/android/ugc/aweme/feed/panel/BaseListFragmentPanel;",
@@ -146,6 +151,26 @@ class Host4833ProbeTest {
             (it as? ReferenceInstruction)?.reference?.toString()
         }.count { it.startsWith("Landroid/view/ViewGroup;->addView(") }
         check(bottomAddViews == 5)
+        val multiTagOwner = "Lcom/ss/android/ugc/aweme/fcpanchor/access/VideoFeedMultiTagAssem;"
+        check(checkNotNull(exact[multiTagOwner]).superclass ==
+            "Lcom/ss/android/ugc/aweme/fcpanchor/access/BaseFeedMultiTagAssem;")
+        val multiTagCreated = concrete(multiTagOwner, "onViewCreated", "Landroid/view/View;", "V")
+        concrete(multiTagOwner, "onDestroyView", "", "V")
+        concrete(multiTagOwner, "unBind", "", "V")
+        val multiTagLayout = concrete(multiTagOwner, "contentLayoutId", "", "I")
+        check(checkNotNull(multiTagLayout.implementation).instructions.any {
+            (it as? NarrowLiteralInstruction)?.narrowLiteral == 2131563404
+        })
+        check(checkNotNull(exact["LX/067a;"]).superclass == "Landroid/widget/LinearLayout;")
+        check(checkNotNull(exact["LX/067o;"]).superclass == "LX/067h;")
+        val multiTagCode = checkNotNull(multiTagCreated.implementation).instructions.toList()
+        check(multiTagCode.any { (it as? ReferenceInstruction)?.reference?.toString() ==
+            "Lcom/bytedance/assem/arch/reused/ReusedUIAssem;->getContainerView()Landroid/view/View;" })
+        check(multiTagCode.any { (it as? ReferenceInstruction)?.reference?.toString() ==
+            "Landroid/view/ViewGroup;->addView(Landroid/view/View;)V" })
+        check(listOf(2131373090, 2131373091).all { id ->
+            multiTagCode.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == id }
+        })
         val commentEntry = concrete("LX/0L3n;", "LJII",
             "Lcom/ss/android/ugc/aweme/feed/model/Aweme;", "Z")
         val commentExperiment = concrete("LX/0B0H;", "LIZIZ", "", "Z")
@@ -154,6 +179,23 @@ class Host4833ProbeTest {
         check(listOf(commentEntry, commentExperiment, commentTranslation, commentPreload).all { it.accessFlags and 0x8 != 0 })
         check(checkNotNull(commentPreload.implementation).instructions.any {
             (it as? ReferenceInstruction)?.reference?.toString() == "LX/0B0H;->LIZ()Z"
+        })
+        val nativeCommentGate = "LX/07DN;"
+        val nativeButton = concrete(nativeCommentGate, "LIZJ", "", "Z")
+        val nativeTranslation = concrete(nativeCommentGate, "LIZ", "Z", "Z")
+        val nativePreload = concrete(nativeCommentGate, "LIZIZ", "", "Z")
+        check(listOf(nativeButton, nativeTranslation, nativePreload).all {
+            it.accessFlags and 0x8 != 0 && it.accessFlags and 0x10 != 0
+        })
+        val actionBar = "Lcom/ss/android/ugc/aweme/commentv2/actionbar/CommentPageActionBarAssem;"
+        val actionBarCreate = concrete(actionBar, "onViewCreated", "Landroid/view/View;", "V")
+        check(checkNotNull(actionBarCreate.implementation).instructions.any {
+            (it as? ReferenceInstruction)?.reference?.toString() == "$nativeCommentGate->LIZJ()Z"
+        })
+        val translationVm = "Lcom/ss/android/ugc/aweme/comment/translation/TranslationCommentAssemVM;"
+        val vmBind = concrete(translationVm, "Nb3", "Lcom/ss/android/ugc/aweme/feed/model/Aweme;", "V")
+        check(checkNotNull(vmBind.implementation).instructions.any {
+            (it as? ReferenceInstruction)?.reference?.toString() == "$nativeCommentGate->LIZJ()Z"
         })
         val dmAuto = concrete("LX/0GOz;", "LJI", "", "Z")
         val dmAvailable = concrete("LX/12nU;", "LIZJ", "LX/0Doh;Z", "Z")
@@ -239,6 +281,10 @@ class Host4833ProbeTest {
         })
         val player = "Lcom/ss/android/ugc/aweme/feed/controller/PlayerController;"
         val post = "Lcom/ss/android/ugc/aweme/feed/model/Aweme;"
+        concrete(post, "getIsTikTokStory", "", "Z")
+        concrete(post, "getIsStoryToNormal", "", "Z")
+        concrete(post, "getUserStory", "", "Lcom/ss/android/ugc/aweme/feed/model/story/UserStory;")
+        concrete(post, "getStory", "", "Lcom/ss/android/ugc/aweme/feed/model/story/Story;")
         concrete(player, "LIZLLL", "", post)
         concrete(player, "LJJIJIL", "", "Lcom/ss/android/ugc/aweme/feed/panel/IBaseListFragmentPanel;")
         val position = concrete(player, "LJJ", "", "J")

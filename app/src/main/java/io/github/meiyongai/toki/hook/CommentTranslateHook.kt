@@ -21,21 +21,23 @@ object CommentTranslateHook {
     fun init(module: XposedModule, classLoader: ClassLoader) {
         val gatingClass = HostSymbols.resolve(classLoader, HostSymbol.COMMENT_TRANSLATION)
         if (HostSymbols.is4833(HostSymbols.planIdentity())) {
-            val preference = gatingClass.getDeclaredMethod(
-                HostSymbols.member(HostSymbol.COMMENT_TRANSLATION, "preference")
-            ).apply {
-                check(java.lang.reflect.Modifier.isStatic(modifiers) &&
-                    returnType == Boolean::class.javaPrimitiveType)
-                isAccessible = true
-            }
+            // This is the central auto-translation state consumed by the native
+            // banner and action bar. Keep the original host preference semantics,
+            // while the 07DN gates below expose the native X-adjacent control and
+            // launch whole-page translation/preload when Toki's feature is on.
+            val preference = HostClassNames.load(classLoader, "LX/06ww;")
+                .getDeclaredMethod("LIZLLL").apply {
+                    check(java.lang.reflect.Modifier.isStatic(modifiers) &&
+                        returnType == Boolean::class.javaPrimitiveType)
+                    isAccessible = true
+                }
             module.trackHook("CommentTranslateHook", preference).intercept { chain ->
-                if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) true
-                else chain.proceed()
+                if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) true else chain.proceed()
             }
-            // LJJLIIIJILLIZJL(String) is a per-aweme state/cache query, not
-            // an enable switch. Leave it and all language/emoji/safety predicates untouched.
-            fun declared(owner: Class<*>, name: String, vararg params: Class<*>): java.lang.reflect.Method =
-                owner.getDeclaredMethod(name, *params)
+            // The three native 07DN gates own the X-adjacent button, whole-page
+            // translation and subsequent comment/reply preload, respectively.
+            // No custom View and no per-comment eligibility or safety predicate
+            // is overridden. One HostSymbol resolves to exactly one owner class.
             fun force(method: java.lang.reflect.Method) {
                 check(java.lang.reflect.Modifier.isStatic(method.modifiers) &&
                     method.returnType == Boolean::class.javaPrimitiveType)
@@ -45,14 +47,13 @@ object CommentTranslateHook {
                     else chain.proceed()
                 }
             }
-            val entry = HostClassNames.load(classLoader, "LX/0L3n;")
-            force(declared(entry, "LJII",
-                classLoader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")))
-            val experiment = HostClassNames.load(classLoader, "LX/0B0H;")
-            // LIZ is the root experiment shared by text translation and preload.
-            // LIZIZ and 0L3n.LJIILIIL derive from it; do not force those combined
-            // predicates independently or bypass their remaining host conditions.
-            force(declared(experiment, "LIZ"))
+            force(gatingClass.getDeclaredMethod(
+                HostSymbols.member(HostSymbol.COMMENT_TRANSLATION, "button")))
+            force(gatingClass.getDeclaredMethod(
+                HostSymbols.member(HostSymbol.COMMENT_TRANSLATION, "translation"),
+                Boolean::class.javaPrimitiveType))
+            force(gatingClass.getDeclaredMethod(
+                HostSymbols.member(HostSymbol.COMMENT_TRANSLATION, "preload")))
             Log.i(TAG, "评论区官方原生一键翻译门控挂载完成")
             return
         }
