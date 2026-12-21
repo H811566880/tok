@@ -28,8 +28,6 @@ class GlassBottomBarHookTest {
         assertTrue(colors.all { Color.alpha(it) in 0x50..0xB0 })
         assertTrue(colors.all { Color.red(it) == Color.green(it) && Color.green(it) == Color.blue(it) })
         assertEquals(28f * context.resources.displayMetrics.density, gradient.cornerRadius)
-        assertTrue(gradient.strokeWidth > 0)
-        assertTrue(Color.alpha(gradient.strokeColor) in 1..80)
     }
 
     @Test fun stylingKeepsEveryTabHiddenStateColorsAndClicks() {

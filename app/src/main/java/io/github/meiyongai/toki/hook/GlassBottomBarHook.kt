@@ -36,7 +36,7 @@ object GlassBottomBarHook {
     private var container = WeakReference<ViewGroup>(null)
     private val attachListener = object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(view: View) {
-            (view as? ViewGroup)?.let(::applyGlass)
+            (view as? ViewGroup)?.let(::bind)
         }
 
         override fun onViewDetachedFromWindow(view: View) = Unit
@@ -46,7 +46,7 @@ object GlassBottomBarHook {
 
     /** 核对并注册宿主底栏入口；不支持的方法形状明确失败，不猜测替代入口。 */
     fun init(module: XposedModule, classLoader: ClassLoader) {
-        val identity = HostSymbols.currentIdentity()
+        val identity = HostSymbols.planIdentity()
         val bottomViewName = when {
             HostSymbols.is482x(identity) -> "Ts"
             identity == HostSymbols.HOST_4821_IDENTITY -> "Vs"
@@ -56,7 +56,7 @@ object GlassBottomBarHook {
         val method = ImmersiveFullScreenHook.selectBottomView(bottom, bottomViewName)
         module.trackHook("GlassBottomBarHook", method).intercept { chain ->
             val view = chain.proceed() as? ViewGroup
-            if (view != null && enabled()) bind(view)
+            view?.let(::bind)
             view
         }
         HookRuntime.onDispose("GlassBottomBarHook") { clear() }
@@ -72,7 +72,7 @@ object GlassBottomBarHook {
             container = WeakReference(view)
             view.addOnAttachStateChangeListener(attachListener)
         }
-        applyGlass(view)
+        if (enabled()) applyGlass(view)
     }
 
     /** 重复调用幂等；只写容器样式，不遍历或修改 Tab 子视图。 */

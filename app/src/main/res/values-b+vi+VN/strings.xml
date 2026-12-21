@@ -48,8 +48,8 @@
     <string name="feature_progress" formatted="false">"Luôn hiện thanh tiến trình video"</string>
     <string name="feature_progress_summary" formatted="false">"Hiện thanh tiến trình phía dưới ngay cả với video ngắn"</string>
     <string name="feature_immersive" formatted="false">"Hiển thị video"</string>
-    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
-    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Điều hướng kính nổi"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Viền nửa trong tròn với điểm nhấn nhẹ; giữ nguyên mọi thẻ"</string>
     <string name="feature_autoplay" formatted="false">"Cuộn tự động nâng cao"</string>
     <string name="feature_autoplay_summary" formatted="false">"Mở khóa cuộn tự động trong menu mọi video"</string>
     <string name="feature_status_bar" formatted="false">"Ẩn thanh trạng thái hệ thống"</string>

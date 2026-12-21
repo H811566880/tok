@@ -48,8 +48,8 @@
     <string name="feature_progress" formatted="false">"Kanunay ipakita ang progress bar"</string>
     <string name="feature_progress_summary" formatted="false">"Ipadayon ang pagpakita sa progress bar, bisan sa mugbong mga video"</string>
     <string name="feature_immersive" formatted="false">"Pagpakita sa video"</string>
-    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
-    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Nagalawngaw nga bas nga navigasyon"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Nalumos nga pabilog nga capsule uban sa hinay nga highlight; gibilin tanan nga tab"</string>
     <string name="feature_autoplay" formatted="false">"Gipaayong auto-scroll"</string>
     <string name="feature_autoplay_summary" formatted="false">"Maablihan ang auto-scroll sa menu sa tanang video"</string>
     <string name="feature_status_bar" formatted="false">"Itago ang status bar sa sistema"</string>

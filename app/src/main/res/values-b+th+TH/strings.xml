@@ -48,8 +48,8 @@
     <string name="feature_progress" formatted="false">"แสดงแถบความคืบหน้าเสมอ"</string>
     <string name="feature_progress_summary" formatted="false">"แสดงแถบความคืบหน้าไว้ตลอด แม้ในวิดีโอสั้น"</string>
     <string name="feature_immersive" formatted="false">"การแสดงวิดีโอ"</string>
-    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
-    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"การนำทางกระจกลอย"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"แคปซูลโค้งโปร่งแสงไฮไลต์บางๆ และยังคงทุกแท็บไว้"</string>
     <string name="feature_autoplay" formatted="false">"เลื่อนอัตโนมัติแบบปรับปรุง"</string>
     <string name="feature_autoplay_summary" formatted="false">"ปลดล็อกการเลื่อนอัตโนมัติในเมนูของทุกวิดีโอ"</string>
     <string name="feature_status_bar" formatted="false">"ซ่อนแถบสถานะระบบ"</string>

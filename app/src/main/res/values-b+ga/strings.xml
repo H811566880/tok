@@ -48,8 +48,8 @@
     <string name="feature_progress" formatted="false">"Taispeáin dul chun cinn i gcónaí"</string>
     <string name="feature_progress_summary" formatted="false">"Coinníonn sé an barra dul chun cinn infheicthe, fiú ar fhíseáin ghearra"</string>
     <string name="feature_immersive" formatted="false">"Taispeáint físeáin"</string>
-    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
-    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Nascloinithe gloine ar snámh"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Caiplín chruinn leathfholaithe le taitneamh caoin; coimeádann gach clár"</string>
     <string name="feature_autoplay" formatted="false">"Scrollú uathoibríoch feabhsaithe"</string>
     <string name="feature_autoplay_summary" formatted="false">"Díghlasáil scrollú uathoibríoch i roghchlár gach físeáin"</string>
     <string name="feature_status_bar" formatted="false">"Folaigh barra stádais an chórais"</string>

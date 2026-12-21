@@ -48,8 +48,8 @@
     <string name="feature_progress" formatted="false">"Vedno pokaži napredek videa"</string>
     <string name="feature_progress_summary" formatted="false">"Vrstica napredka naj bo vidna tudi pri kratkih videih"</string>
     <string name="feature_immersive" formatted="false">"Prikaz videa"</string>
-    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
-    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Plavajoča stekla navigacija"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Polprosojna zaobljena kapsula s finim sijajem; ohranja vse zavihke"</string>
     <string name="feature_autoplay" formatted="false">"Izboljšano samodejno pomikanje"</string>
     <string name="feature_autoplay_summary" formatted="false">"Odklene samodejno pomikanje v meniju vseh videov"</string>
     <string name="feature_status_bar" formatted="false">"Skrij sistemsko vrstico stanja"</string>

@@ -48,8 +48,8 @@
     <string name="feature_progress" formatted="false">"Vždy zobrazovat průběh"</string>
     <string name="feature_progress_summary" formatted="false">"Ponechá ukazatel průběhu viditelný i u krátkých videí"</string>
     <string name="feature_immersive" formatted="false">"Zobrazení videa"</string>
-    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
-    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Plovoucí skleněná navigace"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Poloprůhledná zaoblená kapsle s jemným leskem; zachovává všechny karty"</string>
     <string name="feature_autoplay" formatted="false">"Rozšířené automatické posouvání"</string>
     <string name="feature_autoplay_summary" formatted="false">"Odemkne automatické posouvání v nabídce všech videí"</string>
     <string name="feature_status_bar" formatted="false">"Skrýt systémový stavový řádek"</string>

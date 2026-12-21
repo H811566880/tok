@@ -48,8 +48,8 @@
     <string name="feature_progress" formatted="false">"Mostrar sempre a barra de progresso"</string>
     <string name="feature_progress_summary" formatted="false">"Manter a barra de progresso visível, mesmo em vídeos curtos"</string>
     <string name="feature_immersive" formatted="false">"Exibição de vídeo"</string>
-    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
-    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Navegação de vidro flutuante"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Cápsula arredondada translúcida com um brilho discreto; mantém todos os separadores"</string>
     <string name="feature_autoplay" formatted="false">"Deslocamento automático melhorado"</string>
     <string name="feature_autoplay_summary" formatted="false">"Desbloqueia o deslocamento automático no menu de todos os vídeos"</string>
     <string name="feature_status_bar" formatted="false">"Ocultar barra de estado do sistema"</string>

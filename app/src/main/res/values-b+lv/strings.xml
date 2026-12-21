@@ -48,8 +48,8 @@
     <string name="feature_progress" formatted="false">"Vienmēr rādīt norises joslu"</string>
     <string name="feature_progress_summary" formatted="false">"Rādīt norises joslu arī īsos video"</string>
     <string name="feature_immersive" formatted="false">"Video attēlojums"</string>
-    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
-    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Peldošā stikla navigācija"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Pussaudzama apaļa kapsula ar smalku spīdumu; saglabā visas cilnes"</string>
     <string name="feature_autoplay" formatted="false">"Uzlabota automātiskā ritināšana"</string>
     <string name="feature_autoplay_summary" formatted="false">"Atbloķē automātisko ritināšanu visu video izvēlnēs"</string>
     <string name="feature_status_bar" formatted="false">"Paslēpt sistēmas statusa joslu"</string>

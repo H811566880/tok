@@ -48,8 +48,8 @@
     <string name="feature_progress" formatted="false">"Näytä videon etenemispalkki aina"</string>
     <string name="feature_progress_summary" formatted="false">"Pidä etenemispalkki näkyvissä myös lyhyissä videoissa"</string>
     <string name="feature_immersive" formatted="false">"Videon näyttö"</string>
-    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
-    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Leijaileva lasinavigaatio"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Puolinäkyvä pyöristetty kapseli hienolla kiillolla; säilyttää kaikki välilehdet"</string>
     <string name="feature_autoplay" formatted="false">"Laajennettu automaattivieritys"</string>
     <string name="feature_autoplay_summary" formatted="false">"Avaa automaattivierityksen kaikkien videoiden valikkoon"</string>
     <string name="feature_status_bar" formatted="false">"Piilota järjestelmän tilapalkki"</string>

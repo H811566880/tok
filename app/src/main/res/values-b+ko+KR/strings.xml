@@ -48,8 +48,8 @@
     <string name="feature_progress" formatted="false">"진행률 표시줄 항상 표시"</string>
     <string name="feature_progress_summary" formatted="false">"짧은 동영상에도 하단 재생 진행률 표시줄을 표시합니다"</string>
     <string name="feature_immersive" formatted="false">"동영상 표시"</string>
-    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
-    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"플로팅 글래스 내비게이션"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"은은한 하이라이트가 있는 반투명 둥근 캡슐이며 모든 탭을 유지합니다"</string>
     <string name="feature_autoplay" formatted="false">"자동 스크롤 확장"</string>
     <string name="feature_autoplay_summary" formatted="false">"모든 동영상의 길게 누르기 메뉴에서 자동 스크롤 잠금 해제"</string>
     <string name="feature_status_bar" formatted="false">"시스템 상태 표시줄 숨기기"</string>

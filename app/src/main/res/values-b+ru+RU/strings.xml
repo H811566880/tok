@@ -48,8 +48,8 @@
     <string name="feature_progress" formatted="false">"Всегда показывать прогресс"</string>
     <string name="feature_progress_summary" formatted="false">"Показывать нижнюю полосу прогресса даже в коротких видео"</string>
     <string name="feature_immersive" formatted="false">"Отображение видео"</string>
-    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
-    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Парующая стеклянная навигация"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Полупрозрачная скругленная капсула с тонким бликом; сохраняет все вкладки"</string>
     <string name="feature_autoplay" formatted="false">"Расширенная автопрокрутка"</string>
     <string name="feature_autoplay_summary" formatted="false">"Открывает автопрокрутку в меню всех видео"</string>
     <string name="feature_status_bar" formatted="false">"Скрыть системную строку состояния"</string>

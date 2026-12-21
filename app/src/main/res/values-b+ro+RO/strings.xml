@@ -48,8 +48,8 @@
     <string name="feature_progress" formatted="false">"Arată mereu bara de progres"</string>
     <string name="feature_progress_summary" formatted="false">"Menține bara de progres vizibilă, inclusiv la videoclipurile scurte"</string>
     <string name="feature_immersive" formatted="false">"Afișare video"</string>
-    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
-    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Navigație din sticlă plutitoare"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Capsulă rotunjită translucidă cu reflexie subtilă; păstrează toate filele"</string>
     <string name="feature_autoplay" formatted="false">"Derulare automată extinsă"</string>
     <string name="feature_autoplay_summary" formatted="false">"Deblochează derularea automată în meniul oricărui videoclip"</string>
     <string name="feature_status_bar" formatted="false">"Ascunde bara de stare a sistemului"</string>

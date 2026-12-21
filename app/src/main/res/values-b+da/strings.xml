@@ -48,8 +48,8 @@
     <string name="feature_progress" formatted="false">"Vis altid fremskridtslinjen"</string>
     <string name="feature_progress_summary" formatted="false">"Behold statuslinjen synlig, også på korte videoer"</string>
     <string name="feature_immersive" formatted="false">"Videovisning"</string>
-    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
-    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Svævende glasnavigation"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Halvgennemsigtig afrundet kapsel med diskret glans; beholder alle faner"</string>
     <string name="feature_autoplay" formatted="false">"Udvidet automatisk rulning"</string>
     <string name="feature_autoplay_summary" formatted="false">"Lås automatisk rulning op i alle videomenuer"</string>
     <string name="feature_status_bar" formatted="false">"Skjul systemets statuslinje"</string>
