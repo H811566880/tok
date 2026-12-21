@@ -41,15 +41,16 @@ object CommentTranslateHook {
         }
 
         if (HostSymbols.is4833(HostSymbols.planIdentity())) {
-            // Root experiment consulted by the comment text/preload path and by
-            // TranslationServiceImpl before translating a comment. Keep per-comment
-            // language, safety and per-aweme state predicates untouched.
-            val experiment = HostClassNames.load(classLoader, "LX/0B0H;").getDeclaredMethod("LIZ")
-            check(Modifier.isStatic(experiment.modifiers) &&
-                experiment.returnType == Boolean::class.javaPrimitiveType)
-            experiment.isAccessible = true
-            module.trackHook("CommentTranslateHook", experiment).intercept { chain ->
-                if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) true
+            // The comment list pre-translates every loaded page only while the newer
+            // per-comment flow is disabled: if (!LX/0B0H.LIZIZ() && LX/07DN.LIZIZ()).
+            // Report the older flow so the official list preload runs; the three
+            // native availability gates above stay forced.
+            val perCommentFlow = HostClassNames.load(classLoader, "LX/0B0H;").getDeclaredMethod("LIZIZ")
+            check(Modifier.isStatic(perCommentFlow.modifiers) &&
+                perCommentFlow.returnType == Boolean::class.javaPrimitiveType)
+            perCommentFlow.isAccessible = true
+            module.trackHook("CommentTranslateHook", perCommentFlow).intercept { chain ->
+                if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) false
                 else chain.proceed()
             }
         }
