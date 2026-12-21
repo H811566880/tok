@@ -1,10 +1,13 @@
 package io.github.meiyongai.toki.hook
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Outline
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
@@ -25,9 +28,11 @@ object GlassBottomBarHook {
     const val KEY_GLASS_BAR_ENABLED = "glass_bottom_bar_enabled"
     private const val BOTTOM = "com.ss.android.ugc.aweme.main.assems.mainfragment.BottomTabAssemBase"
 
-    // 无彩色的透明白色玻璃；不使用黑色或深灰填充，画面可自然透出。
-    private val GLASS_TOP = 0x38FFFFFF
-    private val GLASS_BOTTOM = 0x18FFFFFF
+    // 日间较亮、夜间更通透的白色玻璃；两种模式都不使用黑色或深灰填充。
+    private val DAY_GLASS_TOP = 0x38FFFFFF
+    private val DAY_GLASS_BOTTOM = 0x18FFFFFF
+    private val NIGHT_GLASS_TOP = 0x20FFFFFF
+    private val NIGHT_GLASS_BOTTOM = 0x0DFFFFFF
     private val HIGHLIGHT = 0x45FFFFFF
     private const val RADIUS_DP = 28f
     private const val ELEVATION_DP = 10f
@@ -79,7 +84,17 @@ object GlassBottomBarHook {
             container = WeakReference(view)
             view.addOnAttachStateChangeListener(attachListener)
         }
-        if (enabled()) applyGlass(view)
+        if (enabled()) {
+            applyGlass(view)
+            // 沉浸 Hook 可能在同一调用链后段清除背景；本帧末尾再应用，首屏也立即生效。
+            applyAfterFrame(view) {
+                if (container.get() === it && enabled()) applyGlass(it)
+            }
+        }
+    }
+
+    internal fun applyAfterFrame(view: ViewGroup, action: (ViewGroup) -> Unit) {
+        Handler(Looper.getMainLooper()).post { action(view) }
     }
 
     /** 重复调用幂等；只写容器样式和标签可见性，不改 Tab 结构、图标或颜色。 */
@@ -117,11 +132,18 @@ object GlassBottomBarHook {
         for (index in 0 until group.childCount) hideTabLabels(group.getChildAt(index))
     }
 
-    /** 透明白色玻璃渐变、细高光与视觉内边距；不改变宿主布局参数。 */
+    internal fun glassColors(context: Context): IntArray {
+        val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+            Configuration.UI_MODE_NIGHT_YES
+        return if (night) intArrayOf(NIGHT_GLASS_TOP, NIGHT_GLASS_BOTTOM)
+        else intArrayOf(DAY_GLASS_TOP, DAY_GLASS_BOTTOM)
+    }
+
+    /** 随日夜间调整的透明玻璃渐变、细高光与视觉内边距；不改变宿主布局参数。 */
     internal fun glassBackground(context: Context): Drawable {
         val gradient = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(GLASS_TOP, GLASS_BOTTOM),
+            glassColors(context),
         ).apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(context, RADIUS_DP)

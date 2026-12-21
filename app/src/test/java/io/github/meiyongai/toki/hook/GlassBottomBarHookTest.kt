@@ -1,6 +1,8 @@
 package io.github.meiyongai.toki.hook
 
 import android.graphics.Color
+import android.content.res.Configuration
+import android.os.Looper
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.view.View
@@ -15,6 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class GlassBottomBarHookTest {
@@ -25,9 +28,27 @@ class GlassBottomBarHookTest {
         val gradient = background.drawable as GradientDrawable
         val colors = requireNotNull(gradient.colors)
         assertEquals(2, colors.size)
-        assertTrue(colors.all { Color.alpha(it) in 0x10..0x60 })
+        assertTrue(colors.all { Color.alpha(it) in 0x08..0x60 })
         assertTrue(colors.all { Color.red(it) == 255 && Color.green(it) == 255 && Color.blue(it) == 255 })
         assertEquals(28f * context.resources.displayMetrics.density, gradient.cornerRadius)
+    }
+
+    @Test fun glassFollowsDayAndNightWithoutDarkFill() {
+        fun modeContext(night: Boolean) = Configuration(context.resources.configuration).let { config ->
+            config.uiMode = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                (if (night) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO)
+            context.createConfigurationContext(config)
+        }
+        val day = GlassBottomBarHook.glassColors(modeContext(false))
+        val night = GlassBottomBarHook.glassColors(modeContext(true))
+
+        assertEquals(2, day.size)
+        assertEquals(2, night.size)
+        assertTrue(Color.alpha(day[0]) > Color.alpha(night[0]))
+        assertTrue(Color.alpha(day[1]) > Color.alpha(night[1]))
+        assertTrue((day + night).all {
+            Color.red(it) == 255 && Color.green(it) == 255 && Color.blue(it) == 255
+        })
     }
 
     @Test fun stylingHidesOnlyLabelsAndKeepsTabsBadgesColorsAndClicks() {
@@ -83,6 +104,17 @@ class GlassBottomBarHookTest {
 
         assertEquals(View.GONE, label.visibility)
         assertEquals(View.VISIBLE, badge.visibility)
+    }
+
+    @Test fun firstFrameReappliesAfterOtherBottomBarHooks() {
+        val bar = FrameLayout(context)
+        var applications = 0
+
+        GlassBottomBarHook.applyAfterFrame(bar) { applications++ }
+        assertEquals(0, applications)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(1, applications)
     }
 
     @Test fun highlightStrokeIsThinWhiteAndSubtle() {
