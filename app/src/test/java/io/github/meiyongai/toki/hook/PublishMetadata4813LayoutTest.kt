@@ -153,7 +153,7 @@ class PublishMetadata4813LayoutTest {
         wrapper.addView(caption); wrapper.addView(author); slot.addView(wrapper)
         activity.setContentView(outer)
         val host = PublishMetadataRow.resolveAuthorHost(author, spec)
-        assertNotNull(host)
+        assertNotNull("empty-caption host rejected: ${PublishMetadataRow.rejectionSummary(author, spec)}", host)
         assertSame(slot, host?.parent)
         assertEquals(1, slot.indexOfChild(host))
         assertEquals("creator", title.text.toString())
