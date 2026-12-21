@@ -9,6 +9,7 @@ import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
+import android.widget.TextView
 import io.github.libxposed.api.XposedModule
 import io.github.meiyongai.toki.provider.ConfigClient
 import java.lang.ref.WeakReference
@@ -16,8 +17,8 @@ import java.lang.ref.WeakReference
 /**
  * 宿主原生底栏的半透明玻璃胶囊样式。
  *
- * 仅修改底栏容器的背景、轮廓和阴影，不增删、排序、隐藏或染色任何 Tab；
- * 宿主原有页面集合、用户隐藏设置、选中状态与点击导航均保持不变。
+ * 修改底栏容器样式并隐藏与图标重叠的文字标签，不增删、排序、隐藏或染色任何 Tab；
+ * 宿主原有页面集合、用户隐藏设置、未读角标、选中状态与点击导航均保持不变。
  */
 object GlassBottomBarHook {
     private const val TAG = "TokiGlassBar"
@@ -40,6 +41,9 @@ object GlassBottomBarHook {
         }
 
         override fun onViewDetachedFromWindow(view: View) = Unit
+    }
+    private val labelLayoutListener = View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+        (view as? ViewGroup)?.let(::hideTabLabels)
     }
 
     private fun enabled(): Boolean = ConfigClient.getBoolean(KEY_GLASS_BAR_ENABLED)
@@ -67,7 +71,10 @@ object GlassBottomBarHook {
     }
 
     private fun bind(view: ViewGroup) {
-        container.get()?.takeIf { it !== view }?.removeOnAttachStateChangeListener(attachListener)
+        container.get()?.takeIf { it !== view }?.let {
+            it.removeOnAttachStateChangeListener(attachListener)
+            it.removeOnLayoutChangeListener(labelLayoutListener)
+        }
         if (container.get() !== view) {
             container = WeakReference(view)
             view.addOnAttachStateChangeListener(attachListener)
@@ -75,7 +82,7 @@ object GlassBottomBarHook {
         if (enabled()) applyGlass(view)
     }
 
-    /** 重复调用幂等；只写容器样式，不遍历或修改 Tab 子视图。 */
+    /** 重复调用幂等；只写容器样式和标签可见性，不改 Tab 结构、图标或颜色。 */
     internal fun applyGlass(view: ViewGroup) {
         val context = view.context
         val horizontal = dp(context, HORIZONTAL_INSET_DP).toInt()
@@ -92,6 +99,22 @@ object GlassBottomBarHook {
         // 背景自身负责圆角；不裁剪 Tab 的触摸反馈或宿主可能超出背景的装饰。
         view.clipToOutline = false
         view.elevation = dp(context, ELEVATION_DP)
+        hideTabLabels(view)
+        // 宿主切换 Tab 时可能重新设置标签可见性；布局后仅重新隐藏仍可见的标签。
+        view.removeOnLayoutChangeListener(labelLayoutListener)
+        view.addOnLayoutChangeListener(labelLayoutListener)
+    }
+
+    /** 只隐藏含字母的标签；纯数字未读角标、99+ 和 + 发布图标保持原状。 */
+    internal fun hideTabLabels(view: View) {
+        if (view is TextView) {
+            if (view.visibility == View.VISIBLE && view.text.any(Char::isLetter)) {
+                view.visibility = View.GONE
+            }
+            return
+        }
+        val group = view as? ViewGroup ?: return
+        for (index in 0 until group.childCount) hideTabLabels(group.getChildAt(index))
     }
 
     /** 半透明深灰渐变、细白色高光与视觉内边距；不改变宿主布局参数。 */
@@ -123,7 +146,10 @@ object GlassBottomBarHook {
     }
 
     private fun clear() {
-        container.get()?.removeOnAttachStateChangeListener(attachListener)
+        container.get()?.let {
+            it.removeOnAttachStateChangeListener(attachListener)
+            it.removeOnLayoutChangeListener(labelLayoutListener)
+        }
         container.clear()
     }
 }

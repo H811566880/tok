@@ -30,15 +30,22 @@ class GlassBottomBarHookTest {
         assertEquals(28f * context.resources.displayMetrics.density, gradient.cornerRadius)
     }
 
-    @Test fun stylingKeepsEveryTabHiddenStateColorsAndClicks() {
+    @Test fun stylingHidesOnlyLabelsAndKeepsTabsBadgesColorsAndClicks() {
         val bar = FrameLayout(context)
         val tabs = List(6) { index ->
             FrameLayout(context).apply {
                 visibility = if (index == 4) View.GONE else View.VISIBLE
                 addView(ImageView(context).apply { imageTintList = android.content.res.ColorStateList.valueOf(Color.RED) })
-                addView(TextView(context).apply { setTextColor(Color.CYAN) })
+                addView(TextView(context).apply {
+                    text = "Tab $index"
+                    setTextColor(Color.CYAN)
+                })
             }
         }
+        val unreadBadge = TextView(context).apply { text = "99+" }
+        val createIcon = TextView(context).apply { text = "+" }
+        tabs[3].addView(unreadBadge)
+        tabs[2].addView(createIcon)
         tabs.forEach(bar::addView)
         var clicks = 0
         tabs[0].setOnClickListener { clicks++ }
@@ -53,11 +60,29 @@ class GlassBottomBarHookTest {
             assertEquals(if (index == 4) View.GONE else View.VISIBLE, tab.visibility)
             assertSame(originalTints[index], (tab.getChildAt(0) as ImageView).imageTintList)
             assertSame(originalTextColors[index], (tab.getChildAt(1) as TextView).textColors)
+            assertEquals(View.GONE, (tab.getChildAt(1) as TextView).visibility)
         }
+        assertEquals(View.VISIBLE, unreadBadge.visibility)
+        assertEquals(View.VISIBLE, createIcon.visibility)
         assertTrue(tabs[0].performClick())
         assertEquals(1, clicks)
         assertFalse(bar.clipToOutline)
         assertEquals(10f * context.resources.displayMetrics.density, bar.elevation)
+    }
+
+    @Test fun hostRelayoutCannotRestoreVisibleLabels() {
+        val bar = FrameLayout(context)
+        val label = TextView(context).apply { text = "Home" }
+        val badge = TextView(context).apply { text = "1" }
+        bar.addView(label)
+        bar.addView(badge)
+        GlassBottomBarHook.applyGlass(bar)
+
+        label.visibility = View.VISIBLE
+        bar.layout(0, 0, 300, 100)
+
+        assertEquals(View.GONE, label.visibility)
+        assertEquals(View.VISIBLE, badge.visibility)
     }
 
     @Test fun highlightStrokeIsThinWhiteAndSubtle() {
