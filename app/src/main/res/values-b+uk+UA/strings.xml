@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"Завжди показувати прогрес"</string>
     <string name="feature_progress_summary" formatted="false">"Показувати нижню смугу прогресу навіть у коротких відео"</string>
     <string name="feature_immersive" formatted="false">"Відображення відео"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
     <string name="feature_autoplay" formatted="false">"Розширене автопрокручування"</string>
     <string name="feature_autoplay_summary" formatted="false">"Відкриває автопрокручування в меню всіх відео"</string>
     <string name="feature_status_bar" formatted="false">"Приховати системний рядок стану"</string>

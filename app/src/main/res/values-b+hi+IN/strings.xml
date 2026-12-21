@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"प्रगति पट्टी हमेशा दिखाएँ"</string>
     <string name="feature_progress_summary" formatted="false">"छोटे वीडियो में भी नीचे की प्रगति पट्टी दिखाएँ"</string>
     <string name="feature_immersive" formatted="false">"वीडियो प्रदर्शन"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
     <string name="feature_autoplay" formatted="false">"बेहतर ऑटो स्क्रॉल"</string>
     <string name="feature_autoplay_summary" formatted="false">"हर वीडियो के मेन्यू में ऑटो स्क्रॉल अनलॉक करें"</string>
     <string name="feature_status_bar" formatted="false">"सिस्टम स्टेटस बार छिपाएँ"</string>

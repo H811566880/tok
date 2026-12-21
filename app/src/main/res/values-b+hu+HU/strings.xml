@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"Folyamatjelző állandó megjelenítése"</string>
     <string name="feature_progress_summary" formatted="false">"A folyamatjelző rövid videóknál is látható marad"</string>
     <string name="feature_immersive" formatted="false">"Videó megjelenítése"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
     <string name="feature_autoplay" formatted="false">"Bővített automatikus görgetés"</string>
     <string name="feature_autoplay_summary" formatted="false">"Feloldja az automatikus görgetést minden videó menüjében"</string>
     <string name="feature_status_bar" formatted="false">"Rendszerállapotsáv elrejtése"</string>

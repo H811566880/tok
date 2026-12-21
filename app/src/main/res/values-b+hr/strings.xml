@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"Uvijek prikazuj traku napretka"</string>
     <string name="feature_progress_summary" formatted="false">"Zadržava traku napretka vidljivom i u kratkim videozapisima"</string>
     <string name="feature_immersive" formatted="false">"Prikaz videozapisa"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
     <string name="feature_autoplay" formatted="false">"Poboljšano automatsko pomicanje"</string>
     <string name="feature_autoplay_summary" formatted="false">"Otključava automatsko pomicanje u izborniku svih videozapisa"</string>
     <string name="feature_status_bar" formatted="false">"Sakrij statusnu traku sustava"</string>

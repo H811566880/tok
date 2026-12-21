@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"Zawsze pokazuj pasek postępu"</string>
     <string name="feature_progress_summary" formatted="false">"Pokazuj pasek postępu również w krótkich filmach"</string>
     <string name="feature_immersive" formatted="false">"Wyświetlanie wideo"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
     <string name="feature_autoplay" formatted="false">"Rozszerzone autoprzewijanie"</string>
     <string name="feature_autoplay_summary" formatted="false">"Odblokowuje autoprzewijanie w menu wszystkich filmów"</string>
     <string name="feature_status_bar" formatted="false">"Ukryj systemowy pasek stanu"</string>

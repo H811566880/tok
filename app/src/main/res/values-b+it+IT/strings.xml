@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"Mostra sempre la barra di avanzamento"</string>
     <string name="feature_progress_summary" formatted="false">"Mantieni visibile la barra di avanzamento anche nei video brevi"</string>
     <string name="feature_immersive" formatted="false">"Visualizzazione video"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
     <string name="feature_autoplay" formatted="false">"Scorrimento automatico avanzato"</string>
     <string name="feature_autoplay_summary" formatted="false">"Sblocca lo scorrimento automatico nel menu di ogni video"</string>
     <string name="feature_status_bar" formatted="false">"Nascondi barra di stato del sistema"</string>

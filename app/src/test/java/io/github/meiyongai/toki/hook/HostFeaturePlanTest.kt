@@ -73,6 +73,19 @@ class HostFeaturePlanTest {
         }
     }
 
+    @Test fun glassBarIsDirectHostAndItsSwitchChangesAfterRestart() {
+        val plan = HostFeaturePlan(config(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED to true))
+        assertEquals(setOf("GlassBottomBarHook"), plan.directHostFeatures)
+        assertFalse(plan.requiresScan)
+        assertTrue(plan.symbols.isEmpty())
+        val disabled = config(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED to false, revision = 2)
+        assertTrue(plan.requiresRestart("GlassBottomBarHook", disabled))
+        assertTrue(plan.apply(disabled).boolean(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED))
+        assertEquals(1L, plan.appliedRevision("GlassBottomBarHook", disabled))
+        val off = HostFeaturePlan(disabled)
+        assertTrue(off.requiresRestart("GlassBottomBarHook", config(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED to true)))
+    }
+
     @Test fun unverifiedToolbarDoesNotChangeOtherHostScans() {
         val plan = HostFeaturePlan(config("layout_hide_tako" to true), HostSymbols.HOST_4824_IDENTITY)
         assertEquals(plan.symbols, plan.scanSymbols)

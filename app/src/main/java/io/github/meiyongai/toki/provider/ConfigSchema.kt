@@ -33,6 +33,7 @@ object ConfigSchema {
             io.github.meiyongai.toki.model.LayoutGroup.entries.map { it.opacityEnabledKey } +
             listOf("publish_metadata_opacity_required"),
         "ImmersiveFullScreenHook" to listOf("immersive_full_screen"),
+        "GlassBottomBarHook" to listOf("glass_bottom_bar_enabled"),
         "AutoScrollHook" to listOf("auto_scroll_unlock"),
         "DownloadHook" to listOf("download_force_no_watermark", "download_path_enabled"),
         "MusicUnlockHook" to listOf("music_unlock"),

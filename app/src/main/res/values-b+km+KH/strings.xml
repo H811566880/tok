@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"បង្ហាញរបារវឌ្ឍនភាពវីដេអូជានិច្ច"</string>
     <string name="feature_progress_summary" formatted="false">"រក្សារបារវឌ្ឍនភាពឱ្យមើលឃើញ សូម្បីវីដេអូខ្លី"</string>
     <string name="feature_immersive" formatted="false">"ការបង្ហាញវីដេអូ"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
     <string name="feature_autoplay" formatted="false">"ការរំកិលស្វ័យប្រវត្តិប្រសើរឡើង"</string>
     <string name="feature_autoplay_summary" formatted="false">"ដោះសោការរំកិលស្វ័យប្រវត្តិក្នុងម៉ឺនុយវីដេអូទាំងអស់"</string>
     <string name="feature_status_bar" formatted="false">"លាក់របារស្ថានភាពប្រព័ន្ធ"</string>

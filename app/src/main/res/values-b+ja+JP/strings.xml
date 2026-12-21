@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"シークバーを常に表示"</string>
     <string name="feature_progress_summary" formatted="false">"短い動画でも下部のシークバーを表示します"</string>
     <string name="feature_immersive" formatted="false">"動画の表示"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
     <string name="feature_autoplay" formatted="false">"自動スクロールの拡張"</string>
     <string name="feature_autoplay_summary" formatted="false">"すべての動画で、長押しメニューの自動スクロールを解放"</string>
     <string name="feature_status_bar" formatted="false">"システムのステータスバーを隠す"</string>

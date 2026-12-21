@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"Mostra sempre la barra de progrés"</string>
     <string name="feature_progress_summary" formatted="false">"Manté visible la barra de progrés, fins i tot en vídeos curts"</string>
     <string name="feature_immersive" formatted="false">"Visualització de vídeo"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
     <string name="feature_autoplay" formatted="false">"Desplaçament automàtic millorat"</string>
     <string name="feature_autoplay_summary" formatted="false">"Desbloqueja el desplaçament automàtic al menú de cada vídeo"</string>
     <string name="feature_status_bar" formatted="false">"Amaga la barra d’estat del sistema"</string>

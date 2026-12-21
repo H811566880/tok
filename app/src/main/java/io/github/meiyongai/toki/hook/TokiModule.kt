@@ -122,6 +122,7 @@ class TokiModule : XposedModule() {
                 "CommentCopyHook" -> CommentCopyHook.refreshConfig(app)
                 "AuthorLocationHook" -> AuthorLocationHook.refreshConfig(app)
                 "ImmersiveFullScreenHook" -> ImmersiveFullScreenHook.refreshConfig(app)
+                "GlassBottomBarHook" -> GlassBottomBarHook.refreshConfig(app)
                 "FeedFilterHook" -> FeedFilterHook.refreshConfig(app)
                 "DownloadHook" -> DownloadHook.refreshConfig(app)
                 "MusicUnlockHook" -> MusicUnlockHook.refreshConfig(app)
@@ -169,6 +170,7 @@ class TokiModule : XposedModule() {
             "AutoCleanModeHook" -> AutoCleanModeHook.init(this, loader)
             "LayoutCleanupHook" -> LayoutCleanupHook.init(this, loader)
             "ImmersiveFullScreenHook" -> ImmersiveFullScreenHook.init(this, loader)
+            "GlassBottomBarHook" -> GlassBottomBarHook.init(this, loader)
             "AutoScrollHook" -> AutoScrollHook.init(this, loader)
             "DownloadHook" -> DownloadHook.init(this, loader)
             "MusicUnlockHook" -> MusicUnlockHook.init(this, loader)
@@ -204,7 +206,9 @@ class TokiModule : XposedModule() {
             if (ConfigClient.isReady) updateConfigurationStatus(ConfigClient.snapshot())
             return
         }
-        if (processName == param.packageName && (plan.requiresScan || initial?.quadrantSettings()?.enabled == true)) {
+        // 玻璃底栏虽不参与 DEX 扫描，仍需真实版本指纹选择已验证的底栏入口名称。
+        if (processName == param.packageName && (plan.requiresScan ||
+                "GlassBottomBarHook" in plan.directHostFeatures || initial?.quadrantSettings()?.enabled == true)) {
             val info = param.applicationInfo
             val identity = runCatching { HostDexIndex.identity(listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()) }.getOrNull()
             HostSymbols.observeHostIdentity(identity)

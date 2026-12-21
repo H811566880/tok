@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"一律顯示影片進度列"</string>
     <string name="feature_progress_summary" formatted="false">"短片也持續顯示底部播放進度列"</string>
     <string name="feature_immersive" formatted="false">"影片顯示"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"玻璃懸浮底欄"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"半透明大圓角膠囊、細高光與輕陰影；保留全部標籤頁"</string>
     <string name="feature_autoplay" formatted="false">"自動連播增強"</string>
     <string name="feature_autoplay_summary" formatted="false">"啟用後預設自動連播，可隨時關閉。"</string>
     <string name="feature_status_bar" formatted="false">"隱藏系統狀態列"</string>

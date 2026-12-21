@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"Винаги показвай лентата за напредък"</string>
     <string name="feature_progress_summary" formatted="false">"Показва долната лента за напредък и при кратки видеа"</string>
     <string name="feature_immersive" formatted="false">"Показване на видео"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Floating glass navigation"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Translucent rounded capsule with a subtle highlight; keeps every tab"</string>
     <string name="feature_autoplay" formatted="false">"Подобрено автопревъртане"</string>
     <string name="feature_autoplay_summary" formatted="false">"Отключва автопревъртането в менюто на всяко видео"</string>
     <string name="feature_status_bar" formatted="false">"Скриване на системната лента за състояние"</string>
