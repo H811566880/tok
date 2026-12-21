@@ -417,6 +417,8 @@ class ImmersiveWindowRuntimeTest {
             assertFalse(requested(WindowInsets.Type.navigationBars()))
             assertFalse(requested(WindowInsets.Type.statusBars()))
             change(true, false)
+            // Platform show/hide is request-based; flush its paused-looper completion before asserting.
+            shadowOf(Looper.getMainLooper()).idle()
             assertTrue(requested(WindowInsets.Type.navigationBars()))
             assertFalse(requested(WindowInsets.Type.statusBars()))
             assertFalse(requested(WindowInsets.Type.captionBar()))
