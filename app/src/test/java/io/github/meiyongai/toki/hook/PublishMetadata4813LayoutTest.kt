@@ -114,7 +114,7 @@ class PublishMetadata4813LayoutTest {
         assertSame(slot, PublishMetadataRow.runtimeSlot(caption, spec))
         activity.setContentView(cell)
         val host = PublishMetadataRow.resolveAuthorHost(author, spec)
-        assertNotNull(host)
+        assertNotNull("host resolution failed: ${PublishMetadataRow.rejectionSummary(author, spec)}", host)
         assertSame(slot, host?.parent)
         assertTrue(PublishMetadataRow.isAuthorFallback(host!!))
         assertEquals(1, slot.indexOfChild(host))
