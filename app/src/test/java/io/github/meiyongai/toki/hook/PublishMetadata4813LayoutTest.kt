@@ -113,7 +113,7 @@ class PublishMetadata4813LayoutTest {
         assertSame(slot, PublishMetadataRow.runtimeSlot(author, spec))
         assertSame(slot, PublishMetadataRow.runtimeSlot(caption, spec))
         activity.setContentView(cell)
-        val chain = generateSequence(author) { it.parent as? View }.joinToString(">") {
+        val chain = generateSequence<View>(author) { it.parent as? View }.joinToString(">") {
             "${it.id}:${it.visibility}:${it.javaClass.simpleName}"
         }
         val host = PublishMetadataRow.resolveAuthorHost(author, spec)
