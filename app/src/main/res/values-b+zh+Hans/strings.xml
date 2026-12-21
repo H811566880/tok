@@ -62,7 +62,7 @@
     <string name="feature_video_translation" formatted="false">"字幕和翻译入口"</string>
     <string name="feature_video_translation_summary" formatted="false">"解锁长按菜单中的“字幕和翻译”入口"</string>
     <string name="feature_comment_translation" formatted="false">"评论区一键翻译"</string>
-    <string name="feature_comment_translation_summary" formatted="false">"在评论区添加翻译按钮，批量翻译外语评论"</string>
+    <string name="feature_comment_translation_summary" formatted="false">"打开评论区自动翻译全部评论"</string>
     <string name="feature_filter_section" formatted="false">"动态流与精准过滤"</string>
     <string name="feature_remove_ads" formatted="false">"移除信息流广告"</string>
     <string name="feature_remove_live" formatted="false">"过滤推荐直播"</string>

@@ -62,7 +62,7 @@
     <string name="feature_video_translation" formatted="false">"字幕和翻譯入口"</string>
     <string name="feature_video_translation_summary" formatted="false">"解鎖長按選單中的「字幕和翻譯」入口"</string>
     <string name="feature_comment_translation" formatted="false">"留言區一鍵翻譯"</string>
-    <string name="feature_comment_translation_summary" formatted="false">"在留言區新增翻譯按鈕，批次翻譯外語留言"</string>
+    <string name="feature_comment_translation_summary" formatted="false">"開啟留言區自動翻譯全部留言"</string>
     <string name="feature_filter_section" formatted="false">"動態消息與精準篩選"</string>
     <string name="feature_remove_ads" formatted="false">"移除動態消息廣告"</string>
     <string name="feature_remove_live" formatted="false">"篩除推薦直播"</string>

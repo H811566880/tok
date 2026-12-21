@@ -62,7 +62,7 @@
     <string name="feature_video_translation" formatted="false">"Captions and translation menu"</string>
     <string name="feature_video_translation_summary" formatted="false">"Show the entry in the long-press menu"</string>
     <string name="feature_comment_translation" formatted="false">"Translate comments"</string>
-    <string name="feature_comment_translation_summary" formatted="false">"Translate foreign-language comments in one tap"</string>
+    <string name="feature_comment_translation_summary" formatted="false">"Auto-translate comments when the comment panel opens"</string>
     <string name="feature_filter_section" formatted="false">"Feed filtering"</string>
     <string name="feature_remove_ads" formatted="false">"Remove feed ads"</string>
     <string name="feature_remove_live" formatted="false">"Hide LIVE streams"</string>
