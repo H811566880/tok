@@ -409,7 +409,7 @@ object LayoutCleanupHook {
                 state.binding?.close()
                 state.root = java.lang.ref.WeakReference(root)
                 val weakRoot = java.lang.ref.WeakReference(root)
-                state.binding = EffectTagCellBinding(root, gate) { scanSource, enabled, scan ->
+                state.binding = EffectTagCellBinding(root = root, gate = gate, onScan = { scanSource, enabled, scan ->
                     val currentRoot = weakRoot.get() ?: return@EffectTagCellBinding
                     val targetKinds = scan.targets.take(6).joinToString("|") { target ->
                         val entry = if (target.id == View.NO_ID) null else runCatching {
@@ -425,7 +425,7 @@ object LayoutCleanupHook {
                         "root=${currentRoot.javaClass.simpleName} rootInstance=${System.identityHashCode(currentRoot)} " +
                         "visited=${scan.visitedViews} matched=${scan.targets.size} " +
                         "truncated=${scan.truncated} targetKinds=$targetKinds")
-                }
+                })
             }
             state.binding?.update(owners.getValue(LayoutElement.EFFECT_TAGS).clean, source)
         }
