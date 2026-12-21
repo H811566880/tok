@@ -64,7 +64,7 @@ class GlassBottomBarHookTest {
 
     @Test fun highlightStrokeIsVisibleOnTheCapsuleEdge() {
         val gradient = (GlassBottomBarHook.glassBackground(context) as InsetDrawable).drawable as GradientDrawable
-        val size = 40
+        val size = 100
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         gradient.setBounds(0, 0, size, size)
         gradient.draw(Canvas(bitmap))
