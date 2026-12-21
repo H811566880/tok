@@ -157,7 +157,23 @@ class PublishMetadata4813LayoutTest {
         assertSame(slot, host?.parent)
         assertEquals(1, slot.indexOfChild(host))
         assertEquals("creator", title.text.toString())
-        wrapper.visibility = View.VISIBLE
+    }
+
+    @Test fun exact4833AuthorFallbackDoesNotBypassHiddenHost() {
+        val spec = PublishMetadataLayoutSpec.EXACT_4833
+        val outer = vertical(spec.outer)
+        val slot = vertical(spec.slot)
+        outer.addView(slot)
+        val wrapper = FrameLayout(activity).apply { id = spec.wrapper }
+        val author = FrameLayout(activity).apply { id = spec.author }
+        val strip = horizontal(spec.strip)
+        val title = TextView(activity).apply { id = spec.nickname; text = "creator" }
+        val native = TextView(activity).apply { id = spec.nativeTime; text = "native" }
+        strip.addView(title); strip.addView(native); author.addView(strip)
+        wrapper.addView(author); slot.addView(wrapper)
+        activity.setContentView(outer)
+        assertNotNull(PublishMetadataRow.resolveAuthorHost(author, spec))
+        wrapper.visibility = View.GONE
         assertNull("host hiding/clear-screen policy must be preserved",
             PublishMetadataRow.resolveAuthorHost(author, spec))
     }
