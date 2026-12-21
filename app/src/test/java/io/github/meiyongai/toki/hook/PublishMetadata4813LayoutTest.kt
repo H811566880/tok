@@ -135,33 +135,38 @@ class PublishMetadata4813LayoutTest {
 
     @Test fun exact4833EmptyCaptionSharesGlWrapperWithAuthor() {
         val spec = PublishMetadataLayoutSpec.EXACT_4833
-        val root = FrameLayout(activity)
-        val dir = vertical(spec.outer)
-        val n1c = vertical(spec.slot)
-        val gl = FrameLayout(activity).apply { id = spec.wrapper }
-        root.addView(dir); dir.addView(n1c); n1c.addView(gl)
+        val outer = vertical(spec.outer)
+        val slot = vertical(spec.slot)
+        val authorWrapper = FrameLayout(activity).apply { id = spec.wrapper }
+        outer.addView(slot); slot.addView(authorWrapper)
         val author = FrameLayout(activity).apply { id = spec.author }
         val strip = horizontal(spec.strip)
         val title = TextView(activity).apply { id = spec.nickname; text = "creator" }
         val native = TextView(activity).apply { id = spec.nativeTime; text = "native" }
         strip.addView(title); strip.addView(native); author.addView(strip)
+        authorWrapper.addView(author)
         val caption = vertical(spec.caption).apply {
             addView(TextView(activity).apply { id = spec.description; text = "" })
         }
-        // Actual chain from the runtime log: blc + jz7 -> gl_(GONE) -> n1c -> dir.
-        gl.visibility = View.GONE
-        gl.addView(caption); gl.addView(author)
-        activity.setContentView(root)
-        assertNotNull(PublishMetadataRow.resolveAuthorHost(author, spec))
+        // Runtime confirmed two sibling gl_ instances: 08Z3 contains jz7;
+        // the separately inflated 05Xf contains blc and is GONE.
+        val captionWrapper = FrameLayout(activity).apply { id = spec.wrapper; visibility = View.GONE }
+        captionWrapper.addView(caption); slot.addView(captionWrapper)
+        activity.setContentView(outer)
+        assertNotNull(PublishMetadataRow.runtimeSlot(author, spec))
+        val host = PublishMetadataRow.resolveAuthorHost(author, spec)
+        assertNotNull("author sibling gl_ host rejected", host)
+        assertSame(slot, host?.parent)
+        assertEquals(slot.indexOfChild(authorWrapper) + 1, slot.indexOfChild(host))
     }
 
     @Test fun exact4833AuthorFallbackDoesNotBypassHiddenHost() {
         val spec = PublishMetadataLayoutSpec.EXACT_4833
         val root = FrameLayout(activity)
-        val dir = vertical(spec.outer)
         val n1c = vertical(spec.slot)
+        val dir = vertical(spec.outer)
         val gl = FrameLayout(activity).apply { id = spec.wrapper }
-        root.addView(dir); dir.addView(n1c); n1c.addView(gl)
+        root.addView(n1c); n1c.addView(dir); dir.addView(gl)
         val author = FrameLayout(activity).apply { id = spec.author }
         val strip = horizontal(spec.strip)
         val title = TextView(activity).apply { id = spec.nickname; text = "creator" }

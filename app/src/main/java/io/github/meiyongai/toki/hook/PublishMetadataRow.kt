@@ -531,7 +531,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             val carrier = wrapper.parent as? LinearLayout ?: return null
             return carrier.takeIf { it.id == layout.carrier && it.orientation == LinearLayout.HORIZONTAL && it.parent === slot }
         }
-        /** Runtime jz7 → gl_ (05Xf/FrameLayout) → n1c path measured in the user's LSPosed log. */
+        /** Runtime jz7 → its own gl_ (05Xf/FrameLayout) → n1c → dir. */
         private fun authorPlacement(author: View, slot: LinearLayout, layout: PublishMetadataLayoutSpec): View? {
             if (layout == PublishMetadataLayoutSpec.EXACT_4833) {
                 val wrapper = author.parent as? ViewGroup ?: return null
@@ -539,37 +539,33 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             }
             return authorCarrier(author, slot, layout)
         }
-        /**
-         * Exact 48.3.3 067o vertical slot inside 067a; never promote to another ancestor.
-         * The verified runtime path is jz7 → 05Xf(gl_) → 067o(n1c) → 067a(dir).
-         * gl_ is a FrameLayout, not a horizontal LinearLayout: do not apply the legacy
-         * carrier assumptions to it. wk3 is HORIZONTAL and contains title+tv_post_time.
-         * Both author and desc may share the same gl_; later replacing desc/tags does not
-         * alter this parent path. Empty captions still have their wrapper in the slot.
-         */
+        // Runtime path: n1c (067o) → dir (067a) → gl_ (05Xf).
+        // n1c is the mounted slot, dir is its exact vertical wrapper, and gl_
+        // owns the author/description children inside dir.
         private fun runtime4833Slot(view: View, layout: PublishMetadataLayoutSpec): LinearLayout? {
             if (layout != PublishMetadataLayoutSpec.EXACT_4833 || view.parent == null) return null
             for (candidate in localAncestors(view)) {
                 val slot = (candidate as? LinearLayout)?.takeIf { it.id == layout.slot } ?: continue
                 if (slot.orientation != LinearLayout.VERTICAL) return null
                 val outer = slot.parent as? LinearLayout ?: return null
-                if (outer.id != layout.outer || outer.orientation != LinearLayout.VERTICAL) return null
+                if (outer.id != layout.outer || outer.orientation != LinearLayout.VERTICAL || outer.parent == null) return null
                 val tree = inspect(slot, layout)
                 if (ambiguous(tree)) return null
                 val author = tree.authors.singleOrNull() as? ViewGroup ?: return null
                 val nickname = tree.titles.singleOrNull() ?: return null
                 val native = tree.native.singleOrNull() ?: return null
-                val wrapper = author.parent as? ViewGroup ?: return null
-                if (wrapper.id != layout.wrapper || wrapper.parent !== slot) return null
+                val authorWrapper = author.parent as? ViewGroup ?: return null
+                if (authorWrapper.id != layout.wrapper || authorWrapper !is android.widget.FrameLayout ||
+                    authorWrapper.parent !== slot) return null
                 val strip = author.findViewById<View>(layout.strip) as? LinearLayout ?: return null
                 if (strip.parent !== author || strip.orientation != LinearLayout.HORIZONTAL ||
                     !contains(strip, nickname) || !contains(strip, native)) return null
-                if (tree.captions.any {
-                    val parent = it.parent as? ViewGroup
-                    // The real 48.3.3 desc root is inside the same gl_ wrapper as jz7.
-                    // Do not apply the legacy direct-child-of-n1c assumption here.
-                    parent == null || parent === author
-                }) return null
+                val captionWrappers = tree.captions.map { caption ->
+                    generateSequence<View>(caption) { it.parent as? View }
+                        .takeWhile { it !== authorWrapper && it !== slot }
+                        .firstOrNull { it.id == layout.wrapper }
+                }
+                if (captionWrappers.any { it == null || it.parent !is ViewGroup }) return null
                 return slot
             }
             return null
