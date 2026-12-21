@@ -48,6 +48,17 @@ class Host4832ProbeTest {
         val autoScrollContexts = setOf("homepage_hot", "homepage_series", "paid_series_detail_page",
             "general_search", "search_result")
         val menuMarkers = listOf("getTabTitleView", "getIconData")
+        // Keep the lazy auto-scroll assembly ABI in the cloud report even when the
+        // obfuscated helper classes do not contain a human-readable marker. These
+        // are evidence targets only; no production mapping is inferred here.
+        val autoScrollAbiTypes = setOf(
+            "LX/02mp;", "LX/02p5;", "LX/02p6;", "LX/06q7;",
+            "Lcom/ss/android/ugc/aweme/feed/panel/BaseListFragmentPanel;",
+            "Lcom/ss/android/ugc/aweme/feed/panel/IBaseListFragmentPanel;",
+            "Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;",
+            "Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IDefaultAutoScrollAbility;",
+            "Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;"
+        )
         val selected = linkedSetOf<String>()
         val candidateRows = mutableListOf<String>()
         HostDexIndex.visit(paths) { type ->
@@ -72,6 +83,7 @@ class Host4832ProbeTest {
                 .replace('/', '.')
             val knownOwner = ownerName in owners ||
                 suffixes.any(type.type::endsWith) ||
+                type.type in autoScrollAbiTypes ||
                 listOf("VideoAuthorInfoRelationAssem", "VideoDescAssem", "LiveIconGenerator").any(type.type::contains)
             if (knownOwner || evidenceMethods.isNotEmpty()) selected += type.type
             evidenceMethods.forEach { (method, hits) ->
