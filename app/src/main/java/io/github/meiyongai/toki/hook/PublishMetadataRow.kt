@@ -532,11 +532,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         }
         /** 48.3.3 jz7 is the direct slot child; the metadata row goes immediately after it. */
         private fun authorPlacement(author: View, slot: LinearLayout, layout: PublishMetadataLayoutSpec): View? {
-            // 48.3.3 blo.xml's jz7 author root is inside the measured horizontal
-            // gl_ wrapper. The module row belongs after that wrapper, never beside
-            // LLJZ inside the nickname row.
-            if (layout == PublishMetadataLayoutSpec.EXACT_4833)
-                return authorCarrier(author, slot, layout)
+            if (layout == PublishMetadataLayoutSpec.EXACT_4833) return author.takeIf { it.parent === slot }
             return authorCarrier(author, slot, layout)
         }
         /**
