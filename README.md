@@ -14,7 +14,7 @@ TokX is an LSPosed module for the official TikTok Android app. Customize your fe
 
 [H811566880/tok](https://github.com/H811566880/tok) is a fork of [MeiYongAI/Toki](https://github.com/MeiYongAI/Toki). This guide describes the source and settings on `main`. Availability depends on the exact TikTok build and which features TokX can adapt to it.
 
-> **TokX 1.2.0 (versionCode 64)** continues to use the public AOSP test certificate. Anyone can sign with this key. Download prebuilt APKs only from this repository and compare the file’s SHA-256 checksum with the value in the corresponding release or build log before installing.
+> **TokX 1.3.0 (versionCode 65)** continues to use the public AOSP test certificate. Anyone can sign with this key. Download prebuilt APKs only from this repository and compare the file’s SHA-256 checksum with the value in the corresponding release or build log before installing.
 
 > **AI-generated project.** This module is developed with AI-generated code and
 > may contain errors. Review changes and test carefully before relying on it.
