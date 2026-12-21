@@ -195,11 +195,18 @@ class TokiModule : XposedModule() {
             plan.platformFeatures.forEach { install(it) }
         }
         if (processName == param.packageName) {
-            val info = param.applicationInfo
-            val identity = runCatching { HostDexIndex.identity(listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()) }.getOrNull()
-            plan = HostFeaturePlan(initial, identity)
-            ConfigClient.refreshHostSession()
-            if ("QuadrantGestureHook" !in plan.features) HookRuntime.state("QuadrantGestureHook", "当前宿主代码指纹未通过手势适配验证")
+            // Some API/test hosts do not expose ApplicationInfo at the ready boundary.
+            // Keep the configuration-only plan in that case; production hosts still
+            // provide the APK identity and get the exact identity-aware restrictions.
+            runCatching {
+                val info = param.applicationInfo
+                val identity = HostDexIndex.identity(listOf(info.sourceDir) + info.splitSourceDirs.orEmpty())
+                plan = HostFeaturePlan(initial, identity)
+                ConfigClient.refreshHostSession()
+                if ("QuadrantGestureHook" !in plan.features) {
+                    HookRuntime.state("QuadrantGestureHook", "当前宿主代码指纹未通过手势适配验证")
+                }
+            }
         }
         if (plan.directHostFeatures.isNotEmpty()) {
             val loader = param.classLoader
