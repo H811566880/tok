@@ -1,7 +1,5 @@
 package io.github.meiyongai.toki.hook
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
@@ -62,19 +60,10 @@ class GlassBottomBarHookTest {
         assertEquals(10f * context.resources.displayMetrics.density, bar.elevation)
     }
 
-    @Test fun highlightStrokeIsVisibleOnTheCapsuleEdge() {
-        val gradient = (GlassBottomBarHook.glassBackground(context) as InsetDrawable).drawable as GradientDrawable
-        val size = 100
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        gradient.setBounds(0, 0, size, size)
-        gradient.draw(Canvas(bitmap))
-        val center = bitmap.getPixel(size / 2, size / 2)
-        val edge = bitmap.getPixel(0, size / 2)
-
-        assertTrue(Color.alpha(edge) > Color.alpha(center))
-        assertTrue(Color.red(edge) > Color.red(center))
-        assertTrue(Color.green(edge) > Color.green(center))
-        assertTrue(Color.blue(edge) > Color.blue(center))
-        bitmap.recycle()
+    @Test fun highlightStrokeIsThinWhiteAndSubtle() {
+        val (strokeWidth, strokeColor) = GlassBottomBarHook.highlightStroke(context)
+        assertTrue(strokeWidth > 0)
+        assertTrue(Color.alpha(strokeColor) in 1..80)
+        assertTrue(Color.red(strokeColor) == 255 && Color.green(strokeColor) == 255 && Color.blue(strokeColor) == 255)
     }
 }

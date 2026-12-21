@@ -102,7 +102,8 @@ object GlassBottomBarHook {
         ).apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(context, RADIUS_DP)
-            setStroke(dp(context, 0.7f).toInt().coerceAtLeast(1), HIGHLIGHT)
+            val (strokeWidth, strokeColor) = highlightStroke(context)
+            setStroke(strokeWidth, strokeColor)
         }
         val horizontal = dp(context, HORIZONTAL_INSET_DP).toInt()
         val vertical = dp(context, VERTICAL_INSET_DP).toInt()
@@ -111,6 +112,10 @@ object GlassBottomBarHook {
 
     private fun dp(context: Context, value: Float): Float =
         value * context.resources.displayMetrics.density
+
+    /** Robolectric 不保留 GradientDrawable 的描边像素，故以生产契约单独验证细高光。 */
+    internal fun highlightStroke(context: Context): Pair<Int, Int> =
+        dp(context, 0.7f).toInt().coerceAtLeast(1) to HIGHLIGHT
 
     /** 开关按会话冻结；配置刷新时只重绘当前样式，启用或停用由重启生效。 */
     fun refreshConfig(context: Context) {
