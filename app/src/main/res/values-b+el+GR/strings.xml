@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"Πάντα εμφάνιση γραμμής προόδου"</string>
     <string name="feature_progress_summary" formatted="false">"Εμφάνιση της κάτω γραμμής προόδου και στα σύντομα βίντεο"</string>
     <string name="feature_immersive" formatted="false">"Προβολή βίντεο"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Πλωτή γυάλινη πλοήγηση"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Ημιδιάφανη στρογγυλεμένη κάψουλα με διακριτική λάμψη; διατηρεί όλες τις καρτέλες"</string>
     <string name="feature_autoplay" formatted="false">"Βελτιωμένη αυτόματη κύλιση"</string>
     <string name="feature_autoplay_summary" formatted="false">"Ξεκλειδώνει την αυτόματη κύλιση στο μενού κάθε βίντεο"</string>
     <string name="feature_status_bar" formatted="false">"Απόκρυψη γραμμής κατάστασης συστήματος"</string>

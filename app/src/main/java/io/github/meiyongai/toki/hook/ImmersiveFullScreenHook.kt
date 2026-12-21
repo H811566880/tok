@@ -205,7 +205,10 @@ object ImmersiveFullScreenHook {
         module.trackHook("ImmersiveFullScreenHook", views.bottomView).intercept { chain ->
             val view = chain.proceed() as? ViewGroup
             if (view != null && bottomTabs.get() !== view) bottomTabs = java.lang.ref.WeakReference(view)
-            if (view != null && enabled()) view.background = null
+            // 玻璃底栏拥有自己的半透明背景；沉浸全屏只负责移除原生底栏底色。
+            if (view != null && enabled() && !ConfigClient.getBoolean(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED)) {
+                view.background = null
+            }
             view
         }
         val detail = runCatching { classLoader.loadClass("com.ss.android.ugc.aweme.detail.ui.DetailActivity")

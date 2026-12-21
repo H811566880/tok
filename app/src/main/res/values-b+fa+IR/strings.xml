@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"نمایش همیشگی نوار پیشرفت"</string>
     <string name="feature_progress_summary" formatted="false">"نمایش نوار پیشرفت پایین حتی برای ویدئوهای کوتاه"</string>
     <string name="feature_immersive" formatted="false">"نمایش ویدیو"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"ناوبری شناور شیشه‌ای"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"کپسول گرد نیمه‌شفاف با درخشش ملایم؛ همه برگه‌ها را حفظ می‌کند"</string>
     <string name="feature_autoplay" formatted="false">"پیمایش خودکار پیشرفته"</string>
     <string name="feature_autoplay_summary" formatted="false">"پیمایش خودکار را در منوی همهٔ ویدئوها در دسترس می‌گذارد"</string>
     <string name="feature_status_bar" formatted="false">"پنهان کردن نوار وضعیت سیستم"</string>

@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"Onyesha upau wa maendeleo daima"</string>
     <string name="feature_progress_summary" formatted="false">"Weka upau wa maendeleo uonekane hata kwenye video fupi"</string>
     <string name="feature_immersive" formatted="false">"Mwonekano wa video"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Usafiri wa kioo kilichoelea"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Kapsuli inayopinda yenye mwangaza hafifu; inahifadhi vichache vyote"</string>
     <string name="feature_autoplay" formatted="false">"Usogezaji otomatiki ulioboreshwa"</string>
     <string name="feature_autoplay_summary" formatted="false">"Fungua usogezaji otomatiki kwenye menyu za video zote"</string>
     <string name="feature_status_bar" formatted="false">"Ficha upau wa hali wa mfumo"</string>

@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"הצגת סרגל ההתקדמות תמיד"</string>
     <string name="feature_progress_summary" formatted="false">"הצגת סרגל ההתקדמות התחתון גם בסרטונים קצרים"</string>
     <string name="feature_immersive" formatted="false">"תצוגת וידאו"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"ניווט זכוכית צף"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"כמוסה חצי שקופה מעוגלת עם הבהוב עדין; שומר על כל הטאבים"</string>
     <string name="feature_autoplay" formatted="false">"גלילה אוטומטית משופרת"</string>
     <string name="feature_autoplay_summary" formatted="false">"פתיחת גלילה אוטומטית בתפריט של כל סרטון"</string>
     <string name="feature_status_bar" formatted="false">"הסתרת שורת המצב של המערכת"</string>

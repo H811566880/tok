@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"Орындалу жолағын үнемі көрсету"</string>
     <string name="feature_progress_summary" formatted="false">"Қысқа бейнелерде де төменгі орындалу жолағын көрсету"</string>
     <string name="feature_immersive" formatted="false">"Бейнені көрсету"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Қалқымалы шық навигациясы"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Жартылай мөлдір дөңгелек капсула нәзік жылтырмен; барлық қойындыларды сақтайды"</string>
     <string name="feature_autoplay" formatted="false">"Жетілдірілген автоайналдыру"</string>
     <string name="feature_autoplay_summary" formatted="false">"Барлық видео мәзірінде автоайналдыруды ашады"</string>
     <string name="feature_status_bar" formatted="false">"Жүйенің күй жолағын жасыру"</string>

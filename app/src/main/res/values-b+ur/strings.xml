@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"پیش رفت کی پٹی ہمیشہ دکھائیں"</string>
     <string name="feature_progress_summary" formatted="false">"مختصر ویڈیوز میں بھی نیچے پیش رفت کی پٹی دکھائیں"</string>
     <string name="feature_immersive" formatted="false">"ویڈیو کی نمائش"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"فلوتنگ گلاس نیویگیشن"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"نیم شفاف گول کیپسول ہلکی چمک کے ساتھ؛ تمام ٹبز محفوظ رکھتا ہے"</string>
     <string name="feature_autoplay" formatted="false">"بہتر خودکار اسکرول"</string>
     <string name="feature_autoplay_summary" formatted="false">"ہر ویڈیو کے مینو میں خودکار اسکرول کھولیں"</string>
     <string name="feature_status_bar" formatted="false">"سسٹم کی اسٹیٹس بار چھپائیں"</string>

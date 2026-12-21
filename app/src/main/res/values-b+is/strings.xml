@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"Sýna alltaf framvindustiku"</string>
     <string name="feature_progress_summary" formatted="false">"Halda framvindustikunni sýnilegri, líka í stuttum myndskeiðum"</string>
     <string name="feature_immersive" formatted="false">"Birting myndskeiða"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Fljótandi glerflakk"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Hálfgegnsær kringlóttur kapsúla með fínum glæ; geymir alla flipa"</string>
     <string name="feature_autoplay" formatted="false">"Bætt sjálfvirkt skrun"</string>
     <string name="feature_autoplay_summary" formatted="false">"Opnar sjálfvirkt skrun í valmynd allra myndskeiða"</string>
     <string name="feature_status_bar" formatted="false">"Fela stöðustiku kerfis"</string>

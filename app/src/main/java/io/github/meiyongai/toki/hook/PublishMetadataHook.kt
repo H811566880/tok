@@ -410,16 +410,18 @@ object PublishMetadataHook {
                 val native = if (authorAssem.isInstance(owner)) runCatching { nativeTimeField.get(owner) as? View }.getOrNull() else null
                 // 48.0.2 and 48.2.3 move the exact DEX-owned native time out of
                 // the author content, but their parent paths are different and must not mix.
+                val photoSibling = if (authorAssem.isInstance(owner) && content != null && native != null)
+                    PublishMetadataRow.exact4833PhotoSlot(content, native, layout) != null else false
                 val migrated = if (authorAssem.isInstance(owner) && content != null) {
                     if (layout == PublishMetadataLayoutSpec.EXACT_4823)
                         migratedAuthorSlot(owner, content, container) != null
                     else PublishMetadataRow.reparentedAuthorSlot(content, container,
                         runCatching { nicknameField.get(owner) as? android.widget.TextView }.getOrNull(),
                         native as? android.widget.TextView,
-                        runCatching { authorStripField.get(owner) as? View }.getOrNull(), layout) != null
+                        runCatching { authorStripField.get(owner) as? View }.getOrNull(), layout) != null || photoSibling
                 } else false
-                val fieldMatches = content != null && (native == null || insideOwner(native, content) || migrated)
-                val ownerMatches = content != null && (if (anchor != null) insideOwner(content, anchor) else native != null && (insideOwner(native, content) || migrated))
+                val fieldMatches = content != null && (native == null || insideOwner(native, content) || migrated || photoSibling)
+                val ownerMatches = content != null && (if (anchor != null) insideOwner(content, anchor) else native != null && (insideOwner(native, content) || migrated || photoSibling))
                 val exact = exactContent(owner, content) && ownerMatches && fieldMatches
                 val safeRoot = if (content == null && resolved.isSuccess)
                     listOfNotNull(view, container, cached).firstOrNull { candidate ->

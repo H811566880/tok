@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"অগ্রগতি বার সব সময় দেখান"</string>
     <string name="feature_progress_summary" formatted="false">"ছোট ভিডিওতেও অগ্রগতি বার দৃশ্যমান রাখে"</string>
     <string name="feature_immersive" formatted="false">"ভিডিও প্রদর্শন"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"ভাসমান কাচ নেভিগেশন"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"আধা-স্বচ্ছ গোলাকার ক্যাপসুল হালকা হাইলাইট সহ; সব ট্যাব রাখে"</string>
     <string name="feature_autoplay" formatted="false">"উন্নত অটো স্ক্রোল"</string>
     <string name="feature_autoplay_summary" formatted="false">"সব ভিডিওর মেনুতে অটো স্ক্রোল চালুর সুযোগ দেয়"</string>
     <string name="feature_status_bar" formatted="false">"সিস্টেমের স্ট্যাটাস বার লুকান"</string>

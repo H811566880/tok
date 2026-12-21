@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"Visa alltid videoförloppet"</string>
     <string name="feature_progress_summary" formatted="false">"Håll förloppsindikatorn synlig även i korta videor"</string>
     <string name="feature_immersive" formatted="false">"Videovisning"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Svävande glasnavigation"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Halvgenomskinlig rund kapsel med diskret glans; behåller alla flikar"</string>
     <string name="feature_autoplay" formatted="false">"Utökad automatisk rullning"</string>
     <string name="feature_autoplay_summary" formatted="false">"Lås upp automatisk rullning i alla videomenyer"</string>
     <string name="feature_status_bar" formatted="false">"Dölj systemets statusfält"</string>

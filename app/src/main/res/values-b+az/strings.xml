@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"Gedişat çubuğunu həmişə göstər"</string>
     <string name="feature_progress_summary" formatted="false">"Qısa videolarda da gedişat çubuğunu görünən saxlayır"</string>
     <string name="feature_immersive" formatted="false">"Video görünüşü"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Üzən şüşə naviqasiyası"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Yarı şəffaf yuvarlaqlaşdırılmış kapsul, incə parıltı; bütün sekmeleri saxlayır"</string>
     <string name="feature_autoplay" formatted="false">"Təkmil avtomatik sürüşdürmə"</string>
     <string name="feature_autoplay_summary" formatted="false">"Bütün video menyularında avtomatik sürüşdürməni açır"</string>
     <string name="feature_status_bar" formatted="false">"Sistemin vəziyyət çubuğunu gizlədin"</string>

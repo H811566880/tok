@@ -21,6 +21,7 @@ internal object HookStatusCatalog {
         HookFeatureDefinition("QuadrantGestureHook", R.string.quadrant_title),
         HookFeatureDefinition("LayoutCleanupHook", R.string.layout_title),
         HookFeatureDefinition("ImmersiveFullScreenHook", R.string.status_feature_immersive),
+        HookFeatureDefinition("GlassBottomBarHook", R.string.feature_glass_bottom_bar),
         HookFeatureDefinition("AutoScrollHook", R.string.status_feature_scroll),
         HookFeatureDefinition("VideoDurationAlertHook", R.string.status_feature_duration),
         HookFeatureDefinition("CommentTranslateHook", R.string.status_feature_comment_translate),

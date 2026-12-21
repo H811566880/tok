@@ -70,6 +70,7 @@ import io.github.meiyongai.toki.hook.AutoScrollHook
 import io.github.meiyongai.toki.hook.CommentCopyHook
 import io.github.meiyongai.toki.hook.DownloadHook
 import io.github.meiyongai.toki.hook.FeedFilterHook
+import io.github.meiyongai.toki.hook.GlassBottomBarHook
 import io.github.meiyongai.toki.hook.ImmersiveFullScreenHook
 import io.github.meiyongai.toki.hook.MusicUnlockHook
 import io.github.meiyongai.toki.hook.PlaybackSpeedHook
@@ -228,6 +229,9 @@ fun DashboardScreen(
     }
     var videoFitMode by remember {
         mutableStateOf(ConfigClient.getString(context, ImmersiveFullScreenHook.KEY_VIDEO_FIT_MODE, "center")!!)
+    }
+    var isGlassBottomBarEnabled by remember {
+        mutableStateOf(ConfigClient.getBoolean(context, GlassBottomBarHook.KEY_GLASS_BAR_ENABLED))
     }
 
     // 12. 自动滚动解锁状态
@@ -471,10 +475,10 @@ fun DashboardScreen(
             )
         }
 
-        // === 分组 2: 播放与交互体验 (共 7 项) ===
+        // === 分组 2: 播放与交互体验（9 个分组卡片） ===
         PreferenceSection(title = strings.getString(R.string.feature_playback_section)) {
             PlaybackSpeedCard(
-                shape = getGroupedShape(0, 8),
+                shape = getGroupedShape(0, 9),
                 fixedSpeedEnabled = isSpeedSpoofEnabled,
                 onFixedSpeedChange = { state ->
                     isSpeedSpoofEnabled = state
@@ -496,7 +500,7 @@ fun DashboardScreen(
             )
 
             SwitchPreferenceItem(
-                shape = getGroupedShape(1, 8),
+                shape = getGroupedShape(1, 9),
                 title = strings.getString(R.string.feature_progress),
                 summary = strings.getString(R.string.feature_progress_summary),
                 checked = isAlwaysShowProgressBarEnabled,
@@ -506,10 +510,10 @@ fun DashboardScreen(
                 }
             )
 
-            ProgressTimeCard(getGroupedShape(2, 8))
+            ProgressTimeCard(getGroupedShape(2, 9))
 
             CleanModeCard(
-                shape = getGroupedShape(3, 8),
+                shape = getGroupedShape(3, 9),
                 cleanModeEnabled = isCleanModeOnPlayEnabled,
                 onCleanModeChange = { state ->
                     isCleanModeOnPlayEnabled = state
@@ -524,7 +528,7 @@ fun DashboardScreen(
             InteractionCountsCard()
 
             VideoDisplayCard(
-                shape = getGroupedShape(4, 8),
+                shape = getGroupedShape(4, 9),
                 enabled = isImmersiveFullScreenEnabled,
                 mode = videoFitMode,
                 onEnabledChange = { state ->
@@ -543,7 +547,18 @@ fun DashboardScreen(
             )
 
             SwitchPreferenceItem(
-                shape = getGroupedShape(5, 8),
+                shape = getGroupedShape(5, 9),
+                title = strings.getString(R.string.feature_glass_bottom_bar),
+                summary = strings.getString(R.string.feature_glass_bottom_bar_summary),
+                checked = isGlassBottomBarEnabled,
+                onCheckedChange = { state ->
+                    isGlassBottomBarEnabled = state
+                    ConfigClient.putBoolean(context, GlassBottomBarHook.KEY_GLASS_BAR_ENABLED, state)
+                }
+            )
+
+            SwitchPreferenceItem(
+                shape = getGroupedShape(6, 9),
                 title = strings.getString(R.string.feature_autoplay),
                 summary = strings.getString(R.string.feature_autoplay_summary),
                 checked = isAutoScrollUnlockEnabled,
@@ -554,7 +569,7 @@ fun DashboardScreen(
             )
 
             VideoDurationAlertCard(
-                shape = getGroupedShape(6, 8),
+                shape = getGroupedShape(7, 9),
                 enabled = isDurationAlertEnabled,
                 onEnabledChange = { state ->
                     isDurationAlertEnabled = state
@@ -565,7 +580,7 @@ fun DashboardScreen(
             )
 
             SwitchPreferenceItem(
-                shape = getGroupedShape(7, 8),
+                shape = getGroupedShape(8, 9),
                 title = strings.getString(R.string.feature_status_bar),
                 checked = isStatusBarHidden,
                 onCheckedChange = { state ->

@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"Fortschrittsbalken immer anzeigen"</string>
     <string name="feature_progress_summary" formatted="false">"Zeigt den Fortschrittsbalken auch bei kurzen Videos dauerhaft an"</string>
     <string name="feature_immersive" formatted="false">"Videoanzeige"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Schwebende Glas-Navigation"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Transparente abgerundete Kapsel mit dezentem Glanz; behält alle Tabs bei"</string>
     <string name="feature_autoplay" formatted="false">"Erweitertes Auto-Scrollen"</string>
     <string name="feature_autoplay_summary" formatted="false">"Schaltet Auto-Scrollen in allen Videomenüs frei"</string>
     <string name="feature_status_bar" formatted="false">"Systemstatusleiste ausblenden"</string>

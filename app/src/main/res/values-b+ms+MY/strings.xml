@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"Sentiasa papar bar kemajuan"</string>
     <string name="feature_progress_summary" formatted="false">"Kekalkan paparan bar kemajuan, termasuk pada video pendek"</string>
     <string name="feature_immersive" formatted="false">"Paparan video"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Navigasi kaca terapung"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Kapsul membulat lut sinar dengan kilau halus; mengekalkan semua tab"</string>
     <string name="feature_autoplay" formatted="false">"Tatal automatik dipertingkat"</string>
     <string name="feature_autoplay_summary" formatted="false">"Buka tatal automatik dalam menu semua video"</string>
     <string name="feature_status_bar" formatted="false">"Sembunyikan bar status sistem"</string>

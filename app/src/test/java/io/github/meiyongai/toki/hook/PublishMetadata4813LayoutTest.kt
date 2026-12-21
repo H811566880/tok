@@ -179,6 +179,43 @@ class PublishMetadata4813LayoutTest {
         assertNull(PublishMetadataRow.resolveAuthorHost(author, spec))
     }
 
+    @Test fun exact4833PhotoAcceptsNativeTimeOnlyInVerifiedAuthorWrapper() {
+        val spec = PublishMetadataLayoutSpec.EXACT_4833
+        val outer = vertical(spec.outer)
+        val slot = vertical(spec.slot)
+        val wrapper = horizontal(spec.wrapper)
+        val author = FrameLayout(activity).apply { id = spec.author }
+        val strip = horizontal(spec.strip)
+        val title = TextView(activity).apply { id = spec.nickname; text = "photo creator" }
+        val native = TextView(activity).apply { id = spec.nativeTime; text = "11 minutes ago" }
+        val caption = vertical(spec.caption).apply {
+            visibility = View.GONE
+            addView(TextView(activity).apply { id = spec.description; text = "" })
+        }
+        val captionWrapper = FrameLayout(activity).apply { id = spec.wrapper; visibility = View.GONE }
+        strip.addView(title); author.addView(strip)
+        wrapper.addView(author); wrapper.addView(native)
+        captionWrapper.addView(caption)
+        slot.addView(wrapper); slot.addView(captionWrapper); outer.addView(slot)
+        val cell = FrameLayout(activity).apply { addView(outer) }
+        activity.setContentView(cell)
+
+        val content = PublishMetadataRow.resolve4833CellContent(cell, spec)
+        assertNotNull(content)
+        assertSame(native, content?.nativeTime)
+        assertSame(slot, PublishMetadataRow.exact4833PhotoSlot(author, native, spec))
+        assertSame(slot, PublishMetadataRow.runtimeSlot(author, spec))
+        val host = PublishMetadataRow.resolveAuthorHost(author, spec)
+        assertNotNull(host)
+        assertSame(wrapper.parent, host?.parent)
+        assertSame(wrapper, native.parent)
+
+        val foreignWrapper = horizontal(spec.wrapper)
+        (native.parent as ViewGroup).removeView(native)
+        foreignWrapper.addView(native)
+        assertNull(PublishMetadataRow.exact4833PhotoSlot(author, native, spec))
+    }
+
     @Test fun exactCaptionMountRemountUpdateAndClearUseNewDescription() {
         val caption = vertical(exact.caption)
         val old = TextView(activity).apply { id = exact.description; text = "old caption"; alpha = 0.42f }

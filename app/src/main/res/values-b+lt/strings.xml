@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"Visada rodyti eigos juostą"</string>
     <string name="feature_progress_summary" formatted="false">"Rodyti eigos juostą ir trumpuose vaizdo įrašuose"</string>
     <string name="feature_immersive" formatted="false">"Vaizdo rodymas"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Plaukianti stiklo navigacija"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Permatoma apvali kapsulė su subtilių blizgesiu; išlaiko visus skirtukus"</string>
     <string name="feature_autoplay" formatted="false">"Išplėstas automatinis slinkimas"</string>
     <string name="feature_autoplay_summary" formatted="false">"Atrakina automatinį slinkimą visų vaizdo įrašų meniu"</string>
     <string name="feature_status_bar" formatted="false">"Slėpti sistemos būsenos juostą"</string>

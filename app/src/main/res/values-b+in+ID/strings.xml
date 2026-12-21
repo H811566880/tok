@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"Selalu tampilkan bilah progres"</string>
     <string name="feature_progress_summary" formatted="false">"Tetap menampilkan bilah progres, bahkan pada video pendek"</string>
     <string name="feature_immersive" formatted="false">"Tampilan video"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Navigasi kaca melayang"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Kapsul membulat tembus pandang dengan kilau halus; mempertahankan semua tab"</string>
     <string name="feature_autoplay" formatted="false">"Gulir otomatis yang ditingkatkan"</string>
     <string name="feature_autoplay_summary" formatted="false">"Buka gulir otomatis di menu semua video"</string>
     <string name="feature_status_bar" formatted="false">"Sembunyikan bilah status sistem"</string>

@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"Ijro chizigʻini doim koʻrsatish"</string>
     <string name="feature_progress_summary" formatted="false">"Qisqa videolarda ham ijro chizigʻini koʻrsatish"</string>
     <string name="feature_immersive" formatted="false">"Video ko‘rinishi"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Suv ustida suzuvchi shisha navigatsiya"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Yarim shaffof dumaloq kapsula nozik yaltirash bilan; barcha varaqalarni saqlaydi"</string>
     <string name="feature_autoplay" formatted="false">"Kengaytirilgan avtomatik aylantirish"</string>
     <string name="feature_autoplay_summary" formatted="false">"Barcha video menyularida avtomatik aylantirishni ochadi"</string>
     <string name="feature_status_bar" formatted="false">"Tizim holat panelini yashirish"</string>

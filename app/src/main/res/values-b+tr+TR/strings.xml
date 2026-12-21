@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"İlerleme çubuğunu hep göster"</string>
     <string name="feature_progress_summary" formatted="false">"Kısa videolarda da alt ilerleme çubuğunu gösterir"</string>
     <string name="feature_immersive" formatted="false">"Video görünümü"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Yüzen cam gezinme"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"İnce parlaklıklı yarı saydam yuvarlatılmış kapsül; tüm sekmeleri korur"</string>
     <string name="feature_autoplay" formatted="false">"Gelişmiş otomatik kaydırma"</string>
     <string name="feature_autoplay_summary" formatted="false">"Tüm video menülerinde otomatik kaydırmayı açar"</string>
     <string name="feature_status_bar" formatted="false">"Sistem durum çubuğunu gizle"</string>

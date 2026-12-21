@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"总是显示视频进度条"</string>
     <string name="feature_progress_summary" formatted="false">"短视频也常驻显示底部播放进度条"</string>
     <string name="feature_immersive" formatted="false">"视频显示"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"玻璃悬浮底栏"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"半透明大圆角胶囊、细高光与轻阴影；保留全部标签页"</string>
     <string name="feature_autoplay" formatted="false">"自动连播增强"</string>
     <string name="feature_autoplay_summary" formatted="false">"开启后默认自动连播，可随时关闭。"</string>
     <string name="feature_status_bar" formatted="false">"隐藏系统状态栏"</string>

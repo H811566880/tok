@@ -48,6 +48,8 @@
     <string name="feature_progress" formatted="false">"Shfaq gjithmonë shiritin e ecurisë"</string>
     <string name="feature_progress_summary" formatted="false">"Mbaje shiritin e ecurisë të dukshëm edhe në video të shkurtra"</string>
     <string name="feature_immersive" formatted="false">"Shfaqja e videos"</string>
+    <string name="feature_glass_bottom_bar" formatted="false">"Navigimi lundrues në xham"</string>
+    <string name="feature_glass_bottom_bar_summary" formatted="false">"Kapsulë gjysmë e tejdukshme e rrumbullakët me shkëlqim të imët; mban të gjitha skedat"</string>
     <string name="feature_autoplay" formatted="false">"Lëvizje automatike e përmirësuar"</string>
     <string name="feature_autoplay_summary" formatted="false">"Zhbllokon lëvizjen automatike në menynë e çdo videoje"</string>
     <string name="feature_status_bar" formatted="false">"Fshih shiritin e gjendjes së sistemit"</string>

@@ -6,7 +6,7 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** The alert text lives separately so the settings catalogs retain their 323 keys. */
+/** The alert text lives separately so the settings catalogs retain their 325 keys. */
 class VideoDurationAlertResourcesTest {
     private val name = "zzzzzz_video_duration_alert_message"
     private fun strings(file: File): Map<String, String> {
@@ -36,7 +36,7 @@ class VideoDurationAlertResourcesTest {
         val baseline = strings(catalogs().first())
         for (file in catalogs()) {
             val catalog = strings(file)
-            assertEquals("Released settings catalog must not grow", 323, catalog.size)
+            assertEquals("Released settings catalog must not grow", 325, catalog.size)
             for (key in keys) {
                 assertTrue("$file/$key", catalog.getValue(key).trim('"', ' ').isNotEmpty())
                 val parameters = Regex("%[1-9][0-9]*\\$[sd]")

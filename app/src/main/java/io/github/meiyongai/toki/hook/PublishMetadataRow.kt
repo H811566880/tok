@@ -438,7 +438,8 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             val author = tree.authors.singleOrNull() as? ViewGroup ?: return null
             val nickname = tree.titles.singleOrNull() ?: return null
             val native = tree.native.singleOrNull() ?: return null
-            if (!contains(author, nickname) || !contains(author, native)) return null
+            if (!contains(author, nickname) || !contains(author, native) &&
+                exact4833PhotoSlot(author, native, layout) == null) return null
             val caption = tree.captions.singleOrNull()
             if (caption != null && (contains(author, caption) || contains(caption, author))) return null
             return Cell4823Content(caption, author, nickname, native)
@@ -558,7 +559,8 @@ internal class PublishMetadataRow internal constructor(private val container: Li
                 if (authorWrapper.id != layout.wrapper || authorWrapper.parent !== slot) return null
                 val strip = author.findViewById<View>(layout.strip) as? LinearLayout ?: return null
                 if (strip.parent !== author || strip.orientation != LinearLayout.HORIZONTAL ||
-                    !contains(strip, nickname) || !contains(strip, native)) return null
+                    !contains(strip, nickname) || !contains(strip, native) &&
+                    exact4833PhotoSlot(author, native, layout) !== slot) return null
                 val captionWrappers = tree.captions.map { caption ->
                     generateSequence<View>(caption) { it.parent as? View }
                         .takeWhile { it !== authorWrapper && it !== slot }
@@ -568,6 +570,18 @@ internal class PublishMetadataRow internal constructor(private val container: Li
                 return slot
             }
             return null
+        }
+        /** 48.3.3 图集把原生相对时间移到作者根自己的 gl_ 包装层；只接受这一条完整路径。 */
+        internal fun exact4833PhotoSlot(author: View, native: View, layout: PublishMetadataLayoutSpec): LinearLayout? {
+            if (layout != PublishMetadataLayoutSpec.EXACT_4833 || author.id != layout.author ||
+                native.id != layout.nativeTime) return null
+            val wrapper = author.parent as? ViewGroup ?: return null
+            if (wrapper.id != layout.wrapper || native.parent !== wrapper) return null
+            val slot = wrapper.parent as? LinearLayout ?: return null
+            if (slot.id != layout.slot || slot.orientation != LinearLayout.VERTICAL) return null
+            val outer = slot.parent as? LinearLayout ?: return null
+            if (outer.id != layout.outer || outer.orientation != LinearLayout.VERTICAL || outer.parent == null) return null
+            return slot
         }
         /** Exact 48.2.3 author wrapper in the measured local vertical slot.
          * The author itself is a ConstraintLayout; only add a sibling AFTER its wrapper. */

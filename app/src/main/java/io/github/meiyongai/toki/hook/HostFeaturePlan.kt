@@ -79,7 +79,7 @@ internal class HostFeaturePlan(private val startup: ConfigSnapshot?, internal va
 
     companion object {
         val platform = setOf("SimHook", "LocaleHook", "TimeZoneHook", "GpsHook")
-        val directHost = setOf("StatusBarHook", "VideoDurationAlertHook")
+        val directHost = setOf("StatusBarHook", "VideoDurationAlertHook", "GlassBottomBarHook")
         val processIndependent = setOf("InteractionCountHook")
 
         fun enabled(feature: String, snapshot: ConfigSnapshot): Boolean = when (feature) {
@@ -99,6 +99,8 @@ internal class HostFeaturePlan(private val startup: ConfigSnapshot?, internal va
             "PlaybackSpeedHook" to setOf("fixed_speed_enabled", "speed_expand_enabled", "fixed_speed_value", "speed_expand_list"),
             // 当前沉浸修改没有成对恢复全部宿主布局/背景，明确按会话应用。
             "ImmersiveFullScreenHook" to setOf("immersive_full_screen", "video_fit_mode"),
+            // 底栏原始背景没有在运行期保存；开关变化后重开页面以恢复完整原生状态。
+            "GlassBottomBarHook" to setOf(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED),
         )
         private val fixedSpeedSymbols = setOf(HostSymbol.PLAYER_CONTROLLER, HostSymbol.PLAYER_MANAGER, HostSymbol.SPEED_MANAGER)
         private val speedMenuSymbols = setOf(HostSymbol.SPEED_OPTIONS)
