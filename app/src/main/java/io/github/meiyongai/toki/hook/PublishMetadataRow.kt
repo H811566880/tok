@@ -313,7 +313,8 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             }
             walk(view)
         }
-        private fun localAncestors(view: View?) = generateSequence(view) { it.parent as? View }.take(5).takeWhile { !boundary(it) }
+        private fun localAncestors(view: View?) = generateSequence(view) { it.parent as? View }
+            .take(5).takeWhile { it.parent != null && !boundary(it) }
         private fun contains(ancestor: View, descendant: View) = generateSequence(descendant) { it.parent as? View }.any { it === ancestor }
         private fun ambiguous(tree: LocalTree) = tree.blocked || tree.native.size > 1 || tree.captions.size > 1 || tree.authors.size > 1 ||
             tree.titles.count { title -> tree.captions.none { contains(it, title) } } > 1
