@@ -546,28 +546,54 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             if (layout != PublishMetadataLayoutSpec.EXACT_4833 || view.parent == null) return null
             for (candidate in localAncestors(view)) {
                 val slot = (candidate as? LinearLayout)?.takeIf { it.id == layout.slot } ?: continue
-                if (slot.orientation != LinearLayout.VERTICAL) return null
-                val outer = slot.parent as? LinearLayout ?: return null
-                if (outer.id != layout.outer || outer.orientation != LinearLayout.VERTICAL || outer.parent == null) return null
+                if (slot.orientation != LinearLayout.VERTICAL) return diagnoseSlot("slot-orientation", slot, view)
+                val outer = slot.parent as? LinearLayout ?: return diagnoseSlot("outer-type", slot, view)
+                if (outer.id != layout.outer || outer.orientation != LinearLayout.VERTICAL || outer.parent == null)
+                    return diagnoseSlot("outer-contract", slot, view)
                 val tree = inspect(slot, layout)
-                if (ambiguous(tree)) return null
-                val author = tree.authors.singleOrNull() as? ViewGroup ?: return null
-                val nickname = tree.titles.singleOrNull() ?: return null
-                val native = tree.native.singleOrNull() ?: return null
-                val authorWrapper = author.parent as? ViewGroup ?: return null
+                if (ambiguous(tree)) return diagnoseSlot("ambiguous", slot, view)
+                val author = tree.authors.singleOrNull() as? ViewGroup ?: return diagnoseSlot("author", slot, view)
+                val nickname = tree.titles.singleOrNull() ?: return diagnoseSlot("nickname", slot, author)
+                val native = tree.native.singleOrNull() ?: return diagnoseSlot("native", slot, author)
+                val authorWrapper = author.parent as? ViewGroup ?: return diagnoseSlot("wrapper-null", slot, author)
                 if (authorWrapper.id != layout.wrapper || authorWrapper !is android.widget.FrameLayout ||
-                    authorWrapper.parent !== slot) return null
-                val strip = author.findViewById<View>(layout.strip) as? LinearLayout ?: return null
+                    authorWrapper.parent !== slot) return diagnoseSlot("wrapper-contract", slot, author)
+                val strip = author.findViewById<View>(layout.strip) as? LinearLayout ?: return diagnoseSlot("strip", slot, author)
                 if (strip.parent !== author || strip.orientation != LinearLayout.HORIZONTAL ||
-                    !contains(strip, nickname) || !contains(strip, native)) return null
+                    !contains(strip, nickname) || !contains(strip, native)) return diagnoseSlot("strip-contract", slot, author)
                 val captionWrappers = tree.captions.map { caption ->
                     generateSequence<View>(caption) { it.parent as? View }
                         .takeWhile { it !== authorWrapper && it !== slot }
                         .firstOrNull { it.id == layout.wrapper }
                 }
-                if (captionWrappers.any { it == null || it.parent !is ViewGroup }) return null
+                if (captionWrappers.any { it == null || it.parent !is ViewGroup }) return diagnoseSlot("caption-wrapper", slot, author)
                 return slot
             }
+            return null
+        }
+        @Volatile private var lastSlotDiagnostic = -1000L
+        /** Bounded structural dump: ids, classes, orientation, size and child indices only. */
+        private fun diagnoseSlot(reason: String, slot: View?, author: View?): LinearLayout? {
+            val now = android.os.SystemClock.uptimeMillis()
+            if (now - lastSlotDiagnostic < 2000L) return null
+            lastSlotDiagnostic = now
+            fun shape(v: View): String {
+                val lp = v.layoutParams
+                val orientation = (v as? LinearLayout)?.orientation ?: -1
+                val parent = v.parent as? View
+                val kids = if (v is ViewGroup) (0 until v.childCount).joinToString(",") { i ->
+                    val c = v.getChildAt(i)
+                    val grand = if (c is ViewGroup) (0 until c.childCount).joinToString(",") { j ->
+                        val g = c.getChildAt(j)
+                        "${g.javaClass.simpleName}#${g.id}"
+                    } else ""
+                    "$i:${c.javaClass.simpleName}#${c.id}[${grand}]"
+                } else ""
+                return "${v.javaClass.simpleName}#${v.id}:o$orientation:${v.width}x${v.height}:lp${lp?.width}x${lp?.height}" +
+                    ":parent=${parent?.javaClass?.simpleName}#${parent?.id}:kids=$kids"
+            }
+            HookRuntime.event("PublishMetadataSlotDiag",
+                "reason=$reason slot=${slot?.let(::shape)} author=${author?.let(::shape)}")
             return null
         }
         /** Exact 48.2.3 author wrapper in the measured local vertical slot.
