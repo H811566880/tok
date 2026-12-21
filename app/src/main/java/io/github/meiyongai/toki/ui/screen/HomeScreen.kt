@@ -291,21 +291,26 @@ internal fun HostStatusSection(tikTokStatus: TikTokInstallStatus) {
                 Spacer(modifier = Modifier.height(8.dp))
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     TikTokVersionHelper.SUPPORTED_VERSIONS.forEach { ver ->
                         val isMatched = "v${tikTokStatus.versionName}" == ver
                         AssistChip(
                             onClick = {},
-                            label = { Text(text = ver) },
+                            label = {
+                                Text(
+                                    text = ver,
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            },
                             leadingIcon = if (isMatched) {
                                 {
                                     Icon(
                                         imageVector = Icons.Outlined.CheckCircle,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(14.dp)
                                     )
                                 }
                             } else null,

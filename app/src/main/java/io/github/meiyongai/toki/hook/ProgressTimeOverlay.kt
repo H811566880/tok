@@ -37,21 +37,22 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
     Drawable(), View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener {
     class Source(type: Class<*>, controller: Class<*>, aweme: Class<*>, private val panel: java.lang.reflect.Field,
         val abi: ProgressClockAbi) {
-        private data class PlayerAccess(val field: java.lang.reflect.Field, val position: java.lang.reflect.Method,
-            val duration: java.lang.reflect.Method?)
+        private data class PlayerAccess(val field: java.lang.reflect.Field, val current: java.lang.reflect.Method,
+            val position: java.lang.reflect.Method, val duration: java.lang.reflect.Method?)
         private val player = runCatching {
             val base = controller.classLoader.loadClass("com.ss.android.ugc.aweme.feed.panel.BaseListFragmentPanel")
-            val field = base.getDeclaredField("LLLLLLZ").apply { isAccessible = true }
-            PlayerAccess(field, field.type.getMethod("getCurrentPosition"),
+            val field = base.getDeclaredField(abi.activePlayer).apply { isAccessible = true }
+            val current = field.type.getMethod(abi.current).apply { require(returnType == aweme) }
+            PlayerAccess(field, current, field.type.getMethod("getCurrentPosition"),
                 runCatching { field.type.getMethod(abi.duration).apply { require(returnType == java.lang.Long.TYPE) } }.getOrNull())
         }.getOrNull()
 
         val samples = PlaybackSamples()
         private val aid = aweme.getMethod("getAid")
         private val stories = runCatching { StoryClockFilter(aweme) }.getOrNull()
-        fun isStory(owner: Any) = current.get(owner)?.let { stories?.matches(it) } == true
+        fun isStory(owner: Any) = currentPost(owner)?.let { stories?.matches(it) } == true
         fun position(owner: Any, durationMs: Int, cursor: PlaybackCursor, bar: AbsSeekBar, dragging: Boolean): Long? {
-            val post = current.get(owner) ?: return null
+            val post = currentPost(owner) ?: return null
             val id = aid.invoke(post) as? String
             return cursor.read(id ?: post, durationMs, samples.position(id, durationMs),
                 poll(owner), bar.progress, bar.max, dragging)
@@ -69,15 +70,22 @@ internal class ProgressTimeOverlay(anchor: View, private val source: Source, pri
         private val seek = type.getMethod("getMutableSeekBar").apply {
             require(AbsSeekBar::class.java.isAssignableFrom(returnType))
         }
-        private val current = controller.getDeclaredField("LLJLL").apply {
+        private val exact4833 = HostSymbols.is4833(HostSymbols.currentIdentity())
+        private val currentField = if (exact4833) null else controller.getDeclaredField("LLJLL").apply {
             require(this.type == aweme)
             isAccessible = true
+        }
+        private fun currentPost(owner: Any): Any? {
+            if (exact4833) return runCatching {
+                player?.current?.invoke(activePlayer(owner))
+            }.getOrNull()
+            return currentField?.get(owner)
         }
         private val video = aweme.getMethod("getVideo")
         private val duration = video.returnType.getMethod("getDuration")
         fun bar(view: View) = seek.invoke(view) as? AbsSeekBar
         fun duration(owner: Any): Int {
-            val post = current.get(owner) ?: return 0
+            val post = currentPost(owner) ?: return 0
             val mediaDuration = (video.invoke(post)?.let { duration.invoke(it) } as? Int) ?: 0
             if (mediaDuration > 0) return mediaDuration
             // Photo-mode Aweme may have no video duration. The active player exposes its own

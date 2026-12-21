@@ -4,13 +4,17 @@ import io.github.meiyongai.toki.provider.ConfigSchema
 import io.github.meiyongai.toki.provider.ConfigSnapshot
 
 /** 一次宿主会话的安装与配置契约，未安装功能不能经交叉调用局部启用。 */
-internal class HostFeaturePlan(private val startup: ConfigSnapshot?, identity: String? = null) {
-    private val gestures = identity in HostSymbols.supportedIdentities && startup?.quadrantSettings()?.enabled == true
+internal class HostFeaturePlan(private val startup: ConfigSnapshot?, internal val hostIdentity: String? = null) {
+    private val gestures = hostIdentity in HostSymbols.supportedIdentities && startup?.quadrantSettings()?.enabled == true
     private val rejected = mutableSetOf<String>()
     val features: Set<String> = ConfigSchema.featureSwitches.keys.filterTo(linkedSetOf()) {
         when (it) {
             "SpeedOptions" -> false
             "QuadrantGestureHook" -> gestures
+            "StatusBarHook" -> startup != null && (enabled(it, startup) ||
+                startup.boolean(AutoCleanModeHook.KEY_CLEAN_MODE_ON_PLAY) ||
+                HostSymbols.isSupportedHost(hostIdentity) &&
+                    startup.quadrantSettings().let { settings -> settings.enabled && 'C' in settings.slots })
             "ProgressBarHook", "AutoCleanModeHook" -> gestures || startup != null && enabled(it, startup)
             else -> startup != null && enabled(it, startup)
         }
@@ -19,14 +23,18 @@ internal class HostFeaturePlan(private val startup: ConfigSnapshot?, identity: S
     private val downloadRepair = startup?.boolean("download_force_no_watermark") == true
     val directHostFeatures: Set<String> = features.intersect(directHost) +
         if ("DownloadHook" in features && !downloadRepair) setOf("DownloadHook") else emptySet()
-    val adaptedFeatures: Set<String> = features - platform - directHostFeatures
+    val processIndependentFeatures: Set<String> = features.intersect(processIndependent)
+    val adaptedFeatures: Set<String> = features - platform - directHostFeatures - processIndependentFeatures
     val symbols: Set<HostSymbol> = adaptedFeatures.flatMapTo(linkedSetOf()) { feature ->
         if (feature == "PlaybackSpeedHook") buildSet {
             if (checkNotNull(startup).boolean("fixed_speed_enabled")) addAll(fixedSpeedSymbols)
             if (startup.boolean("speed_expand_enabled")) addAll(speedMenuSymbols)
         } else symbolDependencies.getValue(feature)
     }
-    val requiresScan: Boolean get() = symbols.isNotEmpty()
+    /** Exact 48.3.3 toolbar mapper is not yet verified; keep the rest of layout cleanup installable. */
+    val scanSymbols: Set<HostSymbol> = if ("LayoutCleanupHook" in adaptedFeatures && hostIdentity == HostSymbols.HOST_4833_IDENTITY)
+        symbols - setOf(HostSymbol.LAYOUT_TOOLBAR) else symbols
+    val requiresScan: Boolean get() = scanSymbols.isNotEmpty()
 
     /** 注册失败的安装单元不再提供有效开关；依赖单元同时失去运行资格。 */
     @Synchronized fun reject(feature: String) {
@@ -71,7 +79,8 @@ internal class HostFeaturePlan(private val startup: ConfigSnapshot?, identity: S
 
     companion object {
         val platform = setOf("SimHook", "LocaleHook", "TimeZoneHook", "GpsHook")
-        val directHost = setOf("StatusBarHook", "VideoDurationAlertHook", "InteractionCountHook")
+        val directHost = setOf("StatusBarHook", "VideoDurationAlertHook")
+        val processIndependent = setOf("InteractionCountHook")
 
         fun enabled(feature: String, snapshot: ConfigSnapshot): Boolean = when (feature) {
             "ProgressBarHook" -> snapshot.barOpacity() < 100 || snapshot.boolean("progress_time_enabled") || snapshot.boolean("always_show_progress_bar") || snapshot.boolean("clean_mode_on_play")

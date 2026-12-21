@@ -79,6 +79,106 @@ class PublishMetadata4813LayoutTest {
             PublishMetadataRow.resolveContainer(parent, exact4823))
     }
 
+    @Test fun exact4833CaptionAndAuthorFallbackUsePinnedFieldsAndShape() {
+        val spec = PublishMetadataLayoutSpec.EXACT_4833
+        assertEquals(spec, PublishMetadataLayoutSpec.forAbi(HostSymbols.HOST_4833_IDENTITY,
+            "pu", "c2", "Kn", "LLJZIJLIL", "LLJZ", "LLLI"))
+        val caption = vertical(spec.caption).apply {
+            addView(TextView(activity).apply { id = spec.description; text = "caption" })
+        }
+        assertSame(caption, PublishMetadataRow.resolveContainer(caption, spec))
+
+        val outer = vertical(spec.outer)
+        val slot = vertical(spec.slot)
+        outer.addView(slot)
+        // Runtime evidence: jz7 -> gl_ (05Xf/FrameLayout) -> n1c -> dir.
+        // An empty caption shares gl_ with author; it is not a direct n1c child.
+        val author = FrameLayout(activity).apply { id = spec.author }
+        val strip = horizontal(spec.strip)
+        val title = TextView(activity).apply { id = spec.nickname; text = "creator" }
+        val native = TextView(activity).apply { id = spec.nativeTime; text = "native time" }
+        strip.addView(title); strip.addView(native); author.addView(strip)
+        val wrapper = LinearLayout(activity).apply { id = spec.wrapper }
+        wrapper.addView(author)
+        val captionWrapper = FrameLayout(activity).apply {
+            id = spec.wrapper; visibility = View.GONE; addView(caption)
+        }
+        slot.addView(wrapper); slot.addView(captionWrapper)
+        val cell = FrameLayout(activity).apply { addView(outer) }
+        cell.addView(BoundaryRecyclerView(activity).apply {
+            addView(FrameLayout(activity).apply { id = spec.author })
+        })
+        val resolved = PublishMetadataRow.resolve4833CellContent(cell, spec)
+        assertNotNull(resolved)
+        assertSame(author, resolved?.author)
+        assertSame(title, resolved?.nickname)
+        assertSame(native, resolved?.nativeTime)
+        assertSame(slot, PublishMetadataRow.runtimeSlot(author, spec))
+        assertSame(slot, PublishMetadataRow.runtimeSlot(caption, spec))
+        activity.setContentView(cell)
+        val chain = generateSequence<View>(author) { it.parent as? View }.joinToString(">") {
+            "${it.id}:${it.visibility}:${it.javaClass.simpleName}"
+        }
+        val host = PublishMetadataRow.resolveAuthorHost(author, spec)
+        assertNotNull("host resolution failed: ${PublishMetadataRow.rejectionSummary(author, spec)} chain=$chain", host)
+        assertSame(slot, host?.parent)
+        assertTrue(PublishMetadataRow.isAuthorFallback(host!!))
+        assertEquals(1, slot.indexOfChild(host))
+        assertEquals("creator", title.text.toString())
+        outer.id = 0x7f0a09d5
+        assertNull(PublishMetadataRow.runtimeSlot(author, spec))
+        outer.id = spec.outer
+        wrapper.removeView(author); slot.addView(author)
+        assertNull("direct jz7 without the verified gl_ wrapper must not mount",
+            PublishMetadataRow.runtimeSlot(author, spec))
+    }
+
+    @Test fun exact4833EmptyCaptionSharesGlWrapperWithAuthor() {
+        val spec = PublishMetadataLayoutSpec.EXACT_4833
+        val outer = vertical(spec.outer)
+        val slot = vertical(spec.slot)
+        val authorWrapper = LinearLayout(activity).apply { id = spec.wrapper }
+        outer.addView(slot); slot.addView(authorWrapper)
+        val author = FrameLayout(activity).apply { id = spec.author }
+        val strip = horizontal(spec.strip)
+        val title = TextView(activity).apply { id = spec.nickname; text = "creator" }
+        val native = TextView(activity).apply { id = spec.nativeTime; text = "native" }
+        strip.addView(title); strip.addView(native); author.addView(strip)
+        authorWrapper.addView(author)
+        val caption = vertical(spec.caption).apply {
+            addView(TextView(activity).apply { id = spec.description; text = "" })
+        }
+        // Runtime confirmed two sibling gl_ instances: 08Z3 contains jz7;
+        // the separately inflated 05Xf contains blc and is GONE.
+        val captionWrapper = FrameLayout(activity).apply { id = spec.wrapper; visibility = View.GONE }
+        captionWrapper.addView(caption); slot.addView(captionWrapper)
+        activity.setContentView(outer)
+        assertNotNull(PublishMetadataRow.runtimeSlot(author, spec))
+        val host = PublishMetadataRow.resolveAuthorHost(author, spec)
+        assertNotNull("author sibling gl_ host rejected", host)
+        assertSame(slot, host?.parent)
+        assertEquals(slot.indexOfChild(authorWrapper) + 1, slot.indexOfChild(host))
+    }
+
+    @Test fun exact4833AuthorFallbackDoesNotBypassHiddenHost() {
+        val spec = PublishMetadataLayoutSpec.EXACT_4833
+        val root = FrameLayout(activity)
+        val dir = vertical(spec.outer)
+        val n1c = vertical(spec.slot)
+        val gl = LinearLayout(activity).apply { id = spec.wrapper }
+        root.addView(dir); dir.addView(n1c); n1c.addView(gl)
+        val author = FrameLayout(activity).apply { id = spec.author }
+        val strip = horizontal(spec.strip)
+        val title = TextView(activity).apply { id = spec.nickname; text = "creator" }
+        val native = TextView(activity).apply { id = spec.nativeTime; text = "native" }
+        strip.addView(title); strip.addView(native); author.addView(strip)
+        gl.addView(author)
+        activity.setContentView(root)
+        assertNotNull(PublishMetadataRow.resolveAuthorHost(author, spec))
+        gl.visibility = View.GONE
+        assertNull(PublishMetadataRow.resolveAuthorHost(author, spec))
+    }
+
     @Test fun exactCaptionMountRemountUpdateAndClearUseNewDescription() {
         val caption = vertical(exact.caption)
         val old = TextView(activity).apply { id = exact.description; text = "old caption"; alpha = 0.42f }

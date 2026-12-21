@@ -33,7 +33,7 @@ class EffectTagCellBindingTest {
         val first = FrameLayout(activity).apply { id = 0x7f0a2c79 }
         val second = FrameLayout(activity).apply { id = 0x7f0a2c7a }
         row.addView(first)
-        val binding = EffectTagCellBinding(cell, CleanViewGate()) { _, _, _ -> }
+        val binding = EffectTagCellBinding(root = cell, gate = CleanViewGate(), onScan = { _, _, _ -> })
         binding.update(true, "initial")
         assertEquals(View.VISIBLE, row.visibility)
         row.addView(second)
@@ -65,7 +65,7 @@ class EffectTagCellBindingTest {
         val textOnlyPromotion = TextView(activity).apply { text = "特效 · unrelated copy" }
         root.addView(caption); root.addView(textOnlyPromotion)
         var scans = 0
-        val binding = EffectTagCellBinding(root, CleanViewGate()) { _, _, _ -> scans++ }
+        val binding = EffectTagCellBinding(root = root, gate = CleanViewGate(), onScan = { _, _, _ -> scans++ })
         binding.update(true, "bind")
         val chip = tagContainer(activity, "any text at all")
         root.addView(chip)
@@ -101,7 +101,7 @@ class EffectTagCellBindingTest {
         activity.setContentView(host)
         val chip = tagContainer(activity, "CapCut · template")
         root.addView(chip)
-        val binding = EffectTagCellBinding(root, CleanViewGate()) { _, _, _ -> }
+        val binding = EffectTagCellBinding(root = root, gate = CleanViewGate(), onScan = { _, _, _ -> })
         binding.update(true, "bind")
         assertEquals(View.GONE, chip.visibility)
         host.removeView(root)
@@ -120,6 +120,37 @@ class EffectTagCellBindingTest {
         binding.update(true, "after-close")
         frame(root)
         assertEquals(View.VISIBLE, second.visibility)
+        controller.pause().stop().destroy()
+    }
+
+    @Test fun exactMultiTagRootStaysHiddenAcrossLaterContentReplacement() {
+        val controller = Robolectric.buildActivity(Activity::class.java).setup()
+        val activity = controller.get()
+        val cell = FrameLayout(activity)
+        val root = FrameLayout(activity)
+        val sibling = TextView(activity).apply { text = "author" }
+        cell.addView(root); cell.addView(sibling); activity.setContentView(cell)
+        val binding = EffectTagCellBinding(
+            root = root,
+            gate = CleanViewGate(),
+            onScan = { _, _, _ -> },
+            targetScanner = { EffectTagMatcher.ScanResult(listOf(it), 1, false) }
+        )
+        assertTrue(binding.ownsRoot(root))
+        assertFalse(binding.ownsRoot(sibling))
+        binding.update(true, "create")
+        assertEquals(View.GONE, root.visibility)
+        repeat(3) { index ->
+            root.visibility = View.VISIBLE
+            root.removeAllViews()
+            root.addView(TextView(activity).apply { text = "later-$index" })
+            frame(root)
+            assertEquals(View.GONE, root.visibility)
+            assertEquals(View.VISIBLE, sibling.visibility)
+        }
+        binding.update(false, "disabled")
+        assertEquals(View.VISIBLE, root.visibility)
+        binding.close()
         controller.pause().stop().destroy()
     }
 }

@@ -47,6 +47,8 @@ internal object PublishMetadataContract {
 
     internal fun resolve(loader: ClassLoader, desc: Class<*>, authorAssem: Class<*>, identity: String? = null): Members {
         // No HostSymbols identity accessor is required: every member of one ABI must match.
+        if (HostSymbols.is4833(identity))
+            return exact4833(loader, desc, authorAssem).also(::validate)
         if (HostSymbols.is482x(identity))
             return exactModern(loader, desc, authorAssem, exact4823Abi).also(::validate)
         val legacyAttempt = runCatching { legacy(loader, desc, authorAssem).also(::validate) }
@@ -207,4 +209,37 @@ internal object PublishMetadataContract {
         check(author.returnType == user)
         return Members(nativeTimeField, nicknameField, authorStripField, authorBind, authorUpdate, authorCreate, authorRoot, descContent, authorContent, create, bind, rebind, destroy, hostDestroy, model, videoId, caption, timestamp, author, region, ownerRoot)
     }
+    private fun exact4833(loader: ClassLoader, desc: Class<*>, authorAssem: Class<*>): Members {
+        val tux = loader.loadClass("com.bytedance.tux.input.TuxTextView")
+        check(TextView::class.java.isAssignableFrom(tux))
+        val time = authorAssem.getDeclaredField("LLJZIJLIL").apply {
+            check(type == tux && !Modifier.isStatic(modifiers)); isAccessible = true
+        }
+        val nickname = field(authorAssem, "LLJZ", tux)
+        val strip = field(authorAssem, "LLLI", View::class.java)
+        val params = loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams")
+        val aweme = loader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")
+        val user = loader.loadClass("com.ss.android.ugc.aweme.profile.model.User")
+        val authorBind = method(authorAssem, "pu", Void.TYPE, params)
+        val authorUpdate = method(authorAssem, "c2", Void.TYPE, Any::class.java)
+        val authorRoot = method(authorAssem, "Kn", View::class.java)
+        val descContent = inheritedContent(loader, desc)
+        val authorContent = inheritedContent(loader, authorAssem)
+        val create = method(desc, "onViewCreated", Void.TYPE, View::class.java)
+        val bind = method(desc, "c2", Void.TYPE, Any::class.java)
+        val rebind = method(desc, "pu", Void.TYPE, params)
+        val destroy = method(desc, "onDestroyView", Void.TYPE)
+        val hostDestroy = method(desc, "onHostDestroy", Void.TYPE)
+        val model = params.getMethod("getAweme").apply { check(returnType == aweme) }
+        val videoId = aweme.getMethod("getAid").apply { check(returnType == String::class.java) }
+        val caption = aweme.getMethod("getDesc").apply { check(returnType == String::class.java) }
+        val timestamp = aweme.getMethod("getCreateTime").apply { check(returnType == Long::class.javaPrimitiveType) }
+        val author = aweme.getMethod("getAuthor").apply { check(returnType == user) }
+        val region = author.returnType.getMethod("getRegion").apply { check(returnType == String::class.java) }
+        val ownerRoot = method(desc, "Kn", View::class.java)
+        return Members(time, nickname, strip, authorBind, authorUpdate, authorUpdate, authorRoot,
+            descContent, authorContent, create, bind, rebind, destroy, hostDestroy, model, videoId,
+            caption, timestamp, author, region, ownerRoot)
+    }
+
 }

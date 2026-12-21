@@ -191,12 +191,32 @@ class TokiModule : XposedModule() {
             hookApplication()
             plan.platformFeatures.forEach { install(it) }
         }
-        if (processName == param.packageName && initial?.quadrantSettings()?.enabled == true) {
+        if (plan.processIndependentFeatures.isNotEmpty()) {
+            val loader = param.classLoader
+            plan.processIndependentFeatures.forEach { install(it, loader) }
+        }
+        if (processName != param.packageName) {
+            if (plan.directHostFeatures.isNotEmpty()) plan = HostFeaturePlan(null)
+            if (!applicationHookInstalled) {
+                hookApplication()
+                plan.platformFeatures.forEach { install(it) }
+            }
+            if (ConfigClient.isReady) updateConfigurationStatus(ConfigClient.snapshot())
+            return
+        }
+        if (processName == param.packageName && (plan.requiresScan || initial?.quadrantSettings()?.enabled == true)) {
             val info = param.applicationInfo
             val identity = runCatching { HostDexIndex.identity(listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()) }.getOrNull()
-            plan = HostFeaturePlan(initial, identity)
-            ConfigClient.refreshHostSession()
-            if ("QuadrantGestureHook" !in plan.features) HookRuntime.state("QuadrantGestureHook", "当前宿主代码指纹未通过手势适配验证")
+            HostSymbols.observeHostIdentity(identity)
+            if (identity == HostSymbols.HOST_4833_IDENTITY) {
+                plan = HostFeaturePlan(initial, identity)
+                ConfigClient.refreshHostSession()
+            }
+            if (initial?.quadrantSettings()?.enabled == true) {
+                plan = HostFeaturePlan(initial, identity)
+                ConfigClient.refreshHostSession()
+                if ("QuadrantGestureHook" !in plan.features) HookRuntime.state("QuadrantGestureHook", "当前宿主代码指纹未通过手势适配验证")
+            }
         }
         if (plan.directHostFeatures.isNotEmpty()) {
             val loader = param.classLoader
@@ -206,7 +226,7 @@ class TokiModule : XposedModule() {
             if (ConfigClient.isReady) updateConfigurationStatus(ConfigClient.snapshot())
             return
         }
-        if (!HostSymbols.initialize(param.applicationInfo, processName == param.packageName, plan.symbols)) return
+        if (!HostSymbols.initialize(param.applicationInfo, processName == param.packageName, plan.scanSymbols)) return
         // 清屏依赖进度条的安装成功，不能留下半套状态机。
         val ordered = plan.adaptedFeatures.sortedBy { when (it) { "ProgressBarHook" -> 0; "QuadrantGestureHook" -> 2; else -> 1 } }
         for (feature in ordered) {

@@ -52,6 +52,11 @@ internal object HostSymbols {
     internal const val INDEX_FORMAT = "index-v9"
     private var resolved = java.util.Properties()
     @Volatile private var verifiedIdentity: String? = null
+    @Volatile private var lastIdentity: String? = null
+    @Volatile private var observedIdentity: String? = null
+    @Volatile private var unavailable = emptySet<HostSymbol>()
+    internal fun observeHostIdentity(identity: String?) { observedIdentity = identity; if (identity != null) lastIdentity = identity }
+    internal fun isUnavailable(symbol: HostSymbol): Boolean = symbol in unavailable
     /** Stable legacy catalog used by all existing supported host identities. */
     private val legacyRules: String by lazy {
         checkNotNull(HostSymbols::class.java.getResourceAsStream("/toki-host-rules.tsv")) {
@@ -85,13 +90,20 @@ internal object HostSymbols {
     internal const val HOST_4824_IDENTITY =
         "a29e4008be41b58d19b59614ba2f645cbc3fe4c4c8d398db918f2f3088802afb"
 
+    /** Exact complete DEX identities for pinned TikTok musically APK builds. */
+    internal const val HOST_4833_IDENTITY =
+        "4c3f253697742af824d18b6f9fd4b1f065bfb211c24c8a30e5b06bb1e20d5fb6"
+
     internal val supportedIdentities = setOf(HOST_4802_IDENTITY, HOST_4804_IDENTITY,
-        HOST_4813_IDENTITY, HOST_4821_IDENTITY, HOST_4823_IDENTITY, HOST_4824_IDENTITY)
+        HOST_4813_IDENTITY, HOST_4821_IDENTITY, HOST_4823_IDENTITY, HOST_4824_IDENTITY,
+        HOST_4833_IDENTITY)
 
     internal fun isSupportedHost(identity: String?) = identity in supportedIdentities
 
     /** Shared layout ABI. 48.2.1 has separate resource IDs. */
     internal fun is482x(identity: String?) = identity == HOST_4823_IDENTITY || identity == HOST_4824_IDENTITY
+
+    internal fun is4833(identity: String?) = identity == HOST_4833_IDENTITY
 
     /** Select a ruleset by complete code identity, never by version text or package name. */
     internal fun rulesForIdentity(identity: String): String =
@@ -132,6 +144,13 @@ internal object HostSymbols {
         }.bufferedReader().use { it.readText() }
     }
 
+    /** Verified Tok 48.3.3 musically-only symbol additions. */
+    private val exact4833Rules: String by lazy {
+        checkNotNull(HostSymbols::class.java.getResourceAsStream("/toki-host-rules-4833.tsv")) {
+            "module缺少 48.3.3 特征目录"
+        }.bufferedReader().use { it.readText() }
+    }
+
     /** Final scanner input; legacy and unknown identities keep byte-identical original rules. */
     internal fun finalRulesForIdentity(identity: String): String = when (identity) {
         HOST_4804_IDENTITY -> rulesForIdentity(identity) + translation4804Rules
@@ -139,6 +158,7 @@ internal object HostSymbols {
         HOST_4821_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4821Rules)
         HOST_4823_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4823Rules)
         HOST_4824_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4824Rules)
+        HOST_4833_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4833Rules)
         else -> rulesForIdentity(identity)
     }
 
@@ -148,7 +168,7 @@ internal object HostSymbols {
      * Only symbols present in the exact catalog are replaced; unrelated verified rules survive.
      */
     internal fun replaceExactRules(base: String, exact: String): String {
-        val replaced = exact.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }
+        val replaced = exact.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") && it.contains('\t') }
             .map { it.substringBefore('\t') }.toSet()
         val retained = base.lineSequence().filter { it.substringBefore('\t') !in replaced }
             .joinToString("\n").trimEnd('\n')
@@ -185,15 +205,25 @@ internal object HostSymbols {
         require(required.isNotEmpty()) { "无需符号适配的会话不能启动扫描" }
         val paths = listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()
         val identity = HostDexIndex.identity(paths)
+        lastIdentity = identity
         val rules = finalRulesForIdentity(identity)
+        val layoutToolbarMissing = identity == HOST_4833_IDENTITY &&
+            HostSymbol.LAYOUT_TOP_TABS in required && HostSymbol.LAYOUT_BOTTOM_ITEM in required
+        if (layoutToolbarMissing) {
+            unavailable += HostSymbol.LAYOUT_TOOLBAR
+            HookRuntime.state("LayoutCleanupHook", "部分布局已适配；工具栏入口待确认")
+            HookRuntime.event("LayoutCleanupHook", "build=48.3.3 toolbar=disabled reason=unverified-contract other-layout-contracts=enabled")
+        }
+        val requiredSymbols = if (layoutToolbarMissing) required - HostSymbol.LAYOUT_TOOLBAR else required
+        if (layoutToolbarMissing) unavailable += HostSymbol.LAYOUT_TOOLBAR else unavailable -= HostSymbol.LAYOUT_TOOLBAR
         val rulesIdentity = HostDexIndex.digest(rules)
         val key = HostDexIndex.digest("$INDEX_FORMAT\n$identity\n" + rulesIdentity)
         val cache = storageFile(java.io.File(info.dataDir))
         val local = HostSymbolCache.read(cache)
-        val bundled = if (HostScanPlan(local, rules, identity, INDEX_FORMAT, required).pending.isEmpty()) null
+        val bundled = if (HostScanPlan(local, rules, identity, INDEX_FORMAT, requiredSymbols).pending.isEmpty()) null
             else HostBundledProfiles.load(identity, rules)
         val stored = bundled ?: local
-        val plan = HostScanPlan(stored, rules, identity, INDEX_FORMAT, required)
+        val plan = HostScanPlan(stored, rules, identity, INDEX_FORMAT, requiredSymbols)
         if (plan.pending.isEmpty()) {
             if (bundled != null && scanAllowed) HostSymbolCache.write(cache, bundled)
             resolved = if (stored.getProperty("cache.format") == INDEX_FORMAT && stored.getProperty("cache.key") == key) stored else {
@@ -309,8 +339,11 @@ internal object HostSymbols {
      * @return DEX 二进制类名。
      * Callers: 各业务 Hook。
      */
-    fun name(symbol: HostSymbol): String = checkNotNull(resolved.getProperty(symbol.name)) {
-        "${symbol.name}: ${resolved.getProperty("error.${symbol.name}", "尚未扫描")}"
+    fun name(symbol: HostSymbol): String {
+        check(!isUnavailable(symbol)) { "${symbol.name}: 48.3.3 宿主契约尚未匹配，入口已安全禁用" }
+        return checkNotNull(resolved.getProperty(symbol.name)) {
+            "${symbol.name}: ${resolved.getProperty("error.${symbol.name}", "尚未扫描")}"
+        }
     }
 
     /**
@@ -322,6 +355,7 @@ internal object HostSymbols {
      * ProgressBarHook、PlaybackSpeedHook、MusicUnlockHook。
      */
     fun member(symbol: HostSymbol, role: String): String {
+        check(!isUnavailable(symbol)) { "${symbol.name}: 48.3.3 宿主契约尚未匹配，入口已安全禁用" }
         name(symbol)
         return checkNotNull(resolved.getProperty("member.${symbol.name}.$role")) {
             "${symbol.name}.$role: 缺少已验证的成员契约"
@@ -349,6 +383,7 @@ internal object HostSymbols {
 
     /** Complete DEX identity published only after the matching symbol cache is verified. */
     internal fun currentIdentity(): String? = verifiedIdentity
+    internal fun planIdentity(): String? = verifiedIdentity ?: observedIdentity ?: lastIdentity
 
     /** 检查符号是否唯一解析。@param symbol 业务符号。@return 是否可用。Callers: PlaybackSpeedHook。 */
     fun available(symbol: HostSymbol): Boolean = resolved.containsKey(symbol.name)

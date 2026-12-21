@@ -35,13 +35,14 @@ object TikTokVersionHelper {
     )
 
     /** 保留最近通过适配验证的最多版本数。 */
-    const val MAX_SUPPORTED_VERSIONS = 6
+    const val MAX_SUPPORTED_VERSIONS = 7
 
     /**
      * 当前模块适配验证支持的稳定 TikTok 版本清单。
      * 按版本由新到旧排列；加入新版本时保持在首位，take(6) 会自动淘汰末位旧版本。
      */
     val SUPPORTED_VERSIONS: List<String> = listOf(
+        "v48.3.3",
         "v48.2.4",
         "v48.2.3",
         "v48.2.1",

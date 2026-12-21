@@ -22,6 +22,15 @@ class LayoutLiveEntry4813Test {
         fun LJIIL(value: Boolean) {}
         fun onDestroyView() {}
     }
+    class Generator4833 {
+        @JvmField var LLJJL: ImageView? = null
+        @JvmField var LLLFF = "live"
+        @JvmField var LLJJJJLIIL = LayoutLiveEntry4813.START_CENTER_VERTICAL
+        fun getTag() = LLLFF
+        fun X1(context: Context): View? = LLJJL
+        fun LJIILJJIL(value: Boolean) {}
+        fun onDestroyView() {}
+    }
     class Generator4802 {
         @JvmField var LLJJJIL: ImageView? = null
         @JvmField var LLJJJ = LayoutLiveEntry4813.START_CENTER_VERTICAL
@@ -75,6 +84,7 @@ class LayoutLiveEntry4813Test {
             Triple(HostSymbols.HOST_4821_IDENTITY, Generator4821(), "x2" to "LJIIL"),
             Triple(HostSymbols.HOST_4823_IDENTITY, Generator4823(), "s2" to "LJIIL"),
             Triple(HostSymbols.HOST_4824_IDENTITY, Generator4823(), "s2" to "LJIIL"),
+            Triple(HostSymbols.HOST_4833_IDENTITY, Generator4833(), "X1" to "LJIILJJIL"),
         )
         rows.forEach { (identity, owner, methods) ->
             val c = LayoutLiveEntry4813.contract(identity) { owner.javaClass }!!
@@ -84,6 +94,16 @@ class LayoutLiveEntry4813Test {
             assertArrayEquals(arrayOf(Boolean::class.javaPrimitiveType), c.update.parameterTypes)
             assertEquals(View::class.java, c.create.returnType)
             assertArrayEquals(arrayOf(Context::class.java), c.create.parameterTypes)
+            if (identity == HostSymbols.HOST_4833_IDENTITY) {
+                val liveTag = owner.javaClass.getDeclaredField("LLLFF").apply { isAccessible = true }
+                liveTag.set(owner, "live")
+                owner.javaClass.getDeclaredField("LLJJJJLIIL").apply { isAccessible = true }
+                    .setInt(owner, LayoutLiveEntry4813.START_CENTER_VERTICAL)
+                assertEquals("live", liveTag.get(owner))
+                assertEquals("X1", c.create.name)
+                assertEquals("LJIILJJIL", c.update.name)
+                assertEquals("LLJJJJLIIL", c.gravity.name)
+            }
             val image = WatchedImage()
             c.image.set(owner, image)
             assertSame(image, c.create.invoke(owner, RuntimeEnvironment.getApplication()))

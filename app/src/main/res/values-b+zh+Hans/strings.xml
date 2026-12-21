@@ -49,7 +49,7 @@
     <string name="feature_progress_summary" formatted="false">"短视频也常驻显示底部播放进度条"</string>
     <string name="feature_immersive" formatted="false">"视频显示"</string>
     <string name="feature_autoplay" formatted="false">"自动连播增强"</string>
-    <string name="feature_autoplay_summary" formatted="false">"TikTok 48.2.3 开启后默认连播，无需另开自动滚动。旧版仍需长按视频，在菜单中开启自动滚动。"</string>
+    <string name="feature_autoplay_summary" formatted="false">"开启后默认自动连播，可随时关闭。"</string>
     <string name="feature_status_bar" formatted="false">"隐藏系统状态栏"</string>
     <string name="feature_media_section" formatted="false">"内容下载与操作增强"</string>
     <string name="feature_download" formatted="false">"强制无水印下载"</string>
@@ -62,7 +62,7 @@
     <string name="feature_video_translation" formatted="false">"字幕和翻译入口"</string>
     <string name="feature_video_translation_summary" formatted="false">"解锁长按菜单中的“字幕和翻译”入口"</string>
     <string name="feature_comment_translation" formatted="false">"评论区一键翻译"</string>
-    <string name="feature_comment_translation_summary" formatted="false">"在评论区添加翻译按钮，批量翻译外语评论"</string>
+    <string name="feature_comment_translation_summary" formatted="false">"打开评论区自动翻译全部评论"</string>
     <string name="feature_filter_section" formatted="false">"动态流与精准过滤"</string>
     <string name="feature_remove_ads" formatted="false">"移除信息流广告"</string>
     <string name="feature_remove_live" formatted="false">"过滤推荐直播"</string>

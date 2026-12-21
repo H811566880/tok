@@ -1,0 +1,21 @@
+# Exact TikTok 48.3.3 musically DEX: 4c3f253697742af824d18b6f9fd4b1f065bfb211c24c8a30e5b06bb1e20d5fb6.
+# These entries identify only unique host contracts verified in the pinned APK.
+SETTINGS	method-v1	(IILjava/lang/String;Z)I	owner:Lbv4/m;|name:LJIIJJI|call:Ljava/lang/Integer;->intValue()I|invoke:INVOKE_VIRTUAL:self:(IIILjava/lang/String;Z)I	readInt
+SEARCH_AUTO_SCROLL	method-v1	()Z	string:search_auto_scroll|invoke:INVOKE_VIRTUAL:obfuscated:(Ljava/lang/String;IZ)I	gate
+AUTO_SCROLL_CONTEXT	method-v1	(Ljava/lang/String;)Z	static|owner:LX/07CX;|name:LJI|string:homepage_hot|string:homepage_series|string:paid_series_detail_page	page
+AUTO_SCROLL_CONTEXT	method-v1	(Ljava/lang/String;)Z	static|owner:LX/07CX;|name:LJIIJ|string:general_search|string:search_result	search
+AUTO_SCROLL_CONTEXT	method-v1	(LX/02H7;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;	static|owner:LX/07CX;|name:LIZIZ|call:LX/06qs;->LJ(Landroidx/fragment/app/Fragment;)LX/03Ll;|call:LX/050x;->LIZ(LX/03Ll;Ljava/lang/Class;Ljava/lang/String;)LX/03MK;|class:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;|field:LX/07CX;->LIZ:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;	resolve
+AUTO_SCROLL_MENU	method-v1	(LX/*;)LX/*;	owner:LX/1EIu;|name:LJIIIIZZ|call:Lcom/ss/android/ugc/aweme/feed/model/AwemeExtKt;->isAdTraffic(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)Z	build
+AUTO_SCROLL_PLAYBACK	method-v1	(Z)Z	owner:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;|name:Au|call:Lcom/ss/android/ugc/aweme/feed/model/AwemeExtKt;->isAdTraffic(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)Z|call:Lcom/ss/android/ugc/aweme/feed/model/AwemeRawAd;->getShowMaskTimes()I	canAdvance
+AUTO_SCROLL_REGISTRATION	method-v1	(Ljava/lang/Object;)Ljava/lang/Object;	owner:LX/07Nh;|name:invoke|class:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;	declaration
+AUTO_SCROLL_REGISTER	method-v1	(Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;Lkotlin/jvm/functions/Function1;)V	static|owner:LX/07ES;|name:LIZ|call:Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;	register
+# Native CommentPageActionBar button, whole-page translation and subsequent preload.
+COMMENT_TRANSLATION	method-v1	()Z	static|owner:LX/07DN;|name:LIZJ	button
+COMMENT_TRANSLATION	method-v1	(Z)Z	static|owner:LX/07DN;|name:LIZ	translation
+COMMENT_TRANSLATION	method-v1	()Z	static|owner:LX/07DN;|name:LIZIZ	preload
+# The 48.3.3 reverse flag is a lazy boolean provider, not the telemetry map.
+TRANSLATION_REVERSE	method-v1	()Z	static|owner:LX/06yy;|name:LIZ	blocked
+DM_TRANSLATE	method-v1	()Z	owner:Lcom/ss/android/ugc/aweme/service/CaptionKevaServiceImpl;|name:LJJLIIIJJI|string:key_is_dm_translation_toggle_on|call:Lcom/bytedance/keva/Keva;->getBoolean(Ljava/lang/String;Z)Z	toggle
+DM_AUTO_TRANSLATE	method-v1	()Z	owner:Lcom/ss/android/ugc/aweme/im/chatroom/translation/IMTranslationServiceImpl;|name:LJI|field:LX/0GPc;->B2C_AUTO_TRANSLATION:LX/0GPc;	auto
+DM_TRANSLATE_BIND	method-v1	(LX/12xn;Z)V	owner:Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;|name:bu|call:Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslateAssem;->xu()Lcom/ss/android/ugc/aweme/im/sdk/chat/feature/IMMessageListTranslationViewModel;	bind
+DM_SELF_CHECK	method-v1	(Lcom/ss/android/ugc/aweme/im/contacts/api/model/IMContact;)Z	static|owner:LX/0Ypz;|name:LJII|call:LX/071B;->LIZ()LX/06yA;|call:LX/06yA;->getCurUserId()Ljava/lang/String;|call:Lcom/ss/android/ugc/aweme/im/common/model/BaseContact;->getUid()Ljava/lang/String;	self

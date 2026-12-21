@@ -8,6 +8,7 @@ import io.github.libxposed.api.XposedModule
 import io.github.meiyongai.toki.model.LayoutElement
 import io.github.meiyongai.toki.model.LayoutGroup
 import io.github.meiyongai.toki.model.LayoutOpacityRegion
+import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 import java.util.WeakHashMap
 
@@ -38,9 +39,37 @@ object LayoutCleanupHook {
     private class EffectVideoTagState(val binding: EffectTagLabelBinding) {
         var diagnostic = ""
     }
+    /** Exact 48.3.3 cell-level multi-tag owner; no bottom-label or legacy-ID substitution. */
+    private class MultiTagSlot4833Contract(
+        val ownerType: Class<*>,
+        val created: Method,
+        val containerView: Method,
+        val cleanup: List<Method>,
+    ) {
+        companion object {
+            fun resolve(loader: ClassLoader): MultiTagSlot4833Contract {
+                val owner = loader.loadClass("com.ss.android.ugc.aweme.fcpanchor.access.VideoFeedMultiTagAssem")
+                val created = owner.getDeclaredMethod("onViewCreated", View::class.java)
+                val containerView = owner.getMethod("getContainerView")
+                // Only onDestroyView owns release. unBind is followed by bind on the
+                // same Assem instance without a new onViewCreated, and the whole
+                // multi-tag slot must stay hidden across that recycling.
+                val cleanup = listOf("onDestroyView").map { owner.getDeclaredMethod(it) }
+                (listOf(created) + cleanup).forEach {
+                    check(it.returnType == Void.TYPE && !Modifier.isStatic(it.modifiers))
+                    it.isAccessible = true
+                }
+                check(View::class.java.isAssignableFrom(containerView.returnType) &&
+                    !Modifier.isStatic(containerView.modifiers))
+                containerView.isAccessible = true
+                return MultiTagSlot4833Contract(owner, created, containerView, cleanup)
+            }
+        }
+    }
     private val componentOpacity = WeakHashMap<Any, ComponentOpacity>()
     private val cellEffectTags = WeakHashMap<Any, CellEffectTagState>()
     private val effectVideoTagBindings = WeakHashMap<Any, EffectVideoTagState>()
+    private val multiTagEffectBindings = WeakHashMap<Any, EffectTagCellBinding>()
     private val main = Handler(Looper.getMainLooper())
     private fun onMain(action: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) action() else main.post(action)
@@ -162,8 +191,10 @@ object LayoutCleanupHook {
     fun init(module: XposedModule, loader: ClassLoader) {
         // The general tag container is cell-local; VideoTag.EFFECT is rendered by its own
         // pinned 48.2.3/4 renderer and must be hidden through that exact owner instead.
-        val exact4823 = HostSymbols.is482x(HostSymbols.currentIdentity())
-        val effectTagComponent = if (exact4823) EffectTagComponentContract.resolve(loader) else null
+        val exact4823 = HostSymbols.is482x(HostSymbols.planIdentity())
+        val exact4833 = HostSymbols.is4833(HostSymbols.planIdentity())
+        val effectTagComponent = if (exact4823 || exact4833)
+            EffectTagComponentContract.resolve(loader, checkNotNull(HostSymbols.planIdentity())) else null
         val effectCellBinding = if (exact4823) {
             val videoCell = HostSymbols.resolve(loader, HostSymbol.VIDEO_CELL)
             val aweme = loader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")
@@ -175,10 +206,15 @@ object LayoutCleanupHook {
             }
             bind to root
         } else null
-        val effectVideoTagContract = if (exact4823) runCatching {
-            EffectVideoTagContract.resolve(loader)
+        val effectVideoTagContract = if (exact4823 || exact4833) runCatching {
+            EffectVideoTagContract.resolve(loader, checkNotNull(HostSymbols.planIdentity()))
         }.onFailure {
             HookRuntime.event("EffectTagDiag", "build=effect-detail-tag-contract available=false error=${it.javaClass.simpleName}")
+        }.getOrNull() else null
+        val multiTagSlot = if (exact4833) runCatching {
+            MultiTagSlot4833Contract.resolve(loader)
+        }.onFailure {
+            HookRuntime.event("EffectTagDiag", "build=effect-multitag-slot-v1 available=false error=${it.javaClass.simpleName}")
         }.getOrNull() else null
         val top = HostSymbols.resolve(loader, HostSymbol.LAYOUT_TOP_TABS).declaredMethods.single {
             it.name == HostSymbols.member(HostSymbol.LAYOUT_TOP_TABS, "bind")
@@ -198,9 +234,10 @@ object LayoutCleanupHook {
         }.apply { isAccessible = true }
         check(topStripView.type.getMethod("setSelectedTabIndicatorHeight", Int::class.javaPrimitiveType)
             .returnType == Void.TYPE)
-        val toolbar = HostSymbols.resolve(loader, HostSymbol.LAYOUT_TOOLBAR).getDeclaredMethod(
-            HostSymbols.member(HostSymbol.LAYOUT_TOOLBAR, "tag"), View::class.java, String::class.java
-        ).apply { check(Modifier.isStatic(modifiers)); isAccessible = true }
+        val toolbar = if (HostSymbols.isUnavailable(HostSymbol.LAYOUT_TOOLBAR)) null else
+            HostSymbols.resolve(loader, HostSymbol.LAYOUT_TOOLBAR).getDeclaredMethod(
+                HostSymbols.member(HostSymbol.LAYOUT_TOOLBAR, "tag"), View::class.java, String::class.java
+            ).apply { check(Modifier.isStatic(modifiers)); isAccessible = true }
         val bottomType = HostSymbols.resolve(loader, HostSymbol.LAYOUT_BOTTOM_ITEM)
         check(View::class.java.isAssignableFrom(bottomType))
         val iconData = bottomType.getMethod("getIconData").returnType
@@ -372,7 +409,7 @@ object LayoutCleanupHook {
                 state.binding?.close()
                 state.root = java.lang.ref.WeakReference(root)
                 val weakRoot = java.lang.ref.WeakReference(root)
-                state.binding = EffectTagCellBinding(root, gate) { scanSource, enabled, scan ->
+                state.binding = EffectTagCellBinding(root = root, gate = gate, onScan = { scanSource, enabled, scan ->
                     val currentRoot = weakRoot.get() ?: return@EffectTagCellBinding
                     val targetKinds = scan.targets.take(6).joinToString("|") { target ->
                         val entry = if (target.id == View.NO_ID) null else runCatching {
@@ -388,9 +425,36 @@ object LayoutCleanupHook {
                         "root=${currentRoot.javaClass.simpleName} rootInstance=${System.identityHashCode(currentRoot)} " +
                         "visited=${scan.visitedViews} matched=${scan.targets.size} " +
                         "truncated=${scan.truncated} targetKinds=$targetKinds")
-                }
+                })
             }
             state.binding?.update(owners.getValue(LayoutElement.EFFECT_TAGS).clean, source)
+        }
+        fun updateMultiTagEffectSlot(owner: Any, source: String) {
+            val contract = multiTagSlot ?: return
+            if (!scope.active || !contract.ownerType.isInstance(owner)) return
+            val root = runCatching { contract.containerView.invoke(owner) as? View }.getOrNull() ?: return
+            var binding = multiTagEffectBindings[owner]
+            if (binding?.ownsRoot(root) != true) {
+                binding?.close()
+                val weakRoot = java.lang.ref.WeakReference(root)
+                val created = EffectTagCellBinding(
+                    root = root,
+                    gate = gate,
+                    onScan = { scanSource, enabled, scan ->
+                        val currentRoot = weakRoot.get() ?: return@EffectTagCellBinding
+                        HookRuntime.event("EffectTagDiag", "build=effect-multitag-slot-v1 source=$scanSource " +
+                            "enabled=$enabled root=${currentRoot.javaClass.name} id=${currentRoot.id} " +
+                            "visibility=${currentRoot.visibility} attached=${currentRoot.isAttachedToWindow} " +
+                            "children=${(currentRoot as? ViewGroup)?.childCount ?: -1} matched=${scan.targets.size}")
+                    },
+                    // This Assem owns the complete slot. Future labels may replace its
+                    // contents, but never require scanning or classifying those children.
+                    targetScanner = { EffectTagMatcher.ScanResult(listOf(it), 1, false) }
+                )
+                multiTagEffectBindings[owner] = created
+                binding = created
+            }
+            binding?.update(owners.getValue(LayoutElement.EFFECT_TAGS).clean, source)
         }
         fun updateEffectVideoTag(owner: Any, aweme: Any, source: String) {
             val contract = effectVideoTagContract ?: return
@@ -545,6 +609,7 @@ object LayoutCleanupHook {
             onMain {
                 componentOpacity.values.toList().forEach(::clearComponent); componentOpacity.clear()
                 cellEffectTags.values.toList().forEach(::releaseCellEffectTags); cellEffectTags.clear()
+                multiTagEffectBindings.values.toList().forEach { it.close() }; multiTagEffectBindings.clear()
                 effectVideoTagBindings.values.toList().forEach { it.binding.close() }; effectVideoTagBindings.clear()
                 metadataOpacity.close(); opacityGate.close()
             }
@@ -570,6 +635,7 @@ object LayoutCleanupHook {
                     it.binding.setEnabled(snapshot?.boolean(LayoutElement.EFFECT_TAGS.key) == true)
                 }
                 cellEffectTags.keys.toList().forEach { cell -> updateCellEffectTags(cell, "effect-tag-config") }
+                multiTagEffectBindings.keys.toList().forEach { owner -> updateMultiTagEffectSlot(owner, "effect-tag-config") }
                 componentOpacity.keys.toList().forEach { owner ->
                     if (LayoutComponentSelector.select(owner, componentTypes) in setOf(
                             LayoutElement.TAGS, LayoutElement.EFFECT_TAGS
@@ -600,7 +666,7 @@ object LayoutCleanupHook {
             opacityGate.bind(topStripView.get(chain.thisObject) as View, LayoutGroup.TOP)
             result
         }
-        module.trackHook(FEATURE, toolbar, requiresConfiguration = false).intercept { chain ->
+        if (toolbar != null) module.trackHook(FEATURE, toolbar, requiresConfiguration = false).intercept { chain ->
             val result = chain.proceed()
             val element = LayoutElement.toolbar(chain.args[1] as String)
             bind(chain.args[0] as View, element, if (element != null) LayoutOpacityRegion.TOP else null)
@@ -649,6 +715,26 @@ object LayoutCleanupHook {
                 result
             }
         }
+        multiTagSlot?.let { contract ->
+            module.trackHook(FEATURE, contract.created, requiresConfiguration = false).intercept { chain ->
+                val result = chain.proceed()
+                val owner = checkNotNull(chain.thisObject)
+                onMain { updateMultiTagEffectSlot(owner, "multitag-onViewCreated") }
+                result
+            }
+            for (method in contract.cleanup) {
+                module.trackHook(FEATURE, method, requiresConfiguration = false).intercept { chain ->
+                    val owner = chain.thisObject
+                    try {
+                        chain.proceed()
+                    } finally {
+                        if (owner != null) onMain {
+                            multiTagEffectBindings.remove(owner)?.close()
+                        }
+                    }
+                }
+            }
+        }
         effectVideoTagContract?.let { contract ->
             module.trackHook(FEATURE, contract.renderMethod, requiresConfiguration = false).intercept { chain ->
                 val result = chain.proceed()
@@ -656,6 +742,18 @@ object LayoutCleanupHook {
                 val aweme = chain.args.firstOrNull()
                 if (owner != null && aweme != null) {
                     onMain { updateEffectVideoTag(owner, aweme, "detail-render") }
+                }
+                result
+            }
+        }
+        effectTagComponent?.renderMethod?.let { render ->
+            val contract = checkNotNull(effectTagComponent)
+            module.trackHook(FEATURE, render, requiresConfiguration = false).intercept { chain ->
+                val result = chain.proceed()
+                val owner = chain.thisObject
+                val target = owner?.let { contract.target(it) }
+                if (owner != null && target != null) onMain {
+                    updateComponent(owner, target, "effect-tag-bind")
                 }
                 result
             }

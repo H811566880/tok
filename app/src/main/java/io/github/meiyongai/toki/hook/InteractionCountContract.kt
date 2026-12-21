@@ -10,7 +10,8 @@ import java.lang.reflect.Modifier
 internal object InteractionCountContract {
     data class Spec(val name: String, val className: String, val counter: String,
         val bindName: String = "U1", val erased: Boolean = true,
-        val textAccessor: String, val textField: String? = null)
+        val textAccessor: String, val textField: String? = null,
+        val helperField: String? = textField)
     val specs = listOf(
         Spec("like", "com.ss.android.ugc.aweme.feed.assem.digg.VideoDiggAssem", "getDiggCount", textAccessor = "bs", textField = "LJFF"),
         Spec("comment", "com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem", "getCommentCount", textAccessor = "bs"),
@@ -50,6 +51,14 @@ internal object InteractionCountContract {
         Spec("share", "com.ss.android.ugc.aweme.feed.assem.share.VideoShareAssem", "getShareCount", "d2", true, "au")
     )
 
+    /** Exact 48.3.3 counters. Helper holders differ from the nested text-view slot. */
+    val specs4833 = listOf(
+        Spec("like", "com.ss.android.ugc.aweme.feed.assem.digg.VideoDiggAssem", "getDiggCount", "pu", false, "wu", "LJFF", "LLLIIIL"),
+        Spec("comment", "com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem", "getCommentCount", "c2", true, "wu", "LLLIIII", null),
+        Spec("favorite", "com.ss.android.ugc.aweme.feed.favorite.VideoFavoriteAssem", "getCollectCount", "pu", false, "vu", "LJI", "LLLI"),
+        Spec("share", "com.ss.android.ugc.aweme.feed.assem.share.VideoShareAssem", "getShareCount", "pu", false, "Eu", "LJI", "LLLI")
+    )
+
     /** Gestures need the bind callback even if a count label cannot be resolved. */
     fun specsForHost(identity: String?): List<Spec> = when (identity) {
         HostSymbols.HOST_4802_IDENTITY -> specs
@@ -57,12 +66,14 @@ internal object InteractionCountContract {
         HostSymbols.HOST_4813_IDENTITY -> specs4813
         HostSymbols.HOST_4821_IDENTITY -> specs4821
         HostSymbols.HOST_4823_IDENTITY, HostSymbols.HOST_4824_IDENTITY -> specs4823
+        HostSymbols.HOST_4833_IDENTITY -> specs4833
         else -> emptyList()
     }
 
-    data class Resolved(val bind: Method, val root: Method, val text: Method, val field: Field?, val viewCreated: Method) {
+    data class Resolved(val bind: Method, val root: Method, val text: Method, val field: Field?, val viewCreated: Method,
+                        val holder: Field? = null) {
         fun label(owner: Any): TextView? {
-            val value = text.invoke(owner) ?: return null
+            val value = holder?.get(owner) ?: text.invoke(owner) ?: return null
             return (if (field == null) value else field.get(value)) as? TextView
         }
     }
@@ -267,8 +278,62 @@ internal object InteractionCountContract {
             created.apply { isAccessible = true })
     }
 
+    /** Resolve strict 48.3.3 native count view contracts from exact DEX-proven accessors. */
+    fun resolve4833(loader: ClassLoader, params: Class<*>, spec: Spec): Resolved {
+        require(spec in specs4833 && loader.loadClass("com.ss.android.ugc.aweme.feed.model.VideoItemParams") == params)
+        val base = loader.loadClass("com.ss.android.ugc.feed.platform.cell.BaseCellSlotComponent")
+        val slot = loader.loadClass("com.bytedance.assem.arch.reused.ReusedUISlotAssem")
+        val ui = loader.loadClass("com.bytedance.assem.arch.reused.ReusedUIAssem")
+        require(base.superclass == slot && slot.superclass == ui) { "Invalid 48.3.3 cell hierarchy" }
+        val type = loader.loadClass(spec.className)
+        require(type.superclass == base && !type.isInterface && !Modifier.isAbstract(type.modifiers))
+        fun exact(owner: Class<*>, name: String, result: Class<*>, vararg args: Class<*>): Method =
+            owner.getDeclaredMethod(name, *args).apply {
+                require(returnType == result && !Modifier.isStatic(modifiers) && !Modifier.isAbstract(modifiers) &&
+                    !Modifier.isNative(modifiers)) { "Invalid exact 48.3.3 method: $this" }
+                isAccessible = true
+            }
+        val bind = method(type, spec.bindName, if (spec.erased) Any::class.java else params).apply {
+            require(returnType == Void.TYPE && !Modifier.isAbstract(modifiers)) { "Invalid exact 48.3.3 bind callback" }
+        }
+        val root = method(type, "getContentView").apply {
+            require(View::class.java.isAssignableFrom(returnType) && !Modifier.isStatic(modifiers) &&
+                !Modifier.isAbstract(modifiers) && !Modifier.isNative(modifiers))
+            isAccessible = true
+        }
+        val created = exact(type, "onViewCreated", Void.TYPE, View::class.java)
+        val textType = loader.loadClass("com.bytedance.tux.input.TuxTextView")
+        require(TextView::class.java.isAssignableFrom(textType))
+        val expectedHelper = when (spec.name) {
+            "like" -> loader.loadClass("X.09Kb")
+            "favorite" -> loader.loadClass("X.09Qo")
+            "share" -> loader.loadClass("X.09U9")
+            else -> null
+        }
+        val text = exact(type, spec.textAccessor, expectedHelper ?: textType)
+        val helperOwner = if (spec.helperField == null) null else type.getDeclaredField(spec.helperField).apply {
+            require(!Modifier.isStatic(modifiers) && this.type.name == text.returnType.name) {
+                "48.3.3 holder mismatch spec=${spec.name} field=$this accessor=${text.returnType.name}"
+            }
+            isAccessible = true
+        }
+        val fieldOwner = helperOwner?.let { expectedHelper } ?: text.returnType
+        val fieldName = spec.textField
+        val field = if (spec.name == "comment") null else if (fieldName == null) null else fieldOwner.getDeclaredField(fieldName).apply {
+            require(TextView::class.java.isAssignableFrom(this.type) && !Modifier.isStatic(modifiers))
+            isAccessible = true
+        }
+        require(field != null || TextView::class.java.isAssignableFrom(text.returnType))
+        return Resolved(bind, root, text, field, created, helperOwner)
+    }
+
     /** Prefer unchanged legacy/48.0.4 sets; accept newer generations only as complete strict sets. */
-    fun resolveCompatible(loader: ClassLoader, params: Class<*>): List<Pair<Spec, Resolved>> {
+    fun resolveCompatible(loader: ClassLoader, params: Class<*>, identity: String? = HostSymbols.currentIdentity()): List<Pair<Spec, Resolved>> {
+        if (HostSymbols.is4833(identity)) {
+            return try { specs4833.map { spec -> spec to resolve4833(loader, params, spec) } }
+            catch (_: Exception) { emptyList() }
+            catch (_: LinkageError) { emptyList() }
+        }
         // InteractionCountHook is installed before HostSymbols scans; this complete four-owner
         // ABI recognizes 48.2.3/48.2.4 without relying on the not-yet-set identity.
         val resolved4823 = try { specs4823.map { spec ->
@@ -276,6 +341,11 @@ internal object InteractionCountContract {
         } } catch (_: Exception) { null }
         catch (_: LinkageError) { null }
         if (resolved4823 != null) return resolved4823
+        val resolved4833 = try { specs4833.map { spec ->
+            spec to resolve4833(loader, params, spec)
+        } } catch (_: Exception) { null }
+        catch (_: LinkageError) { null }
+        if (resolved4833 != null) return resolved4833
         try {
             return specs.map { spec -> spec to resolve(loader.loadClass(spec.className), params, spec) }
         } catch (_: Exception) {

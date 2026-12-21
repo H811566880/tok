@@ -52,9 +52,19 @@ class HostFeaturePlanTest {
         assertFalse(pathOnly.apply(requested).boolean("download_force_no_watermark"))
     }
 
-    private fun config(vararg values: Pair<String, Any>, revision: Long = 1) = ConfigSnapshot(mapOf(*values), revision)
+    @Test fun unverified4833ToolbarDoesNotBlockTheRemainingLayoutContracts() {
+        val config = config("layout_hide_tako" to true, "layout_hide_top_search" to true)
+        val plan = HostFeaturePlan(config, HostSymbols.HOST_4833_IDENTITY)
+        assertTrue("LayoutCleanupHook" in plan.features)
+        assertTrue(HostSymbol.LAYOUT_TOOLBAR in plan.symbols)
+        assertFalse(HostSymbol.LAYOUT_TOOLBAR in plan.scanSymbols)
+        assertTrue(plan.requiresScan)
+        val layoutSymbols = setOf(HostSymbol.LAYOUT_TOP_TABS, HostSymbol.LAYOUT_BOTTOM_ITEM, HostSymbol.VIDEO_CELL)
+        assertTrue(plan.scanSymbols.containsAll(layoutSymbols))
+        assertTrue(plan.scanSymbols.size < plan.symbols.size)
+    }
 
-    @Test fun platformAndDirectFeaturesNeverRequireDexAdaptation() {
+    @Test fun backgroundAudioNeverRequireDexAdaptation() {
         for (feature in HostFeaturePlan.platform + HostFeaturePlan.directHost) {
             val key = ConfigSchema.featureSwitches.getValue(feature).first()
             val plan = HostFeaturePlan(config(key to true))
@@ -63,13 +73,30 @@ class HostFeaturePlanTest {
         }
     }
 
+    @Test fun unverifiedToolbarDoesNotChangeOtherHostScans() {
+        val plan = HostFeaturePlan(config("layout_hide_tako" to true), HostSymbols.HOST_4824_IDENTITY)
+        assertEquals(plan.symbols, plan.scanSymbols)
+    }
+
     @Test fun cleanOwnsProgressEvenWhenProgressPreservationIsOff() {
         val plan = HostFeaturePlan(config("clean_mode_on_play" to true))
-        assertEquals(setOf("ProgressBarHook", "AutoCleanModeHook"), plan.features)
+        assertEquals(setOf("ProgressBarHook", "AutoCleanModeHook", "StatusBarHook"), plan.features)
         assertTrue(plan.symbols.containsAll(setOf(HostSymbol.SEEK_BAR, HostSymbol.SEEK_CONTROLLER, HostSymbol.VIDEO_CELL, HostSymbol.PLAY_BUTTON)))
         assertFalse(plan.symbols.contains(HostSymbol.PLAYER_CONTROLLER))
         assertFalse(plan.symbols.contains(HostSymbol.SPEED_OPTIONS))
         assertTrue(HostFeaturePlan(config("clean_mode_show_progress_bar" to true)).features.isEmpty())
+    }
+
+    @Test fun cleanGestureInstallsStatusBarWithoutEnablingIndependentSwitch() {
+        val config = config(ConfigSchema.QUADRANT_ENABLED to true,
+            ConfigSchema.QUADRANT_SLOTS to "NNNNONCN")
+        val plan = HostFeaturePlan(config, HostSymbols.HOST_4833_IDENTITY)
+        assertTrue("StatusBarHook" in plan.features)
+        assertTrue("StatusBarHook" in plan.directHostFeatures)
+        assertFalse(plan.apply(config).boolean(StatusBarHook.KEY_STATUS_BAR_HIDDEN))
+        assertFalse(HostFeaturePlan(config(ConfigSchema.QUADRANT_ENABLED to true,
+            ConfigSchema.QUADRANT_SLOTS to "NNNNNNNN"), HostSymbols.HOST_4833_IDENTITY)
+            .features.contains("StatusBarHook"))
     }
 
     @Test fun lateCleanAndImmersiveRequestsCannotPartiallyActivateExistingHooks() {
@@ -193,4 +220,19 @@ class HostFeaturePlanTest {
             } else (1..3).all { digest.matches(row[it]) }
         })
     }
+    @Test fun secondaryProcessDropsDirectHostHooksThatNeedScannedIdentity() {
+        val requested = HostFeaturePlan(config("interaction_counts_enabled" to true, "publish_metadata_enabled" to true,
+            "layout_hide_top_search" to true, "comment_translate_enabled" to true))
+        assertEquals(setOf("InteractionCountHook"), requested.processIndependentFeatures)
+        assertFalse(requested.directHostFeatures.contains("InteractionCountHook"))
+        val safe = HostFeaturePlan(null)
+        assertTrue(safe.features.isEmpty())
+        assertTrue(safe.directHostFeatures.isEmpty())
+        assertFalse(safe.requiresScan)
+        val secondary = HostFeaturePlan(config("interaction_counts_enabled" to true), HostSymbols.HOST_4833_IDENTITY)
+        assertEquals(setOf("InteractionCountHook"), secondary.processIndependentFeatures)
+        assertTrue(secondary.adaptedFeatures.isEmpty())
+    }
+
+    private fun config(vararg values: Pair<String, Any>, revision: Long = 1) = ConfigSnapshot(mapOf(*values), revision)
 }
