@@ -503,20 +503,6 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             }
             return true
         }
-        /** 48.3.3 blank captions retain a visible b65/blc root; text, not visibility, decides. */
-        private fun hasDescriptionContent(container: LinearLayout): Boolean {
-            var text = false
-            fun walk(view: View) {
-                if (view is TextView && view.id != PublishMetadataLayoutSpec.EXACT_4833.nativeTime &&
-                    view.text.isNotBlank()) text = true
-                if (view is ViewGroup) for (i in 0 until view.childCount) walk(view.getChildAt(i))
-            }
-            walk(container)
-            return text
-        }
-        private fun hostsDescription(container: LinearLayout, layout: PublishMetadataLayoutSpec): Boolean =
-            canHostDescription(container) &&
-                (layout != PublishMetadataLayoutSpec.EXACT_4833 || hasDescriptionContent(container))
         /** Exact 48.0.2 0EDq reparent witness; no page/cell-wide native lookup. */
         internal fun reparentedAuthorSlot(author: View?, container: View?, title: TextView?, native: TextView?, strip: View?, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): LinearLayout? {
             if (author !is ViewGroup || author.id != layout.author || title == null || native == null) return null
@@ -651,7 +637,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         internal fun resolveAuthorHost(view: View?, layout: PublishMetadataLayoutSpec = PublishMetadataLayoutSpec.LEGACY): LinearLayout? {
             runtimeSlot(view, layout)?.let { slot ->
                 val tree = inspect(slot, layout)
-                if (tree.captions.any { hostsDescription(it, layout) }) return null
+                if (tree.captions.any(::canHostDescription)) return null
                 val author = tree.authors.single()
                 if (generateSequence(author) { it.parent as? View }.any { it.visibility != View.VISIBLE }) return null
                 val anchor = authorPlacement(author, slot, layout) ?: return null
@@ -667,7 +653,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             }
             for (candidate in localAncestors(view)) {
                 val tree = inspect(candidate, layout)
-                if (ambiguous(tree) || tree.captions.any { hostsDescription(it, layout) }) return null
+                if (ambiguous(tree) || tree.captions.any(::canHostDescription)) return null
                 val author = tree.authors.singleOrNull() ?: continue
                 val parent = (author.parent as? LinearLayout)?.takeIf { it.orientation == LinearLayout.VERTICAL && !boundary(it) } ?: return null
                 val local = inspect(parent, layout)
