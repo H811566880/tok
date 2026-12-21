@@ -21,37 +21,61 @@ object CommentTranslateHook {
     fun init(module: XposedModule, classLoader: ClassLoader) {
         val gatingClass = HostSymbols.resolve(classLoader, HostSymbol.COMMENT_TRANSLATION)
         if (HostSymbols.is4833(HostSymbols.planIdentity())) {
-            // 07DN is only the availability gate. Forcing 06ww.LIZLLL() permanently ON
-            // leaves TikTok's own toggle unable to show originals again, so the host
-            // preference must keep tracking its real state.
-            val preference = HostClassNames.load(classLoader, "LX/06ww;").getDeclaredMethod("LIZLLL").apply {
-                check(java.lang.reflect.Modifier.isStatic(modifiers) &&
-                    returnType == Boolean::class.javaPrimitiveType)
-                isAccessible = true
+            // 07DN is an availability gate, not the toggle state. Keep it enabled so
+            // TikTok installs its own action-bar buttons, then initialize translation
+            // through the same service write used by those buttons. Never force the
+            // preference to true: LJLJJLL(false) must restore original comments.
+            fun force(method: java.lang.reflect.Method) {
+                check(java.lang.reflect.Modifier.isStatic(method.modifiers) &&
+                    method.returnType == Boolean::class.javaPrimitiveType)
+                method.isAccessible = true
+                module.trackHook("CommentTranslateHook", method).intercept { chain ->
+                    if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) true
+                    else chain.proceed()
+                }
             }
-            module.trackHook("CommentTranslateHook", preference).intercept { chain ->
-                if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) true
-                else chain.proceed()
-            }
-            // LJJLIIIJILLIZJL(String) is a per-aweme state/cache query, not
-            // an enable switch. Leave it and all language/emoji/safety predicates untouched.
-            val entry = HostClassNames.load(classLoader, "LX/0L3n;")
-            module.trackHook("CommentTranslateHook", entry.getDeclaredMethod("LJII",
-                classLoader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")).apply {
-                isAccessible = true
-            }).intercept { chain ->
-                if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) true
-                else chain.proceed()
-            }
+            force(gatingClass.getDeclaredMethod(
+                HostSymbols.member(HostSymbol.COMMENT_TRANSLATION, "button")))
+            force(gatingClass.getDeclaredMethod(
+                HostSymbols.member(HostSymbol.COMMENT_TRANSLATION, "translation"),
+                Boolean::class.javaPrimitiveType))
+            force(gatingClass.getDeclaredMethod(
+                HostSymbols.member(HostSymbol.COMMENT_TRANSLATION, "preload")))
             val experiment = HostClassNames.load(classLoader, "LX/0B0H;")
-            // LIZ is the root experiment shared by text translation and preload.
-            // LIZIZ and 0L3n.LJIILIIL derive from it; do not force those combined
-            // predicates independently or bypass their remaining host conditions.
-            module.trackHook("CommentTranslateHook", experiment.getDeclaredMethod("LIZ").apply {
+            force(experiment.getDeclaredMethod("LIZ"))
+
+            val service = HostClassNames.load(classLoader, "LX/06yv;")
+            val provider = service.getDeclaredMethod("LIZ").apply {
+                check(java.lang.reflect.Modifier.isStatic(modifiers))
                 isAccessible = true
-            }).intercept { chain ->
-                if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) true
-                else chain.proceed()
+            }
+            val enable = provider.returnType.getMethod("LJLJJLL",
+                java.lang.Boolean::class.java,
+                HostClassNames.load(classLoader, "LX/0vO4;"))
+            val vm = classLoader.loadClass(
+                "com.ss.android.ugc.aweme.comment.translation.TranslationCommentAssemVM")
+            val aweme = classLoader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")
+            val initialized = java.util.WeakHashMap<Any, Unit>()
+            fun initialize(owner: Any, model: Any?) {
+                if (model == null || !aweme.isInstance(model) ||
+                    !ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) return
+                // Once per comment-page VM, not once per read: later native TRUE/FALSE
+                // writes and the state flow remain entirely under the user's control.
+                if (initialized.put(owner, Unit) != null) return
+                runCatching {
+                    enable.invoke(provider.invoke(null), true, null)
+                    Log.i(TAG, "评论区自动翻译已通过原生状态写入初始化")
+                }.onFailure {
+                    initialized.remove(owner)
+                    Log.w(TAG, "评论区自动翻译初始化失败: ${it.javaClass.simpleName}")
+                }
+            }
+            vm.getDeclaredMethod("Nb3", aweme).apply { isAccessible = true }.also { bind ->
+                module.trackHook("CommentTranslateHook", bind).intercept { chain ->
+                    val result = chain.proceed()
+                    chain.thisObject?.let { initialize(it, chain.args.firstOrNull()) }
+                    result
+                }
             }
             Log.i(TAG, "评论区官方原生一键翻译门控挂载完成")
             return
