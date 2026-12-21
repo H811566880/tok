@@ -580,7 +580,9 @@ internal class PublishMetadataRow internal constructor(private val container: Li
                     !contains(strip, nickname) || !contains(strip, native)) return null
                 if (tree.captions.any {
                     val parent = it.parent as? ViewGroup
-                    parent == null || parent.parent !== slot || parent === author
+                    // The real 48.3.3 desc root is inside the same gl_ wrapper as jz7.
+                    // Do not apply the legacy direct-child-of-n1c assumption here.
+                    parent == null || parent === author
                 }) return null
                 return slot
             }
