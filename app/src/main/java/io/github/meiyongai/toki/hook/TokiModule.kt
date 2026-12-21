@@ -182,6 +182,9 @@ class TokiModule : XposedModule() {
         if (param.packageName !in SUPPORTED_PACKAGES || !param.isFirstPackage) return
         hookApplication()
         plan.platformFeatures.forEach { install(it) }
+        // Host identity is not available until the package-ready boundary. Direct host
+        // features are therefore deferred so the restricted 48.3.2 musically plan can
+        // suppress every ABI that has not been proven by the cloud probe.
     }
 
     override fun onPackageReady(param: PackageReadyParam) {
@@ -191,12 +194,19 @@ class TokiModule : XposedModule() {
             hookApplication()
             plan.platformFeatures.forEach { install(it) }
         }
-        if (processName == param.packageName && initial?.quadrantSettings()?.enabled == true) {
-            val info = param.applicationInfo
-            val identity = runCatching { HostDexIndex.identity(listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()) }.getOrNull()
-            plan = HostFeaturePlan(initial, identity)
-            ConfigClient.refreshHostSession()
-            if ("QuadrantGestureHook" !in plan.features) HookRuntime.state("QuadrantGestureHook", "当前宿主代码指纹未通过手势适配验证")
+        if (processName == param.packageName) {
+            // Some API/test hosts do not expose ApplicationInfo at the ready boundary.
+            // Keep the configuration-only plan in that case; production hosts still
+            // provide the APK identity and get the exact identity-aware restrictions.
+            runCatching {
+                val info = param.applicationInfo
+                val identity = HostDexIndex.identity(listOf(info.sourceDir) + info.splitSourceDirs.orEmpty())
+                plan = HostFeaturePlan(initial, identity)
+                ConfigClient.refreshHostSession()
+                if ("QuadrantGestureHook" !in plan.features) {
+                    HookRuntime.state("QuadrantGestureHook", "当前宿主代码指纹未通过手势适配验证")
+                }
+            }
         }
         if (plan.directHostFeatures.isNotEmpty()) {
             val loader = param.classLoader

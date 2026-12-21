@@ -132,6 +132,26 @@ class HostFeaturePlanTest {
         assertTrue(plan.requiresRestart("SimHook", later))
     }
 
+    @Test fun musically4832ExposesOnlyCloudProvenAutoScroll() {
+        val requested = config(
+            "auto_scroll_unlock" to true,
+            "interaction_counts_enabled" to true,
+            "video_translate_enabled" to true,
+            "immersive_full_screen" to true,
+        )
+        val plan = HostFeaturePlan(requested, HostSymbols.HOST_4832_IDENTITY)
+        assertEquals(setOf("AutoScrollHook"), plan.features)
+        assertEquals(setOf(
+            HostSymbol.SETTINGS, HostSymbol.SEARCH_AUTO_SCROLL, HostSymbol.AUTO_SCROLL_MENU,
+            HostSymbol.AUTO_SCROLL_PLAYBACK, HostSymbol.AUTO_SCROLL_CONTEXT,
+            HostSymbol.AUTO_SCROLL_REGISTRATION, HostSymbol.AUTO_SCROLL_REGISTER,
+        ), plan.symbols)
+        assertTrue(plan.apply(requested).boolean("auto_scroll_unlock"))
+        assertFalse(plan.apply(requested).boolean("interaction_counts_enabled"))
+        assertFalse(plan.apply(requested).boolean("video_translate_enabled"))
+        assertFalse(plan.apply(requested).boolean("immersive_full_screen"))
+    }
+
     @Test fun failedInstallationRemovesItsEffectiveScopeAndDependentCleanState() {
         val requested = config("clean_mode_on_play" to true, "always_show_progress_bar" to true)
         val cleanFailed = HostFeaturePlan(requested)
