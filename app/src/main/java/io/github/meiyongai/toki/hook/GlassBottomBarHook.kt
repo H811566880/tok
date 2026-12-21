@@ -33,7 +33,7 @@ object GlassBottomBarHook {
     private const val HORIZONTAL_INSET_DP = 12f
     private const val VERTICAL_INSET_DP = 4f
 
-    private val container = WeakReference<ViewGroup>(null)
+    private var container = WeakReference<ViewGroup>(null)
     private val attachListener = object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(view: View) {
             (view as? ViewGroup)?.let(::applyGlass)
@@ -69,7 +69,7 @@ object GlassBottomBarHook {
     private fun bind(view: ViewGroup) {
         container.get()?.takeIf { it !== view }?.removeOnAttachStateChangeListener(attachListener)
         if (container.get() !== view) {
-            container.set(view)
+            container = WeakReference(view)
             view.addOnAttachStateChangeListener(attachListener)
         }
         applyGlass(view)
@@ -78,8 +78,8 @@ object GlassBottomBarHook {
     /** 重复调用幂等；只写容器样式，不遍历或修改 Tab 子视图。 */
     internal fun applyGlass(view: ViewGroup) {
         val context = view.context
-        val horizontal = dp(context, HORIZONTAL_INSET_DP)
-        val vertical = dp(context, VERTICAL_INSET_DP)
+        val horizontal = dp(context, HORIZONTAL_INSET_DP).toInt()
+        val vertical = dp(context, VERTICAL_INSET_DP).toInt()
         val radius = dp(context, RADIUS_DP)
         view.background = glassBackground(context)
         view.outlineProvider = object : ViewOutlineProvider() {
