@@ -89,8 +89,13 @@ internal object HostSymbols {
     internal const val HOST_4832_IDENTITY =
         "db0d780eccb87a9df85c4da8b7712a12d442a07ae28ea259a263740925686c0c"
 
+    /** Exact complete DEX identity of the pinned TikTok 48.3.3 musically build. */
+    internal const val HOST_4833_IDENTITY =
+        "4c3f253697742af824d18b6f9fd4b1f065bfb211c24c8a30e5b06bb1e20d5fb6"
+
     internal val supportedIdentities = setOf(HOST_4802_IDENTITY, HOST_4804_IDENTITY,
-        HOST_4813_IDENTITY, HOST_4821_IDENTITY, HOST_4823_IDENTITY, HOST_4824_IDENTITY, HOST_4832_IDENTITY)
+        HOST_4813_IDENTITY, HOST_4821_IDENTITY, HOST_4823_IDENTITY, HOST_4824_IDENTITY,
+        HOST_4832_IDENTITY, HOST_4833_IDENTITY)
 
     internal fun isSupportedHost(identity: String?) = identity in supportedIdentities
 
@@ -99,6 +104,9 @@ internal object HostSymbols {
 
     /** 48.3.2 is a separate musically contract; only cloud-proven auto-scroll is enabled. */
     internal fun is4832(identity: String?) = identity == HOST_4832_IDENTITY
+
+    /** 48.3.3 musically contract: comment translation gates and publish metadata layout. */
+    internal fun is4833(identity: String?) = identity == HOST_4833_IDENTITY
 
     /** Select a ruleset by complete code identity, never by version text or package name. */
     internal fun rulesForIdentity(identity: String): String =
@@ -146,6 +154,13 @@ internal object HostSymbols {
         }.bufferedReader().use { it.readText() }
     }
 
+    /** Verified Tok 48.3.3 musically-only symbol additions. */
+    private val exact4833Rules: String by lazy {
+        checkNotNull(HostSymbols::class.java.getResourceAsStream("/toki-host-rules-4833.tsv")) {
+            "模块缺少 48.3.3 DEX 特征规则"
+        }.bufferedReader().use { it.readText() }
+    }
+
     /** Final scanner input; legacy and unknown identities keep byte-identical original rules. */
     internal fun finalRulesForIdentity(identity: String): String = when (identity) {
         HOST_4804_IDENTITY -> rulesForIdentity(identity) + translation4804Rules
@@ -154,6 +169,7 @@ internal object HostSymbols {
         HOST_4823_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4823Rules)
         HOST_4824_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4824Rules)
         HOST_4832_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4832Rules)
+        HOST_4833_IDENTITY -> replaceExactRules(rulesForIdentity(identity), exact4833Rules)
         else -> rulesForIdentity(identity)
     }
 
