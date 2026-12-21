@@ -91,19 +91,16 @@ class PublishMetadata4813LayoutTest {
         val outer = vertical(spec.outer)
         val slot = vertical(spec.slot)
         outer.addView(slot)
-        // Runtime evidence: jz7 -> gl_ (05Xf/FrameLayout) -> n1c -> dir.
-        // An empty caption shares gl_ with author; it is not a direct n1c child.
+        // Real blo.xml: jz7 (08Z3) is a direct slot child; wk3 holds title and native time.
         val author = FrameLayout(activity).apply { id = spec.author }
         val strip = horizontal(spec.strip)
         val title = TextView(activity).apply { id = spec.nickname; text = "creator" }
         val native = TextView(activity).apply { id = spec.nativeTime; text = "native time" }
         strip.addView(title); strip.addView(native); author.addView(strip)
-        val wrapper = FrameLayout(activity).apply { id = spec.wrapper }
-        wrapper.addView(author)
         val captionWrapper = FrameLayout(activity).apply {
             visibility = View.GONE; addView(caption)
         }
-        slot.addView(wrapper); slot.addView(captionWrapper)
+        slot.addView(author); slot.addView(captionWrapper)
         val cell = FrameLayout(activity).apply { addView(outer) }
         cell.addView(BoundaryRecyclerView(activity).apply {
             addView(FrameLayout(activity).apply { id = spec.author })
@@ -127,55 +124,6 @@ class PublishMetadata4813LayoutTest {
         assertEquals("creator", title.text.toString())
         outer.id = 0x7f0a09d5
         assertNull(PublishMetadataRow.runtimeSlot(author, spec))
-        outer.id = spec.outer
-        wrapper.removeView(author); slot.addView(author)
-        assertNull("direct jz7 without the verified gl_ wrapper must not mount",
-            PublishMetadataRow.runtimeSlot(author, spec))
-    }
-
-    @Test fun exact4833EmptyCaptionSharesGlWrapperWithAuthor() {
-        val spec = PublishMetadataLayoutSpec.EXACT_4833
-        val outer = vertical(spec.outer)
-        val slot = vertical(spec.slot)
-        outer.addView(slot)
-        val wrapper = FrameLayout(activity).apply { id = spec.wrapper }
-        val author = FrameLayout(activity).apply { id = spec.author }
-        val strip = horizontal(spec.strip)
-        val title = TextView(activity).apply { id = spec.nickname; text = "creator" }
-        val native = TextView(activity).apply { id = spec.nativeTime; text = "native" }
-        strip.addView(title); strip.addView(native); author.addView(strip)
-        val caption = vertical(spec.caption).apply {
-            addView(TextView(activity).apply { id = spec.description; text = "" })
-        }
-        // Actual blank-caption log: LinearLayout#caption -> 05Xf#gl_(GONE)
-        // -> 067o#n1c -> 067a#dir. gl_ is still present, just GONE.
-        wrapper.visibility = View.GONE
-        wrapper.addView(caption); wrapper.addView(author); slot.addView(wrapper)
-        activity.setContentView(outer)
-        val host = PublishMetadataRow.resolveAuthorHost(author, spec)
-        assertNotNull("empty-caption host rejected: ${PublishMetadataRow.rejectionSummary(author, spec)}", host)
-        assertSame(slot, host?.parent)
-        assertEquals(1, slot.indexOfChild(host))
-        assertEquals("creator", title.text.toString())
-    }
-
-    @Test fun exact4833AuthorFallbackDoesNotBypassHiddenHost() {
-        val spec = PublishMetadataLayoutSpec.EXACT_4833
-        val outer = vertical(spec.outer)
-        val slot = vertical(spec.slot)
-        outer.addView(slot)
-        val wrapper = FrameLayout(activity).apply { id = spec.wrapper }
-        val author = FrameLayout(activity).apply { id = spec.author }
-        val strip = horizontal(spec.strip)
-        val title = TextView(activity).apply { id = spec.nickname; text = "creator" }
-        val native = TextView(activity).apply { id = spec.nativeTime; text = "native" }
-        strip.addView(title); strip.addView(native); author.addView(strip)
-        wrapper.addView(author); slot.addView(wrapper)
-        activity.setContentView(outer)
-        assertNotNull(PublishMetadataRow.resolveAuthorHost(author, spec))
-        wrapper.visibility = View.GONE
-        assertNull("host hiding/clear-screen policy must be preserved",
-            PublishMetadataRow.resolveAuthorHost(author, spec))
     }
 
     @Test fun exactCaptionMountRemountUpdateAndClearUseNewDescription() {
