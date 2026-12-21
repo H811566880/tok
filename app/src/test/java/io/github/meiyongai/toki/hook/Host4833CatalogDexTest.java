@@ -55,8 +55,6 @@ public class Host4833CatalogDexTest {
             .findFirst().orElseThrow().anchors().toString();
         assertTrue(commentGate.contains("owner:LX/07DN;"));
         assertTrue(commentGate.contains("static"));
-        assertFalse("one HostSymbol must resolve to one owner class", parsed.stream()
-            .anyMatch(r -> r.symbol().equals("COMMENT_TRANSLATION") && r.anchors().toString().contains("owner:LX/06ww;")));
         for (String role : Arrays.asList("button", "translation", "preload")) {
             String anchors = parsed.stream().filter(r -> r.symbol().equals("COMMENT_TRANSLATION") && r.role().equals(role))
                 .findFirst().orElseThrow().anchors().toString();

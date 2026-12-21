@@ -20,32 +20,6 @@ object CommentTranslateHook {
 
     fun init(module: XposedModule, classLoader: ClassLoader) {
         val gatingClass = HostSymbols.resolve(classLoader, HostSymbol.COMMENT_TRANSLATION)
-        if (HostSymbols.is4833(HostSymbols.planIdentity())) {
-            // Same three native availability gates as the production 48.2.x hook.
-            // Do not force 06ww.LIZLLL or manufacture a separate translation state:
-            // the official buttons must keep their TRUE/FALSE write/state-flow path.
-            fun force(method: java.lang.reflect.Method) {
-                check(java.lang.reflect.Modifier.isStatic(method.modifiers) &&
-                    method.returnType == Boolean::class.javaPrimitiveType)
-                method.isAccessible = true
-                module.trackHook("CommentTranslateHook", method).intercept { chain ->
-                    if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) true
-                    else chain.proceed()
-                }
-            }
-            force(gatingClass.getDeclaredMethod(
-                HostSymbols.member(HostSymbol.COMMENT_TRANSLATION, "button")))
-            force(gatingClass.getDeclaredMethod(
-                HostSymbols.member(HostSymbol.COMMENT_TRANSLATION, "translation"),
-                Boolean::class.javaPrimitiveType))
-            force(gatingClass.getDeclaredMethod(
-                HostSymbols.member(HostSymbol.COMMENT_TRANSLATION, "preload")))
-            // Root experiment used by the 48.3.3 text/preload path. Keep per-comment
-            // language, safety and per-aweme state predicates untouched.
-            force(HostClassNames.load(classLoader, "LX/0B0H;").getDeclaredMethod("LIZ"))
-            Log.i(TAG, "评论区官方原生一键翻译门控挂载完成")
-            return
-        }
 
         val buttonGate = gatingClass.getDeclaredMethod("LIZJ")
         module.trackHook("CommentTranslateHook", buttonGate).intercept { chain ->
