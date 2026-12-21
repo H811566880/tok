@@ -61,10 +61,18 @@ internal class ImmersiveWindowController(
         if (!closed && animation.typeMask and WindowInsets.Type.ime() != 0) root(view)?.animation(animation, start)
     }
     fun composeUi(view: View, value: Int): Int = if (closed) value else root(view)?.composeUi(value) ?: value
-    fun windowWritten(window: Window, name: String, value: Any, mask: Int = -1) { bound(window)?.externalWindow(name, value, mask) }
+    fun windowWritten(window: Window, name: String, value: Any, mask: Int = -1) {
+        bound(window)?.let { binding -> if (binding.externalWindow(name, value, mask)) binding.reassertWindow(name) }
+    }
     fun decorFitsWritten(window: Window) { bound(window)?.externalFits() }
     fun behaviorWritten(controller: Any, value: Int) { controlled(controller)?.externalBehavior(value) }
-    fun requested(controller: Any, types: Int, visible: Boolean) { controlled(controller)?.externalRequest(types, visible) }
+    fun requested(controller: Any, types: Int, visible: Boolean) {
+        val binding = controlled(controller) ?: return
+        // Hosts often request the navigation bar again while rebuilding the feed UI.
+        // Remember that request as the value to restore later, then keep the user's
+        // immersive hide setting in force for the current window.
+        if (binding.externalRequest(types, visible)) binding.sync(true)
+    }
     /** Same-value host setters explicitly relinquish our lease too. */
     private class Value<T : Any>(private val wanted: T) {
         private var base: T? = null
@@ -168,8 +176,8 @@ internal class ImmersiveWindowController(
             return if (Build.VERSION.SDK_INT < 30 && hide?.applied == true && !ime &&
                 value and View.SYSTEM_UI_FLAG_HIDE_NAVIGATION != 0) value or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY else value
         }
-        fun externalWindow(name: String, value: Any, mask: Int) {
-            if (writing != 0) return
+        fun externalWindow(name: String, value: Any, mask: Int): Boolean {
+            if (writing != 0) return false
             when (name) {
                 "setNavigationBarColor" -> navColor.external(value as Int)
                 "setNavigationBarDividerColor" -> divider.external(value as Int)
@@ -179,16 +187,32 @@ internal class ImmersiveWindowController(
                 "setFlags" -> { windowFlags.external(value as Int, mask); hostFlags = restoreBits(hostFlags, value, mask) }
                 "setAttributes" -> { val a = value as WindowManager.LayoutParams; windowFlags.external(a.flags); hostFlags = a.flags; cutout.external(a.layoutInDisplayCutoutMode) }
             }
+            return name == "setNavigationBarColor" || name == "setNavigationBarContrastEnforced" ||
+                name == "setNavigationBarDividerColor" || name == "setFlags" || name == "setAttributes"
         }
         fun externalFits() { if (writing == 0) window.get()?.let(::readFits)?.let(fitting::external) }
+        fun reassertWindow(name: String) {
+            val w = window.get() ?: return
+            val p = policy()
+            if (!active || closed || detached || !p.ready || !p.immersive) return
+            when (name) {
+                "setNavigationBarColor" -> write { navColor.apply(w.navigationBarColor) { w.navigationBarColor = it } }
+                "setNavigationBarDividerColor" -> write { divider.apply(w.navigationBarDividerColor) { w.navigationBarDividerColor = it } }
+                "setNavigationBarContrastEnforced" -> if (Build.VERSION.SDK_INT >= 29) write {
+                    navContrast.apply(w.isNavigationBarContrastEnforced) { w.isNavigationBarContrastEnforced = it }
+                }
+                else -> sync(true)
+            }
+        }
         fun externalBehavior(value: Int) { if (writing == 0) behavior.external(value) }
-        fun externalRequest(types: Int, visible: Boolean) {
-            if (writing != 0) return
+        fun externalRequest(types: Int, visible: Boolean): Boolean {
+            if (writing != 0) return false
             if (types and WindowInsets.Type.navigationBars() != 0) {
                 hostRequest = visible
                 hide?.let { it.nativeVisible = visible; it.navigationOwned = false }
             }
             if (types and WindowInsets.Type.statusBars() != 0) statusRequest = visible
+            return types and WindowInsets.Type.navigationBars() != 0
         }
         fun animation(animation: WindowInsetsAnimation, start: Boolean) {
             val changed = if (start) animations.add(animation) else animations.remove(animation)
