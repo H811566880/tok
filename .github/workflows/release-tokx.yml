@@ -40,10 +40,10 @@ jobs:
           BUILD_RUN: ${{ inputs.build_run }}
         run: |
           set -euo pipefail
-          mapfile -t FILES < <(find verified-apk -type f -name 'TokX-1.1.1-v1.1-base.apk')
+          mapfile -t FILES < <(find verified-apk -type f -name 'TokX-1.2.0-v1.1-base.apk')
           test "${#FILES[@]}" = 1
           APK="${FILES[0]}"
-          cp docs/release-1.1.1.md "$RUNNER_TEMP/notes.md"
+          cp docs/release-1.2.0.md "$RUNNER_TEMP/notes.md"
           SHA=$(sha256sum "$APK" | cut -d' ' -f1)
           printf '\nAPK SHA-256: `%s`\n\nGitHub Actions: https://github.com/%s/actions/runs/%s\n' "$SHA" "$GITHUB_REPOSITORY" "$BUILD_RUN" >> "$RUNNER_TEMP/notes.md"
-          gh release create v1.1.1 "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'TokX 1.1.1' --notes-file "$RUNNER_TEMP/notes.md" --latest
+          gh release create v1.2.0 "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'TokX 1.2.0' --notes-file "$RUNNER_TEMP/notes.md" --latest
