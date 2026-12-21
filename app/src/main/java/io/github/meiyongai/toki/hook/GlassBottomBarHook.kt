@@ -84,17 +84,18 @@ object GlassBottomBarHook {
             container = WeakReference(view)
             view.addOnAttachStateChangeListener(attachListener)
         }
-        if (enabled()) {
-            applyGlass(view)
-            // 沉浸 Hook 可能在同一调用链后段清除背景；本帧末尾再应用，首屏也立即生效。
-            applyAfterFrame(view) {
-                if (container.get() === it && enabled()) applyGlass(it)
-            }
-        }
+        // Hook 的安装资格已按会话冻结；冷启动配置尚未就绪时也不能跳过首次绑定。
+        applyInstalled(view)
     }
 
     internal fun applyAfterFrame(view: ViewGroup, action: (ViewGroup) -> Unit) {
         Handler(Looper.getMainLooper()).post { action(view) }
+    }
+
+    internal fun applyInstalled(view: ViewGroup) {
+        applyGlass(view)
+        // 沉浸 Hook 可能在同一调用链后段清除背景；本帧末尾再应用，首屏也立即生效。
+        applyAfterFrame(view, ::applyGlass)
     }
 
     /** 重复调用幂等；只写容器样式和标签可见性，不改 Tab 结构、图标或颜色。 */

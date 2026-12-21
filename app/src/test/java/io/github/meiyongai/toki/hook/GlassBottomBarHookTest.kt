@@ -108,13 +108,13 @@ class GlassBottomBarHookTest {
 
     @Test fun firstFrameReappliesAfterOtherBottomBarHooks() {
         val bar = FrameLayout(context)
-        var applications = 0
 
-        GlassBottomBarHook.applyAfterFrame(bar) { applications++ }
-        assertEquals(0, applications)
+        GlassBottomBarHook.applyInstalled(bar)
+        assertTrue(bar.background != null)
+        bar.background = null
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(1, applications)
+        assertTrue(bar.background is android.graphics.drawable.InsetDrawable)
     }
 
     @Test fun highlightStrokeIsThinWhiteAndSubtle() {
