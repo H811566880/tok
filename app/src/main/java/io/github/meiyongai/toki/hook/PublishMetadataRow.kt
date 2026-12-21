@@ -29,7 +29,7 @@ internal data class PublishMetadataLayoutSpec(
         // Pinned 48.3.3 blc/blo XML: LLJZ is id/title and LLLI is the horizontal author row.
         // blo root jz7 (InteractConstraintLayout) is wrapped by the dynamic gl_ (05Xf)
         // container before the vertical n1c/dir slot. The same gl_ also owns the
-        // desc and multi-tag roots; the runtime wrapper is a FrameLayout, not LinearLayout.
+        // desc and multi-tag roots; the runtime wrapper 08Z3 extends 068n (LinearLayout).
         val EXACT_4833 = PublishMetadataLayoutSpec(0x7f0a1a43, 0x7f0a2017, 0x7f0a93c1, 0x7f0a8835,
             0x7f0a2c4c, 0x7f0a6fa0, 0x7f0a1a3e, 0, 0x7f0a3ca7, 0x7f0a09d6)
         fun forMembers(m: PublishMetadataContract.Members, identity: String?): PublishMetadataLayoutSpec = forAbi(
@@ -556,8 +556,8 @@ internal class PublishMetadataRow internal constructor(private val container: Li
                 val nickname = tree.titles.singleOrNull() ?: return diagnoseSlot("nickname", slot, author)
                 val native = tree.native.singleOrNull() ?: return diagnoseSlot("native", slot, author)
                 val authorWrapper = author.parent as? ViewGroup ?: return diagnoseSlot("wrapper-null", slot, author)
-                if (authorWrapper.id != layout.wrapper || authorWrapper !is android.widget.FrameLayout ||
-                    authorWrapper.parent !== slot) return diagnoseSlot("wrapper-contract", slot, author)
+                if (authorWrapper.id != layout.wrapper || authorWrapper.parent !== slot)
+                    return diagnoseSlot("wrapper-contract", slot, author)
                 val strip = author.findViewById<View>(layout.strip) as? LinearLayout ?: return diagnoseSlot("strip", slot, author)
                 if (strip.parent !== author || strip.orientation != LinearLayout.HORIZONTAL ||
                     !contains(strip, nickname) || !contains(strip, native)) return diagnoseSlot("strip-contract", slot, author)

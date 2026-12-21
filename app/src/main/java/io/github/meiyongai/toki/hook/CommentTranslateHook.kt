@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import io.github.libxposed.api.XposedModule
 import io.github.meiyongai.toki.provider.ConfigClient
+import java.lang.reflect.Modifier
 
 /** 按 Toki 1.0.14 原版 DEX 恢复的评论翻译门控。 */
 object CommentTranslateHook {
@@ -39,6 +40,19 @@ object CommentTranslateHook {
             else chain.proceed()
         }
 
+        if (HostSymbols.is4833(HostSymbols.planIdentity())) {
+            // Root experiment consulted by the comment text/preload path and by
+            // TranslationServiceImpl before translating a comment. Keep per-comment
+            // language, safety and per-aweme state predicates untouched.
+            val experiment = HostClassNames.load(classLoader, "LX/0B0H;").getDeclaredMethod("LIZ")
+            check(Modifier.isStatic(experiment.modifiers) &&
+                experiment.returnType == Boolean::class.javaPrimitiveType)
+            experiment.isAccessible = true
+            module.trackHook("CommentTranslateHook", experiment).intercept { chain ->
+                if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) true
+                else chain.proceed()
+            }
+        }
         Log.i(TAG, "评论区官方原生一键翻译门控挂载完成")
     }
 }

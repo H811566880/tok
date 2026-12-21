@@ -98,10 +98,10 @@ class PublishMetadata4813LayoutTest {
         val title = TextView(activity).apply { id = spec.nickname; text = "creator" }
         val native = TextView(activity).apply { id = spec.nativeTime; text = "native time" }
         strip.addView(title); strip.addView(native); author.addView(strip)
-        val wrapper = FrameLayout(activity).apply { id = spec.wrapper }
+        val wrapper = LinearLayout(activity).apply { id = spec.wrapper }
         wrapper.addView(author)
         val captionWrapper = FrameLayout(activity).apply {
-            visibility = View.GONE; addView(caption)
+            id = spec.wrapper; visibility = View.GONE; addView(caption)
         }
         slot.addView(wrapper); slot.addView(captionWrapper)
         val cell = FrameLayout(activity).apply { addView(outer) }
@@ -137,7 +137,7 @@ class PublishMetadata4813LayoutTest {
         val spec = PublishMetadataLayoutSpec.EXACT_4833
         val outer = vertical(spec.outer)
         val slot = vertical(spec.slot)
-        val authorWrapper = FrameLayout(activity).apply { id = spec.wrapper }
+        val authorWrapper = LinearLayout(activity).apply { id = spec.wrapper }
         outer.addView(slot); slot.addView(authorWrapper)
         val author = FrameLayout(activity).apply { id = spec.author }
         val strip = horizontal(spec.strip)
@@ -163,10 +163,10 @@ class PublishMetadata4813LayoutTest {
     @Test fun exact4833AuthorFallbackDoesNotBypassHiddenHost() {
         val spec = PublishMetadataLayoutSpec.EXACT_4833
         val root = FrameLayout(activity)
-        val n1c = vertical(spec.slot)
         val dir = vertical(spec.outer)
-        val gl = FrameLayout(activity).apply { id = spec.wrapper }
-        root.addView(n1c); n1c.addView(dir); dir.addView(gl)
+        val n1c = vertical(spec.slot)
+        val gl = LinearLayout(activity).apply { id = spec.wrapper }
+        root.addView(dir); dir.addView(n1c); n1c.addView(gl)
         val author = FrameLayout(activity).apply { id = spec.author }
         val strip = horizontal(spec.strip)
         val title = TextView(activity).apply { id = spec.nickname; text = "creator" }
