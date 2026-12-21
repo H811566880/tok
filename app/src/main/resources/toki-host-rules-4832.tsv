@@ -1,0 +1,6 @@
+# Exact 48.3.2 auto-scroll context contracts recovered from the cloud-only probe.
+AUTO_SCROLL_CONTEXT	method-v1	(Ljava/lang/String;)Z	owner:LX/07Bq;|static|string:homepage_hot|string:homepage_series|string:paid_series_detail_page	page
+AUTO_SCROLL_CONTEXT	method-v1	(Ljava/lang/String;)Z	owner:LX/07Bq;|static|string:general_search|string:search_result	search
+AUTO_SCROLL_CONTEXT	method-v1	(LX/*;)Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;	owner:LX/07Bq;|static|string:For You|string:getAutoScrollAbility enterFrom=|field:LX/07Bq;->LIZ:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/IAutoAScrollAbility;	resolve
+AUTO_SCROLL_REGISTER	method-v1	(Lcom/ss/android/ugc/feed/platform/panel/RootPanelComponent;Lkotlin/jvm/functions/Function1;)V	owner:LX/07Dl;|static|call:Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;	register
+AUTO_SCROLL_REGISTRATION	method-v1	(Ljava/lang/Object;)Ljava/lang/Object;	owner:LX/07N0;|name:invoke|class:Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;	declaration

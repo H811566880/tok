@@ -195,7 +195,7 @@ jobs:
           test "$(wc -c < validation/feed/tiktok-global-48.2.3.apk)" -eq 492625404
           echo 'cd28260148eb0aeba1a6fdc98f5274101932f3e3e934bf138545f4d2556e254d  validation/feed/tiktok-global-48.2.3.apk' | sha256sum -c -
       - name: Retrieve private TikTok 48.3.2 sample for cloud-only probe
-        if: inputs.probe_host_4832 == true || (github.event_name == 'push' && github.ref == 'refs/heads/adaptation/tiktok-48.3.2-20261219')
+        if: inputs.probe_host_4832 == true || (github.event_name == 'push' && github.ref == 'refs/heads/adaptation/tiktok-48.3.2-20261219') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'adaptation/tiktok-48.3.2-20261219')
         env:
           GH_TOKEN: ${{ github.token }}
           SAMPLE_TOKEN: ${{ secrets.TIKTOK_4803_SAMPLE_TOKEN }}
@@ -398,12 +398,12 @@ jobs:
           path: app/build/reports/tests/host-4823-*.txt
           if-no-files-found: error
       - name: Inventory focused contracts in private TikTok 48.3.2 (cloud only)
-        if: inputs.probe_host_4832 == true || (github.event_name == 'push' && github.ref == 'refs/heads/adaptation/tiktok-48.3.2-20261219')
+        if: inputs.probe_host_4832 == true || (github.event_name == 'push' && github.ref == 'refs/heads/adaptation/tiktok-48.3.2-20261219') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'adaptation/tiktok-48.3.2-20261219')
         env:
           TOKI_PROBE_HOST_4832: "1"
         run: ./gradlew :app:testDebugUnitTest --tests '*Host4832ProbeTest' --rerun-tasks --stacktrace --console=plain
       - name: Upload private TikTok 48.3.2 contract evidence
-        if: inputs.probe_host_4832 == true || (github.event_name == 'push' && github.ref == 'refs/heads/adaptation/tiktok-48.3.2-20261219')
+        if: inputs.probe_host_4832 == true || (github.event_name == 'push' && github.ref == 'refs/heads/adaptation/tiktok-48.3.2-20261219') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'adaptation/tiktok-48.3.2-20261219')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tiktok-48.3.2-private-host-contract-probe

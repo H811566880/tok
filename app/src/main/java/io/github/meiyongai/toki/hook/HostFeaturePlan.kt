@@ -5,9 +5,11 @@ import io.github.meiyongai.toki.provider.ConfigSnapshot
 
 /** 一次宿主会话的安装与配置契约，未安装功能不能经交叉调用局部启用。 */
 internal class HostFeaturePlan(private val startup: ConfigSnapshot?, identity: String? = null) {
-    private val gestures = identity in HostSymbols.supportedIdentities && startup?.quadrantSettings()?.enabled == true
+    private val restricted4832 = HostSymbols.is4832(identity)
+    private val gestures = identity in HostSymbols.supportedIdentities && startup?.quadrantSettings()?.enabled == true && !restricted4832
     private val rejected = mutableSetOf<String>()
     val features: Set<String> = ConfigSchema.featureSwitches.keys.filterTo(linkedSetOf()) {
+        if (restricted4832 && it != "AutoScrollHook") return@filterTo false
         when (it) {
             "SpeedOptions" -> false
             "QuadrantGestureHook" -> gestures

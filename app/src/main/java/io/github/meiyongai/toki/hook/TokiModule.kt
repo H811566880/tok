@@ -182,6 +182,9 @@ class TokiModule : XposedModule() {
         if (param.packageName !in SUPPORTED_PACKAGES || !param.isFirstPackage) return
         hookApplication()
         plan.platformFeatures.forEach { install(it) }
+        // Host identity is not available until the package-ready boundary. Direct host
+        // features are therefore deferred so the restricted 48.3.2 musically plan can
+        // suppress every ABI that has not been proven by the cloud probe.
     }
 
     override fun onPackageReady(param: PackageReadyParam) {
@@ -191,7 +194,7 @@ class TokiModule : XposedModule() {
             hookApplication()
             plan.platformFeatures.forEach { install(it) }
         }
-        if (processName == param.packageName && initial?.quadrantSettings()?.enabled == true) {
+        if (processName == param.packageName) {
             val info = param.applicationInfo
             val identity = runCatching { HostDexIndex.identity(listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()) }.getOrNull()
             plan = HostFeaturePlan(initial, identity)
