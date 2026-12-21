@@ -27,10 +27,11 @@ internal data class PublishMetadataLayoutSpec(
         val EXACT_4823 = PublishMetadataLayoutSpec(0x7f0a1a56, 0x7f0a2047, 0x7f0a9424, 0x7f0a8875,
             0x7f0a2ca3, 0x7f0a6fd2, 0x7f0a1a51, 0, 0x7f0a3ce9, 0x7f0a09b5, 0x7f0a1a54)
         // Pinned 48.3.3 blc/blo XML: LLJZ is id/title and LLLI is the horizontal author row.
-        // blo root jz7 is the dynamic 08Z3 author container, NOT a LinearLayout wrapper;
-        // wk3 is the horizontal nickname strip and tv_post_time is its direct child.
+        // blo root jz7 (InteractConstraintLayout) is wrapped by the dynamic gl_ (05Xf)
+        // container before the vertical n1c/dir slot. The same gl_ also owns the
+        // desc and multi-tag roots; the runtime wrapper is a FrameLayout, not LinearLayout.
         val EXACT_4833 = PublishMetadataLayoutSpec(0x7f0a1a43, 0x7f0a2017, 0x7f0a93c1, 0x7f0a8835,
-            0x7f0a2c4c, 0x7f0a6fa0, 0, 0, 0x7f0a3ca7, 0x7f0a09d6)
+            0x7f0a2c4c, 0x7f0a6fa0, 0x7f0a1a3e, 0, 0x7f0a3ca7, 0x7f0a09d6)
         fun forMembers(m: PublishMetadataContract.Members, identity: String?): PublishMetadataLayoutSpec = forAbi(
             identity, m.authorBind.name, m.authorUpdate.name, m.authorRoot.name, m.nativeTimeField.name,
             m.nicknameField.name, m.authorStripField.name)
@@ -530,17 +531,21 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             val carrier = wrapper.parent as? LinearLayout ?: return null
             return carrier.takeIf { it.id == layout.carrier && it.orientation == LinearLayout.HORIZONTAL && it.parent === slot }
         }
-        /** 48.3.3 jz7 is the direct slot child; the metadata row goes immediately after it. */
+        /** Runtime jz7 → gl_ (05Xf/FrameLayout) → n1c path measured in the user's LSPosed log. */
         private fun authorPlacement(author: View, slot: LinearLayout, layout: PublishMetadataLayoutSpec): View? {
-            if (layout == PublishMetadataLayoutSpec.EXACT_4833) return author.takeIf { it.parent === slot }
+            if (layout == PublishMetadataLayoutSpec.EXACT_4833) {
+                val wrapper = author.parent as? ViewGroup ?: return null
+                return wrapper.takeIf { it.id == layout.wrapper && it.parent === slot }
+            }
             return authorCarrier(author, slot, layout)
         }
         /**
          * Exact 48.3.3 067o vertical slot inside 067a; never promote to another ancestor.
-         * blo.xml root jz7 (dynamic 08Z3 author container) holds wk3 directly; wk3 is
-         * HORIZONTAL and contains both title and tv_post_time. There is no intermediate
-         * horizontal wrapper between jz7 and the slot, so insert the metadata row right
-         * after jz7 itself. Caption roots stay inside their own wrapper child of the slot.
+         * The verified runtime path is jz7 → 05Xf(gl_) → 067o(n1c) → 067a(dir).
+         * gl_ is a FrameLayout, not a horizontal LinearLayout: do not apply the legacy
+         * carrier assumptions to it. wk3 is HORIZONTAL and contains title+tv_post_time.
+         * Both author and desc may share the same gl_; later replacing desc/tags does not
+         * alter this parent path. Empty captions still have their wrapper in the slot.
          */
         private fun runtime4833Slot(view: View, layout: PublishMetadataLayoutSpec): LinearLayout? {
             if (layout != PublishMetadataLayoutSpec.EXACT_4833 || view.parent == null) return null
@@ -554,7 +559,8 @@ internal class PublishMetadataRow internal constructor(private val container: Li
                 val author = tree.authors.singleOrNull() as? ViewGroup ?: return null
                 val nickname = tree.titles.singleOrNull() ?: return null
                 val native = tree.native.singleOrNull() ?: return null
-                if (author.parent !== slot) return null
+                val wrapper = author.parent as? ViewGroup ?: return null
+                if (wrapper.id != layout.wrapper || wrapper.parent !== slot) return null
                 val strip = author.findViewById<View>(layout.strip) as? LinearLayout ?: return null
                 if (strip.parent !== author || strip.orientation != LinearLayout.HORIZONTAL ||
                     !contains(strip, nickname) || !contains(strip, native)) return null

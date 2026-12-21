@@ -21,39 +21,38 @@ object CommentTranslateHook {
     fun init(module: XposedModule, classLoader: ClassLoader) {
         val gatingClass = HostSymbols.resolve(classLoader, HostSymbol.COMMENT_TRANSLATION)
         if (HostSymbols.is4833(HostSymbols.planIdentity())) {
-            // This is the central auto-translation state consumed by the native
-            // banner and action bar. Keep the original host preference semantics,
-            // while the 07DN gates below expose the native X-adjacent control and
-            // launch whole-page translation/preload when Toki's feature is on.
-            val preference = HostClassNames.load(classLoader, "LX/06ww;")
-                .getDeclaredMethod("LIZLLL").apply {
-                    check(java.lang.reflect.Modifier.isStatic(modifiers) &&
-                        returnType == Boolean::class.javaPrimitiveType)
-                    isAccessible = true
-                }
+            // 07DN is only the availability gate. Forcing 06ww.LIZLLL() permanently ON
+            // leaves TikTok's own toggle unable to show originals again, so the host
+            // preference must keep tracking its real state.
+            val preference = HostClassNames.load(classLoader, "LX/06ww;").getDeclaredMethod("LIZLLL").apply {
+                check(java.lang.reflect.Modifier.isStatic(modifiers) &&
+                    returnType == Boolean::class.javaPrimitiveType)
+                isAccessible = true
+            }
             module.trackHook("CommentTranslateHook", preference).intercept { chain ->
-                if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) true else chain.proceed()
+                if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) true
+                else chain.proceed()
             }
-            // The three native 07DN gates own the X-adjacent button, whole-page
-            // translation and subsequent comment/reply preload, respectively.
-            // No custom View and no per-comment eligibility or safety predicate
-            // is overridden. One HostSymbol resolves to exactly one owner class.
-            fun force(method: java.lang.reflect.Method) {
-                check(java.lang.reflect.Modifier.isStatic(method.modifiers) &&
-                    method.returnType == Boolean::class.javaPrimitiveType)
-                method.isAccessible = true
-                module.trackHook("CommentTranslateHook", method).intercept { chain ->
-                    if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) true
-                    else chain.proceed()
-                }
+            // LJJLIIIJILLIZJL(String) is a per-aweme state/cache query, not
+            // an enable switch. Leave it and all language/emoji/safety predicates untouched.
+            val entry = HostClassNames.load(classLoader, "LX/0L3n;")
+            module.trackHook("CommentTranslateHook", entry.getDeclaredMethod("LJII",
+                classLoader.loadClass("com.ss.android.ugc.aweme.feed.model.Aweme")).apply {
+                isAccessible = true
+            }).intercept { chain ->
+                if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) true
+                else chain.proceed()
             }
-            force(gatingClass.getDeclaredMethod(
-                HostSymbols.member(HostSymbol.COMMENT_TRANSLATION, "button")))
-            force(gatingClass.getDeclaredMethod(
-                HostSymbols.member(HostSymbol.COMMENT_TRANSLATION, "translation"),
-                Boolean::class.javaPrimitiveType))
-            force(gatingClass.getDeclaredMethod(
-                HostSymbols.member(HostSymbol.COMMENT_TRANSLATION, "preload")))
+            val experiment = HostClassNames.load(classLoader, "LX/0B0H;")
+            // LIZ is the root experiment shared by text translation and preload.
+            // LIZIZ and 0L3n.LJIILIIL derive from it; do not force those combined
+            // predicates independently or bypass their remaining host conditions.
+            module.trackHook("CommentTranslateHook", experiment.getDeclaredMethod("LIZ").apply {
+                isAccessible = true
+            }).intercept { chain ->
+                if (ConfigClient.getBoolean(KEY_COMMENT_TRANSLATE_ENABLED)) true
+                else chain.proceed()
+            }
             Log.i(TAG, "评论区官方原生一键翻译门控挂载完成")
             return
         }
