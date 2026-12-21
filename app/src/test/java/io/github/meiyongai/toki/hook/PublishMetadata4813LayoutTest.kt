@@ -211,6 +211,7 @@ class PublishMetadata4813LayoutTest {
         assertSame(wrapper, native.parent)
 
         val foreignWrapper = horizontal(spec.wrapper)
+        (native.parent as ViewGroup).removeView(native)
         foreignWrapper.addView(native)
         assertNull(PublishMetadataRow.exact4833PhotoSlot(author, native, spec))
     }
