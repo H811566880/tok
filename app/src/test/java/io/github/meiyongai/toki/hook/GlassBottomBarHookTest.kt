@@ -237,7 +237,7 @@ class GlassBottomBarHookTest {
         val controller = Robolectric.buildActivity(Activity::class.java).setup().visible()
         val activity = controller.get()
         val bar = FrameLayout(activity)
-        activity.setContentView(bar)
+        activity.setContentView(bar, ViewGroup.LayoutParams(200, 100))
         val tab = FrameLayout(activity)
         bar.addView(tab, FrameLayout.LayoutParams(100, 100))
         val icon = ImageView(activity)
@@ -260,6 +260,7 @@ class GlassBottomBarHookTest {
         )
         bar.layout(0, 0, 200, 100)
         shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(100, bar.height)
         ReflectionHelpers.setField(GlassBottomBarHook, "installed", true)
         try {
             GlassBottomBarHook.applyGlass(bar)

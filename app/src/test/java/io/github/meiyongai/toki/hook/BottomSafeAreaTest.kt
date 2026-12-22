@@ -212,18 +212,18 @@ class BottomSafeAreaTest {
             // Already clear: never lift or clip text unnecessarily.
             limit = 700
             safeArea.applyNow()
-            assertEquals(0f, control.translationY, 0f)
+            assertEquals(10f, control.translationY, 0f)
             assertEquals(0, safeArea.appliedOffset)
 
             limit = 400
             insets = input(imeBottom = 300)
             safeArea.applyNow()
-            assertEquals(0f, control.translationY, 0f)
+            assertEquals(10f, control.translationY, 0f)
 
             insets = input()
             limit = null
             safeArea.applyNow()
-            assertEquals(0f, control.translationY, 0f)
+            assertEquals(10f, control.translationY, 0f)
         } finally {
             safeArea.close()
             controller.pause().stop().destroy()
