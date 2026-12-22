@@ -6,6 +6,7 @@ import android.os.Looper
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
@@ -122,5 +123,41 @@ class GlassBottomBarHookTest {
         assertTrue(strokeWidth > 0)
         assertTrue(Color.alpha(strokeColor) in 1..80)
         assertTrue(Color.red(strokeColor) == 255 && Color.green(strokeColor) == 255 && Color.blue(strokeColor) == 255)
+    }
+
+    @Test fun coldStartBindWaitsForFirstLayoutThenStops() {
+        val bar = FrameLayout(context)
+        val label = TextView(context).apply { text = "Home" }
+        bar.addView(label)
+        var provided: ViewGroup? = null
+        val watcher = GlassBottomBarHook.BottomViewWatcher(bar.viewTreeObserver, { provided }, GlassBottomBarHook::applyGlass)
+
+        // 宿主取视图方法此刻返回 null（视图尚未创建）：不得报错，也不得提前结束等待。
+        watcher.tryBind()
+        watcher.onGlobalLayout()
+        assertFalse(watcher.bound)
+        assertTrue(bar.background == null)
+
+        provided = bar
+        watcher.onGlobalLayout()
+
+        assertTrue(watcher.bound)
+        assertTrue(bar.background is InsetDrawable)
+        assertEquals(View.GONE, label.visibility)
+
+        // 绑定后监听已移除，后续布局不再重复应用样式。
+        bar.background = null
+        watcher.onGlobalLayout()
+        assertTrue(bar.background == null)
+    }
+
+    @Test fun coldStartBindWithoutBarKeepsNativeLook() {
+        val bar = FrameLayout(context)
+        val watcher = GlassBottomBarHook.BottomViewWatcher(bar.viewTreeObserver, { null }, GlassBottomBarHook::applyGlass)
+
+        repeat(3) { watcher.onGlobalLayout() }
+
+        assertFalse(watcher.bound)
+        assertTrue(bar.background == null)
     }
 }
