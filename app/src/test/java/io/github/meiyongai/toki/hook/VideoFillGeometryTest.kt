@@ -4,6 +4,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class VideoFillGeometryTest {
+    @Test fun immersiveVideoExtendsIntoBottomNavigationInsetButNotPastRoot() {
+        assertEquals(2800, VideoFillGeometry.includeBottomInset(2736, 2736, 2800, 64))
+        assertEquals(2800, VideoFillGeometry.includeBottomInset(2736, 2736, 2800, 96))
+        assertEquals(2736, VideoFillGeometry.includeBottomInset(2736, 2800, 2800, 64))
+        assertEquals(2736, VideoFillGeometry.includeBottomInset(2736, 2736, 2800, 0))
+    }
+
     @Test fun immersiveUsesMinimumCoverOnEitherAxis() {
         for ((vw, vh, w, h) in listOf(listOf(1080, 1920, 1272, 2800), listOf(1080, 2400, 1080, 1920),
             listOf(1920, 1080, 1080, 2356), listOf(720, 1280, 1080, 1920), listOf(1080, 1920, 2356, 1080))) {

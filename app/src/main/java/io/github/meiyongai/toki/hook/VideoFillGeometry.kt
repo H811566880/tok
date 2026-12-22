@@ -7,6 +7,10 @@ internal object VideoFillGeometry {
     /** 渲染尺寸与缩放依据；中心位置由宿主居中容器承担。 */
     data class Size(val width: Int, val height: Int, val fitHeight: Boolean)
 
+    /** Add only the navigation inset that lies outside the measured video cell. */
+    fun includeBottomInset(height: Int, viewBottom: Int, rootBottom: Int, navigationInset: Int): Int =
+        height + minOf(navigationInset.coerceAtLeast(0), (rootBottom - viewBottom).coerceAtLeast(0))
+
     /**
      * 居中以先触边的一轴为准，沉浸以最后触边的一轴为准，避免额外放大。
      * @param fill 是否以最小等比缩放铺满视口。
