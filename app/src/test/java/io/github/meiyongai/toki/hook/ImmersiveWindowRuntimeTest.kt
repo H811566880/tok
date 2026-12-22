@@ -250,6 +250,27 @@ class ImmersiveWindowRuntimeTest {
         change(false); assertEquals(Color.BLACK, activity.window.navigationBarColor)
         assertSame(input, dispatch(input))
     }
+    @Test fun glassBarKeepsWholeInterfaceInsetAcrossGestureVisibility() {
+        assertTrue(prefs.edit().putBoolean(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED, true).commit())
+        change(true, false)
+        lifecycle("onPostResume")
+        val visible = raw()
+        assertSame(visible, dispatch(visible))
+
+        change(true, true)
+        val hidden = if (Build.VERSION.SDK_INT < 30) raw().replaceSystemWindowInsets(0, 24, 0, 0)
+        else WindowInsets.Builder(raw()).setSystemWindowInsets(Insets.of(0, 24, 0, 0))
+            .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 0))
+            .setVisible(WindowInsets.Type.navigationBars(), false).build()
+        val output = dispatch(hidden)
+
+        assertEquals(48, output.systemWindowInsetBottom)
+        assertEquals(48, output.stableInsetBottom)
+        if (Build.VERSION.SDK_INT >= 30) {
+            assertEquals(48, output.getInsets(WindowInsets.Type.navigationBars()).bottom)
+            assertFalse(output.isVisible(WindowInsets.Type.navigationBars()))
+        }
+    }
     @Test fun exactFocusOverrideWithoutSuperReappliesAfterNativeAndRotation() {
         change(true)
         val before = activity.events

@@ -22,7 +22,8 @@ internal class ImmersiveWindowController(
     private val navigation: (Window) -> Navigation? = { platformNavigation(it) },
     additionalActivityClasses: Set<Class<out Activity>> = emptySet()
 ) : AutoCloseable {
-    data class Policy(val ready: Boolean, val immersive: Boolean, val hideNavigation: Boolean)
+    data class Policy(val ready: Boolean, val immersive: Boolean, val hideNavigation: Boolean,
+        val keepNavigationInset: Boolean = false)
     interface Navigation {
         /** Verified REQUESTED visibility, never actual/transient visibility. */
         val visible: Boolean?
@@ -293,7 +294,7 @@ internal class ImmersiveWindowController(
             try {
                 rawIme = imeActive(input); ime = rawIme || animations.isNotEmpty()
                 sync(false)
-                val output = if (active && !ime) navigationBottom(input) else input
+                val output = if (active && !ime) navigationBottom(input, policy().keepNavigationInset) else input
                 return Dispatch(output) { depth-- }
             } catch (error: Throwable) { depth--; throw error }
         }
@@ -404,17 +405,20 @@ internal class ImmersiveWindowController(
             (Build.VERSION.SDK_INT >= 30 && (input.isVisible(WindowInsets.Type.ime()) ||
                 input.getInsets(WindowInsets.Type.ime()).bottom > 0)) || input.systemWindowInsetBottom > input.stableInsetBottom
         /** Only the bottom navigation reservation, never top/cutout/IME/gesture payloads. */
-        internal fun navigationBottom(input: WindowInsets): WindowInsets = probe { adjustedBottom(input) } ?: input
-        private fun adjustedBottom(input: WindowInsets): WindowInsets {
+        internal fun navigationBottom(input: WindowInsets, keepInset: Boolean = false): WindowInsets =
+            probe { adjustedBottom(input, keepInset) } ?: input
+        private fun adjustedBottom(input: WindowInsets, keepInset: Boolean): WindowInsets {
             if (imeActive(input) || (input.displayCutout?.safeInsetBottom ?: 0) > 0) return input
             val output: WindowInsets
             if (Build.VERSION.SDK_INT >= 30) {
                 val nav = WindowInsets.Type.navigationBars()
                 val current = input.getInsets(nav); val maximum = input.getInsetsIgnoringVisibility(nav)
-                if (current.bottom == 0 && maximum.bottom == 0) return input
+                val wanted = if (keepInset) maxOf(current.bottom, maximum.bottom) else 0
+                val maximumWanted = if (keepInset) maximum.bottom else 0
+                if (current.bottom == wanted && maximum.bottom == maximumWanted) return input
                 output = WindowInsets.Builder(input)
-                    .setInsets(nav, Insets.of(current.left, current.top, current.right, 0))
-                    .setInsetsIgnoringVisibility(nav, Insets.of(maximum.left, maximum.top, maximum.right, 0)).build()
+                    .setInsets(nav, Insets.of(current.left, current.top, current.right, wanted))
+                    .setInsetsIgnoringVisibility(nav, Insets.of(maximum.left, maximum.top, maximum.right, maximumWanted)).build()
                 if (!copyCompat(input, output)) return input
                 val protected = listOf(WindowInsets.Type.statusBars(), WindowInsets.Type.captionBar(),
                     WindowInsets.Type.ime(), WindowInsets.Type.displayCutout(), WindowInsets.Type.systemGestures(),
@@ -423,12 +427,16 @@ internal class ImmersiveWindowController(
                     (it != WindowInsets.Type.ime() && input.getInsetsIgnoringVisibility(it) != output.getInsetsIgnoringVisibility(it)) }) return input
                 if (input.isVisible(nav) != output.isVisible(nav)) return input
             } else {
-                if (input.systemWindowInsetBottom <= 0 || input.stableInsetBottom <= 0 ||
+                val wanted = if (keepInset) maxOf(input.systemWindowInsetBottom, input.stableInsetBottom) else 0
+                if (keepInset) {
+                    if (input.systemWindowInsetBottom == wanted) return input
+                } else if (input.systemWindowInsetBottom <= 0 || input.stableInsetBottom <= 0 ||
                     input.systemWindowInsetBottom != input.stableInsetBottom) return input
                 output = if (Build.VERSION.SDK_INT >= 29) WindowInsets.Builder(input)
-                    .setSystemWindowInsets(Insets.of(input.systemWindowInsetLeft, input.systemWindowInsetTop, input.systemWindowInsetRight, 0))
-                    .setStableInsets(Insets.of(input.stableInsetLeft, input.stableInsetTop, input.stableInsetRight, 0)).build()
-                else input.replaceSystemWindowInsets(input.systemWindowInsetLeft, input.systemWindowInsetTop, input.systemWindowInsetRight, 0)
+                    .setSystemWindowInsets(Insets.of(input.systemWindowInsetLeft, input.systemWindowInsetTop, input.systemWindowInsetRight, wanted))
+                    .setStableInsets(Insets.of(input.stableInsetLeft, input.stableInsetTop, input.stableInsetRight,
+                        if (keepInset) input.stableInsetBottom else 0)).build()
+                else input.replaceSystemWindowInsets(input.systemWindowInsetLeft, input.systemWindowInsetTop, input.systemWindowInsetRight, wanted)
             }
             if (input.systemWindowInsetTop != output.systemWindowInsetTop || input.systemWindowInsetLeft != output.systemWindowInsetLeft ||
                 input.systemWindowInsetRight != output.systemWindowInsetRight || input.stableInsetTop != output.stableInsetTop ||

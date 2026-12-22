@@ -260,7 +260,8 @@ object ImmersiveFullScreenHook {
         val allowed = additionalActivityClasses + mainActivityClass
         val controller = ImmersiveWindowController(mainActivityClass, {
             ImmersiveWindowController.Policy(ConfigClient.isReady, ConfigClient.isReady && enabled(),
-                ConfigClient.isReady && ConfigClient.getBoolean(KEY_HIDE_NAVIGATION_BAR))
+                ConfigClient.isReady && ConfigClient.getBoolean(KEY_HIDE_NAVIGATION_BAR),
+                ConfigClient.isReady && ConfigClient.getBoolean(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED))
         }, additionalActivityClasses = additionalActivityClasses)
         HookRuntime.onDispose(feature) { controller.close() }
         HookRuntime.subscribe(feature) { controller.refresh() }
