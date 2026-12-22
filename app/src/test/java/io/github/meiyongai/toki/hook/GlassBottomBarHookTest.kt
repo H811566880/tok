@@ -271,6 +271,12 @@ class GlassBottomBarHookTest {
             shadowOf(Looper.getMainLooper()).idle()
             assertEquals(30f, tab.translationY, 1f)
             assertEquals(0f, create.translationY, 0f)
+            // A host reset/animation replaces our total translation. Re-align from
+            // that new baseline and restore the host value rather than subtracting twice.
+            tab.translationY = 5f
+            GlassBottomBarHook.applyGlass(bar)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(30f, tab.translationY, 1f)
         } finally {
             GlassBottomBarHook::class.java.getDeclaredMethod("clear").apply {
                 isAccessible = true
@@ -278,7 +284,8 @@ class GlassBottomBarHookTest {
             }
             controller.pause().stop().destroy()
         }
-        assertEquals(0f, tab.translationY, 0f)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(5f, tab.translationY, 0f)
     }
 
     @Test fun eachPreloadedVideoCellRegistersItsOwnNarrowControlColumn() {

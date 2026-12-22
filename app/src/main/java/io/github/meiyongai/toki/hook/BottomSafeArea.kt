@@ -74,8 +74,12 @@ internal class BottomSafeArea(
     internal fun applyNow() {
         if (closed) return
         val current = view.translationY
-        if (current != lastTranslation) hostTranslation = current
-        val reserve = if (enabled()) reserveBottom() else 0
+        val hostChanged = current != lastTranslation
+        if (hostChanged) hostTranslation = current
+        // If the host replaced our translated value, the current screen position no
+        // longer contains last frame's offset and must not be compensated again.
+        val offsetInTranslation = if (hostChanged) 0 else appliedOffset
+        val reserve = if (enabled()) reserveBottom(offsetInTranslation) else 0
         val target = hostTranslation - reserve
         if (current != target) view.translationY = target
         lastTranslation = target
@@ -83,7 +87,7 @@ internal class BottomSafeArea(
         onOffsetChanged(view, reserve)
     }
 
-    private fun reserveBottom(): Int {
+    private fun reserveBottom(offsetInTranslation: Int): Int {
         val input = insets()
         if (input != null && imeVisible(input)) return 0
         bottomLimit?.let { limitOf ->
@@ -91,7 +95,7 @@ internal class BottomSafeArea(
             val limit = limitOf() ?: return 0
             // screenBottom() already includes our translation, so add it back to recover
             // the host's original position before deciding how much lift this frame needs.
-            return (screenBottom() + appliedOffset - limit).coerceAtLeast(0)
+            return (screenBottom() + offsetInTranslation - limit).coerceAtLeast(0)
         }
         if (input == null) return fallback()
         val system = if (systemClearance()) safeBottomInset(input, view.context) + extraLift(view.context) else 0

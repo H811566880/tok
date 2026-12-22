@@ -54,7 +54,8 @@ object GlassBottomBarHook {
     private var installed = false
     private val bottomControls = WeakHashMap<View, WeakReference<BottomSafeArea>>()
     private val controlAnchors = WeakHashMap<View, Unit>()
-    private val tabOffsets = WeakHashMap<View, Float>()
+    private class TabOffset(val shift: Float, val lastTranslation: Float)
+    private val tabOffsets = WeakHashMap<View, TabOffset>()
     private val controlListener = object : View.OnAttachStateChangeListener, View.OnLayoutChangeListener {
         override fun onViewAttachedToWindow(view: View) {
             refreshBottomControlClusters()
@@ -198,7 +199,10 @@ object GlassBottomBarHook {
                 restoreTabOffset(tab)
                 continue
             }
-            val applied = tabOffsets[tab] ?: 0f
+            val previous = tabOffsets[tab]
+            val current = tab.translationY
+            val offsetApplied = previous != null && current == previous.lastTranslation
+            val applied = if (offsetApplied) previous.shift else 0f
             var minTop = Float.MAX_VALUE
             var maxBottom = -Float.MAX_VALUE
             for (icon in icons) {
@@ -207,10 +211,11 @@ object GlassBottomBarHook {
                 maxBottom = maxOf(maxBottom, top + icon.height)
             }
             val baseCenter = (minTop + maxBottom) / 2f - applied
-            val hostTranslation = tab.translationY - applied
+            val hostTranslation = current - applied
             val shift = center - baseCenter
-            tab.translationY = hostTranslation + shift
-            tabOffsets[tab] = shift
+            val target = hostTranslation + shift
+            tab.translationY = target
+            tabOffsets[tab] = TabOffset(shift, target)
         }
     }
 
@@ -263,7 +268,8 @@ object GlassBottomBarHook {
 
     private fun restoreTabOffset(tab: View) {
         val applied = tabOffsets.remove(tab) ?: return
-        tab.translationY -= applied
+        // Do not overwrite a newer host animation/reset that happened after alignment.
+        if (tab.translationY == applied.lastTranslation) tab.translationY -= applied.shift
     }
 
     private fun refreshBottomControls() {
@@ -416,7 +422,9 @@ object GlassBottomBarHook {
         view.elevation = dp(context, ELEVATION_DP)
         hideTabLabels(view)
         alignTabIcons(view)
-        view.post { alignTabIcons(view) }
+        view.post {
+            if (installed && container.get() === view) alignTabIcons(view)
+        }
         // 宿主切换 Tab 时可能重新设置标签可见性；布局后仅重新隐藏仍可见的标签。
         view.removeOnLayoutChangeListener(labelLayoutListener)
         view.addOnLayoutChangeListener(labelLayoutListener)

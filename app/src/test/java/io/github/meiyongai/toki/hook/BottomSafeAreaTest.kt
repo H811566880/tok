@@ -193,6 +193,15 @@ class BottomSafeAreaTest {
             safeArea.applyNow()
             assertEquals(-200f, control.translationY, 0f)
 
+            // The host replaced our translated value: the old 200px offset is no
+            // longer present in screenBottom and must not be added a second time.
+            control.translationY = 10f
+            safeArea.applyNow()
+            assertEquals(-200f, control.translationY, 0f)
+            assertEquals(210, safeArea.appliedOffset)
+            safeArea.applyNow()
+            assertEquals(-200f, control.translationY, 0f)
+
             // A lower capsule needs only the distance from the host position to the new top.
             limit = 450
             safeArea.applyNow()
