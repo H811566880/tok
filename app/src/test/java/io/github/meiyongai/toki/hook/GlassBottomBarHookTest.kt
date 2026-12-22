@@ -217,7 +217,10 @@ class GlassBottomBarHookTest {
             assertTrue(labels.all { it.isAttachedToWindow })
             assertTrue(registeredBottomControls().containsKey(right))
         } finally {
-            ReflectionHelpers.callMethod(GlassBottomBarHook, "clear")
+            GlassBottomBarHook::class.java.getDeclaredMethod("clear").apply {
+                isAccessible = true
+                invoke(GlassBottomBarHook)
+            }
             controller.pause().stop().destroy()
         }
         assertTrue(registeredBottomControls().isEmpty())
