@@ -160,13 +160,50 @@ object GlassBottomBarHook {
     }
 
     /** 胶囊上沿（含视觉内边距及额外留白）是底部控件允许到达的最高屏幕坐标。 */
-    private fun bottomControlLimit(): Int? {
+    private fun capsuleControlTop(): Int? {
         val bar = container.get() ?: return null
         if (!bar.isAttachedToWindow || bar.width <= 0 || bar.height <= 0 || !bar.isShown) return null
         val location = IntArray(2)
         bar.getLocationOnScreen(location)
         val visualTop = location[1] + dp(bar.context, VERTICAL_INSET_DP).toInt()
         return visualTop - dp(bar.context, CONTROL_GAP_DP).toInt()
+    }
+
+    /**
+     * 同一视频的所有控件共用一个上移量。若分别把每个底边对齐胶囊，
+     * 进度、发布时间和文案会被挤到同一行；统一偏移才能保留宿主原始间距。
+     */
+    private fun bottomControlLimit(ownerHostBottom: Int): Int? {
+        val capsuleTop = capsuleControlTop() ?: return null
+        val bottoms = bottomControls.entries.mapNotNull { (view, reference) ->
+            val area = reference.get() ?: return@mapNotNull null
+            if (!view.isAttachedToWindow || view.height <= 0 || !view.isShown ||
+                view.width <= 0 || !isVisibleOnScreen(view)) {
+                return@mapNotNull null
+            }
+            area.hostScreenBottom()
+        }
+        if (bottoms.isEmpty()) return null
+        return uniformControlLimit(ownerHostBottom, bottoms, capsuleTop)
+    }
+
+    /** 横向或纵向预加载页都可能 isShown=true；完全离屏页不能影响当前页偏移。 */
+    internal fun isVisibleOnScreen(view: View): Boolean {
+        val location = IntArray(2)
+        val rootLocation = IntArray(2)
+        view.getLocationOnScreen(location)
+        val root = view.rootView
+        root.getLocationOnScreen(rootLocation)
+        return location[0] < rootLocation[0] + root.width &&
+            location[0] + view.width > rootLocation[0] &&
+            location[1] < rootLocation[1] + root.height &&
+            location[1] + view.height > rootLocation[1]
+    }
+
+    internal fun uniformControlLimit(ownerHostBottom: Int, allHostBottoms: List<Int>, capsuleTop: Int): Int {
+        val lowest = allHostBottoms.maxOrNull() ?: return ownerHostBottom
+        val sharedOffset = (lowest - capsuleTop).coerceAtLeast(0)
+        return ownerHostBottom - sharedOffset
     }
 
     internal fun commonControlContainer(anchors: List<View>): View? {

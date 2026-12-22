@@ -17,7 +17,7 @@ internal class BottomSafeArea(
     private val insets: () -> WindowInsets? = { view.rootWindowInsets },
     private val additionalClearance: () -> Int = { 0 },
     private val systemClearance: () -> Boolean = { true },
-    private val bottomLimit: (() -> Int?)? = null,
+    private val bottomLimit: ((Int) -> Int?)? = null,
     private val screenBottom: () -> Int = {
         val location = IntArray(2)
         view.getLocationOnScreen(location)
@@ -32,6 +32,12 @@ internal class BottomSafeArea(
     /** 当前由本对象施加的抬高量；0 表示没有改动宿主 translationY。 */
     internal var appliedOffset = 0
         private set
+
+    /** 屏幕位置已包含当前 translation；仅在本对象偏移仍生效时补回宿主原位置。 */
+    internal fun hostScreenBottom(): Int {
+        val offset = if (view.translationY == lastTranslation) appliedOffset else 0
+        return screenBottom() + offset
+    }
 
     fun start() {
         view.addOnAttachStateChangeListener(this)
@@ -92,10 +98,11 @@ internal class BottomSafeArea(
         if (input != null && imeVisible(input)) return 0
         bottomLimit?.let { limitOf ->
             if (view.height <= 0 || !view.isAttachedToWindow) return 0
-            val limit = limitOf() ?: return 0
+            val hostBottom = screenBottom() + offsetInTranslation
+            val limit = limitOf(hostBottom) ?: return 0
             // screenBottom() already includes our translation, so add it back to recover
             // the host's original position before deciding how much lift this frame needs.
-            return (screenBottom() + offsetInTranslation - limit).coerceAtLeast(0)
+            return (hostBottom - limit).coerceAtLeast(0)
         }
         if (input == null) return fallback()
         val system = if (systemClearance()) safeBottomInset(input, view.context) + extraLift(view.context) else 0

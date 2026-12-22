@@ -4,17 +4,17 @@
 
 ### English
 
-- Move video metadata, progress and interaction controls only as far as needed to clear the actual capsule top, instead of applying a fixed offset that can overlap or over-lift content.
+- Move each video's metadata, progress and interaction controls by one shared offset above the actual capsule top, preserving their original vertical spacing instead of aligning every bottom edge onto the same line.
 - Temporarily disable clipping only on ancestors that would otherwise cut off a moved caption, and restore their original clipping state when the control returns, detaches or is disposed.
 - Resolve each preloaded video cell's narrow interaction column independently, and vertically center the labeled tabs' icon groups after hiding their labels while leaving the create button in place.
-- Add regressions for exact capsule clearance, idempotent tab alignment, per-cell interaction registration and ancestor clipping restoration. GitHub Actions and on-device verification are required before release acceptance.
+- Add regressions for shared-offset spacing, exact capsule clearance, idempotent tab alignment, per-cell interaction registration and ancestor clipping restoration. GitHub Actions and on-device verification are required before release acceptance.
 
 ### 中文
 
-- 作者、描述、发布信息、进度与右侧操作区按玻璃胶囊的实际上沿计算避让距离，不再使用可能遮挡或过度上移的固定偏移。
+- 同一视频的作者、描述、发布信息、进度与右侧操作区共用一个上移量，整体避让整个玻璃胶囊并保留宿主原始垂直间距，不再把各控件底边分别对齐到同一行。
 - 仅对会裁掉已移动文案的祖先容器临时解除裁剪；控件复位、分离或销毁时恢复宿主原始裁剪状态。
 - 分别识别每个预加载视频单元里的窄操作列；隐藏标签后将普通 Tab 图标组垂直居中，中央发布按钮保持原位。
-- 新增实际胶囊避让、图标对齐幂等、各视频操作列登记及祖先裁剪恢复回归测试；正式验收前仍需通过 GitHub Actions 和真机验证。
+- 新增共享偏移间距、实际胶囊避让、图标对齐幂等、各视频操作列登记及祖先裁剪恢复回归测试；正式验收前仍需通过 GitHub Actions 和真机验证。
 
 ---
 

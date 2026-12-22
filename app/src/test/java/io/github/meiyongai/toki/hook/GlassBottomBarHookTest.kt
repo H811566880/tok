@@ -326,6 +326,47 @@ class GlassBottomBarHookTest {
         }
     }
 
+    @Test fun uniformControlLimitUsesLowestControlWithoutCollapsingRows() {
+        val bottoms = listOf(600, 560)
+        val progressLimit = GlassBottomBarHook.uniformControlLimit(600, bottoms, 400)
+        val metadataLimit = GlassBottomBarHook.uniformControlLimit(560, bottoms, 400)
+
+        assertEquals(400, progressLimit)
+        assertEquals(360, metadataLimit)
+        assertEquals(200, 600 - progressLimit)
+        assertEquals(200, 560 - metadataLimit)
+        assertEquals(40, progressLimit - metadataLimit)
+        assertEquals(560, GlassBottomBarHook.uniformControlLimit(560, bottoms, 700))
+    }
+
+    @Test fun verticallyOrHorizontallyPreloadedControlsDoNotCountAsVisible() {
+        val controller = Robolectric.buildActivity(Activity::class.java).setup().visible()
+        val activity = controller.get()
+        val root = FrameLayout(activity)
+        activity.setContentView(root)
+        val current = FrameLayout(activity)
+        val next = FrameLayout(activity)
+        val horizontal = FrameLayout(activity)
+        root.addView(current, FrameLayout.LayoutParams(100, 100))
+        root.addView(next, FrameLayout.LayoutParams(100, 100))
+        root.addView(horizontal, FrameLayout.LayoutParams(100, 100))
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
+        )
+        root.layout(0, 0, 1000, 1000)
+        current.layout(0, 800, 100, 900)
+        next.layout(0, 1000, 100, 1100)
+        horizontal.layout(1000, 800, 1100, 900)
+        try {
+            assertTrue(GlassBottomBarHook.isVisibleOnScreen(current))
+            assertFalse(GlassBottomBarHook.isVisibleOnScreen(next))
+            assertFalse(GlassBottomBarHook.isVisibleOnScreen(horizontal))
+        } finally {
+            controller.pause().stop().destroy()
+        }
+    }
+
     private fun registeredBottomControls(): Map<View, *> =
         ReflectionHelpers.getField(GlassBottomBarHook, "bottomControls")
 }
