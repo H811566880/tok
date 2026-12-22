@@ -44,17 +44,21 @@ class BottomSafeAreaTest {
 
     @Test fun hiddenNavigationLiftsBarOnlyAndRestoresHostTranslation() {
         val bar = FrameLayout(context)
+        bar.layoutParams = FrameLayout.LayoutParams(300, 100)
         var enabled = true
         val safeArea = BottomSafeArea(bar, { enabled }, { input() })
+        val reserve = 48 + (12 * context.resources.displayMetrics.density).toInt()
 
         safeArea.applyNow()
-        assertEquals(-48f, bar.translationY, 0f)
-        assertEquals(48, safeArea.appliedOffset)
+        assertEquals(-reserve.toFloat(), bar.translationY, 0f)
+        assertEquals(reserve, safeArea.appliedOffset)
+        assertEquals(300, bar.layoutParams.width)
+        assertEquals(100, bar.layoutParams.height)
 
         // 宿主自身动画或滚动改变 translationY 时，安全抬高量仍只叠加一次。
         bar.translationY = 7f
         safeArea.applyNow()
-        assertEquals(7f - 48f, bar.translationY, 0f)
+        assertEquals(7f - reserve, bar.translationY, 0f)
 
         enabled = false
         safeArea.refresh()
@@ -66,6 +70,7 @@ class BottomSafeAreaTest {
         val bar = FrameLayout(context)
         var insets = input(imeBottom = 300)
         val safeArea = BottomSafeArea(bar, { true }, { insets })
+        val reserve = 48 + (12 * context.resources.displayMetrics.density).toInt()
 
         safeArea.applyNow()
         assertEquals(0f, bar.translationY, 0f)
@@ -73,7 +78,7 @@ class BottomSafeAreaTest {
 
         insets = input()
         safeArea.applyNow()
-        assertEquals(-48f, bar.translationY, 0f)
+        assertEquals(-reserve.toFloat(), bar.translationY, 0f)
 
         insets = input(imeBottom = 300)
         safeArea.applyNow()

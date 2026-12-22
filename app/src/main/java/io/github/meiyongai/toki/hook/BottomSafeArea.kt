@@ -75,11 +75,14 @@ internal class BottomSafeArea(
     private fun reserveBottom(): Int {
         val input = insets() ?: return fallback()
         if (imeVisible(input)) return 0
-        return safeBottomInset(input, view.context)
+        return safeBottomInset(input, view.context) + extraLift(view.context)
     }
 
+    private fun extraLift(context: Context): Int =
+        (EXTRA_LIFT_DP * context.resources.displayMetrics.density).toInt()
+
     private fun fallback(): Int =
-        (MIN_SAFE_BOTTOM_DP * view.resources.displayMetrics.density).toInt()
+        ((MIN_SAFE_BOTTOM_DP + EXTRA_LIFT_DP) * view.resources.displayMetrics.density).toInt()
 
     private fun restore() {
         val current = view.translationY
@@ -99,6 +102,8 @@ internal class BottomSafeArea(
 
     companion object {
         private const val MIN_SAFE_BOTTOM_DP = 12f
+        /** 隐藏手势条时在原生安全间距上额外抬高，只平移底栏，不改变其尺寸。 */
+        private const val EXTRA_LIFT_DP = 12f
 
         internal fun imeVisible(insets: WindowInsets): Boolean =
             if (Build.VERSION.SDK_INT >= 30) {
