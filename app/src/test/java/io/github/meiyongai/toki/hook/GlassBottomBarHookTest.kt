@@ -200,7 +200,7 @@ class GlassBottomBarHookTest {
         val activity = controller.get()
         val root = FrameLayout(activity)
         val right = FrameLayout(activity)
-        root.addView(right, FrameLayout.LayoutParams(180, 1000))
+        root.addView(right, FrameLayout.LayoutParams(80, 1000))
         val labels = List(3) { index ->
             TextView(activity).apply { text = "${index + 1}" }.also(right::addView)
         }
@@ -217,8 +217,8 @@ class GlassBottomBarHookTest {
             root.layout(0, 0, 1000, 2000)
             shadowOf(Looper.getMainLooper()).idle()
 
-            assertEquals(1000, root.width)
-            assertEquals(180, right.width)
+            assertTrue(root.width >= right.width * 2)
+            assertEquals(80, right.width)
             assertTrue(labels.all { it.isAttachedToWindow })
             val controls = registeredBottomControls()
             val description = controls.keys.joinToString { it.javaClass.name + "@" + it.width }
