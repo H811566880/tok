@@ -47,7 +47,7 @@ class BottomSafeAreaTest {
         bar.layoutParams = FrameLayout.LayoutParams(300, 100)
         var enabled = true
         val safeArea = BottomSafeArea(bar, { enabled }, { input() })
-        val reserve = 48 + (12 * context.resources.displayMetrics.density).toInt()
+        val reserve = 48 + (24 * context.resources.displayMetrics.density).toInt()
 
         safeArea.applyNow()
         assertEquals(-reserve.toFloat(), bar.translationY, 0f)
@@ -70,7 +70,7 @@ class BottomSafeAreaTest {
         val bar = FrameLayout(context)
         var insets = input(imeBottom = 300)
         val safeArea = BottomSafeArea(bar, { true }, { insets })
-        val reserve = 48 + (12 * context.resources.displayMetrics.density).toInt()
+        val reserve = 48 + (24 * context.resources.displayMetrics.density).toInt()
 
         safeArea.applyNow()
         assertEquals(0f, bar.translationY, 0f)
