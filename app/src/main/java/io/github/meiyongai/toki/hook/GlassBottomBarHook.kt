@@ -90,7 +90,7 @@ object GlassBottomBarHook {
 
     private fun enabled(): Boolean = ConfigClient.getBoolean(KEY_GLASS_BAR_ENABLED)
 
-    private fun liftEnabled(): Boolean = enabled() && ConfigClient.isReady &&
+    private fun liftEnabled(): Boolean = ConfigClient.isReady && enabled() &&
         ConfigClient.getBoolean(ImmersiveFullScreenHook.KEY_IMMERSIVE_FULL_SCREEN) &&
         ConfigClient.getBoolean(ImmersiveFullScreenHook.KEY_HIDE_NAVIGATION_BAR)
 
