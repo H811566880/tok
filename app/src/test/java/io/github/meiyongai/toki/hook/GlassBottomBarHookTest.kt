@@ -340,13 +340,11 @@ class GlassBottomBarHookTest {
     }
 
     @Test fun verticallyOrHorizontallyPreloadedControlsDoNotCountAsVisible() {
-        val controller = Robolectric.buildActivity(Activity::class.java).setup().visible()
-        val activity = controller.get()
-        val root = FrameLayout(activity)
-        activity.setContentView(root)
-        val current = FrameLayout(activity)
-        val next = FrameLayout(activity)
-        val horizontal = FrameLayout(activity)
+        // 独立根视图可精确控制 1000×1000 窗口，避免 Robolectric 默认显示器只有 470px 高。
+        val root = FrameLayout(context)
+        val current = FrameLayout(context)
+        val next = FrameLayout(context)
+        val horizontal = FrameLayout(context)
         root.addView(current, FrameLayout.LayoutParams(100, 100))
         root.addView(next, FrameLayout.LayoutParams(100, 100))
         root.addView(horizontal, FrameLayout.LayoutParams(100, 100))
@@ -358,13 +356,10 @@ class GlassBottomBarHookTest {
         current.layout(0, 800, 100, 900)
         next.layout(0, 1000, 100, 1100)
         horizontal.layout(1000, 800, 1100, 900)
-        try {
-            assertTrue(GlassBottomBarHook.isVisibleOnScreen(current))
-            assertFalse(GlassBottomBarHook.isVisibleOnScreen(next))
-            assertFalse(GlassBottomBarHook.isVisibleOnScreen(horizontal))
-        } finally {
-            controller.pause().stop().destroy()
-        }
+
+        assertTrue(GlassBottomBarHook.isVisibleOnScreen(current))
+        assertFalse(GlassBottomBarHook.isVisibleOnScreen(next))
+        assertFalse(GlassBottomBarHook.isVisibleOnScreen(horizontal))
     }
 
     private fun registeredBottomControls(): Map<View, *> =
