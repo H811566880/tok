@@ -13,6 +13,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -172,5 +173,22 @@ class GlassBottomBarHookTest {
 
         assertFalse(watcher.bound)
         assertTrue(bar.background == null)
+    }
+
+    @Test fun interactionLabelsUseTheirNarrowCommonContainer() {
+        val root = FrameLayout(context)
+        val right = FrameLayout(context)
+        val caption = FrameLayout(context)
+        root.addView(right, FrameLayout.LayoutParams(180, 1000))
+        root.addView(caption, FrameLayout.LayoutParams(600, 300))
+        val labels = List(3) {
+            TextView(context).also { right.addView(it) }
+        }
+        root.layout(0, 0, 1000, 2000)
+        right.layout(800, 400, 980, 1400)
+        caption.layout(0, 900, 600, 1200)
+
+        assertSame(right, GlassBottomBarHook.commonControlContainer(labels))
+        assertNull(GlassBottomBarHook.commonControlContainer(labels + TextView(context).also(caption::addView)))
     }
 }

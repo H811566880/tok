@@ -85,6 +85,26 @@ class BottomSafeAreaTest {
         assertEquals(0f, bar.translationY, 0f)
     }
 
+    @Test fun bottomControlsClearTheWholeCapsuleAndRestoreForKeyboard() {
+        val control = FrameLayout(context)
+        var insets = input()
+        val safeArea = BottomSafeArea(control, { true }, { insets }, additionalClearance = { 120 })
+        val reserve = 48 + (24 * context.resources.displayMetrics.density).toInt() + 120
+
+        safeArea.applyNow()
+        assertEquals(-reserve.toFloat(), control.translationY, 0f)
+
+        insets = input(imeBottom = 300)
+        safeArea.applyNow()
+        assertEquals(0f, control.translationY, 0f)
+
+        insets = input()
+        safeArea.applyNow()
+        assertEquals(-reserve.toFloat(), control.translationY, 0f)
+        safeArea.close()
+        assertEquals(0f, control.translationY, 0f)
+    }
+
     @Test fun closeAndDetachRestoreHostPosition() {
         val bar = FrameLayout(context)
         val safeArea = BottomSafeArea(bar, { true }, { input() })

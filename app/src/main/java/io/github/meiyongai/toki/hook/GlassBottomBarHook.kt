@@ -21,6 +21,7 @@ import io.github.meiyongai.toki.provider.ConfigClient
 import java.lang.ref.WeakReference
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
+import java.util.WeakHashMap
 
 /**
  * 宿主原生底栏的半透明玻璃胶囊样式。
@@ -48,6 +49,9 @@ object GlassBottomBarHook {
     private var appliedBackground: Drawable? = null
     private var watcher: BottomViewWatcher? = null
     private var safeArea: BottomSafeArea? = null
+    private var installed = false
+    private val bottomControls = WeakHashMap<View, WeakReference<BottomSafeArea>>()
+    private val controlAnchors = WeakHashMap<View, Unit>()
     private val attachListener = object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(view: View) {
             (view as? ViewGroup)?.let(::bind)
@@ -68,6 +72,46 @@ object GlassBottomBarHook {
     private fun liftEnabled(): Boolean = enabled() && ConfigClient.isReady &&
         ConfigClient.getBoolean(ImmersiveFullScreenHook.KEY_IMMERSIVE_FULL_SCREEN) &&
         ConfigClient.getBoolean(ImmersiveFullScreenHook.KEY_HIDE_NAVIGATION_BAR)
+
+    /** 视频画面保持全屏，仅将宿主底部信息/操作容器移到玻璃胶囊上方。 */
+    fun registerBottomControl(view: View) {
+        if (!installed || view === container.get()) return
+        val existing = bottomControls[view]?.get()
+        if (existing != null) {
+            existing.refresh()
+            return
+        }
+        val area = BottomSafeArea(view, ::liftEnabled, additionalClearance = {
+            container.get()?.height ?: 0
+        })
+        bottomControls[view] = WeakReference(area)
+        area.start()
+        area.refresh()
+    }
+
+    /** 聚合同一视频页右侧操作按钮，优先平移它们共同的窄容器而非逐个按钮。 */
+    fun registerBottomControlCluster(anchor: View) {
+        if (!installed) return
+        controlAnchors[anchor] = Unit
+        controlAnchors.keys.filter { it.isAttachedToWindow }.groupBy { it.rootView }.values.forEach { group ->
+            if (group.size >= 3) commonControlContainer(group)?.let(::registerBottomControl)
+        }
+    }
+
+    internal fun commonControlContainer(anchors: List<View>): View? {
+        if (anchors.isEmpty() || anchors.map { it.rootView }.distinct().size != 1) return null
+        val root = anchors.first().rootView
+        if (root.width <= 0) return null
+        fun containsAncestor(target: View, ancestor: View): Boolean =
+            generateSequence(target) { it.parent as? View }.any { it === ancestor }
+        val common = generateSequence(anchors.first()) { it.parent as? View }
+            .firstOrNull { candidate -> anchors.all { containsAncestor(it, candidate) } } ?: return null
+        return common.takeIf { it !== root && it.width in 1..(root.width / 2) }
+    }
+
+    private fun refreshBottomControls() {
+        bottomControls.values.toList().forEach { it.get()?.refresh() }
+    }
 
     /** 核对并注册宿主底栏入口；不支持的方法形状明确失败，不猜测替代入口。 */
     fun init(module: XposedModule, classLoader: ClassLoader) {
@@ -101,7 +145,9 @@ object GlassBottomBarHook {
         HookRuntime.subscribe("GlassBottomBarHook") {
             if (it != null && enabled()) container.get()?.let(::applyGlass)
             safeArea?.refresh()
+            refreshBottomControls()
         }
+        installed = true
         Log.i(TAG, "玻璃底栏入口已注册：${method.declaringClass.simpleName}#${method.name}")
     }
 
@@ -263,9 +309,11 @@ object GlassBottomBarHook {
     fun refreshConfig(context: Context) {
         if (enabled()) container.get()?.let(::applyGlass)
         safeArea?.refresh()
+        refreshBottomControls()
     }
 
     private fun clear() {
+        installed = false
         watcher?.close()
         watcher = null
         container.get()?.let {
@@ -274,6 +322,9 @@ object GlassBottomBarHook {
         }
         safeArea?.close()
         safeArea = null
+        bottomControls.values.toList().forEach { it.get()?.close() }
+        bottomControls.clear()
+        controlAnchors.clear()
         container.clear()
     }
 }
