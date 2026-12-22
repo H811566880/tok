@@ -53,7 +53,11 @@ object GlassBottomBarHook {
     private val bottomControls = WeakHashMap<View, WeakReference<BottomSafeArea>>()
     private val controlAnchors = WeakHashMap<View, Unit>()
     private val controlListener = object : View.OnAttachStateChangeListener, View.OnLayoutChangeListener {
-        override fun onViewAttachedToWindow(view: View) = refreshBottomControlClusters()
+        override fun onViewAttachedToWindow(view: View) {
+            refreshBottomControlClusters()
+            // attach 可能早于测量；即使子标签 bounds 不变，也在本帧队列末尾再核对一次。
+            view.post { refreshBottomControlClusters() }
+        }
 
         override fun onViewDetachedFromWindow(view: View) = Unit
 

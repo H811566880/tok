@@ -201,7 +201,9 @@ class GlassBottomBarHookTest {
         val root = FrameLayout(activity)
         val right = FrameLayout(activity)
         root.addView(right, FrameLayout.LayoutParams(180, 1000))
-        val labels = List(3) { TextView(activity).also(right::addView) }
+        val labels = List(3) { index ->
+            TextView(activity).apply { text = "${index + 1}" }.also(right::addView)
+        }
         ReflectionHelpers.setField(GlassBottomBarHook, "installed", true)
         try {
             labels.forEach(GlassBottomBarHook::registerBottomControlCluster)
