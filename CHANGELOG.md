@@ -5,14 +5,14 @@
 ### English
 
 - Fix the floating glass bottom bar extending into the gesture-bar area when immersive display is enabled but Hide gesture bar is disabled.
-- Preserve the host's native bottom navigation inset unless gesture-bar hiding is actually enabled; restore the original inset immediately when the option is switched off.
-- Add controller and real-window runtime regressions for the complete off → on → off sequence, while retaining the existing immersive video, IME, status-bar and navigation-ownership coverage.
+- When Hide gesture bar is enabled, keep the video fully edge-to-edge while lifting only the glass bar itself above the screen edge; the lift is restored for visible navigation, IME display, detachment and disposal.
+- Preserve the host's native bottom navigation inset when gesture-bar hiding is disabled, and add controller, real-window and bar-safe-area regressions for the complete off → on → off sequence, host translation ownership and keyboard behavior.
 
 ### 中文
 
 - 修复开启沉浸显示、但关闭「隐藏手势条」时，悬浮玻璃底栏仍伸入手势条区域并超出可用屏幕的问题。
-- 只有真正开启「隐藏手势条」时才清除底部导航预留；关闭该选项后立即把原生 inset 原样交回宿主，使底栏回到手势条上方。
-- 新增控制器与真实窗口运行时回归测试，覆盖关闭 → 开启 → 再次关闭的完整过程，并保留视频沉浸、输入法、状态栏与导航所有权测试。
+- 开启「隐藏手势条」时，视频仍铺满全屏，同时只抬高玻璃底栏自身，使胶囊完整留在屏幕内；关闭隐藏、弹出输入法、视图分离或销毁时恢复宿主原有位置。
+- 关闭隐藏时保留系统原生底部间距；新增控制器、真实窗口和底栏安全区域回归测试，覆盖关闭 → 开启 → 再次关闭、宿主位移动画所有权及输入法行为。
 
 ---
 

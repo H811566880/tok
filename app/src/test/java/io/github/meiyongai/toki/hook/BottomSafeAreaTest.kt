@@ -1,0 +1,102 @@
+package io.github.meiyongai.toki.hook
+
+import android.graphics.Insets
+import android.graphics.Rect
+import android.os.Build
+import android.view.WindowInsets
+import android.widget.FrameLayout
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
+
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [28, 30, 35])
+class BottomSafeAreaTest {
+    private val context = RuntimeEnvironment.getApplication()
+
+    private fun input(navigationBottom: Int = 48, imeBottom: Int = 0): WindowInsets {
+        if (Build.VERSION.SDK_INT < 29) {
+            return ReflectionHelpers.callConstructor(
+                WindowInsets::class.java,
+                ReflectionHelpers.ClassParameter.from(Rect::class.java, Rect(0, 24, 0, imeBottom)),
+            ).also {
+                ReflectionHelpers.setField(it, "mStableInsets", Rect(0, 24, 0, navigationBottom))
+                ReflectionHelpers.setField(it, "mStableInsetsConsumed", false)
+            }
+        }
+        val builder = WindowInsets.Builder()
+            .setSystemWindowInsets(Insets.of(0, 24, 0, imeBottom))
+            .setStableInsets(Insets.of(0, 24, 0, navigationBottom))
+        if (Build.VERSION.SDK_INT >= 30) {
+            builder.setInsets(WindowInsets.Type.navigationBars(), Insets.NONE)
+                .setInsetsIgnoringVisibility(
+                    WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, navigationBottom))
+                .setVisible(WindowInsets.Type.navigationBars(), false)
+                .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, imeBottom))
+                .setVisible(WindowInsets.Type.ime(), imeBottom > 0)
+        }
+        return builder.build()
+    }
+
+    @Test fun hiddenNavigationLiftsBarOnlyAndRestoresHostTranslation() {
+        val bar = FrameLayout(context)
+        var enabled = true
+        val safeArea = BottomSafeArea(bar, { enabled }, { input() })
+
+        safeArea.applyNow()
+        assertEquals(-48f, bar.translationY, 0f)
+        assertEquals(48, safeArea.appliedOffset)
+
+        // 宿主自身动画或滚动改变 translationY 时，安全抬高量仍只叠加一次。
+        bar.translationY = 7f
+        safeArea.applyNow()
+        assertEquals(7f - 48f, bar.translationY, 0f)
+
+        enabled = false
+        safeArea.refresh()
+        assertEquals(7f, bar.translationY, 0f)
+        assertEquals(0, safeArea.appliedOffset)
+    }
+
+    @Test fun keyboardUsesHostPositionWithoutExtraLift() {
+        val bar = FrameLayout(context)
+        var insets = input(imeBottom = 300)
+        val safeArea = BottomSafeArea(bar, { true }, { insets })
+
+        safeArea.applyNow()
+        assertEquals(0f, bar.translationY, 0f)
+        assertEquals(0, safeArea.appliedOffset)
+
+        insets = input()
+        safeArea.applyNow()
+        assertEquals(-48f, bar.translationY, 0f)
+
+        insets = input(imeBottom = 300)
+        safeArea.applyNow()
+        assertEquals(0f, bar.translationY, 0f)
+    }
+
+    @Test fun closeAndDetachRestoreHostPosition() {
+        val bar = FrameLayout(context)
+        val safeArea = BottomSafeArea(bar, { true }, { input() })
+
+        safeArea.applyNow()
+        safeArea.onViewDetachedFromWindow(bar)
+        assertEquals(0f, bar.translationY, 0f)
+
+        safeArea.applyNow()
+        safeArea.close()
+        assertEquals(0f, bar.translationY, 0f)
+    }
+
+    @Test fun safeBottomUsesStableNavigationOrMinimumWhenHidden() {
+        assertEquals(48, BottomSafeArea.safeBottomInset(input(), context))
+
+        val minimum = (12 * context.resources.displayMetrics.density).toInt()
+        assertEquals(minimum, BottomSafeArea.safeBottomInset(input(navigationBottom = 0), context))
+    }
+}

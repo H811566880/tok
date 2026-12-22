@@ -47,6 +47,7 @@ object GlassBottomBarHook {
     private var container = WeakReference<ViewGroup>(null)
     private var appliedBackground: Drawable? = null
     private var watcher: BottomViewWatcher? = null
+    private var safeArea: BottomSafeArea? = null
     private val attachListener = object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(view: View) {
             (view as? ViewGroup)?.let(::bind)
@@ -63,6 +64,10 @@ object GlassBottomBarHook {
     }
 
     private fun enabled(): Boolean = ConfigClient.getBoolean(KEY_GLASS_BAR_ENABLED)
+
+    private fun liftEnabled(): Boolean = enabled() && ConfigClient.isReady &&
+        ConfigClient.getBoolean(ImmersiveFullScreenHook.KEY_IMMERSIVE_FULL_SCREEN) &&
+        ConfigClient.getBoolean(ImmersiveFullScreenHook.KEY_HIDE_NAVIGATION_BAR)
 
     /** 核对并注册宿主底栏入口；不支持的方法形状明确失败，不猜测替代入口。 */
     fun init(module: XposedModule, classLoader: ClassLoader) {
@@ -95,6 +100,7 @@ object GlassBottomBarHook {
         HookRuntime.onDispose("GlassBottomBarHook") { clear() }
         HookRuntime.subscribe("GlassBottomBarHook") {
             if (it != null && enabled()) container.get()?.let(::applyGlass)
+            safeArea?.refresh()
         }
         Log.i(TAG, "玻璃底栏入口已注册：${method.declaringClass.simpleName}#${method.name}")
     }
@@ -166,8 +172,13 @@ object GlassBottomBarHook {
             it.removeOnLayoutChangeListener(labelLayoutListener)
         }
         if (container.get() !== view) {
+            safeArea?.close()
             container = WeakReference(view)
             view.addOnAttachStateChangeListener(attachListener)
+            safeArea = BottomSafeArea(view, ::liftEnabled).also {
+                it.start()
+                it.refresh()
+            }
         }
         // Hook 的安装资格已按会话冻结；冷启动配置尚未就绪时也不能跳过首次绑定。
         applyInstalled(view)
@@ -251,6 +262,7 @@ object GlassBottomBarHook {
     /** 开关按会话冻结；配置刷新时只重绘当前样式，启用或停用由重启生效。 */
     fun refreshConfig(context: Context) {
         if (enabled()) container.get()?.let(::applyGlass)
+        safeArea?.refresh()
     }
 
     private fun clear() {
@@ -260,6 +272,8 @@ object GlassBottomBarHook {
             it.removeOnAttachStateChangeListener(attachListener)
             it.removeOnLayoutChangeListener(labelLayoutListener)
         }
+        safeArea?.close()
+        safeArea = null
         container.clear()
     }
 }
