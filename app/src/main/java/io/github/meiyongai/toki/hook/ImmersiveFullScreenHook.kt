@@ -157,7 +157,7 @@ object ImmersiveFullScreenHook {
 
         module.trackHook("ImmersiveFullScreenHook", video.apply).intercept { chain ->
             if (enabled()) {
-                val mode = ConfigClient.getString(KEY_VIDEO_FIT_MODE, "center")
+                val mode = ConfigClient.getString(KEY_VIDEO_FIT_MODE, "center") ?: "center"
                 val hideNavigationBar = ConfigClient.getBoolean(KEY_HIDE_NAVIGATION_BAR)
                 if (!uses4823Layout && !shouldFillVideo(mode, hideNavigationBar)) return@intercept chain.proceed()
                 val args = chain.args.toTypedArray()
