@@ -309,6 +309,23 @@ class ImmersiveWindowControllerTest {
         if (Build.VERSION.SDK_INT >= 29) assertFalse(w.isNavigationBarContrastEnforced)
         assertTrue(nav.calls.isEmpty())
     }
+    @Test fun visibleNavigationPreservesWholeInterfaceInsetsBeforeHideRemovesThem() {
+        enable(false)
+        val input = raw()
+        val visible = dispatch(input)
+
+        // The host needs the real bottom inset to relayout the whole interface
+        // above the visible gesture pill, rather than moving only its bottom bar.
+        assertSame(input, visible)
+        assertEquals(48, visible.systemWindowInsetBottom)
+        assertEquals(input.systemWindowInsetTop, visible.systemWindowInsetTop)
+        assertEquals(input.systemWindowInsetLeft, visible.systemWindowInsetLeft)
+        assertEquals(input.systemWindowInsetRight, visible.systemWindowInsetRight)
+
+        policy = policy.copy(hideNavigation = true)
+        controller.refresh()
+        assertEquals(0, dispatch(raw()).systemWindowInsetBottom)
+    }
     @Test fun navigationToggleRestoresNativeStateAndFillRemains() {
         enable(true)
         if (Build.VERSION.SDK_INT >= 30) assertEquals(listOf(false), nav.calls)
