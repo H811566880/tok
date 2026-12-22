@@ -261,23 +261,24 @@ class GlassBottomBarHookTest {
         bar.layout(0, 0, 200, 100)
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(100, bar.height)
+        val expectedShift = bar.height / 2f - (tab.top + icon.top + icon.height / 2f)
         ReflectionHelpers.setField(GlassBottomBarHook, "installed", true)
         try {
             GlassBottomBarHook.applyGlass(bar)
             shadowOf(Looper.getMainLooper()).idle()
-            // Icon occupied y=10..30; centering it in the 100px bar moves its tab down 30px.
-            assertEquals(30f, tab.translationY, 1f)
+            assertEquals(expectedShift, tab.translationY, 0.01f)
+            assertEquals(bar.height / 2f, tab.top + tab.translationY + icon.top + icon.height / 2f, 0.01f)
             assertEquals(0f, create.translationY, 0f)
             GlassBottomBarHook.applyGlass(bar)
             shadowOf(Looper.getMainLooper()).idle()
-            assertEquals(30f, tab.translationY, 1f)
+            assertEquals(expectedShift, tab.translationY, 0.01f)
             assertEquals(0f, create.translationY, 0f)
             // A host reset/animation replaces our total translation. Re-align from
             // that new baseline and restore the host value rather than subtracting twice.
             tab.translationY = 5f
             GlassBottomBarHook.applyGlass(bar)
             shadowOf(Looper.getMainLooper()).idle()
-            assertEquals(30f, tab.translationY, 1f)
+            assertEquals(expectedShift, tab.translationY, 0.01f)
         } finally {
             GlassBottomBarHook::class.java.getDeclaredMethod("clear").apply {
                 isAccessible = true
