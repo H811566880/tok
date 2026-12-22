@@ -1,5 +1,21 @@
 # Changelog
 
+## TokX 1.3.0 修正版（versionCode 67；正式发布）— 2026-12-22
+
+### English
+
+- Fix the floating glass bottom bar extending into the gesture-bar area when immersive display is enabled but Hide gesture bar is disabled.
+- Preserve the host's native bottom navigation inset unless gesture-bar hiding is actually enabled; restore the original inset immediately when the option is switched off.
+- Add controller and real-window runtime regressions for the complete off → on → off sequence, while retaining the existing immersive video, IME, status-bar and navigation-ownership coverage.
+
+### 中文
+
+- 修复开启沉浸显示、但关闭「隐藏手势条」时，悬浮玻璃底栏仍伸入手势条区域并超出可用屏幕的问题。
+- 只有真正开启「隐藏手势条」时才清除底部导航预留；关闭该选项后立即把原生 inset 原样交回宿主，使底栏回到手势条上方。
+- 新增控制器与真实窗口运行时回归测试，覆盖关闭 → 开启 → 再次关闭的完整过程，并保留视频沉浸、输入法、状态栏与导航所有权测试。
+
+---
+
 ## TokX 1.3.0 修正版（versionCode 66；正式发布）— 2026-12-22
 
 ### English
