@@ -340,26 +340,15 @@ class GlassBottomBarHookTest {
     }
 
     @Test fun verticallyOrHorizontallyPreloadedControlsDoNotCountAsVisible() {
-        // 独立根视图可精确控制 1000×1000 窗口，避免 Robolectric 默认显示器只有 470px 高。
-        val root = FrameLayout(context)
-        val current = FrameLayout(context)
-        val next = FrameLayout(context)
-        val horizontal = FrameLayout(context)
-        root.addView(current, FrameLayout.LayoutParams(100, 100))
-        root.addView(next, FrameLayout.LayoutParams(100, 100))
-        root.addView(horizontal, FrameLayout.LayoutParams(100, 100))
-        root.measure(
-            View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
-        )
-        root.layout(0, 0, 1000, 1000)
-        current.layout(0, 800, 100, 900)
-        next.layout(0, 1000, 100, 1100)
-        horizontal.layout(1000, 800, 1100, 900)
+        // Robolectric 的 getLocationOnScreen 不保留所有手工 layout 坐标，直接验证生产相交公式。
+        fun intersects(left: Int, top: Int, right: Int, bottom: Int) =
+            GlassBottomBarHook.intersectsWindow(left, top, right, bottom, 0, 0, 1000, 1000)
 
-        assertTrue(GlassBottomBarHook.isVisibleOnScreen(current))
-        assertFalse(GlassBottomBarHook.isVisibleOnScreen(next))
-        assertFalse(GlassBottomBarHook.isVisibleOnScreen(horizontal))
+        assertTrue(intersects(0, 800, 100, 900))
+        assertFalse(intersects(0, 1000, 100, 1100))
+        assertFalse(intersects(1000, 800, 1100, 900))
+        assertFalse(intersects(0, -100, 100, 0))
+        assertTrue(intersects(0, 999, 100, 1099))
     }
 
     private fun registeredBottomControls(): Map<View, *> =

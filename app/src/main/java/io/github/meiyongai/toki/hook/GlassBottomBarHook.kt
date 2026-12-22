@@ -194,11 +194,23 @@ object GlassBottomBarHook {
         view.getLocationOnScreen(location)
         val root = view.rootView
         root.getLocationOnScreen(rootLocation)
-        return location[0] < rootLocation[0] + root.width &&
-            location[0] + view.width > rootLocation[0] &&
-            location[1] < rootLocation[1] + root.height &&
-            location[1] + view.height > rootLocation[1]
+        return intersectsWindow(
+            location[0], location[1], location[0] + view.width, location[1] + view.height,
+            rootLocation[0], rootLocation[1],
+            rootLocation[0] + root.width, rootLocation[1] + root.height,
+        )
     }
+
+    internal fun intersectsWindow(
+        left: Int,
+        top: Int,
+        right: Int,
+        bottom: Int,
+        windowLeft: Int,
+        windowTop: Int,
+        windowRight: Int,
+        windowBottom: Int,
+    ): Boolean = left < windowRight && right > windowLeft && top < windowBottom && bottom > windowTop
 
     internal fun uniformControlLimit(ownerHostBottom: Int, allHostBottoms: List<Int>, capsuleTop: Int): Int {
         val lowest = allHostBottoms.maxOrNull() ?: return ownerHostBottom
