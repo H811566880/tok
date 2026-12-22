@@ -5,6 +5,13 @@ import org.junit.Test
 
 /** 核对宿主类型发生变化时沉浸注册明确失败，避免部分挂载。 */
 class ImmersiveLayoutContractTest {
+    @Test fun hiddenGestureBarForcesVideoFillWithoutChangingCenterModeOtherwise() {
+        assertFalse(ImmersiveFullScreenHook.shouldFillVideo("center", false))
+        assertTrue(ImmersiveFullScreenHook.shouldFillVideo("center", true))
+        assertTrue(ImmersiveFullScreenHook.shouldFillVideo("smart", false))
+        assertTrue(ImmersiveFullScreenHook.shouldFillVideo("smart", true))
+    }
+
     class FakeBottom {
         fun Ts(): android.view.ViewGroup = throw UnsupportedOperationException()
         fun unrelated(): android.view.ViewGroup = throw UnsupportedOperationException()

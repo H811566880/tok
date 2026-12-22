@@ -99,6 +99,10 @@ object ImmersiveFullScreenHook {
     /** @return 当前会话的沉浸开关。无参数。Callers: init 中注册的 Hook。 */
     private fun enabled(): Boolean = ConfigClient.getBoolean(KEY_IMMERSIVE_FULL_SCREEN)
 
+    /** @param mode 视频适配模式。@param hideNavigationBar 是否隐藏系统手势条。@return 是否裁切铺满。Callers: init 视频提交 Hook；布局策略测试。 */
+    internal fun shouldFillVideo(mode: String, hideNavigationBar: Boolean): Boolean =
+        mode == "smart" || hideNavigationBar
+
     /** Thread-local native ScreenAdaptionResult inputs for the exact StoryDetail receiver only. */
     internal class StoryNativeResultScope {
         private val depth = ThreadLocal.withInitial<Int?> { 0 }
@@ -143,18 +147,23 @@ object ImmersiveFullScreenHook {
         check(Activity::class.java.isAssignableFrom(mainActivity)) { "首页窗口所属类型不符合契约" }
         val photos = ImmersivePhotoLayout(HostSymbols.resolve(classLoader, HostSymbol.PHOTO_LAYOUT),
             HostSymbols.member(HostSymbol.PHOTO_LAYOUT, "plan"))
-        val immersiveMode = ConfigClient.getString(KEY_VIDEO_FIT_MODE, "center") == "smart"
-        val video = if (immersiveMode || uses4823Layout) SmartVideoLayout(feed,
+        // Register once for the immersive session so the independently hot-toggleable gesture-bar
+        // setting can enable cover-crop without requiring a process restart.
+        val video = SmartVideoLayout(feed,
             classLoader.loadClass("com.ss.android.ugc.aweme.videoadaption.adaptionparams.VideoAdaptionResult"),
-            classLoader.loadClass("com.ss.android.ugc.aweme.videoadaption.adaptionparams.resultoperator.MultiContainerThresholdResultOperator")) else null
+            classLoader.loadClass("com.ss.android.ugc.aweme.videoadaption.adaptionparams.resultoperator.MultiContainerThresholdResultOperator"))
 
         installStorySafeArea(module, classLoader)
 
-        if (video != null) module.trackHook("ImmersiveFullScreenHook", video.apply).intercept { chain ->
+        module.trackHook("ImmersiveFullScreenHook", video.apply).intercept { chain ->
             if (enabled()) {
+                val mode = ConfigClient.getString(KEY_VIDEO_FIT_MODE, "center")
+                val hideNavigationBar = ConfigClient.getBoolean(KEY_HIDE_NAVIGATION_BAR)
+                if (!uses4823Layout && !shouldFillVideo(mode, hideNavigationBar)) return@intercept chain.proceed()
                 val args = chain.args.toTypedArray()
                 val previous = video.lastGeometry
-                args[0] = video.replace(args[0], video.viewport(chain.thisObject), fill = ConfigClient.getString(KEY_VIDEO_FIT_MODE, "center") == "smart")
+                args[0] = video.replace(args[0], video.viewport(chain.thisObject),
+                    fill = shouldFillVideo(mode, hideNavigationBar))
                 if (previous != video.lastGeometry) {
                     HookRuntime.detail("ImmersiveFullScreenHook", video.lastGeometry)
                     HookRuntime.event(TAG, video.lastGeometry)
