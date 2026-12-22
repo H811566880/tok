@@ -215,9 +215,14 @@ class GlassBottomBarHookTest {
                 View.MeasureSpec.makeMeasureSpec(2000, View.MeasureSpec.EXACTLY),
             )
             root.layout(0, 0, 1000, 2000)
+            shadowOf(Looper.getMainLooper()).idle()
 
+            assertEquals(1000, root.width)
+            assertEquals(180, right.width)
             assertTrue(labels.all { it.isAttachedToWindow })
-            assertTrue(registeredBottomControls().containsKey(right))
+            val controls = registeredBottomControls()
+            assertTrue("controls=${controls.keys.map { it.javaClass.name + \"@\" + it.width }}",
+                controls.containsKey(right))
         } finally {
             GlassBottomBarHook::class.java.getDeclaredMethod("clear").apply {
                 isAccessible = true
