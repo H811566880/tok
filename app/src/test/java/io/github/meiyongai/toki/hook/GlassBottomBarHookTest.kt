@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.os.Looper
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.ColorDrawable
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -105,6 +106,18 @@ class GlassBottomBarHookTest {
 
         assertEquals(View.GONE, label.visibility)
         assertEquals(View.VISIBLE, badge.visibility)
+    }
+
+    @Test fun hostRelayoutCannotRestoreNativeBackground() {
+        val bar = FrameLayout(context)
+        GlassBottomBarHook.applyGlass(bar)
+        assertTrue(bar.background is InsetDrawable)
+
+        // 宿主在创建后重新设置原生背景（冷启动时序）。
+        bar.background = ColorDrawable(Color.BLACK)
+        bar.layout(0, 0, 300, 100)
+
+        assertTrue(bar.background is InsetDrawable)
     }
 
     @Test fun firstFrameReappliesAfterOtherBottomBarHooks() {
