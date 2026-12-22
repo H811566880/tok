@@ -45,6 +45,7 @@ object GlassBottomBarHook {
     private const val VERTICAL_INSET_DP = 4f
 
     private var container = WeakReference<ViewGroup>(null)
+    private var appliedBackground: Drawable? = null
     private var watcher: BottomViewWatcher? = null
     private val attachListener = object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(view: View) {
@@ -54,7 +55,11 @@ object GlassBottomBarHook {
         override fun onViewDetachedFromWindow(view: View) = Unit
     }
     private val labelLayoutListener = View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
-        (view as? ViewGroup)?.let(::hideTabLabels)
+        // 宿主可能在创建后重新设置底栏背景（冷启动尤其明显）；布局后同时恢复样式与标签隐藏。
+        (view as? ViewGroup)?.let { group ->
+            hideTabLabels(group)
+            if (group.background !== appliedBackground) applyGlass(group)
+        }
     }
 
     private fun enabled(): Boolean = ConfigClient.getBoolean(KEY_GLASS_BAR_ENABLED)
@@ -184,7 +189,7 @@ object GlassBottomBarHook {
         val horizontal = dp(context, HORIZONTAL_INSET_DP).toInt()
         val vertical = dp(context, VERTICAL_INSET_DP).toInt()
         val radius = dp(context, RADIUS_DP)
-        view.background = glassBackground(context)
+        view.background = glassBackground(context).also { appliedBackground = it }
         view.outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(target: View, outline: Outline) {
                 outline.setRoundRect(horizontal, vertical,
