@@ -1,6 +1,8 @@
 package io.github.meiyongai.toki.hook
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.res.Configuration
 import android.graphics.Outline
 import android.graphics.drawable.Drawable
@@ -12,10 +14,13 @@ import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
+import android.view.ViewTreeObserver
 import android.widget.TextView
 import io.github.libxposed.api.XposedModule
 import io.github.meiyongai.toki.provider.ConfigClient
 import java.lang.ref.WeakReference
+import java.lang.reflect.Method
+import java.lang.reflect.Modifier
 
 /**
  * 宿主原生底栏的半透明玻璃胶囊样式。
@@ -40,6 +45,8 @@ object GlassBottomBarHook {
     private const val VERTICAL_INSET_DP = 4f
 
     private var container = WeakReference<ViewGroup>(null)
+    private var appliedBackground: Drawable? = null
+    private var watcher: BottomViewWatcher? = null
     private val attachListener = object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(view: View) {
             (view as? ViewGroup)?.let(::bind)
@@ -48,7 +55,11 @@ object GlassBottomBarHook {
         override fun onViewDetachedFromWindow(view: View) = Unit
     }
     private val labelLayoutListener = View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
-        (view as? ViewGroup)?.let(::hideTabLabels)
+        // 宿主可能在创建后重新设置底栏背景（冷启动尤其明显）；布局后同时恢复样式与标签隐藏。
+        (view as? ViewGroup)?.let { group ->
+            hideTabLabels(group)
+            if (group.background !== appliedBackground) applyGlass(group)
+        }
     }
 
     private fun enabled(): Boolean = ConfigClient.getBoolean(KEY_GLASS_BAR_ENABLED)
@@ -68,11 +79,85 @@ object GlassBottomBarHook {
             view?.let(::bind)
             view
         }
+        // 宿主只在服务端采样框架反射调用上面的取视图方法时才创建底栏引用；冷启动会话可能一次都不调用。
+        // 因此底栏组件创建后主动取一次，并在窗口首次布局前持续重试，保证首屏就应用玻璃样式。
+        val create = declared(bottom, "onCreate").apply {
+            check(parameterCount == 0 && returnType == Void.TYPE && !Modifier.isStatic(modifiers)) {
+                "底栏组件创建入口不符合契约"
+            }
+        }
+        module.trackHook("GlassBottomBarHook", create, requiresConfiguration = false).intercept { chain ->
+            val result = chain.proceed()
+            val assem = chain.thisObject
+            if (assem != null) watchForBottomView(assem, method)
+            result
+        }
         HookRuntime.onDispose("GlassBottomBarHook") { clear() }
         HookRuntime.subscribe("GlassBottomBarHook") {
             if (it != null && enabled()) container.get()?.let(::applyGlass)
         }
         Log.i(TAG, "玻璃底栏入口已注册：${method.declaringClass.simpleName}#${method.name}")
+    }
+
+    /** 沿宿主组件层取窗口根视图，注册到首次拿到底栏容器为止的布局监听。 */
+    private fun watchForBottomView(assem: Any, method: Method) {
+        val context = runCatching {
+            assem.javaClass.getMethod("getContext").invoke(assem) as? Context
+        }.getOrNull() ?: return
+        val activity = findActivity(context) ?: return
+        val decor = runCatching { activity.window?.decorView }.getOrNull() ?: return
+        val observer = decor.viewTreeObserver
+        val next = BottomViewWatcher(observer, { runCatching { method.invoke(assem) as? ViewGroup }.getOrNull() }, ::bind)
+        watcher?.close()
+        watcher = next
+        // 视图可能已经就绪（热启动或父视图先创建），先立即尝试，再等布局重试。
+        next.tryBind()
+        if (!next.bound && observer.isAlive) observer.addOnGlobalLayoutListener(next)
+    }
+
+    private fun findActivity(context: Context): Activity? {
+        var cursor: Context? = context
+        while (cursor is ContextWrapper) {
+            if (cursor is Activity) return cursor
+            cursor = cursor.baseContext
+        }
+        return cursor as? Activity
+    }
+
+    private fun declared(type: Class<*>, name: String): Method {
+        var cursor: Class<*>? = type
+        while (cursor != null) {
+            val at = cursor
+            val point = runCatching { at.getDeclaredMethod(name) }.getOrNull()
+            if (point != null) return point.apply { isAccessible = true }
+            cursor = at.superclass
+        }
+        throw NoSuchMethodException(type.name + "#" + name)
+    }
+
+    /** 只保留一个窗口监听；拿到底栏容器即移除，找不到时随窗口销毁结束。 */
+    internal class BottomViewWatcher(
+        private val observer: ViewTreeObserver,
+        private val provide: () -> ViewGroup?,
+        private val onFound: (ViewGroup) -> Unit,
+    ) : ViewTreeObserver.OnGlobalLayoutListener {
+        var bound = false
+
+        override fun onGlobalLayout() {
+            tryBind()
+            if (bound) close()
+        }
+
+        fun tryBind() {
+            if (bound) return
+            val view = provide() ?: return
+            bound = true
+            onFound(view)
+        }
+
+        fun close() {
+            if (observer.isAlive) observer.removeOnGlobalLayoutListener(this)
+        }
     }
 
     private fun bind(view: ViewGroup) {
@@ -104,7 +189,7 @@ object GlassBottomBarHook {
         val horizontal = dp(context, HORIZONTAL_INSET_DP).toInt()
         val vertical = dp(context, VERTICAL_INSET_DP).toInt()
         val radius = dp(context, RADIUS_DP)
-        view.background = glassBackground(context)
+        view.background = glassBackground(context).also { appliedBackground = it }
         view.outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(target: View, outline: Outline) {
                 outline.setRoundRect(horizontal, vertical,
@@ -169,6 +254,8 @@ object GlassBottomBarHook {
     }
 
     private fun clear() {
+        watcher?.close()
+        watcher = null
         container.get()?.let {
             it.removeOnAttachStateChangeListener(attachListener)
             it.removeOnLayoutChangeListener(labelLayoutListener)
