@@ -5,14 +5,14 @@
 ### English
 
 - Fix the floating glass bottom bar extending into the gesture-bar area when immersive display is enabled but Hide gesture bar is disabled.
-- When Hide gesture bar is enabled, keep the video fully edge-to-edge while lifting the glass bar by an additional 24dp and moving host metadata, progress and interaction controls above the unchanged capsule; all host translations are restored for visible navigation, IME display, detachment and disposal.
-- Preserve the host's native bottom navigation inset when gesture-bar hiding is disabled, and add controller, real-window and bar-safe-area regressions for the complete off → on → off sequence, host translation ownership and keyboard behavior.
+- Keep the video fully edge-to-edge and move host metadata, progress and interaction controls above the unchanged capsule in both gesture-bar states; with Hide gesture bar enabled, also lift the glass bar by an additional 24dp and include the system-safe clearance.
+- Preserve the glass bar's native bottom navigation inset when gesture-bar hiding is disabled while shifting host controls by only the capsule height; restore every host translation for IME display, detachment and disposal, and cover both clearance policies with regressions.
 
 ### 中文
 
 - 修复开启沉浸显示、但关闭「隐藏手势条」时，悬浮玻璃底栏仍伸入手势条区域并超出可用屏幕的问题。
-- 开启「隐藏手势条」时，视频仍铺满全屏，玻璃底栏在安全间距上额外上移 24dp，宿主作者/描述、发布信息、进度与右侧操作区同步避让到胶囊上方；底栏宽高、圆角和图标尺寸不变，关闭隐藏、弹出输入法、视图分离或销毁时恢复宿主原有位置。
-- 关闭隐藏时保留系统原生底部间距；新增控制器、真实窗口和底栏安全区域回归测试，覆盖关闭 → 开启 → 再次关闭、宿主位移动画所有权及输入法行为。
+- 视频保持全屏，两种手势条状态下宿主作者/描述、发布信息、进度与右侧操作区都避让整个胶囊；开启「隐藏手势条」时，玻璃底栏额外上移 24dp，控件同时叠加系统安全间距，底栏宽高、圆角和图标尺寸不变。
+- 关闭隐藏时玻璃底栏保留系统原生底部间距，宿主控件仅上移一个胶囊高度；弹出输入法、视图分离或销毁时恢复宿主原有位置，并新增两种避让策略的回归测试。
 
 ---
 

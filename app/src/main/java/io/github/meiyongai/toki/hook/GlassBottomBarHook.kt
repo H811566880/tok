@@ -90,8 +90,10 @@ object GlassBottomBarHook {
 
     private fun enabled(): Boolean = ConfigClient.getBoolean(KEY_GLASS_BAR_ENABLED)
 
-    private fun liftEnabled(): Boolean = ConfigClient.isReady && enabled() &&
-        ConfigClient.getBoolean(ImmersiveFullScreenHook.KEY_IMMERSIVE_FULL_SCREEN) &&
+    private fun controlsLiftEnabled(): Boolean = ConfigClient.isReady && enabled() &&
+        ConfigClient.getBoolean(ImmersiveFullScreenHook.KEY_IMMERSIVE_FULL_SCREEN)
+
+    private fun liftEnabled(): Boolean = controlsLiftEnabled() &&
         ConfigClient.getBoolean(ImmersiveFullScreenHook.KEY_HIDE_NAVIGATION_BAR)
 
     /** 视频画面保持全屏，仅将宿主底部信息/操作容器移到玻璃胶囊上方。 */
@@ -102,9 +104,12 @@ object GlassBottomBarHook {
             existing.refresh()
             return
         }
-        val area = BottomSafeArea(view, ::liftEnabled, additionalClearance = {
-            container.get()?.height ?: 0
-        })
+        val area = BottomSafeArea(
+            view,
+            ::controlsLiftEnabled,
+            additionalClearance = { container.get()?.height ?: 0 },
+            systemClearance = ::liftEnabled,
+        )
         bottomControls[view] = WeakReference(area)
         area.start()
         area.refresh()

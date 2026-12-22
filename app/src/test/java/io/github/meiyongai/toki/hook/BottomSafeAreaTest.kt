@@ -105,6 +105,40 @@ class BottomSafeAreaTest {
         assertEquals(0f, control.translationY, 0f)
     }
 
+    @Test fun visibleNavigationControlsClearOnlyTheCapsule() {
+        val control = FrameLayout(context)
+        var insets: WindowInsets? = input()
+        var hidden = false
+        val safeArea = BottomSafeArea(
+            control,
+            { true },
+            { insets },
+            additionalClearance = { 120 },
+            systemClearance = { hidden },
+        )
+
+        safeArea.applyNow()
+        assertEquals(-120f, control.translationY, 0f)
+        assertEquals(120, safeArea.appliedOffset)
+
+        insets = null
+        safeArea.applyNow()
+        assertEquals(-120f, control.translationY, 0f)
+
+        insets = input()
+        hidden = true
+        safeArea.applyNow()
+        val hiddenReserve = 48 + (24 * context.resources.displayMetrics.density).toInt() + 120
+        assertEquals(-hiddenReserve.toFloat(), control.translationY, 0f)
+
+        hidden = false
+        safeArea.applyNow()
+        assertEquals(-120f, control.translationY, 0f)
+
+        safeArea.close()
+        assertEquals(0f, control.translationY, 0f)
+    }
+
     @Test fun closeAndDetachRestoreHostPosition() {
         val bar = FrameLayout(context)
         val safeArea = BottomSafeArea(bar, { true }, { input() })

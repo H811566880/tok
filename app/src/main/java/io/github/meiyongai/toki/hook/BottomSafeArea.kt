@@ -7,14 +7,16 @@ import android.view.ViewTreeObserver
 import android.view.WindowInsets
 
 /**
- * 只在隐藏系统手势条时抬高玻璃底栏及登记的底部控件，不改变视频布局或窗口 inset。
- * 视频仍按全屏铺满；关闭隐藏、弹出键盘、解除绑定或销毁时恢复宿主原有 translationY。
+ * 平移玻璃底栏或登记的底部控件，不改变视频布局或窗口 inset。
+ * 控件在两种手势条状态下都避让整个胶囊；只有隐藏手势条时才增加系统安全间距。
+ * 视频仍按全屏铺满；关闭功能、弹出键盘、解除绑定或销毁时恢复宿主原有 translationY。
  */
 internal class BottomSafeArea(
     private val view: View,
     private val enabled: () -> Boolean,
     private val insets: () -> WindowInsets? = { view.rootWindowInsets },
     private val additionalClearance: () -> Int = { 0 },
+    private val systemClearance: () -> Boolean = { true },
 ) : View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener, AutoCloseable {
     private var observer: ViewTreeObserver? = null
     private var closed = false
@@ -76,15 +78,18 @@ internal class BottomSafeArea(
     private fun reserveBottom(): Int {
         val input = insets() ?: return fallback()
         if (imeVisible(input)) return 0
-        return safeBottomInset(input, view.context) + extraLift(view.context) + additionalClearance()
+        val system = if (systemClearance()) safeBottomInset(input, view.context) + extraLift(view.context) else 0
+        return system + additionalClearance()
     }
 
     private fun extraLift(context: Context): Int =
         (EXTRA_LIFT_DP * context.resources.displayMetrics.density).toInt()
 
-    private fun fallback(): Int =
-        ((MIN_SAFE_BOTTOM_DP + EXTRA_LIFT_DP) * view.resources.displayMetrics.density).toInt() +
-            additionalClearance()
+    private fun fallback(): Int {
+        val density = view.resources.displayMetrics.density
+        val system = if (systemClearance()) ((MIN_SAFE_BOTTOM_DP + EXTRA_LIFT_DP) * density).toInt() else 0
+        return system + additionalClearance()
+    }
 
     private fun restore() {
         val current = view.translationY
