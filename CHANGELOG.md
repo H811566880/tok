@@ -1,6 +1,6 @@
 # Changelog
 
-## TokX 1.3.1（versionCode 68；修复候选）— 2026-12-23
+## TokX 1.3.0 修正版（versionCode 68；修复候选）— 2026-12-23
 
 ### English
 
