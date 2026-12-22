@@ -221,8 +221,8 @@ class GlassBottomBarHookTest {
             assertEquals(180, right.width)
             assertTrue(labels.all { it.isAttachedToWindow })
             val controls = registeredBottomControls()
-            assertTrue("controls=${controls.keys.map { it.javaClass.name + \"@\" + it.width }}",
-                controls.containsKey(right))
+            val description = controls.keys.joinToString { it.javaClass.name + "@" + it.width }
+            assertTrue(description, controls.containsKey(right))
         } finally {
             GlassBottomBarHook::class.java.getDeclaredMethod("clear").apply {
                 isAccessible = true
