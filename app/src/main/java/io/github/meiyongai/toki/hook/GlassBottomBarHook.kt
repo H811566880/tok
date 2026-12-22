@@ -52,6 +52,23 @@ object GlassBottomBarHook {
     private var installed = false
     private val bottomControls = WeakHashMap<View, WeakReference<BottomSafeArea>>()
     private val controlAnchors = WeakHashMap<View, Unit>()
+    private val controlListener = object : View.OnAttachStateChangeListener, View.OnLayoutChangeListener {
+        override fun onViewAttachedToWindow(view: View) = refreshBottomControlClusters()
+
+        override fun onViewDetachedFromWindow(view: View) = Unit
+
+        override fun onLayoutChange(
+            view: View,
+            left: Int,
+            top: Int,
+            right: Int,
+            bottom: Int,
+            oldLeft: Int,
+            oldTop: Int,
+            oldRight: Int,
+            oldBottom: Int,
+        ) = refreshBottomControlClusters()
+    }
     private val attachListener = object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(view: View) {
             (view as? ViewGroup)?.let(::bind)
@@ -92,7 +109,17 @@ object GlassBottomBarHook {
     /** 聚合同一视频页右侧操作按钮，优先平移它们共同的窄容器而非逐个按钮。 */
     fun registerBottomControlCluster(anchor: View) {
         if (!installed) return
-        controlAnchors[anchor] = Unit
+        if (!controlAnchors.containsKey(anchor)) {
+            controlAnchors[anchor] = Unit
+            // 计数组件通常在 bind/onViewCreated 时尚未 attach，且首次 attach 可能早于测量。
+            // 保留轻量监听，直到共同容器真正可判定；清理时逐一解除。
+            anchor.addOnAttachStateChangeListener(controlListener)
+            anchor.addOnLayoutChangeListener(controlListener)
+        }
+        refreshBottomControlClusters()
+    }
+
+    private fun refreshBottomControlClusters() {
         controlAnchors.keys.filter { it.isAttachedToWindow }.groupBy { it.rootView }.values.forEach { group ->
             if (group.size >= 3) commonControlContainer(group)?.let(::registerBottomControl)
         }
@@ -324,6 +351,10 @@ object GlassBottomBarHook {
         safeArea = null
         bottomControls.values.toList().forEach { it.get()?.close() }
         bottomControls.clear()
+        controlAnchors.keys.forEach {
+            it.removeOnAttachStateChangeListener(controlListener)
+            it.removeOnLayoutChangeListener(controlListener)
+        }
         controlAnchors.clear()
         container.clear()
     }
