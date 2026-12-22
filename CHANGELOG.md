@@ -1,5 +1,23 @@
 # Changelog
 
+## TokX 1.3.0 修正版（versionCode 66；正式发布）— 2026-12-22
+
+### English
+
+- Fix cold start (first launch after force-stop) keeping the native black bottom bar while hot starts show the glass capsule: the host only resolves the bottom-bar view reference from a sampling hook that the cold-start session may never invoke, so the style never binds.
+- Bind the glass style actively after `BottomTabAssemBase.onCreate` (waiting for the window's first layout if the view is not ready yet) and re-apply the glass background from the layout callback whenever the host re-applies its native background after view creation; keep hiding the overlapping tab labels on every layout pass.
+- Regression tests cover cold-start bind after first layout, no-view cold start keeping the native look, and host relayout being unable to restore the native background.
+- Verified on-device on TikTok 48.3.3: force-stop cold start shows the translucent glass capsule identical to hot start, with tab icons, unread badges, tab switching and tap navigation intact; hot start, day/night mode, photo publication metadata and the settings toggle restore path are unchanged.
+
+### 中文
+
+- 修复冷启动（force-stop 后首次打开）底栏仍为原生黑底、热启动才显示玻璃胶囊的问题：宿主仅在采样框架反射取视图时才创建底栏引用，冷启动会话可能一次都不调用，导致样式从未绑定。
+- 在 `BottomTabAssemBase.onCreate` 后主动绑定玻璃样式（视图未就绪时等待窗口首次布局重试），并在下述布局回调中宿主重设原生背景时恢复玻璃背景；每次布局同时隐藏与图标重叠的 Tab 文字。
+- 新增回归测试：首布局后冷启动绑定、无视图冷启动保持原生外观、宿主重布局无法恢复原生背景。
+- 真机（TikTok 48.3.3）force-stop 冷启动复测通过：底栏玻璃胶囊与热启动一致，标签页、图标、数字角标、选中态与点击导航保留，开关关闭恢复原生路径不变。
+
+---
+
 ## 验收候选修复：1.0.20（versionCode 34；内部测试候选，非正式发布）— 2026-12-13
 
 ### English
