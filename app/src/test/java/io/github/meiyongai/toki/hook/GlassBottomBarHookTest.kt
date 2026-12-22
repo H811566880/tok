@@ -233,6 +233,90 @@ class GlassBottomBarHookTest {
         assertTrue(registeredBottomControls().isEmpty())
     }
 
+    @Test fun labeledTabIconsAreCenteredWithoutMovingCreateButton() {
+        val controller = Robolectric.buildActivity(Activity::class.java).setup().visible()
+        val activity = controller.get()
+        val bar = FrameLayout(activity)
+        activity.setContentView(bar)
+        val tab = FrameLayout(activity)
+        bar.addView(tab, FrameLayout.LayoutParams(100, 100))
+        val icon = ImageView(activity)
+        tab.addView(icon, FrameLayout.LayoutParams(20, 20).apply {
+            gravity = android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
+            topMargin = 10
+        })
+        tab.addView(TextView(activity).apply { text = "Home" }, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+        ).apply { gravity = android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL })
+        val create = FrameLayout(activity)
+        bar.addView(create, FrameLayout.LayoutParams(100, 100).apply { leftMargin = 100 })
+        val plus = TextView(activity).apply { text = "+" }
+        create.addView(plus, FrameLayout.LayoutParams(40, 40).apply {
+            gravity = android.view.Gravity.CENTER
+        })
+        bar.measure(
+            View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(100, View.MeasureSpec.EXACTLY),
+        )
+        bar.layout(0, 0, 200, 100)
+        shadowOf(Looper.getMainLooper()).idle()
+        ReflectionHelpers.setField(GlassBottomBarHook, "installed", true)
+        try {
+            GlassBottomBarHook.applyGlass(bar)
+            shadowOf(Looper.getMainLooper()).idle()
+            // Icon occupied y=10..30; centering it in the 100px bar moves its tab down 30px.
+            assertEquals(30f, tab.translationY, 1f)
+            assertEquals(0f, create.translationY, 0f)
+            GlassBottomBarHook.applyGlass(bar)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(30f, tab.translationY, 1f)
+            assertEquals(0f, create.translationY, 0f)
+        } finally {
+            GlassBottomBarHook::class.java.getDeclaredMethod("clear").apply {
+                isAccessible = true
+                invoke(GlassBottomBarHook)
+            }
+            controller.pause().stop().destroy()
+        }
+        assertEquals(0f, tab.translationY, 0f)
+    }
+
+    @Test fun eachPreloadedVideoCellRegistersItsOwnNarrowControlColumn() {
+        val controller = Robolectric.buildActivity(Activity::class.java).setup().visible()
+        val activity = controller.get()
+        val root = FrameLayout(activity)
+        activity.setContentView(root)
+        val cells = List(2) { FrameLayout(activity) }
+        val columns = cells.map { cell ->
+            val column = FrameLayout(activity)
+            cell.addView(column, FrameLayout.LayoutParams(100, 800))
+            root.addView(cell, FrameLayout.LayoutParams(1000, 1000))
+            column
+        }
+        val labels = columns.flatMap { column ->
+            List(3) { TextView(activity).apply { text = "${it + 1}" }.also(column::addView) }
+        }
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
+        )
+        root.layout(0, 0, 1000, 1000)
+        ReflectionHelpers.setField(GlassBottomBarHook, "installed", true)
+        try {
+            labels.forEach(GlassBottomBarHook::registerBottomControlCluster)
+            shadowOf(Looper.getMainLooper()).idle()
+            val controls = registeredBottomControls()
+            assertTrue(controls.containsKey(columns[0]))
+            assertTrue(controls.containsKey(columns[1]))
+        } finally {
+            GlassBottomBarHook::class.java.getDeclaredMethod("clear").apply {
+                isAccessible = true
+                invoke(GlassBottomBarHook)
+            }
+            controller.pause().stop().destroy()
+        }
+    }
+
     private fun registeredBottomControls(): Map<View, *> =
         ReflectionHelpers.getField(GlassBottomBarHook, "bottomControls")
 }

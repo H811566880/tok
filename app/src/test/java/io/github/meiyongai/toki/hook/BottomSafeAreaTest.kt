@@ -1,13 +1,16 @@
 package io.github.meiyongai.toki.hook
 
+import android.app.Activity
 import android.graphics.Insets
 import android.graphics.Rect
 import android.os.Build
+import android.view.View
 import android.view.WindowInsets
 import android.widget.FrameLayout
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -157,5 +160,64 @@ class BottomSafeAreaTest {
 
         val minimum = (12 * context.resources.displayMetrics.density).toInt()
         assertEquals(minimum, BottomSafeArea.safeBottomInset(input(navigationBottom = 0), context))
+    }
+
+    @Test fun controlClearsActualCapsuleTopWithoutOverLifting() {
+        val controller = Robolectric.buildActivity(Activity::class.java).setup().visible()
+        val activity = controller.get()
+        val root = FrameLayout(activity)
+        val control = FrameLayout(activity)
+        root.addView(control, FrameLayout.LayoutParams(100, 100))
+        activity.setContentView(root)
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY),
+        )
+        root.layout(0, 0, 400, 800)
+        var limit: Int? = 400
+        var insets = input()
+        val safeArea = BottomSafeArea(
+            control,
+            { true },
+            { insets },
+            bottomLimit = { limit },
+            // Mirrors getLocationOnScreen: the current position already contains our translation.
+            screenBottom = { (600 + control.translationY).toInt() },
+        )
+        try {
+            safeArea.applyNow()
+            assertEquals(-200f, control.translationY, 0f)
+            assertEquals(200, safeArea.appliedOffset)
+
+            // Stable while the capsule stays put.
+            safeArea.applyNow()
+            assertEquals(-200f, control.translationY, 0f)
+
+            // A lower capsule needs only the distance from the host position to the new top.
+            limit = 450
+            safeArea.applyNow()
+            assertEquals(-150f, control.translationY, 0f)
+            safeArea.applyNow()
+            assertEquals(-150f, control.translationY, 0f)
+
+            // Already clear: never lift or clip text unnecessarily.
+            limit = 700
+            safeArea.applyNow()
+            assertEquals(0f, control.translationY, 0f)
+            assertEquals(0, safeArea.appliedOffset)
+
+            limit = 400
+            insets = input(imeBottom = 300)
+            safeArea.applyNow()
+            assertEquals(0f, control.translationY, 0f)
+
+            insets = input()
+            limit = null
+            safeArea.applyNow()
+            assertEquals(0f, control.translationY, 0f)
+        } finally {
+            safeArea.close()
+            controller.pause().stop().destroy()
+        }
     }
 }

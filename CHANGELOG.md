@@ -1,5 +1,23 @@
 # Changelog
 
+## TokX 1.3.1（versionCode 68；修复候选）— 2026-12-23
+
+### English
+
+- Move video metadata, progress and interaction controls only as far as needed to clear the actual capsule top, instead of applying a fixed offset that can overlap or over-lift content.
+- Temporarily disable clipping only on ancestors that would otherwise cut off a moved caption, and restore their original clipping state when the control returns, detaches or is disposed.
+- Resolve each preloaded video cell's narrow interaction column independently, and vertically center the labeled tabs' icon groups after hiding their labels while leaving the create button in place.
+- Add regressions for exact capsule clearance, idempotent tab alignment, per-cell interaction registration and ancestor clipping restoration. GitHub Actions and on-device verification are required before release acceptance.
+
+### 中文
+
+- 作者、描述、发布信息、进度与右侧操作区按玻璃胶囊的实际上沿计算避让距离，不再使用可能遮挡或过度上移的固定偏移。
+- 仅对会裁掉已移动文案的祖先容器临时解除裁剪；控件复位、分离或销毁时恢复宿主原始裁剪状态。
+- 分别识别每个预加载视频单元里的窄操作列；隐藏标签后将普通 Tab 图标组垂直居中，中央发布按钮保持原位。
+- 新增实际胶囊避让、图标对齐幂等、各视频操作列登记及祖先裁剪恢复回归测试；正式验收前仍需通过 GitHub Actions 和真机验证。
+
+---
+
 ## TokX 1.3.0 修正版（versionCode 67；正式发布）— 2026-12-22
 
 ### English

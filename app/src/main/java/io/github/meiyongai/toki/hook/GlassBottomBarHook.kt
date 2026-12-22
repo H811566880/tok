@@ -15,6 +15,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.view.ViewTreeObserver
+import android.widget.ImageView
 import android.widget.TextView
 import io.github.libxposed.api.XposedModule
 import io.github.meiyongai.toki.provider.ConfigClient
@@ -44,6 +45,7 @@ object GlassBottomBarHook {
     private const val ELEVATION_DP = 10f
     private const val HORIZONTAL_INSET_DP = 12f
     private const val VERTICAL_INSET_DP = 4f
+    private const val CONTROL_GAP_DP = 10f
 
     private var container = WeakReference<ViewGroup>(null)
     private var appliedBackground: Drawable? = null
@@ -52,6 +54,7 @@ object GlassBottomBarHook {
     private var installed = false
     private val bottomControls = WeakHashMap<View, WeakReference<BottomSafeArea>>()
     private val controlAnchors = WeakHashMap<View, Unit>()
+    private val tabOffsets = WeakHashMap<View, Float>()
     private val controlListener = object : View.OnAttachStateChangeListener, View.OnLayoutChangeListener {
         override fun onViewAttachedToWindow(view: View) {
             refreshBottomControlClusters()
@@ -59,7 +62,9 @@ object GlassBottomBarHook {
             view.post { refreshBottomControlClusters() }
         }
 
-        override fun onViewDetachedFromWindow(view: View) = Unit
+        override fun onViewDetachedFromWindow(view: View) {
+            Handler(Looper.getMainLooper()).post { refreshBottomControlClusters() }
+        }
 
         override fun onLayoutChange(
             view: View,
@@ -84,6 +89,7 @@ object GlassBottomBarHook {
         // 宿主可能在创建后重新设置底栏背景（冷启动尤其明显）；布局后同时恢复样式与标签隐藏。
         (view as? ViewGroup)?.let { group ->
             hideTabLabels(group)
+            alignTabIcons(group)
             if (group.background !== appliedBackground) applyGlass(group)
         }
     }
@@ -107,8 +113,8 @@ object GlassBottomBarHook {
         val area = BottomSafeArea(
             view,
             ::controlsLiftEnabled,
-            additionalClearance = { container.get()?.height ?: 0 },
-            systemClearance = ::liftEnabled,
+            bottomLimit = ::bottomControlLimit,
+            onOffsetChanged = BottomOverflow::update,
         )
         bottomControls[view] = WeakReference(area)
         area.start()
@@ -129,9 +135,37 @@ object GlassBottomBarHook {
     }
 
     private fun refreshBottomControlClusters() {
-        controlAnchors.keys.filter { it.isAttachedToWindow }.groupBy { it.rootView }.values.forEach { group ->
-            if (group.size >= 3) commonControlContainer(group)?.let(::registerBottomControl)
+        val attached = controlAnchors.keys.filter { it.isAttachedToWindow }
+        // 预加载的 ViewPager 可能同时挂着多个视频页，按每个窄操作列分别解析，
+        // 不能要求整个窗口里的全部计数都落在同一个共同父容器内。
+        attached.mapNotNull { narrowControlContainer(it, attached) }
+            .toSet()
+            .forEach(::registerBottomControl)
+    }
+
+    private fun narrowControlContainer(anchor: View, anchors: List<View>): View? {
+        val root = anchor.rootView
+        if (root.width <= 0) return null
+        fun containsAncestor(target: View, candidate: View): Boolean =
+            generateSequence(target) { it.parent as? View }.any { it === candidate }
+        var selected: View? = null
+        var candidate = anchor.parent as? View
+        while (candidate != null && candidate !== root) {
+            val count = anchors.count { containsAncestor(it, candidate) }
+            if (candidate.width in 1..(root.width / 2) && count >= 3) selected = candidate
+            candidate = candidate.parent as? View
         }
+        return selected
+    }
+
+    /** 胶囊上沿（含视觉内边距及额外留白）是底部控件允许到达的最高屏幕坐标。 */
+    private fun bottomControlLimit(): Int? {
+        val bar = container.get() ?: return null
+        if (!bar.isAttachedToWindow || bar.width <= 0 || bar.height <= 0 || !bar.isShown) return null
+        val location = IntArray(2)
+        bar.getLocationOnScreen(location)
+        val visualTop = location[1] + dp(bar.context, VERTICAL_INSET_DP).toInt()
+        return visualTop - dp(bar.context, CONTROL_GAP_DP).toInt()
     }
 
     internal fun commonControlContainer(anchors: List<View>): View? {
@@ -143,6 +177,93 @@ object GlassBottomBarHook {
         val common = generateSequence(anchors.first()) { it.parent as? View }
             .firstOrNull { candidate -> anchors.all { containsAncestor(it, candidate) } } ?: return null
         return common.takeIf { it !== root && it.width in 1..(root.width / 2) }
+    }
+
+    /**
+     * 隐藏标签后，带标签的 Tab 图标仍留在胶囊上半部。将每个 Tab 的图标组
+     * 垂直居中到胶囊中线，无标签的中央发布按钮保持宿主位置。
+     */
+    private fun alignTabIcons(bar: ViewGroup) {
+        if (bar.width <= 0 || bar.height <= 0) return
+        val targets = tabItems(bar)
+        tabOffsets.keys.filter { it !in targets }.toList().forEach(::restoreTabOffset)
+        val center = bar.height / 2f
+        for (tab in targets) {
+            if (!tab.isShown || tab.width <= 0 || tab.height <= 0) {
+                restoreTabOffset(tab)
+                continue
+            }
+            val icons = iconViews(tab)
+            if (icons.isEmpty()) {
+                restoreTabOffset(tab)
+                continue
+            }
+            val applied = tabOffsets[tab] ?: 0f
+            var minTop = Float.MAX_VALUE
+            var maxBottom = -Float.MAX_VALUE
+            for (icon in icons) {
+                val top = topInBar(bar, icon)
+                minTop = minOf(minTop, top)
+                maxBottom = maxOf(maxBottom, top + icon.height)
+            }
+            val baseCenter = (minTop + maxBottom) / 2f - applied
+            val hostTranslation = tab.translationY - applied
+            val shift = center - baseCenter
+            tab.translationY = hostTranslation + shift
+            tabOffsets[tab] = shift
+        }
+    }
+
+    private fun tabItems(bar: ViewGroup): Set<View> {
+        val labels = mutableListOf<TextView>()
+        fun collect(view: View) {
+            if (view is TextView && view.text.any(Char::isLetter)) labels += view
+            if (view is ViewGroup) for (index in 0 until view.childCount) collect(view.getChildAt(index))
+        }
+        collect(bar)
+        val result = linkedSetOf<View>()
+        for (label in labels) {
+            var root: View = label
+            var parent = label.parent as? View
+            while (parent != null && parent !== bar) {
+                if (parent.width in 1..(bar.width / 2)) root = parent
+                parent = parent.parent as? View
+            }
+            if (root !== bar && root.width > 0) result += root
+        }
+        return result
+    }
+
+    private fun iconViews(tab: View): List<View> {
+        val result = mutableListOf<View>()
+        fun collect(view: View) {
+            if (view !is ViewGroup && view.isShown && view.width > 0 && view.height > 0) {
+                if (view is ImageView) {
+                    result += view
+                } else if (view is TextView) {
+                    val text = view.text
+                    if (text.none(Char::isLetter) && text.none(Char::isDigit) && text.isNotBlank()) result += view
+                }
+            }
+            if (view is ViewGroup) for (index in 0 until view.childCount) collect(view.getChildAt(index))
+        }
+        collect(tab)
+        return result
+    }
+
+    private fun topInBar(bar: View, view: View): Float {
+        var top = 0f
+        var cursor: View? = view
+        while (cursor != null && cursor !== bar) {
+            top += cursor.top + cursor.translationY
+            cursor = cursor.parent as? View
+        }
+        return top
+    }
+
+    private fun restoreTabOffset(tab: View) {
+        val applied = tabOffsets.remove(tab) ?: return
+        tab.translationY -= applied
     }
 
     private fun refreshBottomControls() {
@@ -276,7 +397,7 @@ object GlassBottomBarHook {
         applyAfterFrame(view, ::applyGlass)
     }
 
-    /** 重复调用幂等；只写容器样式和标签可见性，不改 Tab 结构、图标或颜色。 */
+    /** 重复调用幂等；不改 Tab 结构、图标尺寸或颜色，只补偿隐藏标签留下的垂直偏移。 */
     internal fun applyGlass(view: ViewGroup) {
         val context = view.context
         val horizontal = dp(context, HORIZONTAL_INSET_DP).toInt()
@@ -294,6 +415,8 @@ object GlassBottomBarHook {
         view.clipToOutline = false
         view.elevation = dp(context, ELEVATION_DP)
         hideTabLabels(view)
+        alignTabIcons(view)
+        view.post { alignTabIcons(view) }
         // 宿主切换 Tab 时可能重新设置标签可见性；布局后仅重新隐藏仍可见的标签。
         view.removeOnLayoutChangeListener(labelLayoutListener)
         view.addOnLayoutChangeListener(labelLayoutListener)
@@ -365,6 +488,9 @@ object GlassBottomBarHook {
             it.removeOnLayoutChangeListener(controlListener)
         }
         controlAnchors.clear()
+        tabOffsets.keys.toList().forEach(::restoreTabOffset)
+        tabOffsets.clear()
+        BottomOverflow.clear()
         container.clear()
     }
 }

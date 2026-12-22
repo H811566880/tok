@@ -9,7 +9,7 @@ on:
       release_tag:
         description: Git tag for the new release (leave the default to re-publish the correction under a fresh tag)
         required: false
-        default: v1.3.0
+        default: v1.3.1
 permissions:
   actions: read
   contents: write
@@ -44,11 +44,11 @@ jobs:
           BUILD_RUN: ${{ inputs.build_run }}
         run: |
           set -euo pipefail
-          mapfile -t FILES < <(find verified-apk -type f -name 'TokX-1.3.0.apk')
+          mapfile -t FILES < <(find verified-apk -type f -name 'TokX-1.3.1.apk')
           test "${#FILES[@]}" = 1
           APK="${FILES[0]}"
           RELEASE_TAG="${{ inputs.release_tag }}"
-          cp docs/release-1.3.0.md "$RUNNER_TEMP/notes.md"
+          cp docs/release-1.3.1.md "$RUNNER_TEMP/notes.md"
           SHA=$(sha256sum "$APK" | cut -d' ' -f1)
           printf '%s  %s\n' "$SHA" "$(basename "$APK")" > "$RUNNER_TEMP/SHA256SUMS.txt"
           printf '\nAPK SHA-256: `%s`\n\nGitHub Actions: https://github.com/%s/actions/runs/%s\n' "$SHA" "$GITHUB_REPOSITORY" "$BUILD_RUN" >> "$RUNNER_TEMP/notes.md"
@@ -58,6 +58,6 @@ jobs:
             gh release upload "$RELEASE_TAG" "$APK" "$RUNNER_TEMP/SHA256SUMS.txt" --repo "$GITHUB_REPOSITORY" --clobber
           else
             LATEST_FLAG=()
-            if [ "$RELEASE_TAG" = "v1.3.0" ]; then LATEST_FLAG=(--latest); fi
-            gh release create "$RELEASE_TAG" "$APK" "$RUNNER_TEMP/SHA256SUMS.txt" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'TokX 1.3.0' --notes-file "$RUNNER_TEMP/notes.md" "${LATEST_FLAG[@]}"
+            if [ "$RELEASE_TAG" = "v1.3.1" ]; then LATEST_FLAG=(--latest); fi
+            gh release create "$RELEASE_TAG" "$APK" "$RUNNER_TEMP/SHA256SUMS.txt" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'TokX 1.3.1' --notes-file "$RUNNER_TEMP/notes.md" "${LATEST_FLAG[@]}"
           fi
