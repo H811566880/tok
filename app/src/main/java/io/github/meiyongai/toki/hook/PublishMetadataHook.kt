@@ -257,7 +257,7 @@ object PublishMetadataHook {
         val cellUnselect = videoCell.getDeclaredMethod(symbols.member(HostSymbol.VIDEO_CELL, "unselect"), Boolean::class.javaPrimitiveType)
         listOf(cellBind, cellUnselect).forEach { it.isAccessible = true }
         val main = Handler(Looper.getMainLooper())
-        HookRuntime.event("PublishMetadataHook", "build=metadata-row-native-v13-structure-probe mainThread=true retryBoundMs=8000")
+        HookRuntime.event("PublishMetadataHook", "build=metadata-row-native-v12 mainThread=true retryBoundMs=8000")
         val diagnosticSeen = WeakHashMap<Any, MutableSet<String>>()
         val videoIds = WeakHashMap<Any, String?>()
         val captions = WeakHashMap<Any, Boolean>()
@@ -287,7 +287,7 @@ object PublishMetadataHook {
             val seen = regionDiagnostics.getOrPut(owner) { mutableMapOf() }
             if (seen[source] != state) {
                 seen[source] = state
-                HookRuntime.event("PublishMetadataRegionDiag", "$state build=metadata-row-native-v13-structure-probe sourceField=Aweme.author.region")
+                HookRuntime.event("PublishMetadataRegionDiag", "$state build=metadata-row-native-v12 sourceField=Aweme.author.region")
             }
         }
         val configVersions = AtomicLong()
@@ -367,18 +367,16 @@ object PublishMetadataHook {
             val orientation = (view as? LinearLayout)?.orientation ?: -1
             return "${view.javaClass.simpleName}#${view.id}:v${view.visibility}:${view.width}x${view.height}:lp${lp?.width}x${lp?.height}:o$orientation"
         }
-        fun structuralChain(view: View?): String = generateSequence(view) { it.parent as? View }
-            .take(8).joinToString(">", transform = ::viewShape)
         var lastMountDiagnostic = -1000L
         fun diagnoseMount(owner: Any, root: View?, source: String, placement: String) {
             // Bounded structural state only: no IDs of videos/accounts, text, or region values.
-            val chain = structuralChain(root)
+            val chain = generateSequence(root) { it.parent as? View }.take(5).joinToString(">", transform = ::viewShape)
             val state = "${mountStates[owner]} placement=$placement chain=$chain scan=${PublishMetadataRow.rejectionSummary(root, layout)}"
             val seen = mountDiagnostics.getOrPut(owner) { mutableSetOf() }
             val now = android.os.SystemClock.uptimeMillis()
             if (state in seen || seen.size >= 8 || now - lastMountDiagnostic < 1000L) return
             seen += state; lastMountDiagnostic = now
-            HookRuntime.event("PublishMetadataMountDiag", "source=$source $state build=metadata-row-native-v13-structure-probe nativePreservedUntilVisible=true")
+            HookRuntime.event("PublishMetadataMountDiag", "source=$source $state build=metadata-row-native-v12 nativePreservedUntilVisible=true")
         }
         fun contentGetter(owner: Any): java.lang.reflect.Method? = when {
             authorAssem.isInstance(owner) -> authorContent
@@ -434,7 +432,7 @@ object PublishMetadataHook {
                         exactContent(owner, candidate) && (anchor == null || insideOwner(candidate, anchor)) &&
                             (native == null || insideOwner(native, candidate))
                     } else null
-                mountStates[owner] = "getter=present invoke=${if (resolved.isFailure) "failed" else if (content == null) "null" else "view"} selected=${if (exact) "content" else if (safeRoot != null) "safe-root" else "rejected"} ownerMatch=$ownerMatches fieldMatch=$fieldMatches contentChain=${structuralChain(content)} nativeChain=${structuralChain(native)} anchor=${viewShape(anchor)}"
+                mountStates[owner] = "getter=present invoke=${if (resolved.isFailure) "failed" else if (content == null) "null" else "view"} selected=${if (exact) "content" else if (safeRoot != null) "safe-root" else "rejected"} ownerMatch=$ownerMatches fieldMatch=$fieldMatches content=${viewShape(content)} anchor=${viewShape(anchor)}"
                 if (content != null) return content.takeIf { exact }
                 // An empty getter may precede slot publication; only exact owner roots
                 // can bridge it, never a shared ancestor or a stale foreign cache.
@@ -453,7 +451,7 @@ object PublishMetadataHook {
             val host = PublishMetadataRow.resolveAuthorHost(root, layout)
             if (host == null) {
                 val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
-                if (seen.add("author-host:$source")) HookRuntime.event(feature, "author metadata pending: no safe exact-root/runtime-slot-or-direct-parent source=$source rootPresent=${root != null} build=metadata-row-native-v13-structure-probe nativePreserved=true")
+                if (seen.add("author-host:$source")) HookRuntime.event(feature, "author metadata pending: no safe exact-root/runtime-slot-or-direct-parent source=$source rootPresent=${root != null} build=metadata-row-native-v12 nativePreserved=true")
                 diagnoseMount(owner, root, source, "no-safe-author-host")
                 return false
             }
@@ -658,7 +656,7 @@ object PublishMetadataHook {
             if (captions[owner] == false) return ensureAuthorRow(owner, root, source)
             diagnoseMount(owner, root, source, "no-safe-description")
             val seen = diagnosticSeen.getOrPut(owner) { mutableSetOf() }
-            if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-row-native-v13-structure-probe retryBoundMs=8000 nativePreserved=true")
+            if (seen.add(source)) HookRuntime.event(feature, "row root pending source=$source build=metadata-row-native-v12 retryBoundMs=8000 nativePreserved=true")
             return false
         }
         fun renderWithRetry(owner: Any, view: View?, source: String) {
@@ -675,7 +673,7 @@ object PublishMetadataHook {
                     try {
                         if (ensureRow(target, null, source)) { retries.remove(target); return }
                         if (android.os.SystemClock.uptimeMillis() - started < 8000L) main.postDelayed(this, 200L)
-                        else { retries.remove(target); HookRuntime.event(feature, "row root unavailable after bounded retry build=metadata-row-native-v13-structure-probe") }
+                        else { retries.remove(target); HookRuntime.event(feature, "row root unavailable after bounded retry build=metadata-row-native-v12") }
                     } catch (error: Throwable) { retries.remove(target); report("retry", error) }
                 }
             }
