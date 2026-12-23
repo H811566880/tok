@@ -127,6 +127,11 @@ object PublishMetadataHook {
         videoContainer(aid)?.let { containerRows[it]?.authorFallback == false } == true
     internal fun shouldUseAuthorFallback(aid: String?, hasCaption: Boolean): Boolean =
         !aid.isNullOrBlank() && !hasCaption && !hasDescriptionRow(aid)
+    internal fun exactPhotoOwnerMatches(anchor: View?, author: View, native: View?, layout: PublishMetadataLayoutSpec): Boolean {
+        val slot = native?.let { PublishMetadataRow.exact4833PhotoSlot(author, it, layout) } ?: return false
+        return anchor == null || generateSequence(anchor) { it.parent as? View }.take(6).any { it === slot }
+    }
+
 
     internal fun ensureForOwner(owner: Any, container: LinearLayout, config: ConfigSnapshot?,
                                 seconds: Long?, region: String?, update: Boolean = true,
@@ -411,7 +416,7 @@ object PublishMetadataHook {
                 // 48.0.2 and 48.2.3 move the exact DEX-owned native time out of
                 // the author content, but their parent paths are different and must not mix.
                 val photoSibling = if (authorAssem.isInstance(owner) && content != null && native != null)
-                    PublishMetadataRow.exact4833PhotoSlot(content, native, layout) != null else false
+                    exactPhotoOwnerMatches(anchor, content, native, layout) else false
                 val migrated = if (authorAssem.isInstance(owner) && content != null) {
                     if (layout == PublishMetadataLayoutSpec.EXACT_4823)
                         migratedAuthorSlot(owner, content, container) != null
@@ -421,7 +426,12 @@ object PublishMetadataHook {
                         runCatching { authorStripField.get(owner) as? View }.getOrNull(), layout) != null || photoSibling
                 } else false
                 val fieldMatches = content != null && (native == null || insideOwner(native, content) || migrated || photoSibling)
-                val ownerMatches = content != null && (if (anchor != null) insideOwner(content, anchor) else native != null && (insideOwner(native, content) || migrated || photoSibling))
+                // A 48.3.3 photo binds the native time as an exact sibling of the
+                // author inside its own verified gl_ wrapper. It is still the same
+                // owner even when the callback anchor is the separate blank caption.
+                val ownerMatches = content != null && (if (anchor != null)
+                    insideOwner(content, anchor) || photoSibling else native != null &&
+                    (insideOwner(native, content) || migrated || photoSibling))
                 val exact = exactContent(owner, content) && ownerMatches && fieldMatches
                 val safeRoot = if (content == null && resolved.isSuccess)
                     listOfNotNull(view, container, cached).firstOrNull { candidate ->

@@ -338,6 +338,13 @@ object ImmersiveFullScreenHook {
                             val view = chain.thisObject as? View
                             val input = chain.args[0] as? WindowInsets
                             val lease = if (view != null && input != null) controller.dispatch(view, input) else null
+                            if (input != null && ConfigClient.isReady) {
+                                bottomTabs.get()?.let { tabs ->
+                                    GlassBottomBarHook.syncNavigationClearance(tabs, input,
+                                        immersive = enabled() && ConfigClient.getBoolean(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED),
+                                        hideNavigation = ConfigClient.getBoolean(KEY_HIDE_NAVIGATION_BAR))
+                                }
+                            }
                             if (lease == null) chain.proceed() else try {
                                 if (lease.insets === input) chain.proceed()
                                 else chain.proceed(chain.args.toTypedArray().also { it[0] = lease.insets })

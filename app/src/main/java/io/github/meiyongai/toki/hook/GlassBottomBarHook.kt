@@ -8,6 +8,7 @@ import android.graphics.Outline
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -15,10 +16,12 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.view.ViewTreeObserver
+import android.view.WindowInsets
 import android.widget.TextView
 import io.github.libxposed.api.XposedModule
 import io.github.meiyongai.toki.provider.ConfigClient
 import java.lang.ref.WeakReference
+import java.util.WeakHashMap
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 
@@ -41,8 +44,12 @@ object GlassBottomBarHook {
     private val HIGHLIGHT = 0x45FFFFFF
     private const val RADIUS_DP = 28f
     private const val ELEVATION_DP = 10f
-    private const val HORIZONTAL_INSET_DP = 12f
+    private const val HORIZONTAL_INSET_DP = 14f
     private const val VERTICAL_INSET_DP = 4f
+    private const val HIDDEN_GESTURE_CLEARANCE_DP = 6f
+
+    private data class BottomMargin(var original: Int, var applied: Int)
+    private val bottomMargins = WeakHashMap<ViewGroup, BottomMargin>()
 
     private var container = WeakReference<ViewGroup>(null)
     private var appliedBackground: Drawable? = null
@@ -243,6 +250,28 @@ object GlassBottomBarHook {
 
     private fun dp(context: Context, value: Float): Float =
         value * context.resources.displayMetrics.density
+
+    /** Keep the capsule above a visible system navigation bar without changing video insets. */
+    internal fun syncNavigationClearance(bar: ViewGroup, raw: WindowInsets, immersive: Boolean, hideNavigation: Boolean) {
+        val params = bar.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        val bottomMargin = params.bottomMargin
+        val state = bottomMargins.getOrPut(bar) { BottomMargin(bottomMargin, bottomMargin) }
+        if (bottomMargin != state.applied) state.original = bottomMargin
+        val nav = if (Build.VERSION.SDK_INT >= 30) {
+            runCatching { raw.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom }.getOrDefault(0)
+        } else {
+            @Suppress("DEPRECATION")
+            raw.systemWindowInsetBottom
+        }
+        val clearance = if (!immersive || nav <= 0) 0 else if (hideNavigation)
+            (nav - dp(bar.context, HIDDEN_GESTURE_CLEARANCE_DP).toInt()).coerceAtLeast(0) else nav
+        val target = state.original + clearance
+        if (params.bottomMargin != target) {
+            params.bottomMargin = target
+            state.applied = target
+            bar.layoutParams = params
+        } else state.applied = target
+    }
 
     /** Robolectric 不保留 GradientDrawable 的描边像素，故以生产契约单独验证细高光。 */
     internal fun highlightStroke(context: Context): Pair<Int, Int> =
