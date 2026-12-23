@@ -167,12 +167,25 @@ class PublishMetadata4833RuntimeTest {
         assertEquals("host original cell bind must run once", 1, proceeded)
     }
 
+    private fun invokeAuthorPu(owner: Author, value: Params) {
+        val method = Author::class.java.getDeclaredMethod("pu", Params::class.java)
+        var proceeded = 0
+        val chain = proxy(XposedInterface.Chain::class.java) { access, _ -> when (access.name) {
+            "getThisObject" -> owner
+            "getArgs" -> listOf(value)
+            "proceed" -> { proceeded++; method.invoke(owner, value) }
+            else -> throw AssertionError(access.name)
+        } } as XposedInterface.Chain
+        checkNotNull(hooks[method]?.single()).intercept(chain)
+        assertEquals("host original author pu must run once", 1, proceeded)
+    }
+
     private fun vertical(id: Int) = LinearLayout(activity).apply {
         this.id = id
         orientation = LinearLayout.VERTICAL
     }
 
-    private inner class PhotoShape(val slotToCellEdges: Int) {
+    private inner class PhotoShape(val slotToCellEdges: Int, val hasNative: Boolean = true) {
         val cell = FrameLayout(activity)
         val outer = vertical(spec.outer)
         val slot = vertical(spec.slot)
@@ -198,7 +211,7 @@ class PublishMetadata4833RuntimeTest {
             strip.addView(nickname)
             author.addView(strip)
             authorWrapper.addView(author)
-            authorWrapper.addView(native)
+            if (hasNative) authorWrapper.addView(native)
             val captionWrapper = FrameLayout(activity).apply {
                 id = spec.wrapper
                 visibility = View.GONE
@@ -217,7 +230,7 @@ class PublishMetadata4833RuntimeTest {
             owner.container = cell
             owner.content = author
             owner.LLJZ = nickname
-            owner.LLJZIJLIL = native
+            owner.LLJZIJLIL = native.takeIf { hasNative }
             owner.LLLI = strip
         }
     }
@@ -235,6 +248,18 @@ class PublishMetadata4833RuntimeTest {
     private fun rows(view: View): List<PublishMetadataRow> = buildList {
         (view.tag as? PublishMetadataRow)?.let(::add)
         if (view is ViewGroup) for (i in 0 until view.childCount) addAll(rows(view.getChildAt(i)))
+    }
+
+    @Test fun registered4833BlankPhotoWithoutNativeTimeMountsThroughAuthorPu() {
+        val shape = PhotoShape(slotToCellEdges = 6, hasNative = false)
+        invokeAuthorPu(shape.owner, Params(Aweme("blank-photo-no-native", "", 1700000000L, Creator("JP"))))
+        shadowOf(Looper.getMainLooper()).idle()
+        frame()
+
+        val row = rows(shape.cell).single()
+        assertEquals(1700000000L, row.snapshot().first)
+        assertTrue("publication time must be visible without a native timestamp", row.hasVisibleTime())
+        assertEquals("photo creator", shape.nickname.text.toString())
     }
 
     @Test fun registered4833PhotoBlankCaptionMountsThroughOfficialCellBindWithShallowCell() {
