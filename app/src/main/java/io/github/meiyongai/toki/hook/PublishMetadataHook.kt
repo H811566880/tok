@@ -132,8 +132,10 @@ object PublishMetadataHook {
         if (anchor == null) return true
         fun safe(view: View) = view.id != android.R.id.content &&
             !view.javaClass.name.let { it.contains("RecyclerView") || it.contains("ViewPager") || it.contains("DecorView") }
-        return generateSequence(anchor) { (it.parent as? View)?.takeIf(::safe) }.take(6).any { it === slot } ||
-            generateSequence(slot as View) { (it.parent as? View)?.takeIf(::safe) }.take(6).any { it === anchor }
+        fun ancestors(view: View) = generateSequence(view) { it.parent as? View }.takeWhile(::safe)
+        // Ordinary cell wrappers vary by page and binding phase; only structural boundaries
+        // constrain ownership, not an arbitrary ancestor count.
+        return ancestors(anchor).any { it === slot } || ancestors(slot as View).any { it === anchor }
     }
 
 
