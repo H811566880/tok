@@ -250,6 +250,28 @@ class ImmersiveWindowRuntimeTest {
         change(false); assertEquals(Color.BLACK, activity.window.navigationBarColor)
         assertSame(input, dispatch(input))
     }
+    @Test fun bottomBarBoundAfterFirstDispatchAndHostRelayoutKeepsGestureClearance() {
+        assertTrue(prefs.edit().putBoolean(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED, true).commit())
+        change(true, false); lifecycle("onPostResume")
+        dispatch(raw())
+
+        // Cold start: the decor receives its first insets before BottomTabAssemBase has a view.
+        val bar = FrameLayout(activity)
+        (d as ViewGroup).addView(bar)
+        bar.layoutParams = ViewGroup.MarginLayoutParams(300, 80).apply { bottomMargin = 9 }
+        val bind = GlassBottomBarHook::class.java.getDeclaredMethod("bind", ViewGroup::class.java)
+            .apply { isAccessible = true }
+        bind.invoke(GlassBottomBarHook, bar)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("late bottom-bar bind must consume the first raw navigation inset",
+            57, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
+
+        // Returning to the feed lets the host rewrite its margin after the inset dispatch.
+        bar.layoutParams = ViewGroup.MarginLayoutParams(300, 80).apply { bottomMargin = 9 }
+        layout(bar)
+        assertEquals("host relayout must not put the gesture pill back inside the capsule",
+            57, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
+    }
     @Test fun exactFocusOverrideWithoutSuperReappliesAfterNativeAndRotation() {
         change(true)
         val before = activity.events
