@@ -200,11 +200,7 @@ object ImmersiveFullScreenHook {
         layout.reserve?.let { reserve -> module.trackHook("ImmersiveFullScreenHook", reserve).intercept { chain ->
             if (enabled()) 0.0f else chain.proceed()
         } } ?: HookRuntime.event("ImmersiveFullScreenHook", "reserved-area resolver unavailable; constructor and feed padding hooks remain active")
-        for (input in views.paddingInputs) {
-            module.trackHook("ImmersiveFullScreenHook", input).intercept { chain ->
-                if (enabled()) views.paddingConstructor.newInstance(0, 0, 0, 0) else chain.proceed()
-            }
-        }
+        installFeedPadding(module, views)
         module.trackHook("ImmersiveFullScreenHook", photos.calculate).intercept { chain ->
             if (enabled() && (1..4).all { (chain.args[it] as Int) > 0 }) {
                 photos.centered(chain.args[1] as Int, chain.args[2] as Int,
@@ -224,6 +220,15 @@ object ImmersiveFullScreenHook {
             .asSubclass(Activity::class.java) }.getOrNull()
         installWindowPolicy(module, mainActivity.asSubclass(Activity::class.java), setOfNotNull(detail))
         Log.i(TAG, "沉浸布局入口已注册：${layout.reserve?.let { "${it.declaringClass.name}.${it.name}" } ?: "reserved-area unavailable"}；卡片输入=${views.paddingInputs.size}；图文=${photos.calculate.declaringClass.name}.${photos.calculate.name}")
+    }
+
+    /** Register the two DEX-verified feed padding roles through their real production callbacks. */
+    internal fun installFeedPadding(module: XposedModule, views: ViewContract) {
+        for (input in views.paddingInputs) {
+            module.trackHook("ImmersiveFullScreenHook", input).intercept { chain ->
+                if (enabled()) views.paddingConstructor.newInstance(0, 0, 0, 0) else chain.proceed()
+            }
+        }
     }
 
     /** Exact DEX lifecycle; missing or changed Story contracts fail closed. */
