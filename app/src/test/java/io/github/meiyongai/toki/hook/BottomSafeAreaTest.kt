@@ -70,14 +70,13 @@ class BottomSafeAreaTest {
         val bar = FrameLayout(context)
         val safeArea = BottomSafeArea(bar, { true }, { input() })
         val reserve = 48 + (24 * context.resources.displayMetrics.density).toInt()
-        safeArea.start()
-
-        bar.viewTreeObserver.dispatchOnPreDraw()
+        // 直接驱动 preDraw 回调；未 attach 的测试视图不会注册 observer。
+        safeArea.onPreDraw()
         assertEquals(-reserve.toFloat(), bar.translationY, 0f)
 
         // The host may reset translation during its first layout; the next frame must still be clear.
         bar.translationY = 0f
-        bar.viewTreeObserver.dispatchOnPreDraw()
+        safeArea.onPreDraw()
         assertEquals(-reserve.toFloat(), bar.translationY, 0f)
         safeArea.close()
     }
