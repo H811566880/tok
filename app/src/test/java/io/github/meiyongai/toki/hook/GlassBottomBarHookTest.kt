@@ -29,6 +29,7 @@ class GlassBottomBarHookTest {
         val background = GlassBottomBarHook.glassBackground(context) as InsetDrawable
         val gradient = background.drawable as GradientDrawable
         val colors = requireNotNull(gradient.colors)
+        assertEquals(9, GlassBottomBarHook.horizontalInsetPx(context))
         assertEquals(2, colors.size)
         assertTrue(colors.all { Color.alpha(it) in 0x08..0x60 })
         assertTrue(colors.all { Color.red(it) == 255 && Color.green(it) == 255 && Color.blue(it) == 255 })
@@ -138,7 +139,7 @@ class GlassBottomBarHookTest {
         assertTrue(Color.red(strokeColor) == 255 && Color.green(strokeColor) == 255 && Color.blue(strokeColor) == 255)
     }
 
-    @Test fun coldStartBindWaitsForFirstLayoutThenStops() {
+    @Test fun firstVideoInitialLayoutBindsGlassBarWithoutSecondSwipe() {
         val bar = FrameLayout(context)
         val label = TextView(context).apply { text = "Home" }
         bar.addView(label)
@@ -157,11 +158,17 @@ class GlassBottomBarHookTest {
         assertTrue(watcher.bound)
         assertTrue(bar.background is InsetDrawable)
         assertEquals(View.GONE, label.visibility)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue("first-frame styling must survive deferred host hooks", bar.background is InsetDrawable)
 
-        // 绑定后监听已移除，后续布局不再重复应用样式。
-        bar.background = null
+        // 模拟第二次 swipe/page layout：保持同一底栏绑定，宿主重设背景和标签仍能恢复。
+        bar.background = ColorDrawable(Color.BLACK)
+        label.visibility = View.VISIBLE
+        bar.layout(0, 0, 300, 100)
         watcher.onGlobalLayout()
-        assertTrue(bar.background == null)
+        assertTrue(watcher.bound)
+        assertTrue(bar.background is InsetDrawable)
+        assertEquals(View.GONE, label.visibility)
     }
 
     @Test fun coldStartBindWithoutBarKeepsNativeLook() {
