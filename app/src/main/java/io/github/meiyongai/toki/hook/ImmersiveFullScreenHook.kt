@@ -24,6 +24,11 @@ object ImmersiveFullScreenHook {
     private const val BOTTOM = "com.ss.android.ugc.aweme.main.assems.mainfragment.BottomTabAssemBase"
     private const val MAIN_ACTIVITY = "com.ss.android.ugc.aweme.main.MainActivity"
     private var bottomTabs = java.lang.ref.WeakReference<ViewGroup>(null)
+    private var lastWindowInsets: WindowInsets? = null
+    private var lastWindowRoot = java.lang.ref.WeakReference<View>(null)
+    private val bottomBarLayoutListener = View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+        (view as? ViewGroup)?.let(::syncBottomBarClearance)
+    }
 
     internal fun tabTop(page: ViewGroup): Int? {
         val tabs = bottomTabs.get() ?: return null
@@ -33,6 +38,36 @@ object ImmersiveFullScreenHook {
         val top = xy[1]
         page.getLocationInWindow(xy)
         return top - xy[1]
+    }
+
+    /** A bottom bar can be created after the decor's first inset dispatch. */
+    internal fun registerBottomTabs(view: ViewGroup) {
+        if (bottomTabs.get() !== view) {
+            bottomTabs.get()?.removeOnLayoutChangeListener(bottomBarLayoutListener)
+            bottomTabs = java.lang.ref.WeakReference(view)
+        }
+        view.removeOnLayoutChangeListener(bottomBarLayoutListener)
+        view.addOnLayoutChangeListener(bottomBarLayoutListener)
+        syncBottomBarClearance(view)
+        // Other bottom-bar hooks and the host may finish writing layout params later this frame.
+        view.post { if (bottomTabs.get() === view) syncBottomBarClearance(view) }
+    }
+
+    internal fun syncBottomBarClearance(view: ViewGroup) {
+        if (!ConfigClient.isReady) return
+        val input = lastWindowInsets?.takeIf {
+            lastWindowRoot.get()?.rootView === view.rootView
+        } ?: view.rootWindowInsets ?: return
+        GlassBottomBarHook.syncNavigationClearance(view, input,
+            immersive = enabled() && ConfigClient.getBoolean(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED),
+            hideNavigation = ConfigClient.getBoolean(KEY_HIDE_NAVIGATION_BAR))
+    }
+
+    private fun clearBottomTabs() {
+        bottomTabs.get()?.removeOnLayoutChangeListener(bottomBarLayoutListener)
+        bottomTabs.clear()
+        lastWindowRoot.clear()
+        lastWindowInsets = null
     }
 
     /**
@@ -204,7 +239,7 @@ object ImmersiveFullScreenHook {
         }
         module.trackHook("ImmersiveFullScreenHook", views.bottomView).intercept { chain ->
             val view = chain.proceed() as? ViewGroup
-            if (view != null && bottomTabs.get() !== view) bottomTabs = java.lang.ref.WeakReference(view)
+            view?.let(::registerBottomTabs)
             // 玻璃底栏拥有自己的半透明背景；沉浸全屏只负责移除原生底栏底色。
             if (view != null && enabled() && !ConfigClient.getBoolean(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED)) {
                 view.background = null
@@ -262,7 +297,7 @@ object ImmersiveFullScreenHook {
             ImmersiveWindowController.Policy(ConfigClient.isReady, ConfigClient.isReady && enabled(),
                 ConfigClient.isReady && ConfigClient.getBoolean(KEY_HIDE_NAVIGATION_BAR))
         }, additionalActivityClasses = additionalActivityClasses)
-        HookRuntime.onDispose(feature) { controller.close() }
+        HookRuntime.onDispose(feature) { controller.close(); clearBottomTabs() }
         HookRuntime.subscribe(feature) { controller.refresh() }
         val registered = mutableSetOf<Method>()
         val rejected = java.util.WeakHashMap<Activity, Boolean>()
@@ -337,13 +372,13 @@ object ImmersiveFullScreenHook {
                         if (name == "dispatch") {
                             val view = chain.thisObject as? View
                             val input = chain.args[0] as? WindowInsets
+                            if (view != null && input != null) {
+                                lastWindowInsets = input
+                                lastWindowRoot = java.lang.ref.WeakReference(view)
+                            }
                             val lease = if (view != null && input != null) controller.dispatch(view, input) else null
                             if (input != null && ConfigClient.isReady) {
-                                bottomTabs.get()?.let { tabs ->
-                                    GlassBottomBarHook.syncNavigationClearance(tabs, input,
-                                        immersive = enabled() && ConfigClient.getBoolean(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED),
-                                        hideNavigation = ConfigClient.getBoolean(KEY_HIDE_NAVIGATION_BAR))
-                                }
+                                bottomTabs.get()?.let(::syncBottomBarClearance)
                             }
                             if (lease == null) chain.proceed() else try {
                                 if (lease.insets === input) chain.proceed()

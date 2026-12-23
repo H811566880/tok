@@ -177,6 +177,7 @@ object GlassBottomBarHook {
             view.addOnAttachStateChangeListener(attachListener)
         }
         // Hook 的安装资格已按会话冻结；冷启动配置尚未就绪时也不能跳过首次绑定。
+        ImmersiveFullScreenHook.registerBottomTabs(view)
         applyInstalled(view)
     }
 
