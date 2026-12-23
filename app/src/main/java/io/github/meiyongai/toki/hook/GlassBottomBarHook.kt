@@ -41,6 +41,7 @@ object GlassBottomBarHook {
     private const val ELEVATION_DP = 10f
     private const val HORIZONTAL_INSET_DP = 12f
     internal const val VERTICAL_INSET_DP = 4f
+    private const val HIDDEN_GESTURE_EXTRA_CLEARANCE_DP = 8f
 
     private var container = WeakReference<ViewGroup>(null)
     private data class Clearance(var baseMargin: Int, var appliedInset: Int = 0, var navigationInset: Int = 0)
@@ -171,7 +172,11 @@ object GlassBottomBarHook {
             state.baseMargin = params.bottomMargin
             state.appliedInset = 0
         }
-        val wanted = if (gestureClearanceEnabled()) state.navigationInset else 0
+        // When the system bar is hidden, keep a smaller bottom safety gap so the glass bar
+        // sits below the native seek bar instead of covering its progress/timestamp row.
+        val wanted = if (gestureClearanceEnabled()) {
+            (state.navigationInset - dp(view.context, HIDDEN_GESTURE_EXTRA_CLEARANCE_DP).toInt()).coerceAtLeast(0)
+        } else 0
         val target = state.baseMargin + wanted
         state.appliedInset = wanted
         if (params.bottomMargin != target) {

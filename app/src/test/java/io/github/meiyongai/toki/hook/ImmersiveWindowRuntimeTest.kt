@@ -267,17 +267,18 @@ class ImmersiveWindowRuntimeTest {
         val reserved = dispatch(raw())
         assertEquals("the transition frame removes the existing current reservation", 0,
             reserved.systemWindowInsetBottom)
-        assertEquals(55, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
+        val expectedHiddenMargin = 55 - (8 * activity.resources.displayMetrics.density).toInt()
+        assertEquals(expectedHiddenMargin, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
 
         val hidden = if (Build.VERSION.SDK_INT < 30) raw().replaceSystemWindowInsets(0, 24, 0, 0)
         else WindowInsets.Builder(raw()).setSystemWindowInsets(Insets.of(0, 24, 0, 0))
             .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 0))
             .setVisible(WindowInsets.Type.navigationBars(), false).build()
         val output = dispatch(hidden) { adjusted ->
-            assertEquals("sync itself applies the bar clearance before native dispatch", 55,
+            assertEquals("sync itself applies the reduced hidden-bar clearance before native dispatch", expectedHiddenMargin,
                 (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
             assertSame(adjusted, dispatch(adjusted))
-            assertEquals("reentrant dispatch cannot clear the bar clearance", 55,
+            assertEquals("reentrant dispatch cannot clear the bar clearance", expectedHiddenMargin,
                 (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
             adjusted
         }
@@ -292,7 +293,7 @@ class ImmersiveWindowRuntimeTest {
         }
         repeat(3) { GlassBottomBarHook.applyGlass(bar) }
         bar.layout(0, 0, 400, 100)
-        assertEquals("the video window stays released while the glass bar keeps gesture clearance", 55,
+        assertEquals("the video window stays released while the glass bar keeps reduced gesture clearance", expectedHiddenMargin,
             (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
 
         change(true, false)
