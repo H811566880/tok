@@ -221,8 +221,12 @@ object ProgressBarHook {
         for (constructor in contract.constructors) {
             module.trackHook("ProgressBarHook", constructor, requiresConfiguration = false).intercept { chain ->
                 val result = chain.proceed()
-                interactionViews[checkNotNull(contract.duration.get(chain.thisObject) as? View)] = Unit
+                val duration = checkNotNull(contract.duration.get(chain.thisObject) as? View)
+                interactionViews[duration] = Unit
                 val view = checkNotNull(contract.field.get(chain.thisObject) as? View)
+                GlassBottomBarHook.registerBottomControl(duration)
+                val insideDuration = generateSequence(view.parent as? View) { it.parent as? View }.any { it === duration }
+                if (!insideDuration) GlassBottomBarHook.registerBottomControl(view)
                 val binding = SeekBinding(checkNotNull(chain.thisObject))
                 seekBars.put(view, binding)?.clock?.close()
                 refresh(view, binding)

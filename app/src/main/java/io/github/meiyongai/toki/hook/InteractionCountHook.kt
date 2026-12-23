@@ -48,6 +48,7 @@ internal object InteractionCountHook {
             val target = try { state.binding.contract.label(owner) } catch (error: Exception) {
                 HookRuntime.count("InteractionCountHook", "label-error:${state.binding.name}"); null
             }
+            target?.let(GlassBottomBarHook::registerBottomControlCluster)
             HookRuntime.count("InteractionCountHook", (if (target == null) "label-missing:" else "label-resolved:") + state.binding.name)
             InteractionCountLabels.observe(owner, target, enabled(), ::enabled) {
                 val model = state.model.get()

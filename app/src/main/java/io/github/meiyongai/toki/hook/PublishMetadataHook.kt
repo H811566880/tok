@@ -445,9 +445,11 @@ object PublishMetadataHook {
                             (native == null || insideOwner(native, candidate))
                     } else null
                 mountStates[owner] = "getter=present invoke=${if (resolved.isFailure) "failed" else if (content == null) "null" else "view"} selected=${if (exact) "content" else if (safeRoot != null) "safe-root" else "rejected"} ownerMatch=$ownerMatches fieldMatch=$fieldMatches content=${viewShape(content)} anchor=${viewShape(anchor)}"
+                if (content != null && exact) GlassBottomBarHook.registerBottomControl(content)
                 if (content != null) return content.takeIf { exact }
                 // An empty getter may precede slot publication; only exact owner roots
                 // can bridge it, never a shared ancestor or a stale foreign cache.
+                safeRoot?.let(GlassBottomBarHook::registerBottomControl)
                 return safeRoot
             }
             // Compatibility for hosts without the inherited getter. Existing row resolvers
@@ -632,6 +634,8 @@ object PublishMetadataHook {
                     PublishMetadataRow.resolve4833CellContent(root, layout)
                 else PublishMetadataRow.resolve4823CellContent(root, layout)
                 cellContent?.let { content ->
+                    content.caption?.let(GlassBottomBarHook::registerBottomControl)
+                    content.author?.let(GlassBottomBarHook::registerBottomControl)
                     val captionHost = content.caption?.takeIf {
                         captions[owner] != false || PublishMetadataRow.canHostDescription(it)
                     }
