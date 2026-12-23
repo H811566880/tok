@@ -322,6 +322,19 @@ class ImmersiveWindowControllerTest {
         assertEquals(Color.RED, w.navigationBarDividerColor)
         assertEquals(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR, d.systemUiVisibility)
     }
+    @Test fun visibleNavigationKeepsNativeInsetsUntilHideEnabled() {
+        enable()
+        val input = raw()
+        assertSame("仅沉浸填满但未隐藏手势条时保留原生底部 inset", input, dispatch(input))
+        assertEquals(48, input.systemWindowInsetBottom)
+        if (Build.VERSION.SDK_INT >= 30) assertTrue(nav.calls.isEmpty())
+        else assertEquals(0, d.systemUiVisibility and View.SYSTEM_UI_FLAG_HIDE_NAVIGATION)
+        policy = policy.copy(hideNavigation = true); controller.refresh()
+        assertEquals(0, dispatch(raw()).systemWindowInsetBottom)
+        policy = policy.copy(hideNavigation = false); controller.refresh()
+        val restored = raw()
+        assertSame(restored, dispatch(restored))
+    }
     @Test fun preexistingHiddenNavigationIsNotShownOnRelease() {
         nav.visible = false
         d.systemUiVisibility = d.systemUiVisibility or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
