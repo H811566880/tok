@@ -272,6 +272,38 @@ class ImmersiveWindowRuntimeTest {
         assertEquals("host relayout must not put the gesture pill back inside the capsule",
             57, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
     }
+    @Test fun bottomBarBoundBeforeConfigReadySyncsOnReadyAndHideToggle() {
+        assertTrue(prefs.edit()
+            .putBoolean(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED, true)
+            .putBoolean("immersive_full_screen", true)
+            .putBoolean("hide_immersive_navigation_bar", true)
+            .putInt(ConfigStore.PROTOCOL, -1).commit())
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(ConfigClient.isReady)
+        lifecycle("onPostResume")
+        dispatch(raw())
+
+        // The real cold-start order: root insets and bottom-bar binding both precede config readiness.
+        val bar = FrameLayout(activity)
+        activity.findViewById<ViewGroup>(android.R.id.content).addView(bar,
+            FrameLayout.LayoutParams(300, 80).apply { bottomMargin = 9 })
+        val bind = GlassBottomBarHook::class.java.getDeclaredMethod("bind", ViewGroup::class.java)
+            .apply { isAccessible = true }
+        bind.invoke(GlassBottomBarHook, bar)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(9, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
+
+        // No further inset dispatch or tab click occurs; the real config subscription must synchronize it.
+        assertTrue(prefs.edit().putInt(ConfigStore.PROTOCOL, 1).commit())
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(ConfigClient.isReady)
+        assertEquals("late config readiness must restore hidden-gesture clearance",
+            51, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
+
+        change(true, false)
+        assertEquals("disabling hidden navigation must immediately lift the bound bar",
+            57, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
+    }
     @Test fun exactFocusOverrideWithoutSuperReappliesAfterNativeAndRotation() {
         change(true)
         val before = activity.events
