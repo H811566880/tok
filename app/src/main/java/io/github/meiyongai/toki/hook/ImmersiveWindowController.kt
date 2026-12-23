@@ -430,8 +430,7 @@ internal class ImmersiveWindowController(
                 val wanted = if (keepInset) maxOf(input.systemWindowInsetBottom, input.stableInsetBottom) else 0
                 if (keepInset) {
                     if (input.systemWindowInsetBottom == wanted) return input
-                } else if (input.systemWindowInsetBottom <= 0 || input.stableInsetBottom <= 0 ||
-                    input.systemWindowInsetBottom != input.stableInsetBottom) return input
+                } else if (input.systemWindowInsetBottom == 0 && input.stableInsetBottom == 0) return input
                 output = if (Build.VERSION.SDK_INT >= 29) WindowInsets.Builder(input)
                     .setSystemWindowInsets(Insets.of(input.systemWindowInsetLeft, input.systemWindowInsetTop, input.systemWindowInsetRight, wanted))
                     .setStableInsets(Insets.of(input.stableInsetLeft, input.stableInsetTop, input.stableInsetRight,

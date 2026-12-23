@@ -6,16 +6,19 @@ import android.graphics.Outline
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
+import android.view.WindowInsets
 import android.widget.TextView
 import io.github.libxposed.api.XposedModule
 import io.github.meiyongai.toki.provider.ConfigClient
 import java.lang.ref.WeakReference
+import java.util.WeakHashMap
 
 /**
  * 宿主原生底栏的半透明玻璃胶囊样式。
@@ -40,6 +43,9 @@ object GlassBottomBarHook {
     private const val VERTICAL_INSET_DP = 4f
 
     private var container = WeakReference<ViewGroup>(null)
+    private data class Clearance(var baseMargin: Int, var appliedInset: Int = 0, var navigationInset: Int = 0)
+    private val clearances = WeakHashMap<ViewGroup, Clearance>()
+    private val freedNavigationInsets = WeakHashMap<View, Int>()
     private val attachListener = object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(view: View) {
             (view as? ViewGroup)?.let(::bind)
@@ -48,7 +54,10 @@ object GlassBottomBarHook {
         override fun onViewDetachedFromWindow(view: View) = Unit
     }
     private val labelLayoutListener = View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
-        (view as? ViewGroup)?.let(::hideTabLabels)
+        (view as? ViewGroup)?.let {
+            hideTabLabels(it)
+            updateGestureClearance(it)
+        }
     }
 
     private fun enabled(): Boolean = ConfigClient.getBoolean(KEY_GLASS_BAR_ENABLED)
@@ -70,12 +79,14 @@ object GlassBottomBarHook {
         }
         HookRuntime.onDispose("GlassBottomBarHook") { clear() }
         HookRuntime.subscribe("GlassBottomBarHook") {
-            if (it != null && enabled()) container.get()?.let(::applyGlass)
+            if (it != null) container.get()?.let { view ->
+                if (enabled()) applyGlass(view) else updateGestureClearance(view)
+            }
         }
         Log.i(TAG, "玻璃底栏入口已注册：${method.declaringClass.simpleName}#${method.name}")
     }
 
-    private fun bind(view: ViewGroup) {
+    internal fun bind(view: ViewGroup) {
         container.get()?.takeIf { it !== view }?.let {
             it.removeOnAttachStateChangeListener(attachListener)
             it.removeOnLayoutChangeListener(labelLayoutListener)
@@ -119,6 +130,52 @@ object GlassBottomBarHook {
         // 宿主切换 Tab 时可能重新设置标签可见性；布局后仅重新隐藏仍可见的标签。
         view.removeOnLayoutChangeListener(labelLayoutListener)
         view.addOnLayoutChangeListener(labelLayoutListener)
+        updateGestureClearance(view)
+    }
+
+    /** Transfer only the inset actually removed from the video window to the floating bar. */
+    internal fun syncWindowInsets(root: View, raw: WindowInsets, adjusted: WindowInsets?) {
+        val rawBottom = navigationBottom(raw)
+        val adjustedBottom = adjusted?.let {
+            if (Build.VERSION.SDK_INT >= 30) navigationBottom(it) else it.systemWindowInsetBottom
+        } ?: rawBottom
+        val freed = if (adjusted != null && adjusted !== raw && rawBottom > 0 && adjustedBottom == 0) rawBottom else 0
+        freedNavigationInsets[root] = freed
+        container.get()?.takeIf { it.rootView === root }?.let(::updateGestureClearance)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun navigationBottom(insets: WindowInsets): Int = if (Build.VERSION.SDK_INT >= 30) {
+        maxOf(insets.getInsets(WindowInsets.Type.navigationBars()).bottom,
+            insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom)
+    } else maxOf(insets.systemWindowInsetBottom, insets.stableInsetBottom)
+
+    private fun gestureClearanceEnabled(): Boolean = ConfigClient.isReady && enabled() &&
+        ConfigClient.getBoolean(ImmersiveFullScreenHook.KEY_IMMERSIVE_FULL_SCREEN) &&
+        ConfigClient.getBoolean(ImmersiveFullScreenHook.KEY_HIDE_NAVIGATION_BAR)
+
+    /** Preserve host margins and make repeated layout/config passes idempotent. */
+    private fun updateGestureClearance(view: ViewGroup) {
+        val params = view.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        val root = view.rootView
+        val state = clearances.getOrPut(view) {
+            Clearance(params.bottomMargin, navigationInset = freedNavigationInsets[root] ?:
+                view.rootWindowInsets?.let(::navigationBottom) ?: 0)
+        }
+        freedNavigationInsets[root]?.let { state.navigationInset = it }
+        val expected = state.baseMargin + state.appliedInset
+        if (params.bottomMargin != expected) {
+            // The host replaced our value: its new value becomes the margin to preserve.
+            state.baseMargin = params.bottomMargin
+            state.appliedInset = 0
+        }
+        val wanted = if (gestureClearanceEnabled()) state.navigationInset else 0
+        val target = state.baseMargin + wanted
+        state.appliedInset = wanted
+        if (params.bottomMargin != target) {
+            params.bottomMargin = target
+            view.layoutParams = params
+        }
     }
 
     /** 只隐藏含字母的标签；纯数字未读角标、99+ 和 + 发布图标保持原状。 */
@@ -165,14 +222,24 @@ object GlassBottomBarHook {
 
     /** 开关按会话冻结；配置刷新时只重绘当前样式，启用或停用由重启生效。 */
     fun refreshConfig(context: Context) {
-        if (enabled()) container.get()?.let(::applyGlass)
+        container.get()?.let { if (enabled()) applyGlass(it) else updateGestureClearance(it) }
     }
 
-    private fun clear() {
+    internal fun clear() {
         container.get()?.let {
             it.removeOnAttachStateChangeListener(attachListener)
             it.removeOnLayoutChangeListener(labelLayoutListener)
         }
+        for ((view, state) in clearances) {
+            val params = view.layoutParams as? ViewGroup.MarginLayoutParams ?: continue
+            if (params.bottomMargin == state.baseMargin + state.appliedInset &&
+                params.bottomMargin != state.baseMargin) {
+                params.bottomMargin = state.baseMargin
+                view.layoutParams = params
+            }
+        }
+        clearances.clear()
+        freedNavigationInsets.clear()
         container.clear()
     }
 }

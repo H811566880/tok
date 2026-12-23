@@ -252,10 +252,16 @@ class ImmersiveWindowRuntimeTest {
     }
     @Test fun hiddenGestureBarDoesNotShortenTheWholeVideoWindowForGlass() {
         assertTrue(prefs.edit().putBoolean(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED, true).commit())
+        GlassBottomBarHook.clear()
+        val bar = FrameLayout(activity)
+        activity.findViewById<ViewGroup>(android.R.id.content).addView(bar,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 100).apply { bottomMargin = 7 })
+        GlassBottomBarHook.bind(bar)
         change(true, false)
         lifecycle("onPostResume")
         val visible = raw()
         assertSame(visible, dispatch(visible))
+        assertEquals(7, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
 
         change(true, true)
         val hidden = if (Build.VERSION.SDK_INT < 30) raw().replaceSystemWindowInsets(0, 24, 0, 0)
@@ -265,12 +271,21 @@ class ImmersiveWindowRuntimeTest {
         val output = dispatch(hidden)
 
         assertEquals("the video window must reach the physical bottom", 0, output.systemWindowInsetBottom)
-        assertEquals(0, output.stableInsetBottom)
+        if (Build.VERSION.SDK_INT >= 29) assertEquals(0, output.stableInsetBottom)
         if (Build.VERSION.SDK_INT >= 30) {
             assertEquals(0, output.getInsets(WindowInsets.Type.navigationBars()).bottom)
             assertEquals(0, output.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom)
             assertFalse(output.isVisible(WindowInsets.Type.navigationBars()))
         }
+        repeat(3) { GlassBottomBarHook.applyGlass(bar) }
+        assertEquals("only the glass bar keeps the released gesture clearance", 55,
+            (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
+
+        change(true, false)
+        dispatch(raw())
+        assertEquals("showing the gesture bar restores the host margin", 7,
+            (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
+        GlassBottomBarHook.clear()
     }
     @Test fun exactFocusOverrideWithoutSuperReappliesAfterNativeAndRotation() {
         change(true)

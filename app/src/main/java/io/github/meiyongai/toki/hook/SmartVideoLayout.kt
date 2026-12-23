@@ -1,8 +1,6 @@
 package io.github.meiyongai.toki.hook
 
-import android.os.Build
 import android.view.View
-import android.view.WindowInsets
 import java.lang.reflect.Modifier
 
 /**
@@ -68,7 +66,7 @@ internal class SmartVideoLayout(feed: Class<*>, result: Class<*>, private val op
     fun replace(original: Any?, viewportView: View? = null, fill: Boolean = false): Any? {
         if (original == null) return null
         val measured = viewportView?.takeIf { it.width > 0 && it.height > 0 }
-        val viewportHeight = measured?.let { if (fill) fillViewportHeight(it) else it.height }
+        val viewportHeight = measured?.height
         val source = getOperator.invoke(original)
         if (!operator.isInstance(source)) {
             if (source == null && measured != null) {
@@ -99,25 +97,5 @@ internal class SmartVideoLayout(feed: Class<*>, result: Class<*>, private val op
         args[7] = (if (size.fitHeight) heightAlign else widthAlign).get(null)
         val adjusted = operatorConstructor.newInstance(*args)
         return resultConstructor.newInstance(size.width, size.height, 0f, 0f, adjusted)
-    }
-
-    /**
-     * The host keeps a bottom navigation inset so its glass tab bar stays above the gesture area.
-     * Extend only the video viewport into the portion of that inset lying below its measured cell.
-     */
-    private fun fillViewportHeight(view: View): Int {
-        val root = view.rootView
-        val insets = root.rootWindowInsets ?: view.rootWindowInsets ?: return view.height
-        val navigationInset = if (Build.VERSION.SDK_INT >= 30) {
-            insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom
-        } else insets.stableInsetBottom
-        if (navigationInset <= 0 || root.height <= 0) return view.height
-        val viewLocation = IntArray(2)
-        val rootLocation = IntArray(2)
-        view.getLocationOnScreen(viewLocation)
-        root.getLocationOnScreen(rootLocation)
-        val viewBottom = viewLocation[1] + view.height
-        val rootBottom = rootLocation[1] + root.height
-        return VideoFillGeometry.includeBottomInset(view.height, viewBottom, rootBottom, navigationInset)
     }
 }

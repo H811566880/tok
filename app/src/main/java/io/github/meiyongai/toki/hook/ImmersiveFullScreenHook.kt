@@ -268,9 +268,9 @@ object ImmersiveFullScreenHook {
         val feature = "ImmersiveFullScreenHook"
         val allowed = additionalActivityClasses + mainActivityClass
         val controller = ImmersiveWindowController(mainActivityClass, {
-            ImmersiveWindowController.Policy(ConfigClient.isReady, ConfigClient.isReady && enabled(),
-                ConfigClient.isReady && ConfigClient.getBoolean(KEY_HIDE_NAVIGATION_BAR),
-                ConfigClient.isReady && ConfigClient.getBoolean(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED))
+            val hideNavigation = ConfigClient.isReady && ConfigClient.getBoolean(KEY_HIDE_NAVIGATION_BAR)
+            ImmersiveWindowController.Policy(ConfigClient.isReady, ConfigClient.isReady && enabled(), hideNavigation,
+                ConfigClient.isReady && !hideNavigation && ConfigClient.getBoolean(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED))
         }, additionalActivityClasses = additionalActivityClasses)
         HookRuntime.onDispose(feature) { controller.close() }
         HookRuntime.subscribe(feature) { controller.refresh() }
@@ -348,6 +348,7 @@ object ImmersiveFullScreenHook {
                             val view = chain.thisObject as? View
                             val input = chain.args[0] as? WindowInsets
                             val lease = if (view != null && input != null) controller.dispatch(view, input) else null
+                            if (view != null && input != null) GlassBottomBarHook.syncWindowInsets(view, input, lease?.insets)
                             if (lease == null) chain.proceed() else try {
                                 if (lease.insets === input) chain.proceed()
                                 else chain.proceed(chain.args.toTypedArray().also { it[0] = lease.insets })
