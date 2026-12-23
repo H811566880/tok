@@ -29,7 +29,7 @@ class GlassBottomBarHookTest {
         val background = GlassBottomBarHook.glassBackground(context) as InsetDrawable
         val gradient = background.drawable as GradientDrawable
         val colors = requireNotNull(gradient.colors)
-        assertEquals(9, GlassBottomBarHook.horizontalInsetPx(context))
+        assertEquals(18, GlassBottomBarHook.horizontalInsetPx(context))
         assertEquals(2, colors.size)
         assertTrue(colors.all { Color.alpha(it) in 0x08..0x60 })
         assertTrue(colors.all { Color.red(it) == 255 && Color.green(it) == 255 && Color.blue(it) == 255 })

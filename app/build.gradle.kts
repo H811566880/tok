@@ -20,8 +20,8 @@ android {
         applicationId = "io.github.meiyongai.toki"
         minSdk = 28
         targetSdk = 35
-        versionCode = 68
-        versionName = "1.3.2"
+        versionCode = 69
+        versionName = "1.3.3"
     }
 
     signingConfigs {
