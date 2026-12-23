@@ -298,7 +298,11 @@ object ImmersiveFullScreenHook {
                 ConfigClient.isReady && ConfigClient.getBoolean(KEY_HIDE_NAVIGATION_BAR))
         }, additionalActivityClasses = additionalActivityClasses)
         HookRuntime.onDispose(feature) { controller.close(); clearBottomTabs() }
-        HookRuntime.subscribe(feature) { controller.refresh() }
+        HookRuntime.subscribe(feature) {
+            controller.refresh()
+            // Cold start can bind the bar before the first valid config; hide toggles also arrive here.
+            if (it != null) bottomTabs.get()?.let(::syncBottomBarClearance)
+        }
         val registered = mutableSetOf<Method>()
         val rejected = java.util.WeakHashMap<Activity, Boolean>()
         fun declared(type: Class<*>, name: String, vararg args: Class<*>): Method {
