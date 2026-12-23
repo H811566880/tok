@@ -93,6 +93,8 @@ object ImmersiveFullScreenHook {
                 check(returnType == padding && !Modifier.isStatic(modifiers)) { "卡片布局输入类型不符合契约：$name" }
                 isAccessible = true
             } }
+        val paddingContent = paddingInputs[0]
+        val paddingViewport = paddingInputs[1]
         val bottomView = selectBottomView(bottom, bottomViewName)
     }
 
@@ -226,7 +228,12 @@ object ImmersiveFullScreenHook {
     internal fun installFeedPadding(module: XposedModule, views: ViewContract) {
         for (input in views.paddingInputs) {
             module.trackHook("ImmersiveFullScreenHook", input).intercept { chain ->
-                if (enabled()) views.paddingConstructor.newInstance(0, 0, 0, 0) else chain.proceed()
+                // 视频窗口和 viewport 已铺到物理底边；仅内容保留宿主的文字与进度条安全区。
+                val keepNativeContent = input == views.paddingContent &&
+                    ConfigClient.getBoolean(KEY_HIDE_NAVIGATION_BAR) &&
+                    ConfigClient.getBoolean(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED)
+                if (enabled() && !keepNativeContent) views.paddingConstructor.newInstance(0, 0, 0, 0)
+                else chain.proceed()
             }
         }
     }

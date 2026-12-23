@@ -28,8 +28,8 @@ import org.robolectric.annotation.Config
 @Config(manifest = Config.NONE, application = Application::class, sdk = [35])
 class ImmersiveFeedPaddingRuntimeTest {
     class Padding(val left: Int, val top: Int, val right: Int, val bottom: Int)
-    class Feed {
-        fun content() = Padding(1, 2, 3, 48)
+    class Feed(private val contentBottom: Int) {
+        fun content() = Padding(1, 2, 3, contentBottom)
         fun viewport() = Padding(4, 5, 6, 48)
     }
     class Bottom { fun Ts(): ViewGroup = throw UnsupportedOperationException() }
@@ -40,6 +40,7 @@ class ImmersiveFeedPaddingRuntimeTest {
     private var revision = 1L
     private var nativeResult: Any? = null
     private var nativeCalls = 0
+    private var nativeBottom = 48
 
     private fun field(type: Class<*>, name: String) = type.getDeclaredField(name).apply { isAccessible = true }
     private fun proxy(type: Class<*>, action: (Method, Array<out Any?>?) -> Any?): Any =
@@ -48,6 +49,7 @@ class ImmersiveFeedPaddingRuntimeTest {
         }
 
     @Before fun setup() {
+        resetRuntime()
         HookRuntime.start("feed-padding-runtime") { _, _ -> }
         prefs = RuntimeEnvironment.getApplication().getSharedPreferences("feed-padding-runtime", Context.MODE_PRIVATE)
         assertTrue(prefs.edit().clear().putInt(ConfigStore.PROTOCOL, 1).putLong(ConfigStore.REVISION, revision)
@@ -95,7 +97,7 @@ class ImmersiveFeedPaddingRuntimeTest {
 
     private fun invoke(name: String): Any? {
         val point = callbacks.keys.single { it.name == name } as Method
-        val receiver = Feed()
+        val receiver = Feed(nativeBottom)
         nativeResult = null
         nativeCalls = 0
         val chain = proxy(XposedInterface.Chain::class.java) { method, args ->
@@ -129,20 +131,29 @@ class ImmersiveFeedPaddingRuntimeTest {
     }
 
     @Test fun paddingRolesFollowEveryToggleWithoutCachingNativeValues() {
-        val disabledContent = invoke("content")
-        assertEquals(48, (disabledContent as Padding).bottom)
+        val initialContent = invoke("content")
+        assertSame(nativeResult, initialContent)
+        assertEquals(48, (initialContent as Padding).bottom)
         configure(immersive = true, hide = false, glass = true)
+        nativeBottom = 52
         assertZero(invoke("content")); assertZero(invoke("viewport"))
         configure(immersive = true, hide = true, glass = false)
+        nativeBottom = 56
         assertZero(invoke("content")); assertZero(invoke("viewport"))
         configure(immersive = true, hide = true, glass = true)
-        assertEquals(48, (invoke("content") as Padding).bottom); assertZero(invoke("viewport"))
+        nativeBottom = 60
+        val restored = invoke("content")
+        assertSame(nativeResult, restored)
+        assertEquals(60, (restored as Padding).bottom); assertZero(invoke("viewport"))
         configure(immersive = false, hide = true, glass = true)
-        assertEquals(48, (invoke("content") as Padding).bottom)
+        nativeBottom = 64
+        assertEquals(64, (invoke("content") as Padding).bottom)
         assertEquals(48, (invoke("viewport") as Padding).bottom)
     }
 
-    @After fun teardown() {
+    @After fun teardown() = resetRuntime()
+
+    private fun resetRuntime() {
         shadowOf(Looper.getMainLooper()).idle()
         val resources = field(HookRuntime::class.java, "resources").get(null) as MutableMap<*, *>
         resources.values.toList().forEach { owned ->

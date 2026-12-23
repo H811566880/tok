@@ -292,7 +292,7 @@ class ImmersiveWindowRuntimeTest {
         }
         repeat(3) { GlassBottomBarHook.applyGlass(bar) }
         bar.layout(0, 0, 400, 100)
-        assertEquals("only the glass bar keeps the released gesture clearance", 55,
+        assertEquals("the video window stays released while the glass bar keeps gesture clearance", 55,
             (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
 
         change(true, false)
