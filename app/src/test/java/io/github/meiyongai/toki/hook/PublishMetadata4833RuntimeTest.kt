@@ -185,12 +185,20 @@ class PublishMetadata4833RuntimeTest {
         orientation = LinearLayout.VERTICAL
     }
 
-    private inner class PhotoShape(val slotToCellEdges: Int, val hasNative: Boolean = true) {
+    private inner class PhotoShape(
+        val slotToCellEdges: Int,
+        val hasNative: Boolean = true,
+        val nativeInNestedCarrier: Boolean = false,
+    ) {
         val cell = FrameLayout(activity)
         val outer = vertical(spec.outer)
         val slot = vertical(spec.slot)
         val authorWrapper = LinearLayout(activity).apply {
             id = spec.wrapper
+            orientation = LinearLayout.HORIZONTAL
+        }
+        val nativeCarrier = LinearLayout(activity).apply {
+            id = spec.nativeCarrier
             orientation = LinearLayout.HORIZONTAL
         }
         val author = FrameLayout(activity).apply { id = spec.author }
@@ -211,13 +219,17 @@ class PublishMetadata4833RuntimeTest {
             strip.addView(nickname)
             author.addView(strip)
             authorWrapper.addView(author)
-            if (hasNative) authorWrapper.addView(native)
+            if (hasNative && !nativeInNestedCarrier) authorWrapper.addView(native)
+            if (nativeInNestedCarrier) {
+                nativeCarrier.addView(authorWrapper)
+                if (hasNative) nativeCarrier.addView(native)
+            }
             val captionWrapper = FrameLayout(activity).apply {
                 id = spec.wrapper
                 visibility = View.GONE
                 addView(caption)
             }
-            slot.addView(authorWrapper)
+            slot.addView(if (nativeInNestedCarrier) nativeCarrier else authorWrapper)
             slot.addView(captionWrapper)
             outer.addView(slot)
             var cellContent: ViewGroup = outer
@@ -272,6 +284,12 @@ class PublishMetadata4833RuntimeTest {
         assertEquals(1700000000L, row.snapshot().first)
         assertTrue("publication time must be visible through cellBind without a native timestamp", row.hasVisibleTime())
         assertEquals("photo creator", shape.nickname.text.toString())
+    }
+
+    @Test fun registered4833PhotoWithNativeTimeInObservedNestedCarrierResolvesExactSlot() {
+        val shape = PhotoShape(slotToCellEdges = 6, nativeInNestedCarrier = true)
+        assertSame("observed nested carrier must remain within the exact photo slot",
+            shape.slot, PublishMetadataRow.runtimeSlot(shape.author, spec))
     }
 
     @Test fun registered4833PhotoBlankCaptionMountsThroughOfficialCellBindWithShallowCell() {

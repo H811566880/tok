@@ -15,7 +15,7 @@ import java.util.Locale
 internal data class PublishMetadataLayoutSpec(
     val caption: Int, val description: Int, val nativeTime: Int, val nickname: Int,
     val author: Int, val strip: Int, val wrapper: Int, val carrier: Int,
-    val slot: Int, val outer: Int, val titleCarrier: Int = 0
+    val slot: Int, val outer: Int, val titleCarrier: Int = 0, val nativeCarrier: Int = 0
 ) {
     companion object {
         val LEGACY = PublishMetadataLayoutSpec(2131368691, 2131370170, 2131400082, 2131397052,
@@ -31,7 +31,8 @@ internal data class PublishMetadataLayoutSpec(
         // container before the vertical n1c/dir slot. The same gl_ also owns the
         // desc and multi-tag roots; the runtime wrapper 08Z3 extends 068n (LinearLayout).
         val EXACT_4833 = PublishMetadataLayoutSpec(0x7f0a1a43, 0x7f0a2017, 0x7f0a93c1, 0x7f0a8835,
-            0x7f0a2c4c, 0x7f0a6fa0, 0x7f0a1a3e, 0, 0x7f0a3ca7, 0x7f0a09d6)
+            0x7f0a2c4c, 0x7f0a6fa0, 0x7f0a1a3e, 0, 0x7f0a3ca7, 0x7f0a09d6,
+            nativeCarrier = 0x7f0a1a41)
         fun forMembers(m: PublishMetadataContract.Members, identity: String?): PublishMetadataLayoutSpec = forAbi(
             identity, m.authorBind.name, m.authorUpdate.name, m.authorRoot.name, m.nativeTimeField.name,
             m.nicknameField.name, m.authorStripField.name)
