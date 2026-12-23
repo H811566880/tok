@@ -257,8 +257,8 @@ class ImmersiveWindowRuntimeTest {
 
         // Cold start: the decor receives its first insets before BottomTabAssemBase has a view.
         val bar = FrameLayout(activity)
-        (d as ViewGroup).addView(bar)
-        bar.layoutParams = ViewGroup.MarginLayoutParams(300, 80).apply { bottomMargin = 9 }
+        activity.findViewById<ViewGroup>(android.R.id.content).addView(bar,
+            FrameLayout.LayoutParams(300, 80).apply { bottomMargin = 9 })
         val bind = GlassBottomBarHook::class.java.getDeclaredMethod("bind", ViewGroup::class.java)
             .apply { isAccessible = true }
         bind.invoke(GlassBottomBarHook, bar)
@@ -267,7 +267,7 @@ class ImmersiveWindowRuntimeTest {
             57, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
 
         // Returning to the feed lets the host rewrite its margin after the inset dispatch.
-        bar.layoutParams = ViewGroup.MarginLayoutParams(300, 80).apply { bottomMargin = 9 }
+        bar.layoutParams = FrameLayout.LayoutParams(300, 80).apply { bottomMargin = 9 }
         layout(bar)
         assertEquals("host relayout must not put the gesture pill back inside the capsule",
             57, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
