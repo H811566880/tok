@@ -136,6 +136,8 @@ object GlassBottomBarHook {
     /** Transfer only the inset actually removed from the video window to the floating bar. */
     internal fun syncWindowInsets(root: View, raw: WindowInsets, adjusted: WindowInsets?) {
         val rawBottom = navigationBottom(raw)
+        // API 28 cannot rewrite stableInsetBottom; its stable value is still the released gesture
+        // clearance, while systemWindowInsetBottom is the reservation consumed by actual layout.
         val adjustedBottom = adjusted?.let {
             if (Build.VERSION.SDK_INT >= 30) navigationBottom(it) else it.systemWindowInsetBottom
         } ?: rawBottom

@@ -348,7 +348,9 @@ object ImmersiveFullScreenHook {
                             val view = chain.thisObject as? View
                             val input = chain.args[0] as? WindowInsets
                             val lease = if (view != null && input != null) controller.dispatch(view, input) else null
-                            if (view != null && input != null) GlassBottomBarHook.syncWindowInsets(view, input, lease?.insets)
+                            if (view != null && input != null && lease != null) {
+                                GlassBottomBarHook.syncWindowInsets(view, input, lease.insets)
+                            }
                             if (lease == null) chain.proceed() else try {
                                 if (lease.insets === input) chain.proceed()
                                 else chain.proceed(chain.args.toTypedArray().also { it[0] = lease.insets })

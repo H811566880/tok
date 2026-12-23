@@ -264,13 +264,26 @@ class ImmersiveWindowRuntimeTest {
         assertEquals(7, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
 
         change(true, true)
+        val reserved = dispatch(raw())
+        assertEquals("the transition frame removes the existing current reservation", 0,
+            reserved.systemWindowInsetBottom)
+        assertEquals(55, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
+
         val hidden = if (Build.VERSION.SDK_INT < 30) raw().replaceSystemWindowInsets(0, 24, 0, 0)
         else WindowInsets.Builder(raw()).setSystemWindowInsets(Insets.of(0, 24, 0, 0))
             .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 0))
             .setVisible(WindowInsets.Type.navigationBars(), false).build()
-        val output = dispatch(hidden)
+        val output = dispatch(hidden) { adjusted ->
+            assertEquals("sync itself applies the bar clearance before native dispatch", 55,
+                (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
+            assertSame(adjusted, dispatch(adjusted))
+            assertEquals("reentrant dispatch cannot clear the bar clearance", 55,
+                (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
+            adjusted
+        }
 
         assertEquals("the video window must reach the physical bottom", 0, output.systemWindowInsetBottom)
+        // API 28 exposes stableInsetBottom as read-only metadata; only >=29 can rewrite it.
         if (Build.VERSION.SDK_INT >= 29) assertEquals(0, output.stableInsetBottom)
         if (Build.VERSION.SDK_INT >= 30) {
             assertEquals(0, output.getInsets(WindowInsets.Type.navigationBars()).bottom)
@@ -278,13 +291,16 @@ class ImmersiveWindowRuntimeTest {
             assertFalse(output.isVisible(WindowInsets.Type.navigationBars()))
         }
         repeat(3) { GlassBottomBarHook.applyGlass(bar) }
+        bar.layout(0, 0, 400, 100)
         assertEquals("only the glass bar keeps the released gesture clearance", 55,
             (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
 
         change(true, false)
-        dispatch(raw())
+        GlassBottomBarHook.refreshConfig(activity)
         assertEquals("showing the gesture bar restores the host margin", 7,
             (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
+        dispatch(raw())
+        assertEquals(7, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
         GlassBottomBarHook.clear()
     }
     @Test fun exactFocusOverrideWithoutSuperReappliesAfterNativeAndRotation() {
