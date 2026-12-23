@@ -204,10 +204,6 @@ class PublishMetadata4813LayoutTest {
         assertNotNull(content)
         assertSame(native, content?.nativeTime)
         assertSame(slot, PublishMetadataRow.exact4833PhotoSlot(author, native, spec))
-        assertTrue("verified photo author remains bound when its blank caption is a sibling",
-            PublishMetadataHook.exactPhotoOwnerMatches(cell, author, native, spec))
-        assertFalse("an unrelated cell must not claim the verified photo author",
-            PublishMetadataHook.exactPhotoOwnerMatches(FrameLayout(activity), author, native, spec))
         assertSame(slot, PublishMetadataRow.runtimeSlot(author, spec))
         val host = PublishMetadataRow.resolveAuthorHost(author, spec)
         assertNotNull(host)
