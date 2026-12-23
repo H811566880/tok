@@ -1,6 +1,7 @@
 package io.github.meiyongai.toki.hook
 
 import android.graphics.Color
+import android.graphics.Rect
 import android.content.res.Configuration
 import android.os.Looper
 import android.graphics.drawable.GradientDrawable
@@ -36,8 +37,10 @@ class GlassBottomBarHookTest {
         assertTrue(colors.all { Color.alpha(it) in 0x08..0x60 })
         assertTrue(colors.all { Color.red(it) == 255 && Color.green(it) == 255 && Color.blue(it) == 255 })
         assertEquals(28f * context.resources.displayMetrics.density, gradient.cornerRadius)
-        assertEquals(14, background.getInsetLeft())
-        assertEquals(14, background.getInsetRight())
+        val padding = Rect()
+        assertTrue(background.getPadding(padding))
+        assertEquals(14, padding.left)
+        assertEquals(14, padding.right)
     }
 
     @Test fun navigationClearanceRestoresAndKeepsSixDpWhenGestureBarIsHidden() {
