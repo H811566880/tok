@@ -93,11 +93,17 @@ object ImmersiveFullScreenHook {
                 check(returnType == padding && !Modifier.isStatic(modifiers)) { "卡片布局输入类型不符合契约：$name" }
                 isAccessible = true
             } }
+        val paddingContent = paddingInputs[0]
+        val paddingViewport = paddingInputs[1]
         val bottomView = selectBottomView(bottom, bottomViewName)
     }
 
     /** @return 当前会话的沉浸开关。无参数。Callers: init 中注册的 Hook。 */
     private fun enabled(): Boolean = ConfigClient.getBoolean(KEY_IMMERSIVE_FULL_SCREEN)
+
+    /** @param mode 视频适配模式。@param hideNavigationBar 是否隐藏系统手势条。@return 是否裁切铺满。Callers: init 视频提交 Hook；布局策略测试。 */
+    internal fun shouldFillVideo(mode: String, hideNavigationBar: Boolean): Boolean =
+        mode == "smart" || hideNavigationBar
 
     /** Thread-local native ScreenAdaptionResult inputs for the exact StoryDetail receiver only. */
     internal class StoryNativeResultScope {
@@ -143,18 +149,23 @@ object ImmersiveFullScreenHook {
         check(Activity::class.java.isAssignableFrom(mainActivity)) { "首页窗口所属类型不符合契约" }
         val photos = ImmersivePhotoLayout(HostSymbols.resolve(classLoader, HostSymbol.PHOTO_LAYOUT),
             HostSymbols.member(HostSymbol.PHOTO_LAYOUT, "plan"))
-        val immersiveMode = ConfigClient.getString(KEY_VIDEO_FIT_MODE, "center") == "smart"
-        val video = if (immersiveMode || uses4823Layout) SmartVideoLayout(feed,
+        // Register once for the immersive session so the independently hot-toggleable gesture-bar
+        // setting can enable cover-crop without requiring a process restart.
+        val video = SmartVideoLayout(feed,
             classLoader.loadClass("com.ss.android.ugc.aweme.videoadaption.adaptionparams.VideoAdaptionResult"),
-            classLoader.loadClass("com.ss.android.ugc.aweme.videoadaption.adaptionparams.resultoperator.MultiContainerThresholdResultOperator")) else null
+            classLoader.loadClass("com.ss.android.ugc.aweme.videoadaption.adaptionparams.resultoperator.MultiContainerThresholdResultOperator"))
 
         installStorySafeArea(module, classLoader)
 
-        if (video != null) module.trackHook("ImmersiveFullScreenHook", video.apply).intercept { chain ->
+        module.trackHook("ImmersiveFullScreenHook", video.apply).intercept { chain ->
             if (enabled()) {
+                val mode = ConfigClient.getString(KEY_VIDEO_FIT_MODE, "center") ?: "center"
+                val hideNavigationBar = ConfigClient.getBoolean(KEY_HIDE_NAVIGATION_BAR)
+                if (!uses4823Layout && !shouldFillVideo(mode, hideNavigationBar)) return@intercept chain.proceed()
                 val args = chain.args.toTypedArray()
                 val previous = video.lastGeometry
-                args[0] = video.replace(args[0], video.viewport(chain.thisObject), fill = ConfigClient.getString(KEY_VIDEO_FIT_MODE, "center") == "smart")
+                args[0] = video.replace(args[0], video.viewport(chain.thisObject),
+                    fill = shouldFillVideo(mode, hideNavigationBar))
                 if (previous != video.lastGeometry) {
                     HookRuntime.detail("ImmersiveFullScreenHook", video.lastGeometry)
                     HookRuntime.event(TAG, video.lastGeometry)
@@ -191,11 +202,7 @@ object ImmersiveFullScreenHook {
         layout.reserve?.let { reserve -> module.trackHook("ImmersiveFullScreenHook", reserve).intercept { chain ->
             if (enabled()) 0.0f else chain.proceed()
         } } ?: HookRuntime.event("ImmersiveFullScreenHook", "reserved-area resolver unavailable; constructor and feed padding hooks remain active")
-        for (input in views.paddingInputs) {
-            module.trackHook("ImmersiveFullScreenHook", input).intercept { chain ->
-                if (enabled()) views.paddingConstructor.newInstance(0, 0, 0, 0) else chain.proceed()
-            }
-        }
+        installFeedPadding(module, views)
         module.trackHook("ImmersiveFullScreenHook", photos.calculate).intercept { chain ->
             if (enabled() && (1..4).all { (chain.args[it] as Int) > 0 }) {
                 photos.centered(chain.args[1] as Int, chain.args[2] as Int,
@@ -215,6 +222,20 @@ object ImmersiveFullScreenHook {
             .asSubclass(Activity::class.java) }.getOrNull()
         installWindowPolicy(module, mainActivity.asSubclass(Activity::class.java), setOfNotNull(detail))
         Log.i(TAG, "沉浸布局入口已注册：${layout.reserve?.let { "${it.declaringClass.name}.${it.name}" } ?: "reserved-area unavailable"}；卡片输入=${views.paddingInputs.size}；图文=${photos.calculate.declaringClass.name}.${photos.calculate.name}")
+    }
+
+    /** Register the two DEX-verified feed padding roles through their real production callbacks. */
+    internal fun installFeedPadding(module: XposedModule, views: ViewContract) {
+        for (input in views.paddingInputs) {
+            module.trackHook("ImmersiveFullScreenHook", input).intercept { chain ->
+                // 视频窗口和 viewport 已铺到物理底边；仅内容保留宿主的文字与进度条安全区。
+                val keepNativeContent = input == views.paddingContent &&
+                    ConfigClient.getBoolean(KEY_HIDE_NAVIGATION_BAR) &&
+                    ConfigClient.getBoolean(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED)
+                if (enabled() && !keepNativeContent) views.paddingConstructor.newInstance(0, 0, 0, 0)
+                else chain.proceed()
+            }
+        }
     }
 
     /** Exact DEX lifecycle; missing or changed Story contracts fail closed. */
@@ -259,8 +280,9 @@ object ImmersiveFullScreenHook {
         val feature = "ImmersiveFullScreenHook"
         val allowed = additionalActivityClasses + mainActivityClass
         val controller = ImmersiveWindowController(mainActivityClass, {
-            ImmersiveWindowController.Policy(ConfigClient.isReady, ConfigClient.isReady && enabled(),
-                ConfigClient.isReady && ConfigClient.getBoolean(KEY_HIDE_NAVIGATION_BAR))
+            val hideNavigation = ConfigClient.isReady && ConfigClient.getBoolean(KEY_HIDE_NAVIGATION_BAR)
+            ImmersiveWindowController.Policy(ConfigClient.isReady, ConfigClient.isReady && enabled(), hideNavigation,
+                ConfigClient.isReady && !hideNavigation && ConfigClient.getBoolean(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED))
         }, additionalActivityClasses = additionalActivityClasses)
         HookRuntime.onDispose(feature) { controller.close() }
         HookRuntime.subscribe(feature) { controller.refresh() }
@@ -338,6 +360,9 @@ object ImmersiveFullScreenHook {
                             val view = chain.thisObject as? View
                             val input = chain.args[0] as? WindowInsets
                             val lease = if (view != null && input != null) controller.dispatch(view, input) else null
+                            if (view != null && input != null && lease != null) {
+                                GlassBottomBarHook.syncWindowInsets(view, input, lease.insets)
+                            }
                             if (lease == null) chain.proceed() else try {
                                 if (lease.insets === input) chain.proceed()
                                 else chain.proceed(chain.args.toTypedArray().also { it[0] = lease.insets })

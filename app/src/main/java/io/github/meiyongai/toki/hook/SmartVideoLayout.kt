@@ -65,14 +65,16 @@ internal class SmartVideoLayout(feed: Class<*>, result: Class<*>, private val op
      */
     fun replace(original: Any?, viewportView: View? = null, fill: Boolean = false): Any? {
         if (original == null) return null
+        val measured = viewportView?.takeIf { it.width > 0 && it.height > 0 }
+        val viewportHeight = measured?.height
         val source = getOperator.invoke(original)
         if (!operator.isInstance(source)) {
-            if (source == null && viewportView != null && viewportView.width > 0 && viewportView.height > 0) {
+            if (source == null && measured != null) {
                 val width = getWidth.invoke(original) as Int
                 val height = getHeight.invoke(original) as Int
-                val size = VideoFillGeometry.calculate(width, height, viewportView.width, viewportView.height, fill)
+                val size = VideoFillGeometry.calculate(width, height, measured.width, viewportHeight!!, fill)
                 if (size != null) {
-                    lastGeometry = "operator=null video=${width}x${height} viewport=${viewportView.width}x${viewportView.height} result=${size.width}x${size.height} fill=$fill"
+                    lastGeometry = "operator=null video=${width}x${height} viewport=${measured.width}x${viewportHeight} result=${size.width}x${size.height} fill=$fill"
                     return resultConstructor.newInstance(size.width, size.height, 0f, 0f, null)
                 }
             }
@@ -82,9 +84,8 @@ internal class SmartVideoLayout(feed: Class<*>, result: Class<*>, private val op
         }
         val params = getParams.invoke(source)
         val d = dimensions.map { it.invoke(params) as Int }
-        val measured = viewportView?.takeIf { it.width > 0 && it.height > 0 }
         val width = if (fill) measured?.width ?: d[2] else minOf(d[2], viewportView?.width?.takeIf { it > 0 } ?: d[2])
-        val height = if (fill) measured?.height ?: d[3] else minOf(d[3], viewportView?.height?.takeIf { it > 0 } ?: d[3])
+        val height = if (fill) viewportHeight ?: d[3] else minOf(d[3], viewportView?.height?.takeIf { it > 0 } ?: d[3])
         val size = VideoFillGeometry.calculate(d[0], d[1], width, height, fill) ?: return original
         lastGeometry = "video=${d[0]}x${d[1]} viewport=${width}x${height} result=${size.width}x${size.height} fill=$fill"
         val args = getters.map { it.invoke(source) }.toTypedArray()

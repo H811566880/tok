@@ -99,6 +99,14 @@ class ImmersiveWindowControllerTest {
         }
         return builder.build()
     }
+    private fun rawNavigation(visible: Boolean): WindowInsets {
+        if (visible) return raw()
+        if (Build.VERSION.SDK_INT < 30) return raw().replaceSystemWindowInsets(3, 24, 5, 0)
+        return WindowInsets.Builder(raw())
+            .setSystemWindowInsets(Insets.of(3, 24, 5, 0))
+            .setInsets(WindowInsets.Type.navigationBars(), Insets.of(3, 0, 5, 0))
+            .setVisible(WindowInsets.Type.navigationBars(), false).build()
+    }
     private fun dispatch(input: WindowInsets): WindowInsets {
         val lease = controller.dispatch(d, input) ?: error("missing root lease")
         try { assertNull(controller.dispatch(d, input)); return lease.insets } finally { lease.close() }
@@ -308,6 +316,35 @@ class ImmersiveWindowControllerTest {
         assertEquals(Color.TRANSPARENT, w.statusBarColor)
         if (Build.VERSION.SDK_INT >= 29) assertFalse(w.isNavigationBarContrastEnforced)
         assertTrue(nav.calls.isEmpty())
+    }
+    @Test fun gestureVisibilityKeepsWholeInterfaceInsetsForGlassBar() {
+        policy = ImmersiveWindowController.Policy(true, true, false, keepNavigationInset = true)
+        controller.lifecycle(activity)
+        val input = rawNavigation(true)
+        val visible = dispatch(input)
+
+        // The host needs the real bottom inset to relayout the whole interface
+        // above the visible gesture pill, rather than moving only its bottom bar.
+        assertSame(input, visible)
+        assertEquals(48, visible.systemWindowInsetBottom)
+        assertEquals(input.systemWindowInsetTop, visible.systemWindowInsetTop)
+        assertEquals(input.systemWindowInsetLeft, visible.systemWindowInsetLeft)
+        assertEquals(input.systemWindowInsetRight, visible.systemWindowInsetRight)
+
+        policy = policy.copy(hideNavigation = true)
+        controller.refresh()
+        val hiddenInput = rawNavigation(false)
+        val hidden = dispatch(hiddenInput)
+        assertEquals(48, hidden.systemWindowInsetBottom)
+        assertEquals(48, hidden.stableInsetBottom)
+        assertEquals(hiddenInput.systemWindowInsetTop, hidden.systemWindowInsetTop)
+        assertEquals(hiddenInput.systemWindowInsetLeft, hidden.systemWindowInsetLeft)
+        assertEquals(hiddenInput.systemWindowInsetRight, hidden.systemWindowInsetRight)
+        if (Build.VERSION.SDK_INT >= 30) {
+            assertEquals(48, hidden.getInsets(WindowInsets.Type.navigationBars()).bottom)
+            assertEquals(48, hidden.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom)
+            assertFalse(hidden.isVisible(WindowInsets.Type.navigationBars()))
+        }
     }
     @Test fun navigationToggleRestoresNativeStateAndFillRemains() {
         enable(true)

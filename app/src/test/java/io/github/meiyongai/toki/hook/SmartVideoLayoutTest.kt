@@ -22,7 +22,8 @@ class SmartVideoLayoutTest {
             assertEquals(1920, out.height)
             assertEquals(0f, out.translateX)
             assertEquals(0f, out.translateY)
-            val filled = layout.replace(item, viewport, fill = true) as Result
+            val shouldFill = ImmersiveFullScreenHook.shouldFillVideo("center", hideNavigationBar = true)
+            val filled = layout.replace(item, viewport, fill = shouldFill) as Result
             assertEquals(1338, filled.width)
             assertEquals(2378, filled.height)
             if (item.resultOperator != null) {
