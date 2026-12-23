@@ -41,7 +41,7 @@ object GlassBottomBarHook {
     private val HIGHLIGHT = 0x45FFFFFF
     private const val RADIUS_DP = 28f
     private const val ELEVATION_DP = 10f
-    private const val HORIZONTAL_INSET_DP = 9f
+    private const val HORIZONTAL_INSET_DP = 18f
     private const val VERTICAL_INSET_DP = 4f
 
     private var container = WeakReference<ViewGroup>(null)
