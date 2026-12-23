@@ -129,7 +129,11 @@ object PublishMetadataHook {
         !aid.isNullOrBlank() && !hasCaption && !hasDescriptionRow(aid)
     internal fun exactPhotoOwnerMatches(anchor: View?, author: View, native: View?, layout: PublishMetadataLayoutSpec): Boolean {
         val slot = native?.let { PublishMetadataRow.exact4833PhotoSlot(author, it, layout) } ?: return false
-        return anchor == null || generateSequence(anchor) { it.parent as? View }.take(6).any { it === slot }
+        if (anchor == null) return true
+        fun safe(view: View) = view.id != android.R.id.content &&
+            !view.javaClass.name.let { it.contains("RecyclerView") || it.contains("ViewPager") || it.contains("DecorView") }
+        return generateSequence(anchor) { (it.parent as? View)?.takeIf(::safe) }.take(6).any { it === slot } ||
+            generateSequence(slot as View) { (it.parent as? View)?.takeIf(::safe) }.take(6).any { it === anchor }
     }
 
 
