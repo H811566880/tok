@@ -236,7 +236,7 @@ class ImmersiveWindowRuntimeTest {
         val dialog = android.app.Dialog(activity); assertSame(input, dispatch(input, dialog.window!!.decorView))
     }
     @Test fun nativeRootSeesZeroBottomBeforeProceedAndStatusStillVisible() {
-        lifecycle("onPostResume"); change(true)
+        lifecycle("onPostResume"); change(true, true)
         val input = raw(); var seen = false
         val output = dispatch(input) {
             seen = true; assertEquals(0, it.systemWindowInsetBottom)
@@ -293,14 +293,14 @@ class ImmersiveWindowRuntimeTest {
         assertEquals(Color.BLACK, activity.window.navigationBarColor)
     }
     @Test fun nativeDispatchFailureClosesLeaseAndNeverRetriesNative() {
-        change(true); lifecycle("onPostResume")
+        change(true, true); lifecycle("onPostResume")
         val error = IllegalStateException("native insets")
         val thrown = assertThrows(IllegalStateException::class.java) { dispatch(raw()) { throw error } }
         assertSame(error, thrown)
         assertEquals(0, dispatch(raw()).systemWindowInsetBottom)
     }
     @Test fun nestedDispatchReceivesSameAdjustedInputWithoutSecondTransformation() {
-        change(true); lifecycle("onPostResume")
+        change(true, true); lifecycle("onPostResume")
         val input = raw()
         dispatch(input) { adjusted ->
             assertSame(adjusted, dispatch(adjusted)); adjusted
@@ -324,7 +324,7 @@ class ImmersiveWindowRuntimeTest {
         change(true, true); assertEquals(Color.BLACK, activity.window.navigationBarColor)
     }
     @Test fun recreationDoesNotShareDestroyedWindowSnapshotOrDuplicateRootHooks() {
-        change(true); lifecycle("onPostResume"); val registered = hooks.size
+        change(true, true); lifecycle("onPostResume"); val registered = hooks.size
         lifecycle("onDestroy")
         val next = Robolectric.buildActivity(Main::class.java).setup()
         try {
@@ -372,7 +372,7 @@ class ImmersiveWindowRuntimeTest {
             detail.get().window.navigationBarColor = Color.BLUE
             unrelated.get().window.navigationBarColor = Color.MAGENTA
             val dialog = android.app.Dialog(detail.get())
-            change(true)
+            change(true, true)
             lifecycle("onPostResume"); lifecycle("onPostResume", detail.get())
             assertEquals(Color.TRANSPARENT, activity.window.navigationBarColor)
             assertEquals(Color.TRANSPARENT, detail.get().window.navigationBarColor)
@@ -489,7 +489,7 @@ class ImmersiveWindowRuntimeTest {
             assertEquals(1, native.systemBarsBehavior)
             change(true, false) // No hide lease: own cutout/flags setters must still preserve HOST behavior.
             assertEquals(1, native.systemBarsBehavior)
-            assertEquals(0, dispatch(input).systemWindowInsetBottom)
+            assertSame(input, dispatch(input))
             assertEquals(1, native.systemBarsBehavior)
             assertEquals(nativeNavigation, requested(WindowInsets.Type.navigationBars()))
             assertEquals(nativeStatus, requested(WindowInsets.Type.statusBars()))
@@ -504,7 +504,7 @@ class ImmersiveWindowRuntimeTest {
             val hostUi = d.systemUiVisibility or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
             hostWrite(d, "setSystemUiVisibility", hostUi)
             change(true, false)
-            assertEquals(0, dispatch(input).systemWindowInsetBottom)
+            assertSame(input, dispatch(input))
             assertEquals(0, d.systemUiVisibility and View.SYSTEM_UI_FLAG_HIDE_NAVIGATION)
             assertTrue(d.systemUiVisibility and View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY != 0)
             change(false)

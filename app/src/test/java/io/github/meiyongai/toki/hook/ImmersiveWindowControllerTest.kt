@@ -221,7 +221,7 @@ class ImmersiveWindowControllerTest {
         return fields.single().apply { isAccessible = true }.get(input)!!
     }
     @Test fun hiddenStatusStableCompatMetadataSurvivesActualBottomRewrite() {
-        enable()
+        enable(true)
         if (Build.VERSION.SDK_INT >= 30) {
             val input = stableHiddenStatusInput()
             assertFalse(input.isVisible(WindowInsets.Type.statusBars()))
@@ -260,6 +260,8 @@ class ImmersiveWindowControllerTest {
         policy = policy.copy(hideNavigation = true); controller.refresh()
         assertEquals(0, dispatch(raw()).systemWindowInsetBottom)
         policy = policy.copy(hideNavigation = false); controller.refresh()
+        val restored = raw()
+        assertSame("关闭隐藏后原生底部 inset 必须原样交回宿主", restored, dispatch(restored))
         if (Build.VERSION.SDK_INT >= 30) {
             assertFalse(nav.calls.any { it }); assertEquals(false, nav.visible)
         } else assertTrue(d.systemUiVisibility and View.SYSTEM_UI_FLAG_HIDE_NAVIGATION != 0)
@@ -292,8 +294,8 @@ class ImmersiveWindowControllerTest {
             assertEquals(Color.RED, w.navigationBarDividerColor)
         }
     }
-    @Test fun fillChangesActualBottomInputAndTransparentPrerequisitesNotStatusVisibility() {
-        enable(); val input = raw(); val result = dispatch(input)
+    @Test fun hiddenNavigationFillChangesActualBottomInputAndTransparentPrerequisitesNotStatusVisibility() {
+        enable(true); val input = raw(); val result = dispatch(input)
         assertEquals(0, result.systemWindowInsetBottom)
         assertEquals(if (Build.VERSION.SDK_INT == 28) 48 else 0, result.stableInsetBottom)
         assertEquals(input.systemWindowInsetTop, result.systemWindowInsetTop)
@@ -307,9 +309,10 @@ class ImmersiveWindowControllerTest {
         assertTrue(d.systemUiVisibility and View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN != 0)
         assertEquals(Color.TRANSPARENT, w.statusBarColor)
         if (Build.VERSION.SDK_INT >= 29) assertFalse(w.isNavigationBarContrastEnforced)
-        assertTrue(nav.calls.isEmpty())
+        if (Build.VERSION.SDK_INT >= 30) assertEquals(listOf(false), nav.calls)
+        else assertTrue(nav.calls.isEmpty())
     }
-    @Test fun navigationToggleRestoresNativeStateAndFillRemains() {
+    @Test fun navigationToggleRestoresNativeStateAndInsetsReturnToHost() {
         enable(true)
         if (Build.VERSION.SDK_INT >= 30) assertEquals(listOf(false), nav.calls)
         else assertTrue(d.systemUiVisibility and View.SYSTEM_UI_FLAG_HIDE_NAVIGATION != 0)
@@ -317,10 +320,24 @@ class ImmersiveWindowControllerTest {
         if (Build.VERSION.SDK_INT >= 30) assertEquals(listOf(false, true), nav.calls)
         else assertEquals(0, d.systemUiVisibility and View.SYSTEM_UI_FLAG_HIDE_NAVIGATION)
         assertEquals(Color.TRANSPARENT, w.navigationBarColor)
-        assertEquals(0, dispatch(raw()).systemWindowInsetBottom)
+        val restored = raw()
+        assertSame("隐藏关闭后底部 inset 不再被清零", restored, dispatch(restored))
         disable(); assertEquals(Color.BLACK, w.navigationBarColor)
         assertEquals(Color.RED, w.navigationBarDividerColor)
         assertEquals(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR, d.systemUiVisibility)
+    }
+    @Test fun visibleNavigationKeepsNativeInsetsUntilHideEnabled() {
+        enable()
+        val input = raw()
+        assertSame("仅沉浸填满但未隐藏手势条时保留原生底部 inset", input, dispatch(input))
+        assertEquals(48, input.systemWindowInsetBottom)
+        if (Build.VERSION.SDK_INT >= 30) assertTrue(nav.calls.isEmpty())
+        else assertEquals(0, d.systemUiVisibility and View.SYSTEM_UI_FLAG_HIDE_NAVIGATION)
+        policy = policy.copy(hideNavigation = true); controller.refresh()
+        assertEquals(0, dispatch(raw()).systemWindowInsetBottom)
+        policy = policy.copy(hideNavigation = false); controller.refresh()
+        val restored = raw()
+        assertSame(restored, dispatch(restored))
     }
     @Test fun preexistingHiddenNavigationIsNotShownOnRelease() {
         nav.visible = false
@@ -396,7 +413,7 @@ class ImmersiveWindowControllerTest {
         else assertEquals(2, nav.behavior)
     }
     @Test fun rootLeaseDoesNotChangePaddingAndReentrancyEndsExactly() {
-        d.setPadding(7, 11, 13, 17); enable()
+        d.setPadding(7, 11, 13, 17); enable(true)
         val input = raw(); val lease = controller.dispatch(d, input)!!
         assertNull(controller.dispatch(d, input)); lease.close()
         controller.dispatch(d, input)!!.close()
@@ -446,7 +463,7 @@ class ImmersiveWindowControllerTest {
             .setInsetsIgnoringVisibility(WindowInsets.Type.tappableElement(), Insets.of(1, 2, 3, 10))
             .setInsets(WindowInsets.Type.captionBar(), Insets.of(0, 8, 0, 0))
             .setInsetsIgnoringVisibility(WindowInsets.Type.captionBar(), Insets.of(0, 8, 0, 0)).build()
-        enable(); val result = dispatch(input)
+        enable(true); val result = dispatch(input)
         assertEquals(gesture, result.getInsets(WindowInsets.Type.systemGestures()))
         for (type in listOf(WindowInsets.Type.systemGestures(), WindowInsets.Type.mandatorySystemGestures(),
             WindowInsets.Type.tappableElement(), WindowInsets.Type.captionBar(), WindowInsets.Type.displayCutout())) {
@@ -461,7 +478,7 @@ class ImmersiveWindowControllerTest {
         assertEquals(input.isVisible(WindowInsets.Type.navigationBars()), result.isVisible(WindowInsets.Type.navigationBars()))
         assertEquals(0, result.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom)
         } else {
-            enable(); val input = raw(); val result = dispatch(input)
+            enable(true); val input = raw(); val result = dispatch(input)
             assertEquals(0, result.systemWindowInsetBottom)
             assertEquals(3, result.systemWindowInsetLeft); assertEquals(5, result.systemWindowInsetRight)
             assertEquals(24, result.stableInsetTop)
@@ -480,7 +497,7 @@ class ImmersiveWindowControllerTest {
         }
     }
     @Test fun sideNavigationAndBottomCutoutAreNotStripped() {
-        enable()
+        enable(true)
         if (Build.VERSION.SDK_INT >= 30) {
             val input = WindowInsets.Builder(raw(0, 0)).setInsets(WindowInsets.Type.navigationBars(), Insets.of(48, 0, 0, 0))
                 .setInsetsIgnoringVisibility(WindowInsets.Type.navigationBars(), Insets.of(48, 0, 0, 0)).build()

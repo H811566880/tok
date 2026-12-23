@@ -35,6 +35,14 @@ object ImmersiveFullScreenHook {
         return top - xy[1]
     }
 
+    internal fun registerBottomTabs(view: ViewGroup) {
+        if (bottomTabs.get() !== view) bottomTabs = java.lang.ref.WeakReference(view)
+    }
+
+    private fun clearBottomTabs() {
+        bottomTabs.clear()
+    }
+
     /**
      * 在注册前核对屏幕预留和视频区域解析器的完整类型契约。
      * @param screen 屏幕布局结果类。
@@ -204,7 +212,7 @@ object ImmersiveFullScreenHook {
         }
         module.trackHook("ImmersiveFullScreenHook", views.bottomView).intercept { chain ->
             val view = chain.proceed() as? ViewGroup
-            if (view != null && bottomTabs.get() !== view) bottomTabs = java.lang.ref.WeakReference(view)
+            view?.let(::registerBottomTabs)
             // 玻璃底栏拥有自己的半透明背景；沉浸全屏只负责移除原生底栏底色。
             if (view != null && enabled() && !ConfigClient.getBoolean(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED)) {
                 view.background = null
@@ -262,7 +270,7 @@ object ImmersiveFullScreenHook {
             ImmersiveWindowController.Policy(ConfigClient.isReady, ConfigClient.isReady && enabled(),
                 ConfigClient.isReady && ConfigClient.getBoolean(KEY_HIDE_NAVIGATION_BAR))
         }, additionalActivityClasses = additionalActivityClasses)
-        HookRuntime.onDispose(feature) { controller.close() }
+        HookRuntime.onDispose(feature) { controller.close(); clearBottomTabs() }
         HookRuntime.subscribe(feature) { controller.refresh() }
         val registered = mutableSetOf<Method>()
         val rejected = java.util.WeakHashMap<Activity, Boolean>()
