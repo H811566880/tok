@@ -9,7 +9,6 @@ import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.ColorDrawable
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
@@ -41,22 +40,6 @@ class GlassBottomBarHookTest {
         assertTrue(background.getPadding(padding))
         assertEquals(14, padding.left)
         assertEquals(14, padding.right)
-    }
-
-    @Test fun navigationClearanceRestoresAndKeepsSixDpWhenGestureBarIsHidden() {
-        val bar = FrameLayout(context)
-        bar.layoutParams = ViewGroup.MarginLayoutParams(300, 80).apply { bottomMargin = 9 }
-        val insets = WindowInsets.Builder()
-            .setInsets(WindowInsets.Type.navigationBars(), android.graphics.Insets.of(0, 0, 0, 24))
-            .setInsetsIgnoringVisibility(WindowInsets.Type.navigationBars(), android.graphics.Insets.of(0, 0, 0, 24))
-            .build()
-
-        GlassBottomBarHook.syncNavigationClearance(bar, insets, immersive = true, hideNavigation = true)
-        assertEquals(27, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
-        GlassBottomBarHook.syncNavigationClearance(bar, insets, immersive = true, hideNavigation = false)
-        assertEquals(33, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
-        GlassBottomBarHook.syncNavigationClearance(bar, insets, immersive = false, hideNavigation = false)
-        assertEquals(9, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
     }
 
     @Test fun glassFollowsDayAndNightWithoutDarkFill() {

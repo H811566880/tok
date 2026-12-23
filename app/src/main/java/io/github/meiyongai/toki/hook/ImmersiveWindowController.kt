@@ -133,6 +133,8 @@ internal class ImmersiveWindowController(
         private var hostFlags = owner.window.attributes.flags
         private var ime = false
         private var rawIme = false
+        /** 最近一次 sync 读到的隐藏手势条策略；只有它为真时才抹掉底部导航 inset。 */
+        private var hiding = false
         private val animations = Collections.newSetFromMap(IdentityHashMap<WindowInsetsAnimation, Boolean>())
         init { decor.get()?.addOnAttachStateChangeListener(this) }
         private inline fun <T> write(block: () -> T): T {
@@ -202,6 +204,7 @@ internal class ImmersiveWindowController(
             val d = decor.get() ?: return dispose()
             val p = policy()
             if (closed || detached || a.isDestroyed || a.isFinishing || !p.ready || !p.immersive) { restore(); return }
+            hiding = p.hideNavigation
             if (!active) {
                 active = true; hostUi = d.systemUiVisibility; hostFlags = w.attributes.flags
                 hostSticky = hostUi and View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY != 0
@@ -293,7 +296,9 @@ internal class ImmersiveWindowController(
             try {
                 rawIme = imeActive(input); ime = rawIme || animations.isNotEmpty()
                 sync(false)
-                val output = if (active && !ime) navigationBottom(input) else input
+                // 视频内容保持全屏：隐藏手势条时不预留系统导航空间；玻璃底栏的
+                // 安全抬高由 BottomSafeArea 只作用于底栏自身。关闭隐藏则交回原生 inset。
+                val output = if (active && !ime && hiding) navigationBottom(input) else input
                 return Dispatch(output) { depth-- }
             } catch (error: Throwable) { depth--; throw error }
         }
@@ -320,7 +325,7 @@ internal class ImmersiveWindowController(
                 }
                 d.requestApplyInsets()
             }
-            active = false; hide = null; nav = null; hostRequest = null; statusRequest = null
+            active = false; hide = null; nav = null; hostRequest = null; statusRequest = null; hiding = false
         }
         fun dispose() { restore(); decor.get()?.removeOnAttachStateChangeListener(this); animations.clear() }
         override fun onViewAttachedToWindow(v: View) { detached = false; sync(true) }

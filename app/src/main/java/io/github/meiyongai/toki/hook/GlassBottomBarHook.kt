@@ -8,7 +8,6 @@ import android.graphics.Outline
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -16,12 +15,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.view.ViewTreeObserver
-import android.view.WindowInsets
 import android.widget.TextView
 import io.github.libxposed.api.XposedModule
 import io.github.meiyongai.toki.provider.ConfigClient
 import java.lang.ref.WeakReference
-import java.util.WeakHashMap
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 
@@ -46,14 +43,11 @@ object GlassBottomBarHook {
     private const val ELEVATION_DP = 10f
     private const val HORIZONTAL_INSET_DP = 14f
     private const val VERTICAL_INSET_DP = 4f
-    private const val HIDDEN_GESTURE_CLEARANCE_DP = 6f
-
-    private data class BottomMargin(var original: Int, var applied: Int)
-    private val bottomMargins = WeakHashMap<ViewGroup, BottomMargin>()
 
     private var container = WeakReference<ViewGroup>(null)
     private var appliedBackground: Drawable? = null
     private var watcher: BottomViewWatcher? = null
+    private var safeArea: BottomSafeArea? = null
     private val attachListener = object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(view: View) {
             (view as? ViewGroup)?.let(::bind)
@@ -70,6 +64,10 @@ object GlassBottomBarHook {
     }
 
     private fun enabled(): Boolean = ConfigClient.getBoolean(KEY_GLASS_BAR_ENABLED)
+
+    private fun liftEnabled(): Boolean = enabled() && ConfigClient.isReady &&
+        ConfigClient.getBoolean(ImmersiveFullScreenHook.KEY_IMMERSIVE_FULL_SCREEN) &&
+        ConfigClient.getBoolean(ImmersiveFullScreenHook.KEY_HIDE_NAVIGATION_BAR)
 
     /** 核对并注册宿主底栏入口；不支持的方法形状明确失败，不猜测替代入口。 */
     fun init(module: XposedModule, classLoader: ClassLoader) {
@@ -102,6 +100,7 @@ object GlassBottomBarHook {
         HookRuntime.onDispose("GlassBottomBarHook") { clear() }
         HookRuntime.subscribe("GlassBottomBarHook") {
             if (it != null && enabled()) container.get()?.let(::applyGlass)
+            safeArea?.refresh()
         }
         Log.i(TAG, "玻璃底栏入口已注册：${method.declaringClass.simpleName}#${method.name}")
     }
@@ -173,8 +172,13 @@ object GlassBottomBarHook {
             it.removeOnLayoutChangeListener(labelLayoutListener)
         }
         if (container.get() !== view) {
+            safeArea?.close()
             container = WeakReference(view)
             view.addOnAttachStateChangeListener(attachListener)
+            safeArea = BottomSafeArea(view, ::liftEnabled).also {
+                it.start()
+                it.refresh()
+            }
         }
         // Hook 的安装资格已按会话冻结；冷启动配置尚未就绪时也不能跳过首次绑定。
         ImmersiveFullScreenHook.registerBottomTabs(view)
@@ -252,28 +256,6 @@ object GlassBottomBarHook {
     private fun dp(context: Context, value: Float): Float =
         value * context.resources.displayMetrics.density
 
-    /** Keep the capsule above a visible system navigation bar without changing video insets. */
-    internal fun syncNavigationClearance(bar: ViewGroup, raw: WindowInsets, immersive: Boolean, hideNavigation: Boolean) {
-        val params = bar.layoutParams as? ViewGroup.MarginLayoutParams ?: return
-        val bottomMargin = params.bottomMargin
-        val state = bottomMargins.getOrPut(bar) { BottomMargin(bottomMargin, bottomMargin) }
-        if (bottomMargin != state.applied) state.original = bottomMargin
-        val nav = if (Build.VERSION.SDK_INT >= 30) {
-            runCatching { raw.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom }.getOrDefault(0)
-        } else {
-            @Suppress("DEPRECATION")
-            raw.systemWindowInsetBottom
-        }
-        val clearance = if (!immersive || nav <= 0) 0 else if (hideNavigation)
-            (nav - dp(bar.context, HIDDEN_GESTURE_CLEARANCE_DP).toInt()).coerceAtLeast(0) else nav
-        val target = state.original + clearance
-        if (params.bottomMargin != target) {
-            params.bottomMargin = target
-            state.applied = target
-            bar.layoutParams = params
-        } else state.applied = target
-    }
-
     /** Robolectric 不保留 GradientDrawable 的描边像素，故以生产契约单独验证细高光。 */
     internal fun highlightStroke(context: Context): Pair<Int, Int> =
         dp(context, 0.7f).toInt().coerceAtLeast(1) to HIGHLIGHT
@@ -281,6 +263,7 @@ object GlassBottomBarHook {
     /** 开关按会话冻结；配置刷新时只重绘当前样式，启用或停用由重启生效。 */
     fun refreshConfig(context: Context) {
         if (enabled()) container.get()?.let(::applyGlass)
+        safeArea?.refresh()
     }
 
     private fun clear() {
@@ -290,6 +273,8 @@ object GlassBottomBarHook {
             it.removeOnAttachStateChangeListener(attachListener)
             it.removeOnLayoutChangeListener(labelLayoutListener)
         }
+        safeArea?.close()
+        safeArea = null
         container.clear()
     }
 }

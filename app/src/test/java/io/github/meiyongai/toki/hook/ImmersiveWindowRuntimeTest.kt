@@ -236,7 +236,7 @@ class ImmersiveWindowRuntimeTest {
         val dialog = android.app.Dialog(activity); assertSame(input, dispatch(input, dialog.window!!.decorView))
     }
     @Test fun nativeRootSeesZeroBottomBeforeProceedAndStatusStillVisible() {
-        lifecycle("onPostResume"); change(true)
+        lifecycle("onPostResume"); change(true, true)
         val input = raw(); var seen = false
         val output = dispatch(input) {
             seen = true; assertEquals(0, it.systemWindowInsetBottom)
@@ -249,60 +249,6 @@ class ImmersiveWindowRuntimeTest {
         assertTrue(d.systemUiVisibility and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR != 0)
         change(false); assertEquals(Color.BLACK, activity.window.navigationBarColor)
         assertSame(input, dispatch(input))
-    }
-    @Test fun bottomBarBoundAfterFirstDispatchAndHostRelayoutKeepsGestureClearance() {
-        assertTrue(prefs.edit().putBoolean(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED, true).commit())
-        change(true, false); lifecycle("onPostResume")
-        dispatch(raw())
-
-        // Cold start: the decor receives its first insets before BottomTabAssemBase has a view.
-        val bar = FrameLayout(activity)
-        activity.findViewById<ViewGroup>(android.R.id.content).addView(bar,
-            FrameLayout.LayoutParams(300, 80).apply { bottomMargin = 9 })
-        val bind = GlassBottomBarHook::class.java.getDeclaredMethod("bind", ViewGroup::class.java)
-            .apply { isAccessible = true }
-        bind.invoke(GlassBottomBarHook, bar)
-        shadowOf(Looper.getMainLooper()).idle()
-        assertEquals("late bottom-bar bind must consume the first raw navigation inset",
-            57, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
-
-        // Returning to the feed lets the host rewrite its margin after the inset dispatch.
-        bar.layoutParams = FrameLayout.LayoutParams(300, 80).apply { bottomMargin = 9 }
-        layout(bar)
-        assertEquals("host relayout must not put the gesture pill back inside the capsule",
-            57, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
-    }
-    @Test fun bottomBarBoundBeforeConfigReadySyncsOnReadyAndHideToggle() {
-        assertTrue(prefs.edit()
-            .putBoolean(GlassBottomBarHook.KEY_GLASS_BAR_ENABLED, true)
-            .putBoolean("immersive_full_screen", true)
-            .putBoolean("hide_immersive_navigation_bar", true)
-            .putInt(ConfigStore.PROTOCOL, -1).commit())
-        shadowOf(Looper.getMainLooper()).idle()
-        assertFalse(ConfigClient.isReady)
-        lifecycle("onPostResume")
-        dispatch(raw())
-
-        // The real cold-start order: root insets and bottom-bar binding both precede config readiness.
-        val bar = FrameLayout(activity)
-        activity.findViewById<ViewGroup>(android.R.id.content).addView(bar,
-            FrameLayout.LayoutParams(300, 80).apply { bottomMargin = 9 })
-        val bind = GlassBottomBarHook::class.java.getDeclaredMethod("bind", ViewGroup::class.java)
-            .apply { isAccessible = true }
-        bind.invoke(GlassBottomBarHook, bar)
-        shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(9, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
-
-        // No further inset dispatch or tab click occurs; the real config subscription must synchronize it.
-        assertTrue(prefs.edit().putInt(ConfigStore.PROTOCOL, 1).commit())
-        shadowOf(Looper.getMainLooper()).idle()
-        assertTrue(ConfigClient.isReady)
-        assertEquals("late config readiness must restore hidden-gesture clearance",
-            51, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
-
-        change(true, false)
-        assertEquals("disabling hidden navigation must immediately lift the bound bar",
-            57, (bar.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
     }
     @Test fun exactFocusOverrideWithoutSuperReappliesAfterNativeAndRotation() {
         change(true)
@@ -347,14 +293,14 @@ class ImmersiveWindowRuntimeTest {
         assertEquals(Color.BLACK, activity.window.navigationBarColor)
     }
     @Test fun nativeDispatchFailureClosesLeaseAndNeverRetriesNative() {
-        change(true); lifecycle("onPostResume")
+        change(true, true); lifecycle("onPostResume")
         val error = IllegalStateException("native insets")
         val thrown = assertThrows(IllegalStateException::class.java) { dispatch(raw()) { throw error } }
         assertSame(error, thrown)
         assertEquals(0, dispatch(raw()).systemWindowInsetBottom)
     }
     @Test fun nestedDispatchReceivesSameAdjustedInputWithoutSecondTransformation() {
-        change(true); lifecycle("onPostResume")
+        change(true, true); lifecycle("onPostResume")
         val input = raw()
         dispatch(input) { adjusted ->
             assertSame(adjusted, dispatch(adjusted)); adjusted
@@ -378,7 +324,7 @@ class ImmersiveWindowRuntimeTest {
         change(true, true); assertEquals(Color.BLACK, activity.window.navigationBarColor)
     }
     @Test fun recreationDoesNotShareDestroyedWindowSnapshotOrDuplicateRootHooks() {
-        change(true); lifecycle("onPostResume"); val registered = hooks.size
+        change(true, true); lifecycle("onPostResume"); val registered = hooks.size
         lifecycle("onDestroy")
         val next = Robolectric.buildActivity(Main::class.java).setup()
         try {
@@ -426,7 +372,7 @@ class ImmersiveWindowRuntimeTest {
             detail.get().window.navigationBarColor = Color.BLUE
             unrelated.get().window.navigationBarColor = Color.MAGENTA
             val dialog = android.app.Dialog(detail.get())
-            change(true)
+            change(true, true)
             lifecycle("onPostResume"); lifecycle("onPostResume", detail.get())
             assertEquals(Color.TRANSPARENT, activity.window.navigationBarColor)
             assertEquals(Color.TRANSPARENT, detail.get().window.navigationBarColor)
@@ -543,7 +489,7 @@ class ImmersiveWindowRuntimeTest {
             assertEquals(1, native.systemBarsBehavior)
             change(true, false) // No hide lease: own cutout/flags setters must still preserve HOST behavior.
             assertEquals(1, native.systemBarsBehavior)
-            assertEquals(0, dispatch(input).systemWindowInsetBottom)
+            assertSame(input, dispatch(input))
             assertEquals(1, native.systemBarsBehavior)
             assertEquals(nativeNavigation, requested(WindowInsets.Type.navigationBars()))
             assertEquals(nativeStatus, requested(WindowInsets.Type.statusBars()))
@@ -558,7 +504,7 @@ class ImmersiveWindowRuntimeTest {
             val hostUi = d.systemUiVisibility or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
             hostWrite(d, "setSystemUiVisibility", hostUi)
             change(true, false)
-            assertEquals(0, dispatch(input).systemWindowInsetBottom)
+            assertSame(input, dispatch(input))
             assertEquals(0, d.systemUiVisibility and View.SYSTEM_UI_FLAG_HIDE_NAVIGATION)
             assertTrue(d.systemUiVisibility and View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY != 0)
             change(false)
