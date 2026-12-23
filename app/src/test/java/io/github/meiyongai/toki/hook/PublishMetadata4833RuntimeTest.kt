@@ -262,6 +262,18 @@ class PublishMetadata4833RuntimeTest {
         assertEquals("photo creator", shape.nickname.text.toString())
     }
 
+    @Test fun registered4833BlankPhotoWithoutNativeTimeMountsThroughCellBind() {
+        val shape = PhotoShape(slotToCellEdges = 6, hasNative = false)
+        invokeCellBind(shape.cellOwner, Aweme("blank-photo-cell-no-native", "", 1700000000L, Creator("JP")))
+        shadowOf(Looper.getMainLooper()).idle()
+        frame()
+
+        val row = rows(shape.cell).single()
+        assertEquals(1700000000L, row.snapshot().first)
+        assertTrue("publication time must be visible through cellBind without a native timestamp", row.hasVisibleTime())
+        assertEquals("photo creator", shape.nickname.text.toString())
+    }
+
     @Test fun registered4833PhotoBlankCaptionMountsThroughOfficialCellBindWithShallowCell() {
         assertCellBindMountsVisibleRow(slotToCellEdges = 2)
     }

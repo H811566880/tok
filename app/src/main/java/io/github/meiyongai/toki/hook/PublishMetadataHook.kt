@@ -412,6 +412,9 @@ object PublishMetadataHook {
                 // the author content, but their parent paths are different and must not mix.
                 val photoSibling = if (authorAssem.isInstance(owner) && content != null && native != null)
                     PublishMetadataRow.exact4833PhotoSlot(content, native, layout) != null else false
+                val photoWithoutNative = authorAssem.isInstance(owner) && content != null && native == null &&
+                    layout == PublishMetadataLayoutSpec.EXACT_4833 &&
+                    PublishMetadataRow.runtimeSlot(content, layout) != null
                 val migrated = if (authorAssem.isInstance(owner) && content != null) {
                     if (layout == PublishMetadataLayoutSpec.EXACT_4823)
                         migratedAuthorSlot(owner, content, container) != null
@@ -421,7 +424,8 @@ object PublishMetadataHook {
                         runCatching { authorStripField.get(owner) as? View }.getOrNull(), layout) != null || photoSibling
                 } else false
                 val fieldMatches = content != null && (native == null || insideOwner(native, content) || migrated || photoSibling)
-                val ownerMatches = content != null && (if (anchor != null) insideOwner(content, anchor) else native != null && (insideOwner(native, content) || migrated || photoSibling))
+                val ownerMatches = content != null && (photoWithoutNative ||
+                    if (anchor != null) insideOwner(content, anchor) else native != null && (insideOwner(native, content) || migrated || photoSibling))
                 val exact = exactContent(owner, content) && ownerMatches && fieldMatches
                 val safeRoot = if (content == null && resolved.isSuccess)
                     listOfNotNull(view, container, cached).firstOrNull { candidate ->
@@ -620,7 +624,7 @@ object PublishMetadataHook {
                         captions[owner] != false || PublishMetadataRow.canHostDescription(it)
                     }
                     if (captionHost != null) {
-                        bindNative(owner, content.nativeTime, aid)
+                        content.nativeTime?.let { bindNative(owner, it, aid) }
                         val live = currentRegion(owner)
                         ensureForOwner(owner, captionHost, config, times[owner], live?.code,
                             videoAid = aid, layout = layout, workRegion = live?.workRegion == true)
@@ -629,7 +633,7 @@ object PublishMetadataHook {
                     }
                     if (captions[owner] == false) {
                         PublishMetadataRow.resolveAuthorHost(content.author, layout)?.let { host ->
-                            bindNative(owner, content.nativeTime, aid)
+                            content.nativeTime?.let { bindNative(owner, it, aid) }
                             releaseInline(aid)
                             val live = currentRegion(owner)
                             ensureAuthorForOwner(owner, host, config, times[owner], live?.code, aid,

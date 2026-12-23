@@ -320,7 +320,7 @@ internal class PublishMetadataRow internal constructor(private val container: Li
         private fun ambiguous(tree: LocalTree) = tree.blocked || tree.native.size > 1 || tree.captions.size > 1 || tree.authors.size > 1 ||
             tree.titles.count { title -> tree.captions.none { contains(it, title) } } > 1
         internal data class Cell4823Content(val caption: LinearLayout?, val author: ViewGroup,
-                                            val nickname: TextView, val nativeTime: TextView)
+                                            val nickname: TextView, val nativeTime: TextView?)
         private data class Runtime4823Path(
             val slot: LinearLayout,
             val outer: LinearLayout,
@@ -437,9 +437,11 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             if (ambiguous(tree)) return null
             val author = tree.authors.singleOrNull() as? ViewGroup ?: return null
             val nickname = tree.titles.singleOrNull() ?: return null
-            val native = tree.native.singleOrNull() ?: return null
-            if (!contains(author, nickname) || !contains(author, native) &&
-                exact4833PhotoSlot(author, native, layout) == null) return null
+            val native = tree.native.singleOrNull()
+            if (!contains(author, nickname)) return null
+            if (native == null) {
+                if (exact4833PhotoSlot(author, native = null, layout = layout) == null) return null
+            } else if (!contains(author, native) && exact4833PhotoSlot(author, native, layout) == null) return null
             val caption = tree.captions.singleOrNull()
             if (caption != null && (contains(author, caption) || contains(caption, author))) return null
             return Cell4823Content(caption, author, nickname, native)
@@ -554,13 +556,15 @@ internal class PublishMetadataRow internal constructor(private val container: Li
                 if (ambiguous(tree)) return null
                 val author = tree.authors.singleOrNull() as? ViewGroup ?: return null
                 val nickname = tree.titles.singleOrNull() ?: return null
-                val native = tree.native.singleOrNull() ?: return null
+                val native = tree.native.singleOrNull()
                 val authorWrapper = author.parent as? ViewGroup ?: return null
                 if (authorWrapper.id != layout.wrapper || authorWrapper.parent !== slot) return null
                 val strip = author.findViewById<View>(layout.strip) as? LinearLayout ?: return null
                 if (strip.parent !== author || strip.orientation != LinearLayout.HORIZONTAL ||
-                    !contains(strip, nickname) || !contains(strip, native) &&
-                    exact4833PhotoSlot(author, native, layout) !== slot) return null
+                    !contains(strip, nickname)) return null
+                if (native == null) {
+                    if (exact4833PhotoSlot(author, native = null, layout = layout) !== slot) return null
+                } else if (!contains(strip, native) && exact4833PhotoSlot(author, native, layout) !== slot) return null
                 val captionWrappers = tree.captions.map { caption ->
                     generateSequence<View>(caption) { it.parent as? View }
                         .takeWhile { it !== authorWrapper && it !== slot }
@@ -572,11 +576,11 @@ internal class PublishMetadataRow internal constructor(private val container: Li
             return null
         }
         /** 48.3.3 图集把原生相对时间移到作者根自己的 gl_ 包装层；只接受这一条完整路径。 */
-        internal fun exact4833PhotoSlot(author: View, native: View, layout: PublishMetadataLayoutSpec): LinearLayout? {
+        internal fun exact4833PhotoSlot(author: View, native: View?, layout: PublishMetadataLayoutSpec): LinearLayout? {
             if (layout != PublishMetadataLayoutSpec.EXACT_4833 || author.id != layout.author ||
-                native.id != layout.nativeTime) return null
+                native != null && native.id != layout.nativeTime) return null
             val wrapper = author.parent as? ViewGroup ?: return null
-            if (wrapper.id != layout.wrapper || native.parent !== wrapper) return null
+            if (wrapper.id != layout.wrapper || native != null && native.parent !== wrapper) return null
             val slot = wrapper.parent as? LinearLayout ?: return null
             if (slot.id != layout.slot || slot.orientation != LinearLayout.VERTICAL) return null
             val outer = slot.parent as? LinearLayout ?: return null
