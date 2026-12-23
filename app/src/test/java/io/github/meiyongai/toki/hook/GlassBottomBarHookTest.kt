@@ -31,6 +31,8 @@ class GlassBottomBarHookTest {
         assertTrue(colors.all { Color.alpha(it) in 0x08..0x60 })
         assertTrue(colors.all { Color.red(it) == 255 && Color.green(it) == 255 && Color.blue(it) == 255 })
         assertEquals(28f * context.resources.displayMetrics.density, gradient.cornerRadius)
+        assertEquals(8f * context.resources.displayMetrics.density, background.insetBottom.toFloat(), 0.01f)
+        assertEquals(8f * context.resources.displayMetrics.density, background.insetTop.toFloat(), 0.01f)
     }
 
     @Test fun glassFollowsDayAndNightWithoutDarkFill() {

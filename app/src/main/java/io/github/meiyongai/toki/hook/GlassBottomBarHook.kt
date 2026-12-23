@@ -40,7 +40,7 @@ object GlassBottomBarHook {
     private const val RADIUS_DP = 28f
     private const val ELEVATION_DP = 10f
     private const val HORIZONTAL_INSET_DP = 12f
-    private const val VERTICAL_INSET_DP = 4f
+    private const val VERTICAL_INSET_DP = 8f
 
     private var container = WeakReference<ViewGroup>(null)
     private data class Clearance(var baseMargin: Int, var appliedInset: Int = 0, var navigationInset: Int = 0)
