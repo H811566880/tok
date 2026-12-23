@@ -14,7 +14,7 @@ TokX 是一个面向 Android 官方版 TikTok 的 LSPosed 模块，可自定义�
 
 [H811566880/tok](https://github.com/H811566880/tok) 基于 [MeiYongAI/Toki](https://github.com/MeiYongAI/Toki) 开发。以下说明对应 `main` 分支的源码和界面，功能可用性取决于具体的 TikTok 构建与模块适配结果。
 
-> **TokX 1.3.0（versionCode 65）** 沿用公开的 AOSP 测试证书，任何人都可以使用对应密钥签名。请只从本仓库下载预编译 APK，安装前将文件的 SHA-256 校验和与对应发布页或构建日志中的值逐一核对。
+> **TokX 1.2.0（versionCode 66）** 沿用公开的 AOSP 测试证书，任何人都可以使用对应密钥签名。请只从本仓库下载预编译 APK，安装前将文件的 SHA-256 校验和与对应发布页或构建日志中的值逐一核对。
 
 > **AI 生成声明：** 本模块使用 AI 生成的代码进行开发，可能存在错误。
 > 请在使用前了解变更并充分测试，不要将其视为可靠性保证。
