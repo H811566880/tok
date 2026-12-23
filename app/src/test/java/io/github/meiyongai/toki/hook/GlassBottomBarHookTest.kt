@@ -31,7 +31,7 @@ class GlassBottomBarHookTest {
         assertTrue(colors.all { Color.alpha(it) in 0x08..0x60 })
         assertTrue(colors.all { Color.red(it) == 255 && Color.green(it) == 255 && Color.blue(it) == 255 })
         assertEquals(28f * context.resources.displayMetrics.density, gradient.cornerRadius)
-        val expectedInset = GlassBottomBarHook.VERTICAL_INSET_DP * context.resources.displayMetrics.density
+        val expectedInset = 4f * context.resources.displayMetrics.density
         assertEquals(expectedInset.toInt(), GlassBottomBarHook.verticalInsetPx(context))
     }
 
