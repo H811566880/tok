@@ -154,8 +154,8 @@ class PublishMetadata4833RuntimeTest {
             if (method.name in setOf("setExceptionMode", "setPriority")) self else action(method, args)
         }
 
-    private fun invokeAuthorPu(owner: Author, value: Params) {
-        val method = Author::class.java.getDeclaredMethod("pu", Params::class.java)
+    private fun invokeCellBind(owner: Cell, value: Aweme) {
+        val method = Cell::class.java.getDeclaredMethod("LJFF", Aweme::class.java)
         var proceeded = 0
         val chain = proxy(XposedInterface.Chain::class.java) { access, _ -> when (access.name) {
             "getThisObject" -> owner
@@ -164,7 +164,7 @@ class PublishMetadata4833RuntimeTest {
             else -> throw AssertionError(access.name)
         } } as XposedInterface.Chain
         checkNotNull(hooks[method]?.single()).intercept(chain)
-        assertEquals("host original author pu must run once", 1, proceeded)
+        assertEquals("host original cell bind must run once", 1, proceeded)
     }
 
     private fun vertical(id: Int) = LinearLayout(activity).apply {
@@ -191,6 +191,7 @@ class PublishMetadata4833RuntimeTest {
             addView(TextView(activity).apply { id = spec.description; text = "" })
         }
         val owner = Author()
+        val cellOwner = Cell()
 
         init {
             require(slotToCellEdges >= 2)
@@ -212,6 +213,7 @@ class PublishMetadata4833RuntimeTest {
             }
             cell.addView(cellContent)
             stage.addView(cell)
+            cellOwner.root = cell
             owner.container = cell
             owner.content = author
             owner.LLJZ = nickname
@@ -235,27 +237,26 @@ class PublishMetadata4833RuntimeTest {
         if (view is ViewGroup) for (i in 0 until view.childCount) addAll(rows(view.getChildAt(i)))
     }
 
-    @Test fun registered4833PhotoBlankCaptionMountsThroughAuthorPuWithShallowCell() {
-        assertAuthorPuMountsVisibleRow(slotToCellEdges = 2)
+    @Test fun registered4833PhotoBlankCaptionMountsThroughOfficialCellBindWithShallowCell() {
+        assertCellBindMountsVisibleRow(slotToCellEdges = 2)
     }
 
-    @Test fun registered4833PhotoBlankCaptionMountsThroughAuthorPuAcrossOrdinaryCellWrappers() {
-        // Six edges exceed both ownerView's take(5) and exactPhotoOwnerMatches' take(6),
-        // without changing the verified slot or introducing a list/window boundary.
-        assertAuthorPuMountsVisibleRow(slotToCellEdges = 6)
+    @Test fun registered4833PhotoBlankCaptionMountsThroughOfficialCellBindAcrossOrdinaryCellWrappers() {
+        // The release cell resolver explicitly supports ordinary wrappers up to depth 32.
+        assertCellBindMountsVisibleRow(slotToCellEdges = 6)
     }
 
-    private fun assertAuthorPuMountsVisibleRow(slotToCellEdges: Int) {
+    private fun assertCellBindMountsVisibleRow(slotToCellEdges: Int) {
         val shape = PhotoShape(slotToCellEdges)
         assertSame("the downstream slot remains valid at depth=$slotToCellEdges",
             shape.slot, PublishMetadataRow.runtimeSlot(shape.author, spec))
 
-        invokeAuthorPu(shape.owner, Params(Aweme("blank-photo-$slotToCellEdges", "", 1700000000L, Creator("JP"))))
+        invokeCellBind(shape.cellOwner, Aweme("blank-photo-$slotToCellEdges", "", 1700000000L, Creator("JP")))
         shadowOf(Looper.getMainLooper()).idle()
         frame()
 
         val generated = rows(shape.cell)
-        assertEquals("author pu must mount a visible row at slot-to-cell depth=$slotToCellEdges", 1, generated.size)
+        assertEquals("official cell bind must mount a visible row at slot-to-cell depth=$slotToCellEdges", 1, generated.size)
         val row = generated.single()
         assertSame(shape.slot, (row.row.parent as View).parent)
         assertEquals(1700000000L to "JP", row.snapshot())
