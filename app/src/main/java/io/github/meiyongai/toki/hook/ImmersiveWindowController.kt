@@ -296,8 +296,8 @@ internal class ImmersiveWindowController(
             try {
                 rawIme = imeActive(input); ime = rawIme || animations.isNotEmpty()
                 sync(false)
-                // 视频内容保持全屏：隐藏手势条时不预留系统导航空间；玻璃底栏的
-                // 安全抬高由 BottomSafeArea 只作用于底栏自身。关闭隐藏则交回原生 inset。
+                // 视频内容保持全屏：开启隐藏手势条时不预留系统导航空间（v66 行为，
+                // 底栏不做额外平移）；关闭隐藏则把原生底部 inset 原样交回宿主。
                 val output = if (active && !ime && hiding) navigationBottom(input) else input
                 return Dispatch(output) { depth-- }
             } catch (error: Throwable) { depth--; throw error }

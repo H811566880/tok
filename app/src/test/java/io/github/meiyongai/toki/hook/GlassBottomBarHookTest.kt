@@ -1,6 +1,5 @@
 package io.github.meiyongai.toki.hook
 
-import android.app.Activity
 import android.graphics.Color
 import android.graphics.Rect
 import android.content.res.Configuration
@@ -15,17 +14,14 @@ import android.widget.ImageView
 import android.widget.TextView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -184,62 +180,4 @@ class GlassBottomBarHookTest {
         assertFalse(watcher.bound)
         assertTrue(bar.background == null)
     }
-
-    @Test fun interactionLabelsUseTheirNarrowCommonContainer() {
-        val root = FrameLayout(context)
-        val right = FrameLayout(context)
-        val caption = FrameLayout(context)
-        root.addView(right, FrameLayout.LayoutParams(180, 1000))
-        root.addView(caption, FrameLayout.LayoutParams(600, 300))
-        val labels = List(3) {
-            TextView(context).also { right.addView(it) }
-        }
-        root.layout(0, 0, 1000, 2000)
-        right.layout(800, 400, 980, 1400)
-        caption.layout(0, 900, 600, 1200)
-
-        assertSame(right, GlassBottomBarHook.commonControlContainer(labels))
-        assertNull(GlassBottomBarHook.commonControlContainer(labels + TextView(context).also(caption::addView)))
-    }
-
-    @Test fun interactionLabelsResolveCommonContainerAfterAttachAndLayout() {
-        val controller = Robolectric.buildActivity(Activity::class.java).setup().visible()
-        val activity = controller.get()
-        val root = FrameLayout(activity)
-        val right = FrameLayout(activity)
-        root.addView(right, FrameLayout.LayoutParams(80, 1000))
-        val labels = List(3) { index ->
-            TextView(activity).apply { text = "${index + 1}" }.also(right::addView)
-        }
-        ReflectionHelpers.setField(GlassBottomBarHook, "installed", true)
-        try {
-            labels.forEach(GlassBottomBarHook::registerBottomControlCluster)
-            assertTrue(registeredBottomControls().isEmpty())
-
-            activity.setContentView(root)
-            root.measure(
-                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(2000, View.MeasureSpec.EXACTLY),
-            )
-            root.layout(0, 0, 1000, 2000)
-            shadowOf(Looper.getMainLooper()).idle()
-
-            assertTrue(root.width >= right.width * 2)
-            assertEquals(80, right.width)
-            assertTrue(labels.all { it.isAttachedToWindow })
-            val controls = registeredBottomControls()
-            val description = controls.keys.joinToString { it.javaClass.name + "@" + it.width }
-            assertTrue(description, controls.containsKey(right))
-        } finally {
-            GlassBottomBarHook::class.java.getDeclaredMethod("clear").apply {
-                isAccessible = true
-                invoke(GlassBottomBarHook)
-            }
-            controller.pause().stop().destroy()
-        }
-        assertTrue(registeredBottomControls().isEmpty())
-    }
-
-    private fun registeredBottomControls(): Map<View, *> =
-        ReflectionHelpers.getField(GlassBottomBarHook, "bottomControls")
 }
