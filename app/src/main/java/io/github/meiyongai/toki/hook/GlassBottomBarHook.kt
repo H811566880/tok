@@ -40,7 +40,7 @@ object GlassBottomBarHook {
     private const val RADIUS_DP = 28f
     private const val ELEVATION_DP = 10f
     private const val HORIZONTAL_INSET_DP = 12f
-    private const val VERTICAL_INSET_DP = 8f
+    internal const val VERTICAL_INSET_DP = 8f
 
     private var container = WeakReference<ViewGroup>(null)
     private data class Clearance(var baseMargin: Int, var appliedInset: Int = 0, var navigationInset: Int = 0)
@@ -113,7 +113,7 @@ object GlassBottomBarHook {
     internal fun applyGlass(view: ViewGroup) {
         val context = view.context
         val horizontal = dp(context, HORIZONTAL_INSET_DP).toInt()
-        val vertical = dp(context, VERTICAL_INSET_DP).toInt()
+        val vertical = verticalInsetPx(context)
         val radius = dp(context, RADIUS_DP)
         view.background = glassBackground(context)
         view.outlineProvider = object : ViewOutlineProvider() {
@@ -211,12 +211,14 @@ object GlassBottomBarHook {
             setStroke(strokeWidth, strokeColor)
         }
         val horizontal = dp(context, HORIZONTAL_INSET_DP).toInt()
-        val vertical = dp(context, VERTICAL_INSET_DP).toInt()
+        val vertical = verticalInsetPx(context)
         return InsetDrawable(gradient, horizontal, vertical, horizontal, vertical)
     }
 
     private fun dp(context: Context, value: Float): Float =
         value * context.resources.displayMetrics.density
+
+    internal fun verticalInsetPx(context: Context): Int = dp(context, VERTICAL_INSET_DP).toInt()
 
     /** Robolectric 不保留 GradientDrawable 的描边像素，故以生产契约单独验证细高光。 */
     internal fun highlightStroke(context: Context): Pair<Int, Int> =
